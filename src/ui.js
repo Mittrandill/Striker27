@@ -1,0 +1,155 @@
+import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
+import {chapters,stage,dialogue} from './story.js'
+import {sorted,opponent,day,available,delta,starter,rating,ready,before,duration,meetTypes,skip} from './career.js'
+const paths={
+ shirt:'M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z',
+ bolt:'M13 2 3.5 14H11l-1 8 10-12h-8z',
+ pad:'M8 6h8c4 0 5 4 6 11a2 2 0 0 1-3 2l-4-4H9l-4 4a2 2 0 0 1-3-2C3 10 4 6 8 6ZM6 11h4M8 9v4m7-1h.3m2-2h.3',
+ gear:'M10 2h4l.6 2.4 2.3 1.3 2.4-.6 2 3.4-1.8 1.8v3.4l1.8 1.8-2 3.4-2.4-.6-2.3 1.3L14 22h-4l-.6-2.4-2.3-1.3-2.4.6-2-3.4 1.8-1.8v-3.4L2.7 8.5l2-3.4 2.4.6 2.3-1.3ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+ arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
+ next:'M8 4l8 8-8 8',play:'M6 3v18l15-9z',close:'M5 5l14 14M5 19 19 5',
+ sound:'M2 9v6h4l6 5V4L6 9ZM16 8q4 4 0 8m3-11q7 7 0 14',
+ mute:'M2 9v6h4l6 5V4L6 9ZM16 9l6 6M22 9l-6 6',
+ full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+ cup:'M6 3h12v5a6 6 0 1 1-12 0zM12 14v7m-5 0h10M6 5H2q0 7 5 7M18 5h4q0 7-5 7',
+ food:'M3 10c0-9 18-9 18 0zM3 17h18v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM2 13.5h20',
+ water:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z',
+ mood:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M8 10v.5M16 10v.5M8 15q4 4 8 0',
+ pin:'M12 22c-2-2-8-8-8-13a8 8 0 1 1 16 0c0 5-6 11-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+ phone:'M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3ZM11 18h2',
+ people:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5',
+ pause:'M8 4v16m8-16v16',up:'M4 16l8-8 8 8',down:'M4 8l8 8 8-8',
+ home:'M2 11 12 2l10 9m-3-2v12h-5v-7h-4v7H5V9',
+ target:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 12h.1'
+}
+export const icon=k=>'<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+export const btn=(id,text,css='',title='')=>'<button class="'+css+'" data-act="'+id+'" '+(title?'aria-label="'+title+'" title="'+title+'"':'')+'>'+text+'</button>'
+export const back=(id='close')=>btn(id,icon('back')+'Geri','link')
+export const title=(hint,name)=>'<div class="cap">'+hint+'</div><h2>'+name+'</h2>'
+export const badge=id=>'<b class="badge" style="--club:'+clubs[id][2]+';--trim:'+clubs[id][3]+'">'+clubs[id][1]+'</b>'
+const logo='<h1>STRIKER<span>27</span></h1>'
+const face=i=>'<i class="face" style="background-position:'+i%3*50+'% '+(i>2?100:0)+'%"></i>'
+export const meter=(v,color='var(--lime)')=>'<div class="meter"><i style="width:'+v+'%;background:'+color+'"></i></div>'
+const row=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></div>'
+export const box=(id,a,b,extra='')=>btn(id,'<span>'+a+'<small>'+b+'</small></span>'+(extra||icon('next')),'row')
+export const page=(content,prev='close',style='')=>'<article class="panel '+style+'">'+(prev?btn(prev,icon('close'),'x','Kapat'):'')+content+'</article>'
+export const fixture=c=>'<div class="fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>–</b><div>'+badge(opponent(c))+clubs[opponent(c)][0]+'</div></div>'
+export function menu(has,sound){
+ const item=(key,ico,text)=>btn(key,icon(ico)+text+icon('next'),'menuItem')
+ return '<div class="start">'+logo+'<div class="strap">Futbol Kariyeri</div><nav>'+(has?item('resume','play','Devam Et'):'')+item('new','shirt','Yeni Kariyer')+item('quick','bolt','Hızlı Maç')+item('controls','pad','Kontroller')+item('options','gear','Ayarlar')+'</nav></div>'+
+ '<div class="foot"><div><kbd>'+icon('up')+'</kbd><kbd>'+icon('down')+'</kbd> Gezin <kbd>Enter</kbd> Seç</div><div>'+btn('sound',icon(sound?'sound':'mute'),'circle','Ses')+btn('full',icon('full'),'circle','Tam ekran')+'</div></div>'
+}
+export function createForm(){
+ return '<form id="make">'+btn('home',icon('back')+'Ana menü','link')+title('01　/　Oyuncu profili','Futbolcunu oluştur')+
+ '<label>Ad soyad<input id="name" value="Deniz Kaya" maxlength="23" required autocomplete="off"></label><div class="pair"><label>Mevki<select id="role">'+roles.map((r,i)=>'<option value="'+i+'">'+r[0]+'</option>').join('')+'</select></label><label>Forma numarası<input id="num" type="number" min="1" max="99" value="10" required></label></div>'+
+ '<div class="pair"><label>Ten<select id="skin"><option value="0">Açık</option><option value="1" selected>Buğday</option><option value="2">Esmer</option><option value="3">Koyu</option></select></label><label>Saç<select id="hair"><option>Siyah</option><option>Kestane</option><option>Kısa</option><option>Kumral</option></select></label></div>'+
+ '<label>İlk kulübün<select id="club">'+clubs.slice(0,3).map((t,i)=>'<option value="'+i+'">'+t[0]+'</option>').join('')+'</select></label><p id="bio">'+roles[0][3]+'</p>'+
+ '<button type="submit" class="primary">Kariyere Başla '+icon('arrow')+'</button></form>'
+}
+export function status(c){
+ return Object.keys(needs).map(k=>'<div class="vital" title="'+needs[k]+'">'+icon(k==='energy'?'bolt':k)+'<div><strong>'+Math.round(c[k])+'</strong>'+meter(c[k],c[k]<24?'#ff8859':k==='water'?'#62d4f3':'var(--lime)')+'</div></div>').join('')
+}
+export function hud(c){
+ return '<header><div class="place glass">'+icon('pin')+'<div><b id="where"></b><small id="date"></small></div></div><div class="right glass"><strong id="cash"></strong>'+btn('phone',icon('phone'),'','Telefon · Tab')+btn('pause',icon('pause'),'','Duraklat · Esc')+'</div></header>'+
+ '<aside class="mission glass"></aside><div class="needs glass"></div><div id="prompt"></div><div id="bag"></div><div id="help" class="glass"><kbd>WASD</kbd> Yürü　<kbd>← →</kbd> Dön　<kbd>E</kbd> Kullan　<kbd>Tab</kbd> Telefon</div>'+touch(false)
+}
+export function touch(match){
+ const key=(k,n,label='')=>'<button data-key="'+k+'" aria-label="'+(label||k)+'">'+n+'</button>'
+ return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C')+key('KeyL','Çalım')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'))+'</div></div>'
+}
+export function phone(c){
+ const unread=contacts.filter((p,i)=>c.talked[i]<3&&available(c,'chat'+i)).length
+ return title(c.age+' yaş　/　'+roles[c.role][1],c.name)+row(clubs[c.club][0],rating(c)+' GEN')+
+ '<div class="needs inline">'+status(c)+'</div>'+
+ (c.outing?box('cancelwalk',contacts[c.outing.i][0]+' · '+meetTypes[c.outing.k][0],'Planı iptal et',icon('close')):'')+
+ (c.place==='home'?box('decorate','Evi düzenle','Renkler, eşyalar ve depo',icon('home')):'')+
+ box('story','Yamuk Kale',stage(c)===5?'Hikâye tamamlandı':chapters[stage(c)][0]+' · '+stage(c)+' / 5',icon('play'))+
+ box('map','Semt haritası','Güzergâh belirle',icon('pin'))+
+ box('social','Mesajlar',unread+' yeni konuşma',icon('people'))+box('profile','Futbolcum',c.sp+' gelişim puanı',icon('shirt'))+
+ box('league','Lig ve fikstür',c.season+'. sezon  ·  '+(c.round+1)+'. hafta',icon('cup'))+
+ box('log','Günlük ve finans',cash(c.cash),icon('phone'))+
+ box('pov','Kamerayı değiştir','Birinci / üçüncü kişi · V',icon('target'))+
+ '<p>Sonraki maç　'+clubs[opponent(c)][0]+' · '+duration(before(c))+'</p>'
+}
+export function profile(c){
+ return title(roles[c.role][0]+' · '+rating(c)+' GEN',c.name)+row('Seviye '+c.level,c.xp+' / 100 XP')+meter(c.xp)+row('Gelişim puanı',c.sp)+
+ skills.map((k,i)=>'<div class="stat"><span>'+k+'</span>'+meter(c.stats[i])+'<b>'+c.stats[i]+'</b>'+btn('skill:'+i,'+','plus',k+' geliştir')+'</div>').join('')+
+ row('Maç　/　Gol　/　Asist',c.apps+'　/　'+c.goals+'　/　'+c.assists)+row('Taraftar',c.fans.toLocaleString('tr-TR'))+
+ row('Hoca güveni',Math.round(c.trust)+' / 100')+row('Hazırlık',ready(c)+'%')+row('Tahmini rol',starter(c)?'İlk 11':'Yedek')+back('phone')
+}
+export function league(c){
+ return title(c.season+'. sezon  /  7 hafta','Puan durumu')+'<table><thead><tr><th>Kulüp</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody>'+
+ sorted(c).map(r=>'<tr class="'+(r.id===c.club?'self':'')+'"><td>'+clubs[r.id][0]+'</td><td>'+[r.played,r.w,r.d,r.l,r.gf-r.ga,r.pts].join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+
+ '<h3>Fikstür</h3>'+Array.from({length:7},(_,i)=>{
+ const prev=c.results.find(r=>r.round===i)
+ return row((i+1)+'. '+clubs[opponent({...c,round:i})][0],prev?prev.score.join(' – '):i===c.round?'Sıradaki':'–')
+ }).join('')+back('phone')
+}
+export function social(c){
+ return title('Telefon','Mesajlar')+contacts.map(([n,r],i)=>btn('friend:'+i,face(i)+'<span>'+n+'<small>'+r+'</small></span><b>'+c.bonds[i]+'</b>'+((available(c,'chat'+i)&&c.talked[i]<3)?'<i class="dot"></i>':''),'row friend')).join('')+back('phone')
+}
+export function talk(c,i,near){
+ const scene=near&&dialogue(c,i)
+ const [name,role,benefit,list,story]=contacts[i],step=c.talked[i]
+ const questions=story[step]
+ const blocked=!available(c,'chat'+i)
+ return '<div class="contact">'+face(i)+title(role,name)+'</div>'+row(benefit,c.bonds[i]+' / 100')+meter(c.bonds[i])+
+ (scene?'<h3>Yamuk Kale</h3><p class="chat">'+scene[0]+'</p>'+scene.slice(1).map((text,j)=>btn('chapter:'+i+':'+(j+1),text,'answer')).join(''):'')+
+ c.chats[i].slice(-2).map(([q,a,r])=>'<p class="answer">'+a+'</p><p class="chat">'+r+'</p>').join('')+
+ (questions&&!blocked?'<p class="chat">'+questions[0]+'</p>'+questions.slice(1).map(([q],n)=>btn('reply:'+i+':'+(n+1),q,'answer')).join(''):'<p>'+(blocked?'Yarın yine konuşuruz.':'Yüz yüze görüşelim mi?')+'</p>')+
+ (near&&!c.outing&&available(c,'meet'+i)?meetTypes.map((v,j)=>j===2||c.place==='home'&&j!==4?'':box('meet:'+i+':'+j,v[0],(j!==4?'Birlikte yürü · ':'')+duration(v[2])+' · '+cash(v[1]))).join(''):'')+
+ (c.place==='home'&&c.bonds[i]>=30&&available(c,'meet'+i)?box('invite:'+i,'Eve davet et','₺155 · 40 dk'):!near&&!c.outing?box('find:'+i,'Konumunu göster','Haritada işaretle'):'')+back('social')
+}
+export function menuFood(home){
+ return title(home?'Ev':'Kıyı Kafe',home?'Mutfak':'Menü')+'<p>Seçimini aldıktan sonra F ile tüket.</p>'+food.map(([n,p,m,d],i)=>(home?i<5:i>=4)?box('buy:'+i,n+' · '+cash(p),delta(d)+' · '+m+' dk'):'').join('')
+}
+export function shop(){
+ return title('Form Ev','Mobilyalar')+'<p>Satın aldığın eşya evdeki düzenleme ekranına teslim edilir.</p>'+Object.entries(catalog).map(([key,[n,w,d,p]])=>box('furn:'+key,n,w+' × '+d+' m',cash(p))).join('')
+}
+export function editor(c,sel){
+ const row=c.home[sel]
+ const types=Object.entries(catalog).filter(([k])=>c.bag.includes(k))
+ return '<div class="edit glass">'+title('Renk ve yerleşim','Evim')+
+ '<select id="item">'+c.home.map(([id],i)=>'<option value="'+i+'" '+(i===sel?'selected':'')+'>'+catalog[id][0]+'</option>').join('')+'</select>'+
+ (row?'<div class="colors">'+colors.map((co,i)=>btn('paint:'+i,'<i style="background:'+co+'"></i>',i===row[4]?'chosen':'','Renk '+(i+1))).join('')+'</div><div class="arrows">'+btn('nudge:0',icon('back'))+btn('nudge:1',icon('up'))+btn('nudge:2',icon('down'))+btn('nudge:3',icon('arrow'))+'</div>'+
+ '<div class="pair">'+btn('turn','Döndür','sub')+btn('remove','Kaldır','sub')+'</div>':'')+
+ '<div class="pair">'+btn('wall','Duvar','sub')+btn('floor','Zemin','sub')+'</div>'+
+ '<h3>Depo · '+c.bag.length+'</h3>'+(types.map(([k,[n]])=>btn('place:'+k,'+ '+n,'link')).join('')||'<p>Eşya almak için Form Ev’e uğra.</p>')+
+ '<p>Eşyayı seç, zemine tıkla veya ok tuşlarıyla taşı. R ile döndür.</p>'+btn('done','Düzenlemeyi bitir','primary')+'</div>'
+}
+export function lineup(c,quick){
+ const atKickoff=skip({...c})
+ return title(quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta','Maç günü')+
+ fixture(c)+(quick?box('switch','Rakibi değiştir','11’e 11  ·  '+roles[c.role][0]):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ '<p>WASD ile hareket et. J ile pas ver veya pas iste. Şut için Boşluk tuşunu basılı tutup bırak. Topsuzken aynı tuşla müdahale et.</p>'+
+ (!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
+ btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link'))
+}
+export function matchHUD(){
+ return '<div id="score"></div><div id="matchInfo"></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
+ '<div id="player" class="glass"></div><canvas id="radar" width="200" height="140"></canvas><div id="keys" class="glass">J　Pas iste / Ver<br>Boşluk　Şut / Müdahale<br>Shift　Sprint　 L　Çalım<br>C　Kamera</div>'+touch(true)
+}
+export function results(c,r,quick){
+ return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+'<div class="fixture">'+badge(c.club)+'<b>'+r.score.join(' – ')+'</b>'+badge(r.foe)+'</div>'+
+ row('Maç puanın',r.note.toFixed(1))+
+ row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
+ (quick?'':row('Gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
+ btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
+}
+export function contracts(c){
+ return title('Sezonu '+c.rank+'. bitirdin','Sözleşmeler')+
+ (c.rank===1?'<p>Şampiyonsun! ₺11.000 prim hesabına yattı. Kupanı evindeki vitrinde sergileyebilirsin.</p>':'')+
+ c.offers.map(({id,wage,bonus},i)=>box('sign:'+i,clubs[id][0]+(!i?' · Yenile':''),cash(wage)+' / maç　+'+cash(bonus)+' imza primi',badge(id))).join('')
+}
+export function controls(){
+ return title('Striker 27','Kontroller')+'<h3>Mahalle</h3>'+
+ [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Evi düzenle','B'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
+ '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Şut gücü / Top kap','Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
+}
+export function settings(o){
+ return title('Oyun tercihleri','Ayarlar')+
+ '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
+ '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
+ '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
+ btn('saveopts','Kaydet','primary')
+}
