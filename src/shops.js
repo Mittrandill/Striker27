@@ -7,7 +7,9 @@ export const merchants=[
  {id:'bakery',name:'Köşe Fırını',sign:'KÖŞE FIRINI',x:-14.59,z:-4.88,angle:Math.PI/2,width:8.34,depth:5.86,style:0,color:'#953e2c',hours:[6,19],prompt:'Peynirli açma al · ₺45',item:10},
  {id:'books',name:'Limon Kitabevi',sign:'LİMON KİTABEVİ',x:14.59,z:-4.88,angle:-Math.PI/2,width:8.34,depth:5.86,style:1,color:'#205759',hours:[8,22],prompt:'Taktik dergisi oku · ₺80'},
  {id:'florist',name:'Filiz Çiçek',sign:'FİLİZ ÇİÇEK',x:-4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:1,color:'#335945',hours:[8,20],prompt:'Deve tabanı al · ₺430',goods:'plant'},
- {id:'sports',name:'Tribün Spor',sign:'TRİBÜN SPOR',x:4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:2,color:'#253850',hours:[8,21],prompt:'İmzalı top al · ₺900',goods:'ball'}
+ {id:'sports',name:'Tribün Spor',sign:'TRİBÜN SPOR',x:4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:2,color:'#253850',hours:[8,21],prompt:'İmzalı top al · ₺900',goods:'ball'},
+ {id:'roastery',name:'Peron Kahvecisi',sign:'PERON KAHVECİSİ',x:-22,z:-122,angle:0,width:4.84,depth:5.68,style:3,color:'#6c3927',hours:[5,22],prompt:'Çift espresso al · ₺80',item:7},
+ {id:'pottery',name:'Toprak Atölye',sign:'TOPRAK ATÖLYE',x:22,z:-122,angle:0,width:4.68,depth:5.48,style:1,color:'#31626a',hours:[8,20],prompt:'Saksıda kaktüs al · ₺270',goods:'cactus'}
 ]
 export const opening=shop=>shop.hours.map(h=>String(h).padStart(2,'0')+'.00').join('–')
 export function trading(shop,date){
@@ -35,7 +37,7 @@ export function visitShop(c,s){
   const error=pay(c,price,minutes)
   if(error)return error
   c.hand=s.item
-  return name+' aldın. F ile ye.'
+  return name+' aldın. F ile '+(s.item===7?'iç.':'ye.')
  }
  if(s.goods){
   const [name,,,price]=catalog[s.goods]

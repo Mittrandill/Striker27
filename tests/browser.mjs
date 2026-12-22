@@ -1,9 +1,9 @@
 import {chromium} from 'playwright'
 import {mkdirSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {makePlayer} from '../src/career.js'
+import {makePlayer,createCareer} from '../src/career.js'
 mkdirSync('tests/captures',{recursive:true})
-const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:process.argv.includes('--gpu')?['--enable-gpu',...(process.platform==='win32'?['--use-angle=d3d11']:[])]:['--enable-unsafe-swiftshader']})
 const page=await browser.newPage({viewport:{width:1080,height:675}})
 page.on('pageerror',err=>{console.error(String(err.stack||err).slice(0,700));process.exitCode=1})
 page.on('console',e=>{if(e.type()==='error'){console.error(e.text().slice(0,600));process.exitCode=1}})
@@ -103,6 +103,31 @@ try{
   assert.deepEqual(saved.home.slice(-2).map(r=>r[0]),['plant','ball'])
   await pic('tile-home',300)
   console.log('Editor placement, movement, rotation and finishes passed')
+ }else if(process.argv.includes('--badge')){
+  // Load an actual pre-card career in the shipped build, then use only
+  // the same keyboard events and persisted state available to players.
+  const legacy={...makePlayer(),x:-62.18,z:-54,yaw:-Math.PI/2,place:'street',townVersion:1}
+  delete legacy.clubCard
+  await page.goto('http://127.0.0.1:5277/')
+  await page.evaluate(c=>{
+   localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
+   localStorage.setItem('s27.career',JSON.stringify(c))
+  },legacy)
+  await page.reload()
+  await act('resume')
+  await page.waitForSelector('#where')
+  await page.waitForLoadState('networkidle')
+  assert.match(await page.locator('#prompt').textContent(),/Kartını okut/)
+  await key('Tab')
+  assert.match(await page.locator('#overlay').textContent(),/Sporcu kartı.*Aktif/)
+  await key('Tab')
+  await key('e')
+  assert.match(await page.locator('#toast').textContent(),/Giriş onaylandı/)
+  await walk('w',()=>document.querySelector('#where').textContent.includes('Spor tesisleri'))
+  await key('Escape')
+  const entered=await read()
+  assert.ok(entered.x< -64&&entered.clubCard.holder===entered.name)
+  console.log('Legacy save, phone card, E scan, walking through gate and autosave passed')
  }else if(process.argv.includes('--quality')){
   await page.setViewportSize({width:820,height:560})
   await page.goto('http://127.0.0.1:5277/')
@@ -133,9 +158,13 @@ try{
   for(const base of ['http://127.0.0.1:5277/comparison.html',new URL('../comparison.html',import.meta.url).href]){
    await page.goto(base)
    const tabs=page.locator('#scenes button')
-   assert.equal(await tabs.count(),52)
+   assert.equal(await tabs.count(),79)
    await page.locator('#watch').click()
-   await page.waitForFunction(()=>document.querySelector('#clip').currentTime>.05)
+   await page.waitForFunction(()=>{
+    const clip=document.querySelector('#clip')
+    if(clip.error)throw Error(clip.error.message)
+    return clip.currentTime>4.7
+   },null,{timeout:18000})
    await key('Escape')
    await page.waitForFunction(()=>document.querySelector('#clip').paused)
    for(const btn of await tabs.all()){
@@ -172,7 +201,7 @@ try{
     taxi:[-8.02,1.297,-2.552],car:[-12.86,3.19,2.46],market:[-12.8,-14.15,-.33],green:[27,-18.6,.27],evening:[-5.5,-12,.42,1195],
     street:[0,5.63],cafe:[.2,-3.08],home:[0,2.67],kitchen:[-2.2,-1.05,-.86,720],avenue:[-6,4.4,1.18],
     harbour:[0,19.72,Math.PI],night:[0,5.63,0,1260],sunset:[0,18.84,Math.PI,1130],
-    match:[0,0],park:[-9,15.4,2.38],gym:[-14,-33.9],court:[-48,20.35,Math.PI/2]
+    studio:[0,1.66,0,568],match:[0,0],park:[-9,15.4,2.38],gym:[-14,-33.9],court:[-120,-17.5,Math.PI]
   }
   const previous=process.argv.includes('--previous')
   const prefix=previous?'before-':'render-'
@@ -180,20 +209,21 @@ try{
     process.argv.includes('--offline')?new URL('../index.html',import.meta.url).href:'http://127.0.0.1:5277/'
   const requested=process.argv.filter(k=>Object.hasOwn(places,k))
   const q=process.argv.includes('--ultra')?2:process.argv.includes('--fast')?0:1
-  await page.addInitScript(({save,q,places})=>{
+  await page.addInitScript(({save,starter,q,places})=>{
    const name=new URLSearchParams(location.search).get('scene')
    if(!places[name])return
    const [x,z,yaw=0,date=name==='home'?748:510]=places[name]
-   Object.assign(save,{x,z,yaw,date,place:['home','kitchen'].includes(name)?'home':'street'})
+   if(name==='studio')save=starter
+   Object.assign(save,{x,z,yaw,date,place:['home','kitchen','studio'].includes(name)?'home':'street'})
    localStorage.setItem('s27.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
    localStorage.setItem('s27.career',JSON.stringify(save))
-  },{save:makePlayer(),q,places})
+  },{save:makePlayer(),starter:createCareer(),q,places})
   for(const name of requested.length?requested:Object.keys(places)){
    await page.goto(base+'?scene='+name)
    if(name==='match'){await act('quick');await act('startmatch');await page.waitForSelector('#score')}
    else{await act('resume');await page.waitForSelector('#where')}
    await page.evaluate(async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame)})
-   if(name==='taxi'||name==='kitchen')await key('v')
+   if(name==='taxi'||name==='kitchen'||name==='studio')await key('v')
    await pic(prefix+name,1300)
    if(name==='match'){
     await key('j');await page.waitForSelector('#kickoff',{state:'hidden'})
@@ -252,7 +282,7 @@ try{
  await key('e');await act('chapter:0:1')
  assert.equal((await read()).story,2)
  await key('Escape')
- await go(-48,20.35,Math.PI/2)
+ await go(-120,-17.5,Math.PI)
  await key('e')
  await page.waitForSelector('#tries')
  await pic('court')
@@ -268,7 +298,7 @@ try{
  await go(14,-35)
  await key('e');await act('furn:bike');await key('Escape')
  assert.ok((await read()).bag.includes('bike'))
- await go(-28,1.2)
+ await go(7.55,-101.48)
  await key('e')
  await page.waitForFunction(()=>document.querySelector('#where')?.textContent==='Evim')
  await pic('home',1800);await key('b');await act('place:bike');await pic('edit')

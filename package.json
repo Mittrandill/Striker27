@@ -1,7 +1,7 @@
 {
  "name":"striker-27","version":"1.0.0","private":true,
  "type":"module",
- "scripts":{"start":"node server.cjs","dev":"node server.cjs","test":"node tests/sim.mjs && node tests/locomotion.mjs","build":"node build.cjs","browser":"node tests/browser.mjs"},
+ "scripts":{"start":"node server.cjs","dev":"node server.cjs","test":"node tests/sim.mjs && node tests/locomotion.mjs && node tests/starter-home.mjs && node tests/neighbourhood.mjs && node tests/waves.mjs && node tests/snow.mjs && node tests/access-beach.mjs","build":"node build.cjs","browser":"node tests/browser.mjs"},
  "dependencies":{"three":"0.170.0"},
  "devDependencies":{"esbuild":"0.25.12","playwright":"1.61.1"}
 }

@@ -1,4 +1,4 @@
-const {build}=require('esbuild')
+const {bundle:build}=require('./bundle.cjs')
 const fs=require('node:fs')
 const path=require('node:path')
 

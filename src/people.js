@@ -128,7 +128,8 @@ export function person(parent,config){
  }
  const rest=new Map()
  const gait=movement(root,actor,bones,aim)
- function animate(dt,speed=0,kick=0,pose='',clock=0,jump=null){
+ let immersion=0,swimAngle=0
+ function animate(dt,speed=0,kick=0,pose='',clock=0,jump=null,snow=0,drive=min(1,speed/1.18),scan=0){
   // Restore the previous unmodified sample before mixing clips. Some
   // constant tracks aren't rewritten by AnimationMixer on every frame.
   for(const [b,q] of rest)b.quaternion.copy(q)
@@ -141,7 +142,7 @@ export function person(parent,config){
   const landed=wasAir&&(!jump||jump.air===1)
   wasAir=!!jump&&jump.air>0&&jump.air<1
   wasJump=!!jump
-  const active=pose==='sit'||pose==='pedal'||pose==='lift'?0:speed
+  const active=pose==='swim'||pose==='ride'||pose==='sit'||pose==='pedal'||pose==='lift'?0:speed
   pace+=(active-pace)*response
   const stride=strideRate(active||pace,root.scale.y,female)
   racing+=(stride.run-racing)*response
@@ -161,11 +162,21 @@ export function person(parent,config){
   if(!rest.size)for(const b of [...sides.flat(),bones.LToe0,bones.RToe0,bones.Spine1,head])if(b)rest.set(b,b.quaternion.clone())
   const cycle=(clock+serial*.693)%4.18
   for(const [b,y] of blink)b.position.y=y-.006*max(0,1-Math.abs(cycle-.13)/.083)
-  actor.position.y=0
+  actor.position.x=actor.position.y=0
+  const walkWeight=move*(1-racing)*(1-(jump?.weight||0))
+  if(walkWeight>.005)gait.walking(phase,stride.length,walkWeight,turn,min(1,pace/1.68))
   const strength=move*racing*(1-(jump?.weight||0))
   if(strength>.001)gait.running(phase,stride.length,strength,stride.sprint,turn)
-  else if(move>.02&&Math.abs(turn)>.001)gait.tilt(bones.Spine1,0,turn*.092,-turn*.069)
+  if(snow>.035&&move>.01&&!jump)gait.powder(phase,snow*move)
   if(jump)gait.jump(jump,airSpeed,lead)
+  immersion+=((pose==='swim'?1:0)-immersion)*(1-Math.exp(-dt*11))
+  if(pose==='swim')swimAngle=clock
+  if(immersion>.002)gait.swimming(swimAngle,drive,immersion)
+  if(pose==='ride'){
+   gait.tilt(bones.Spine1,.34,0,.022*sin(clock))
+   gait.tilt(head,-.28,0,0)
+   gait.cycle(clock)
+  }
   for(let i=0;i<2;i++){
    const [thigh,calf,foot,arm,fore,palm]=sides[i],s=i?-1:1
    if(kick>0&&i===1){
@@ -173,7 +184,13 @@ export function person(parent,config){
     aim(thigh,calf,-.12,-cos(a),sin(a))
     aim(calf,foot,0,-cos(a-kick),sin(a-kick))
    }
-   if(pose==='stretch'){
+   if(scan&&i===1){
+    const raise=min(1,sin(PI*scan/.91)*1.46)
+    aim(arm,fore,-.39,-.44,.76,raise)
+    aim(fore,palm,-.12,.58,.81,raise)
+   }else if(pose==='ride'){
+    aim(arm,fore,s*.17,-.72,.635);aim(fore,palm,-s*.08,-.49,.85)
+   }else if(pose==='stretch'){
     const t=sin(clock*2)*.16
     if(i===0)bones.Spine1.rotateZ(t)
     aim(arm,fore,s*.27+t,1,.16)
@@ -205,5 +222,5 @@ export function person(parent,config){
  }
  root.add(hand)
  animate(0)
- return {root,head,body,hand,animate,actor}
+ return {root,head,body,hand,animate,actor,get support(){return phase<.5?1:-1}}
 }

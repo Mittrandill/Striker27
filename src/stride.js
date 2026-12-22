@@ -30,6 +30,23 @@ export function strideRate(speed,scale,female){
  return {rate,run,sprint:curve(2.45,6.74,velocity),length:velocity/max(rate,.01)}
 }
 
+// One arm, sampled at equal intervals through a front-crawl cycle.
+// Shoulder-to-elbow and elbow-to-wrist directions in swimmer space.
+const stroke=[
+ [.21,1,.17,  -.09,1,.31],    // hand entry
+ [.29,.96,.24, -.19,.71,.74],
+ [.48,.56,.56, -.44,-.04,.94], // catch
+ [.44,-.46,.76, -.51,-.36,.82],
+ [.26,-.92,.24, -.14,-.87,.43], // push past hip
+ [.39,-.88,-.46, .16,-.91,.37],
+ [.71,-.32,-.81, .39,.56,.78], // elbow leads the recovery
+ [.56,.77,-.35, -.08,.88,.49]
+]
+function joint(i,t,k){
+ const a=stroke[(i+7)%8][k],b=stroke[i][k],c=stroke[(i+1)%8][k],d=stroke[(i+2)%8][k]
+ return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+}
+
 // Coordinates below are actor-relative with +Z forward. This avoids tying
 // the motion to a character's world orientation or a particular rig scale.
 export function movement(root,actor,bones,aim){
@@ -70,16 +87,55 @@ export function movement(root,actor,bones,aim){
   aim(l.arm,l.fore,l.sign*out,-cos(angle),sin(angle),weight)
   aim(l.fore,l.palm,-l.sign*.145,-cos(angle+elbow),sin(angle+elbow),weight)
  }
+ function walking(phase,stride,weight,turn,pace){
+  const a=phase*2*PI,shift=sin(a+.29)
+  // Retain the captured hip trajectory. Correct the planted ankle against
+  // the distance travelled and roll through heel, sole and toe.
+  actor.position.x+=.018*weight*shift
+  tilt(bones.Spine1,(.024*pace+.013*cos(2*a))*weight,(.056*cos(a)+turn*.17)*weight,(-.029*shift-turn*.107)*weight)
+  tilt(bones.Head,-.023*pace*weight,(-.037*cos(a)+turn*.15)*weight,.021*shift*weight)
+  for(const l of limbs){
+   const u=(phase+(l.sign<0?.5:0))%1
+   const strike=1-curve(0,.123,u)+curve(.87,.99,u),push=curve(.31,.54,u)
+   const support=(1-curve(.38,.62,u))+curve(.86,1,u)
+   const time=u>.8?u-1:u
+   const ankle=point(l.foot)
+   if(support>.001)plant(l,ankle.x,.103+.012*strike+.072*push*(u<.8?1:0),
+    stride*(.213-time),.152*strike-.65*push*(u<.8?1:0),weight*support*.72)
+   const swing=-cos(2*PI*u+.31)
+   arms(l,-.128+.364*swing,.334+.122*swing+.086*pace,weight*.46,.17)
+  }
+ }
+ function swimming(angle,drive,weight){
+  const roll=sin(angle+.26)*drive
+  const breath=curve(.4,.98,cos(angle-4.7))*drive
+  tilt(bones.Spine1,(-.074-.118*drive)*weight,.42*roll*weight,.046*cos(angle)*weight)
+  tilt(bones.Head,(-.164-.47*drive-.12*breath)*weight,(.78*breath-.37*roll)*weight,.16*breath*weight)
+  for(const l of limbs){
+   const {sign:s,arm,fore,palm,thigh,shin,foot,toe}=l
+   const a=angle+(s<0?PI:0),cycle=a*4/PI,i=Math.floor(cycle)%8,f=cycle%1
+   const reach=sin(a),scull=cos(a*2),kick=a*3
+   // The stationary swimmer sweeps both palms and alternates knee lifts.
+   aim(arm,fore,s*mix(.81+.15*scull,joint(i,f,0),drive),mix(-.33+.09*reach,joint(i,f,1),drive),
+    mix(.37+.14*scull,joint(i,f,2),drive),weight)
+   aim(fore,palm,s*mix(.18+.55*scull,joint(i,f,3),drive),mix(.19+.13*sin(2*a),joint(i,f,4),drive),
+    mix(.83,joint(i,f,5),drive),weight)
+   aim(thigh,shin,s*mix(.34+.14*reach,.087,drive),-1,mix(.47+.34*reach,.19*sin(kick),drive),weight)
+   aim(shin,foot,s*mix(.19,.038,drive),-1,mix(-.29+.34*cos(a),-.14+.286*sin(kick-.81),drive),weight)
+   if(toe)aim(foot,toe,s*.13,-1,mix(.57,.12+.126*sin(kick-1.22),drive),weight)
+  }
+ }
  function running(phase,stride,strength,fast,turn){
   const support=min(.411,.855/max(stride,.1)),step=(phase%.5)*2
   const split=min(.78,support*1.35+.168)
   const compress=sin(PI*clamp(step/split)),float=sin(PI*clamp((step-split)/(1-split)))
   const hipHeight=limbs[0].a+limbs[0].b+.004-.062*compress+.066*float
-  actor.position.y=(hipHeight-point(hip).y)*strength
+  actor.position.y+=(hipHeight-point(hip).y)*strength
   const swing=2*PI*(phase-support*.47)
   const bank=turn*.145*strength
-  tilt(bones.Spine1,(.125+.146*fast)*strength,.153*sin(swing)*strength,-bank+.039*cos(swing)*strength)
-  tilt(bones.Head,-.109*strength,-.091*sin(swing)*strength+turn*.142,bank*.43)
+  actor.position.x+=.021*sin(swing+1.39)*strength
+  tilt(bones.Spine1,(.125+.146*fast+.042*compress)*strength,.185*sin(swing)*strength,-bank+.039*cos(swing)*strength)
+  tilt(bones.Head,(-.111-.08*fast-.029*compress)*strength,(-.112*sin(swing)+turn*.142)*strength,bank*.43)
   for(const l of limbs){
    const u=(phase+(l.sign<0?.5:0))%1
    const span=stride*support
@@ -87,7 +143,8 @@ export function movement(root,actor,bones,aim){
    if(u<support){
     // Toe roll begins in the final third of ground contact.
     const toeOff=curve(.61,1,u/support)
-    y+=.068*toeOff;pitch=-.692*toeOff
+    const heel=1-curve(0,.19,u/support)
+    y+=.068*toeOff+.008*heel;pitch=-.692*toeOff+.087*heel
    }else{
     const f=(u-support)/(1-support)
     // Heel recovery, forward knee drive, then extend before touchdown.
@@ -95,11 +152,12 @@ export function movement(root,actor,bones,aim){
     const back=sin(PI*clamp(f/.53)),extension=sin(PI*clamp((f-.52)/.48))
     z=span*(-.54+drive)-(.203+.132*fast)*back+.096*extension
     y+=.068*(1-curve(.38,.93,f))+(.245+.19*fast)*sin(PI*f)**2+.09*back
-    pitch=-.692*(1-curve(.12,.83,f))-.384*back+.117*extension
+    pitch=-.692*(1-curve(.12,.83,f))-.384*back+.117*extension+.087*curve(.87,1,f)
    }
    plant(l,x,y,z,pitch,strength)
    const pendulum=sin(2*PI*(u-support*.27))
-   arms(l,-.21+(.702+.253*fast)*pendulum,1.27+.187*pendulum+.095*fast,strength)
+   const recoil=.112*cos(2*PI*(u-support*.27))
+   arms(l,-.26+(.686+.23*fast)*pendulum,1.27+.194*pendulum+.095*fast-recoil,strength,.171+.057*fast)
   }
  }
  function jump(state,speed,lead){
@@ -119,5 +177,24 @@ export function movement(root,actor,bones,aim){
    arms(l,a,.46+.78*tuck,weight,.25+.33*tuck)
   }
  }
- return {running,jump,tilt}
+ function cycle(angle){
+  actor.position.y=1.041-point(hip).y
+  for(const l of limbs){
+   const side=l.sign
+   plant(l,side*.133,.454+side*.17*cos(angle),-.021+side*.17*sin(angle),.027,1)
+  }
+ }
+ function powder(phase,depth){
+  // Bend forward against resistance and lift the swinging shoe to clear
+  // the drift. Leave the loaded leg on its original contact point.
+  tilt(bones.Spine1,depth*.146,0,0)
+  for(const l of limbs){
+   const t=(phase+(l.sign<0?.5:0))%1
+   const lift=sin(PI*clamp((t-.43)/.57))**2
+   if(lift<.004)continue
+   const foot=point(l.foot)
+   plant(l,foot.x,foot.y+.202*depth*lift,foot.z+.065*depth*lift,-.22*lift,1)
+  }
+ }
+ return {walking,running,swimming,jump,tilt,cycle,powder}
 }

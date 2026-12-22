@@ -77,17 +77,22 @@ export function townVisibility(world,sites,quality){
  const staticParts=[],planes=barriers(sites),active=[]
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),bounds=new T.Box3()
  const distance=quality===2?36:quality?25:16
+ const size=new T.Vector3(),cutoff=quality===2?100:quality?62:34
  const blocks=new Set(world.town.blocks.map(({q})=>q))
  function record(node,block=null){
   if(blocks.has(node))block=node
   if(node.userData.moving||node===world.town.swing)return
-  if(node.isMesh&&!node.isInstancedMesh&&!node.isSkinnedMesh&&node.frustumCulled){
+  if(node.isMesh&&!node.isSkinnedMesh&&node.frustumCulled&&(!node.isInstancedMesh||node.geometry.userData.leaves)){
    const geo=node.geometry
    if(!geo.boundingBox)geo.computeBoundingBox()
-   const box=geo.boundingBox.clone().applyMatrix4(node.matrixWorld)
+   if(node.isInstancedMesh)node.computeBoundingBox()
+   const box=(node.isInstancedMesh?node:geo).boundingBox.clone().applyMatrix4(node.matrixWorld)
    const leaves=geo.userData.leaves
    if(leaves)box.expandByScalar(.21)
-   staticParts.push({node,block,box,geo,low:leaves?farLeaves(geo):null})
+   // Retain silhouettes and the nearby shadow casters. Only cull
+   // small isolated trim and props below their useful screen size.
+   const range=Math.max(quality?25:16,box.getSize(size).length()*cutoff)
+   staticParts.push({node,block,box,range,geo,low:leaves?farLeaves(geo):null})
   }
   node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false
   for(const child of node.children)record(child,block)
@@ -109,6 +114,7 @@ export function townVisibility(world,sites,quality){
   }
   for(const level of extra)level.dispose()
  }
+ const ocean=scene.userData.water.planes.find(p=>!p.pool)
  const cars=[...world.streets.parked,...world.streets.traffic.map(t=>t.model)]
  function moving(root,cam,r,h){
   if(!root.visible)return
@@ -123,11 +129,15 @@ export function townVisibility(world,sites,quality){
   prepare(planes,cam,active)
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   // Only mask the main view. A bank outside the view can still reflect in water.
+  // A bounding sphere for the wide sea intersects the inland camera
+  // even when the entire water plane is behind it.
+  ocean.surface.visible=frustum.intersectsBox(ocean.bounds)
   for(const {node,box} of scene.userData.banks)
    node.layers.mask=(node.layers.mask&~1)|(frustum.intersectsBox(box)?1:0)
-  for(const {node,block,box,geo,low} of staticParts){
+  for(const {node,block,box,geo,low,range} of staticParts){
    if(block&&!block.visible)continue
    const near=box.distanceToPoint(cam)
+   if(near>range){node.layers.disable(0);continue}
    if(low)node.geometry=near>distance?low:geo
    // The same layer is used by the shadow pass. Retain nearby occluded casters.
    const shadow=quality&&node.castShadow&&near<19

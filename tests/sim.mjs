@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as sim from '../src/career.js'
 import {Match} from '../src/match.js'
+import {authorized} from '../src/club-access.js'
 import {clubs,catalog,contacts} from '../src/data.js'
 
 import {district,limits} from '../src/lots.js'
@@ -21,7 +22,7 @@ a.stats[0]++
 assert.notEqual(a.stats[0],b.stats[0])
 a.home[0][1]++
 assert.notEqual(a.home[0][1],b.home[0][1])
-assert.equal(Object.keys(catalog).length,20)
+assert.equal(Object.keys(catalog).length,22)
 assert.ok(!sim.valid(b,['bike',0,4,0,2],-1))
 assert.ok(!sim.valid(b,['sofa',-.6,.7,0,2],-1))
 assert.ok(sim.valid(b,['ball',-3.7,3,0,4],-1))
@@ -87,6 +88,7 @@ for(let club=0;club<clubs.length;club++){
  const wage=c.salary
  sim.sign(c,1)
  assert.notEqual(c.club,club)
+ assert.ok(authorized(c))
  assert.ok(c.salary>wage)
  assert.equal(c.season,2);assert.equal(c.round,0)
  assert.equal(c.career[0].goals,7)
@@ -174,6 +176,11 @@ assert.equal(frames(120,16.67),.9)
 assert.equal(frames(245,16.67),1)
 assert.equal(frames(400,33.33),.70)
 assert.equal(frames(1,33.33,false),1)
+assert.equal(frames(1,410),1)
+assert.equal(frames(25,16.67),1)
+assert.equal(frames(5,73),.8)
+assert.equal(frames(5,73),.75)
+assert.equal(frames(12,73,false),1)
 for(const s of merchants){
  const c=sim.makePlayer()
  const [open,close]=s.hours

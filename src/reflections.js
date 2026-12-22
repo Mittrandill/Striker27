@@ -6,7 +6,7 @@ export function registerWater(scene,surface,y,pool=false,bank=null){
  const water=scene.userData.water??=mirrors(scene)
  const {x,z}=surface.getWorldPosition(new T.Vector3())
  const bounds=pool?new T.Box3(new T.Vector3(x-2.85,y-.05,z-1.7),new T.Vector3(x+2.85,y+.05,z+1.7)):
-   new T.Box3(new T.Vector3(-155,y-.01,z-95),new T.Vector3(155,y+.01,z+95))
+   new T.Box3(new T.Vector3(-270,y-.36,z-95),new T.Vector3(270,y+.36,z+95))
  water.planes.push({surface,y,bounds,pool,bank})
  const u=surface.material.uniforms
  u.uSun=water.sun;u.uProjection=water.projection;u.uMirror=water.texture
@@ -31,7 +31,7 @@ function mirrors(scene){
   }
   if(!chosen)return
   chosen.surface.material.uniforms.uLive.value=1
-  if(ms!=null&&previous===chosen&&ms>=stamp&&ms-stamp<(scale<.9?83:42)&&
+  if(ms!=null&&previous===chosen&&ms>=stamp&&ms-stamp<(scale<=.75?110:scale<.9?83:42)&&
      eye.distanceToSquared(cam.position)<.12&&cam.getWorldDirection(dir).dot(last)>.998)return
   if(!target){
    target=new T.WebGLRenderTarget(q===2?768:512,q===2?432:288)

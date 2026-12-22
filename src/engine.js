@@ -40,7 +40,8 @@ export function draw(ms,adaptive=true){
   // immediately on camera cuts and on any manually requested still.
   const shadow=renderer.shadowMap
   shadow.autoUpdate=scale===1||ms==null
-  if(!shadow.autoUpdate&&(!shadowTime||ms-shadowTime>=32||cam.position.distanceToSquared(lastView)>1.6)){
+  const interval=scale<=.75?72:scale<=.8?48:32
+  if(!shadow.autoUpdate&&(!shadowTime||ms-shadowTime>=interval||cam.position.distanceToSquared(lastView)>1.6)){
    shadow.needsUpdate=true;shadowTime=ms;lastView.copy(cam.position)
   }
  }
@@ -401,10 +402,15 @@ export function human(parent,config={}){
     if(pose==='dive'){arms[i].rotation.z=s*2.75}
     if(pose==='jump'){arms[i].rotation.z=s*1.23;legs[i].rotation.x=-.31-s*.37;calves[i].rotation.x=1.14}
     if(pose==='sit'){hips.position.y=.584;legs[i].rotation.x=-1.51;calves[i].rotation.x=1.54;fore[i].rotation.x=-1.12}
-    if(pose==='pedal'){
+    if(pose==='swim'){
+      arms[i].rotation.x=clock+i*PI;arms[i].rotation.z=s*.51
+      fore[i].rotation.x=-.45;legs[i].rotation.x=s*sin(clock*3)*.22;calves[i].rotation.x=.26
+      head.rotation.x=-.64
+    }
+    if(pose==='pedal'||pose==='ride'){
       hips.position.y=1.006+.012*sin(clock*12)
       body.rotation.x=.69;head.rotation.x=-.56
-      const phase=clock*6+i*PI
+      const phase=(pose==='ride'?clock:clock*6)+i*PI
       const down=hips.position.y-.517+.158*cos(phase),forward=.344-.158*sin(phase)
       const knee=Math.acos(clamp(hypot(down,forward)/.844,-1,1))
       leg.rotation.x=-Math.atan2(forward,down)-knee

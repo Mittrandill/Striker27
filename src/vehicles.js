@@ -1,3 +1,4 @@
+import {surfaceWeather} from './weather-surfaces.js'
 import {preserveDetail} from './texels.js'
 import {T,PI,group,box,blob,label,batch,glow,floor,canvasMat,ell,beam,cyl,quality,finish} from './engine.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -45,7 +46,7 @@ function loadModel(spec){
   return scene
  })
 }
-function paint(color,body,taxi){
+function paint(color,body,taxi,parked){
  const m=quality?new T.MeshPhysicalMaterial({
   color,metalness:.35,roughness:.31,clearcoat:.91,clearcoatRoughness:.16,envMapIntensity:1.35
  }):new T.MeshStandardMaterial({color,metalness:.13,roughness:.36})
@@ -53,12 +54,15 @@ function paint(color,body,taxi){
  // chassis moves. The loader retains meshopt's per-node quantization transform.
  m.customProgramCacheKey=()=>taxi?'taxiPaint':'carPaint'
  m.onBeforeCompile=shader=>{
+  shader.uniforms.surfaceWeather=surfaceWeather
+  shader.uniforms.retention={value:parked?1:.56}
   shader.uniforms.chassis={value:new T.Vector4(...body.position.toArray(),body.scale.x)}
-  shader.vertexShader='uniform vec4 chassis; varying vec3 vCar;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform vec4 chassis; varying vec3 vCar; varying float catchSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vCar=position*chassis.w+chassis.xyz;
+   catchSnow=smoothstep(.19,.91,normal.y);
   `)
-  shader.fragmentShader='varying vec3 vCar;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='uniform vec4 surfaceWeather; uniform float retention; varying float catchSnow; varying vec3 vCar;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    float footprint=length(fwidth(vCar));
    float metallicGrain=fract(sin(dot(floor(vCar*613.),vec3(17.12,11.73,37.84)))*3973.);
@@ -66,6 +70,11 @@ function paint(color,body,taxi){
    float dirt=1.0-smoothstep(.12,.44,vCar.y);
    float grains=fract(sin(dot(floor(vCar.xy*480.),vec2(19.82,43.24)))*17983.);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.205,.155,.104),dirt*(.05+.14*grains));
+   float powder=surfaceWeather.y*retention;
+   float flakes=powder*(catchSnow+.31*dirt)*(.89+.11*sin(vCar.x*17.+vCar.z*12.));
+   float coat=smoothstep(.026,.67,flakes-.112*grains);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.73,.81,.915)*(.94+.1*metallicGrain),coat);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.307,.33),dirt*powder*grains*.59);
   `+(taxi?`
    vec2 stripe=vec2(vCar.x,vCar.y-.795+.028*vCar.x);
    if(abs(vCar.z)>.76 && abs(stripe.x)<1.76 && abs(stripe.y)<.049){
@@ -73,6 +82,11 @@ function paint(color,body,taxi){
     if(abs(stripe.y)>.04||checker<.5)diffuseColor.rgb=vec3(.011,.032,.074);
    }
   `:''))
+  shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
+   #include <metalnessmap_fragment>
+   metalnessFactor*=1.-coat;
+   roughnessFactor=mix(roughnessFactor,.9,coat);
+  `)
  }
  return m
 }
@@ -156,7 +170,7 @@ export function car(parent,index,parked=false){
   q.userData.far=far
   q.userData.local=local
   const model=template.clone(true),body=model.getObjectByName('body')
-  const coat=paint(color,body,taxi)
+  const coat=paint(color,body,taxi,parked)
   for(const part of model.children.slice()){
    if(!part.name.startsWith('wheel'))continue
    const hub=part.userData.pivot
@@ -193,10 +207,10 @@ export function car(parent,index,parked=false){
 
 // Use a small hysteresis band so a camera at the threshold does not flip meshes.
 export function showCar(p,distance){
- p.visible=distance<56
+ p.visible=distance<(quality?56:46)
  const {far,local}=p.userData
  if(!p.visible||!far)return
- const limit=quality===2?24:quality?18:12
+ const limit=quality===2?24:quality?(p.userData.parked?18:13):7.8
  far.visible=distance>limit+(far.visible?-1:1)
  local.visible=!far.visible
 }

@@ -1,6 +1,8 @@
+import {issueCard} from './club-access.js'
 import {clubs,roles,catalog,food,furniture,contacts,clamp,cash,skills} from './data.js'
+import {starterLot,studio,starterKit} from './starter-layout.js'
 export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>({
- name,role,club,num,skin,hair,stats:[...roles[role][2]],xp:0,sp:2,level:1,age:19,
+ name,role,club,num,skin,hair,clubCard:issueCard({name,club,num}),stats:[...roles[role][2]],xp:0,sp:2,level:1,age:19,
  cash:7300,salary:4000,fans:380,trust:48,energy:83,food:67,water:58,mood:78,
  date:510,round:0,season:1,next:2*1440+1080,results:[],table:league(),career:[],goals:0,assists:0,apps:0,
  bonds:[25,35,12,18,15,10],talked:[0,0,0,0,0,0],chats:[[],[],[],[],[],[]],dates:{},guest:-1,until:0,
@@ -8,6 +10,22 @@ export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>
  news:['İlk profesyonel sözleşmeni imzaladın. Ev anahtarın ve ilk maaşın hazır.'],
  earned:0,trophies:0,rank:0,offers:null
 })
+// A missing starter flag denotes a saved Riva 27 career. Never resize that home
+// or replace its inventory when loading a previous version of the game.
+export function homeDestination(c){
+ return c.starter?['home','Kiremit Sokak 3',starterLot.u,starterLot.v+.88]:['home','Bahçeli ev',-28,.65]
+}
+export function homeArrival(c,place){
+ if(place==='home')return {place,x:0,z:c.starter?1.66:2.67,yaw:0}
+ return {place,x:c.starter?starterLot.u:-28,z:c.starter?starterLot.v+1.52:1.52,yaw:Math.PI}
+}
+export function createCareer(...args){
+ const c=makePlayer(...args)
+ c.starter=true
+ c.home=structuredClone(starterKit)
+ c.news[0]='İlk maaşın hesabında. Kiremit Sokak 3’teki küçük evin anahtarını teslim aldın.'
+ return Object.assign(c,homeArrival(c,'home'),{hand:null,townVersion:1})
+}
 const league=()=>clubs.map((_,id)=>({id,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}))
 export const rating=c=>Math.round(c.stats.reduce((a,b)=>a+b,0)/5)
 export const ready=c=>Math.round(c.energy*.4+c.water*.23+c.food*.23+c.mood*.14)
@@ -99,7 +117,11 @@ export function meet(c,i,k){
  const error=pay(c,price,min)
  if(error)return error
  c.dates['meet'+i]=day(c)
- if(k===2){c.place='home';c.x=-2.8;c.z=1.8;c.guest=i;c.until=c.date+180}
+ if(k===2){
+   if(c.starter)Object.assign(c,homeArrival(c,'home'))
+   else {c.place='home';c.x=-2.8;c.z=1.8}
+   c.guest=i;c.until=c.date+180
+ }
  c.bonds[i]=clamp(c.bonds[i]+bond)
  update(c,d);if(k===3)gain(c,38)
  c.chats[i].push(['Bugüne ne dersin?',title,['Deniz havası iyi geldi.','Bir dahaki sefere benden!','Salonun çok güzel olmuş.','Beraber daha iyi çalışıyoruz.','İlk maçta bunu giyeceğim.'][k]])
@@ -173,7 +195,7 @@ export function settle(c,result){
 export function sign(c,i){
  const o=c.offers[i]
  if(o.id!==c.club)c.trust=42
- c.club=o.id;c.salary=o.wage;c.cash+=o.bonus
+ c.club=o.id;c.clubCard=issueCard(c);c.salary=o.wage;c.cash+=o.bonus
  c.age++;c.round=0;c.season++;c.table=league();c.results=[];c.offers=null
  return record(c,clubs[c.club][0]+' · Yeni sözleşme  ·  '+cash(c.salary)+' / maç')
 }
@@ -183,8 +205,12 @@ export function bounds(row){
 }
 export function valid(c,row,idx){
  const [x,z,w,d]=bounds(row)
- if(Math.abs(x)+w/2>7||Math.abs(z)+d/2>4.95)return false
- if(row[0]!=='carpet'&&Math.abs(x)<w/2+.87&&z+d/2>2.35)return false
+ const room=c.starter?studio:{x:7,z:4.95},trim=c.starter?.15:0
+ if(Math.abs(x)+w/2>room.x-trim||Math.abs(z)+d/2>room.z-trim)return false
+ if(row[0]!=='carpet'){
+   if(Math.abs(x)<w/2+.87&&z+d/2>(c.starter?1.15:2.35))return false
+   if(c.starter&&Math.abs(x-1.52)<w/2+.44&&Math.abs(z-2.7)<d/2+.44)return false
+ }
  if(row[0]!=='carpet'&&Math.abs(c.x-x)<w/2+.28&&Math.abs(c.z-z)<d/2+.26&&c.place==='home')return false
  return !c.home.some((o,i)=>{
    if(i===idx||(o[0]==='carpet')!==(row[0]==='carpet'))return false

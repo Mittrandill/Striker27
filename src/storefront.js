@@ -46,7 +46,39 @@ function books(p,x,y,z,w,j){
 }
 
 function goods(q,id,x,y,z,width,seed){
- if(id==='bakery'){
+ if(id==='roastery'){
+  const count=Math.floor(width/.325)
+  for(let j=0;j<count;j++){
+   const u=x+(j-(count-1)/2)*.325
+   if(seed%2){
+    const h=.238+random(j)*.098
+    box(q,.27,h,.156,u,y+h/2,z,'#c89d73')
+    box(q,.279,.041,.178,u,y+h,z,'#966846')
+    box(q,.196,.11,.017,u,y+.136,z+.079,j%2?'#633e2d':'#265550')
+    ell(q,.031,.042,.016,u,y+.136,z+.091,ivory,6).rotation.z=-.44
+   }else{
+    cyl(q,.109,.08,.173,u,y+.086,z,ivory,10)
+    cyl(q,.101,.101,.008,u,y+.174,z,iron,10)
+    ell(q,.062,.055,.024,u+.092,y+.105,z,ivory,6)
+   }
+  }
+ }else if(id==='pottery'){
+  const count=Math.floor(width/.4)
+  for(let j=0;j<count;j++){
+   const u=x+(j-(count-1)/2)*.4
+   const glaze=finish('enamel',['#b85332','#ecba61','#368c86',ivory][(j+seed)%4])
+   cyl(q,.141,.087,.189,u,y+.095,z,glaze,10)
+   cyl(q,.151,.151,.034,u,y+.188,z,ivory,10)
+   if((seed+j)%3===0){
+    cyl(q,.072,.141,.083,u,y+.244,z,glaze,10)
+    cyl(q,.081,.072,.094,u,y+.331,z,glaze,10)
+   }else{
+    cyl(q,.127,.127,.02,u,y+.201,z,'#4b362a',10)
+    for(const s of [-1,0,1])ell(q,.051,s?.071:.117,.056,u+.061*s,y+.268,z,'#51794a',7).rotation.z=-s*.65
+    ell(q,.044,.026,.042,u,y+.39,z,seed%2?'#f37768':'#f7c646',6)
+   }
+  }
+ }else if(id==='bakery'){
   for(let j=0;j<Math.floor(width/.365);j++)bread(q,x-width*.5+.21+.353*j,y+.102,z,seed+j)
  }else if(id==='books'){
   books(q,x,y,z,width,seed)
@@ -83,6 +115,15 @@ function counter(q,s){
  for(const y of [.115,.898])box(q,w,.065,.054,0,y,-2.531,s.color)
  box(q,.314,.066,.237,-w*.294,1.093,-2.853,iron)
  box(q,.34,.252,.05,-w*.294,1.238,-2.83,iron).rotation.x=.34
+ if(s.id==='roastery'){
+  box(q,1.18,.55,.44,.764,1.316,-2.969,s.color,.05)
+  for(const y of [1.063,1.479])box(q,1.176,.074,.346,.764,y,-2.691,finish('bronze',gold))
+  for(const x of [.444,.754,1.064]){
+   cyl(q,.069,.059,.103,x,1.407,-2.656,iron)
+   cyl(q,.058,.046,.095,x,1.148,-2.643,ivory)
+  }
+  label(q,'ESPRESSO   •   80 ₺',1.96,.38,0,.54,-2.498,s.color,ivory)
+ }
  const back=s.depth-.298
  box(q,w,2.35,.267,0,1.212,-back,s.color)
  for(let j=0;j<4;j++){
@@ -183,7 +224,7 @@ export function storefront(t,s,i){
  label(hatch,opening(s),1.753,.397,0,1.802,.079,iron,ivory)
  batch(hatch)
  const [x,z]=localPoint(s,0,-3.649)
- t.world.npc(x,z,(i+1)%6,s.angle,false,['chef','jacket','rose','track'][i])
+ t.world.npc(x,z,(i+1)%6,s.angle,false,['chef','jacket','rose','track','chef','jacket'][i])
  const seller=t.world.walkers.at(-1)
  t.world.hotSpot(...localPoint(s,0,-2.221),s.id,s.prompt,1.572)
  const spot=t.world.hot.at(-1)

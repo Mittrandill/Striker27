@@ -1,6 +1,6 @@
 import {T,group,box,ell,cyl,beam,blob,flat,mat,label,poster,tex,glow,batch,PI,tau,sin,cos,random} from './engine.js'
 import {catalog,colors} from './data.js'
-import {rug,worktop,breakfastBar} from './interior-details.js'
+import {rug,worktop,breakfastBar,ironCot,compactKitchen} from './interior-details.js'
 const metal='#26292b',wood='#95603d',white='#efe7d7',gold='#b48d4f'
 export {palm as plant} from './foliage.js'
 import {palm as plant} from './foliage.js'
@@ -80,6 +80,8 @@ export function furniture(p,row,c,editing=false){
  }
  function legs(a,b,h){for(const i of [-1,1])for(const j of [-1,1])cyl(q,.029,.021,h,i*a,h/2,j*b,metal)}
  switch(id){
+ case 'cot':ironCot(q,cc);break
+ case 'pantry':compactKitchen(q,cc);break
  case 'carpet':rug(q,w,d,cc);break
  case 'chair':case 'sofa':{
   const n=id==='sofa'?3:1

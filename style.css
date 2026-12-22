@@ -190,13 +190,14 @@ tr :first-child{text-align:left}
 #kickoff{position:absolute;top:14%;left:50%;transform:translateX(-50%);padding:13px 18px;font-weight:680;font-size:14px;text-align:center;border-bottom:2px solid var(--lime)}
 @media(max-width:640px){#kickoff{top:22%;width:max-content;max-width:87%;font-size:12px}}
 .panel:has(.map){width:min(95vw,650px);padding:24px}
-.map{isolation:isolate;overflow:hidden;background:#213746;aspect-ratio:128/152;height:auto;width:min(100%,415px);margin:12px auto;border:1px solid #ffffff1f}
+.map{isolation:isolate;overflow:hidden;background:#213746;aspect-ratio:244/197;height:auto;width:min(100%,630px);margin:12px auto;border:1px solid #ffffff1f}
+.panel:has(.map){width:min(96vw,690px)}
 .map>svg{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
 .routes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}
 .routes .row{min-width:0;margin:0;padding:11px 13px;font-size:13px}
 @media(max-width:470px){.routes .row{padding:9px 7px;font-size:11px}.routes .row svg{display:none}.routes .row small{font-size:10px}.panel:has(.map){padding:14px}}
 .map .me{pointer-events:none;box-shadow:0 0 0 5px #b8ff382f,0 0 7px #0007}
-.map button{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;font-weight:800;color:#101c2c;border-radius:6px;justify-content:center;font-size:12px;background:#fff;border:1px solid #0004}
+.map button{position:absolute;transform:translate(-50%,-50%);width:clamp(14px,3.4vw,20px);height:clamp(14px,3.4vw,20px);padding:0;font-weight:800;color:#101c2c;border-radius:6px;justify-content:center;font-size:12px;background:#fff;border:1px solid #0004}
 .map button.mapFriend{font-size:10px;width:17px;height:17px;background:#6fd5ff;border-radius:50%}
 .map button:hover,.map button:focus-visible{background:var(--lime);z-index:1}
 .vehicleCredits{margin-top:18px;font-size:12px;line-height:1.55;color:#aebfcf}

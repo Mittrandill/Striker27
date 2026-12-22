@@ -4,6 +4,8 @@ import {pitchedRoof} from './cottage-roof.js'
 import {extension,courts} from './lots.js'
 import {tree,shrub,palm} from './foliage.js'
 import {surface} from './harbour.js'
+import {starterHouse,isStarterLot} from './starter-house.js'
+import {neighbourhood} from './neighbourhood.js'
 
 const ivory='#f8ebd3',ink='#233437',oak='#83512d',brass='#b48d4f'
 const trim=['#305757','#a34d37','#4f6b89','#497274','#65512f','#39755b']
@@ -12,6 +14,7 @@ const plaster=['#f5d9aa','#eab78d','#e4c896','#c1d9cf','#dfbfac','#e5d9b5']
 // A local frame keeps the front steps, boundary and collision boxes aligned
 // on both sides of the street. The pool and its coping share one footprint.
 function garden(t,lot){
+ if(isStarterLot(lot))return starterHouse(t,lot)
  const {u,v,b,w,d,angle,frontage,len,style,villa}=lot
  const q=group(t.root,u,0,v)
  q.rotation.y=angle
@@ -265,7 +268,7 @@ export function upperTown(t){
  const p=group(t.root,0,0,-92)
  t.upperLamps=[-58.1,-40.51,-21.61,-2.45,12.19,31.17,49.93]
  // No vehicle lanes here. A continuous paved strip links all the front gates.
- floor(p,120,5.82,0,-.015,0,finish('plaza','#d3b998',36,2))
+ floor(p,124,5.82,0,-.015,0,finish('plaza','#d3b998',37,2))
  for(const s of [-1,1]){
   for(let j=0;j<2;j++)box(p,120,.013,.088,0,.001,s*(2.61+j*.156),j?oak:ivory)
   for(const x of t.upperLamps){
@@ -285,7 +288,7 @@ export function upperTown(t){
  t.blocks.push({q:p,x:0,z:-92,range:82})
  // Stone caps and irregular banks of rosemary soften the northern retaining wall.
  for(const mid of [-48,-24,0,24,48]){
-  const verge=group(t.root,mid,0,-118.64)
+  const verge=group(t.root,mid,0,-137.92)
   const rock=finish('stonework','#c4b297')
   box(verge,24,1.04,.411,0,.518,.97,rock)
   box(verge,24,.106,.482,0,1.065,.971,ivory)
@@ -297,8 +300,9 @@ export function upperTown(t){
   }
   for(let j=0;j<33;j++)shrub(verge,-11.577+j*.728,1.063,.79,.657,.47+.91*random(j+mid),43,j,j%7===0)
   batch(verge)
-  t.blocks.push({q:verge,x:mid,z:-118,range:49})
+  t.blocks.push({q:verge,x:mid,z:-137,range:49})
  }
  for(const court of courts)commonYard(t,court)
  for(const lot of extension)garden(t,lot)
+ neighbourhood(t)
 }

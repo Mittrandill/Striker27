@@ -3,7 +3,7 @@ import {clamp} from './data.js'
 export const chapters=[
  ['Defne’yi bul','Çocukluk arkadaşın eski bir fotoğraf bulmuş. Sahilde onunla yüz yüze konuş.',1],
  ['Emir’in itirazı','Serginin son karesini Emir’le planla. Onu sahil yolunda bulabilirsin.',0],
- ['Aynı köşe','Sahil sahasında bir çalışmada beş şuttan en az üçünü gole çevir.'],
+ ['Aynı köşe','Kulüp sahasının güney kalesinde beş şuttan en az üçünü gole çevir.'],
  ['Tribündeki boşluk','Bir lig maçını tamamla. Defne saha kenarından son kareyi çekecek.'],
  ['Baskıyı al','Defne’ye dön ve birlikte bir isim seçin.',1],
  ['Yamuk Kale','Fotoğrafını evinin duvarında görebilirsin.']
@@ -39,7 +39,7 @@ export function choose(c,i,choice){
  const lines=dialogue(c,i)
  if(!lines||![1,2].includes(choice))return
  const step=stage(c)
- const reply=step===0?'Emir’e söyle, topu getirsin.':step===1?'Saha solda, denizin kıyısında. Kaleciye haber verdim.':choice===1?'Mahalle yıllardır bu fotoğrafı bekliyordu.':'İlk iş yeni kale direklerini alıyorum.'
+ const reply=step===0?'Emir’e söyle, topu getirsin.':step===1?'Çamlı Yol’dan batıya dön. Kulübün güney kalesinde kaleci seni bekliyor.':choice===1?'Mahalle yıllardır bu fotoğrafı bekliyordu.':'İlk iş yeni kale direklerini alıyorum.'
  c.chats[i].push([lines[0],lines[choice],reply])
  if(step===0){
   c.storyTeam=choice===2
@@ -49,7 +49,7 @@ export function choose(c,i,choice){
  if(step===1){
   c.bonds[0]=clamp(c.bonds[0]+(choice===1?5:10))
   if(choice===1)c.stats[1]=Math.min(99,c.stats[1]+1)
-  return finishStep(c,choice===1?'Şut +1 · Sahil sahasına git.':'Emir +10 · Sahil sahasına git.')
+  return finishStep(c,choice===1?'Şut +1 · Kulüp sahasına git.':'Emir +10 · Kulüp sahasına git.')
  }
  c.storySponsor=choice===2
  if(c.storySponsor)c.cash+=2750

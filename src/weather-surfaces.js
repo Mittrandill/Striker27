@@ -3,6 +3,7 @@ import * as T from 'three'
 // Uniforms are shared by all batches in the current scene, even when the
 // material has been cloned. Changing the weather does not rebuild shaders.
 const air={value:new T.Vector4()},water={value:new T.Vector4()}
+export {water as surfaceWeather}
 export function setAtmosphere(v,climate,indoors){
  air.value.set(climate.age,v.gust,v.fall,v.cold)
  water.value.set(indoors?0:climate.wet,indoors?0:climate.cover,v.rain,v.daylight)
@@ -16,8 +17,12 @@ export function exposedSurface(m,kind,quality){
   shader.uniforms.air=air;shader.uniforms.weather=water;shader.uniforms.catchment={value:response}
   shader.vertexShader='varying vec3 worldPoint; varying float facing;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   worldPoint=(modelMatrix*vec4(transformed,1.)).xyz;
-   facing=dot(normalize(mat3(modelMatrix)*normal),vec3(0.,1.,0.));
+   mat4 surfaceModel=modelMatrix;
+   #ifdef USE_INSTANCING
+    surfaceModel*=instanceMatrix;
+   #endif
+   worldPoint=(surfaceModel*vec4(transformed,1.)).xyz;
+   facing=dot(normalize(mat3(surfaceModel)*normal),vec3(0.,1.,0.));
   `)
   shader.fragmentShader=`
    uniform vec4 weather,air;
@@ -65,7 +70,10 @@ export function foliageWeather(m){
    vec3 autumn=vec3(.49,.066,.009)+vec3(.37,.29,.016)*hue;
    vColor.rgb=mix(vColor.rgb,autumn*clamp(vColor.g*4.,.135,1.),air.z*.9);
    vColor.rgb=mix(vColor.rgb,vColor.rgb*vec3(.78,.74,.65),air.w);
-   vColor.rgb=mix(vColor.rgb,vec3(.68,.79,.87),weather.y*smoothstep(-.32,.55,normal.y));
+   // The blade sheets are double sided. Snow settles on the exposed
+   // upper surfaces regardless of their winding, with green in the folds.
+   float frost=smoothstep(.18,.91,abs(normal.y)+.21*hue);
+   vColor.rgb=mix(vColor.rgb,vec3(.69,.79,.87)*(.88+.12*hue),weather.y*frost*.88);
   `)
   shader.fragmentShader='varying vec2 bladeUV;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>

@@ -1,4 +1,5 @@
 import {T,group,scene,box,batch,finish,flat,mesh,PI,cos,sin,abs,arc,hypot,min,max} from './engine.js'
+import {cruise} from './snow.js'
 import {car,showCar} from './vehicles.js'
 
 // The map and both traffic lanes use the same centreline.
@@ -66,26 +67,32 @@ export class Streets{
     d:d*this.length/280,dir:i%2?-1:1,speed:3,model:car(scene,i)
   }))
  }
- update(c,dt,darkness=0){
-  for(const p of this.parked)showCar(p,hypot(c.x-p.position.x,c.z-p.position.z))
+ update(c,dt,darkness=0,snow){
+  for(const p of this.parked){
+   showCar(p,hypot(c.x-p.position.x,c.z-p.position.z))
+   if(p.visible)p.position.y=snow?.active?snow.depth(p.position.x,p.position.z)*.18:0
+  }
   for(const v of this.traffic){
    const point=this.at(v.d,v.dir*1.73)
    const dx=c.x-point.x,dz=c.z-point.z,x=cos(point.yaw)*v.dir,z=-sin(point.yaw)*v.dir
    const ahead=dx*x+dz*z,across=abs(dx*z-dz*x)
-   let target=point.z>4?5.65:7.72
-   if(across<1.69&&ahead>=0)target=min(target,max(0,(ahead-v.model.userData.length/2-.86)*1.55))
+   const target=point.z>4?5.65:7.72
+   let clearance=Infinity
+   if(across<1.69&&ahead>=0)clearance=max(0,ahead-v.model.userData.length/2-.86)
    for(const other of this.traffic){
     if(other===v||other.dir!==v.dir)continue
     const gap=((other.d-v.d)*v.dir+this.length)%this.length
-    target=min(target,max(0,(gap-5.54)*1.74))
+    clearance=min(clearance,max(0,gap-5.54))
    }
-   v.speed=min(target,v.speed+dt*2.63)
+   const grip=snow?.active?snow.grip(point.x,point.z):null
+   v.speed=grip?cruise(v.speed,target,clearance,grip,dt):min(target,clearance*1.55,v.speed+dt*2.63)
    v.d=(v.d+v.dir*dt*v.speed+this.length)%this.length
    const p=v.model
    const distance=hypot(dx,dz)
    showCar(p,distance)
    if(!p.visible)continue
-   p.position.set(point.x,0,point.z)
+   p.position.set(point.x,grip?snow.depth(point.x,point.z)*.18:0,point.z)
+   if(grip)snow.vehicle(v,point,v.speed,dt)
    p.rotation.y=point.yaw+(v.dir===1?0:PI)
    const {wheels,lights}=p.userData
    if(lights)lights.visible=darkness>.37

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {build} from 'esbuild'
+import {bundle as build} from '../bundle.cjs'
 import {makePlayer} from '../src/career.js'
 
 export async function checkTown(page,pic){
@@ -9,29 +9,76 @@ export async function checkTown(page,pic){
  const tour=process.argv.includes('--tour')
  // Supply the test runner with the game's normal input/update functions in an isolated build.
  const {outputFiles}=await build({
-  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,destinations,district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw})',resolveDir:process.cwd()+'/src'},
+  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw})',resolveDir:process.cwd()+'/src'},
   bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary'},minify:true,
   plugins:[{name:'http-textures',setup(b){
-   b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify(path.slice(path.indexOf('/maps/')+1)),loader:'json'}))
+   b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify('maps/'+path.replaceAll('\\','/').split('/maps/').pop()),loader:'json'}))
   }}]
  })
  await page.route('**/striker.js',route=>route.fulfill({contentType:'text/javascript',body:outputFiles[0].text}))
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--snow')){
+  const {winter}=await import('./winter.mjs')
+  return winter(page,pic)
+ }
+ if(process.argv.includes('--journey')){
+  const {journey}=await import('./journey.mjs')
+  return journey(page,pic)
+ }
  if(process.argv.includes('--bench')){
   const high=process.argv.includes('--high')
-  await page.setViewportSize({width:800,height:500})
+  const timing=process.argv.includes('--timing')
+  const winter=process.argv.includes('--winter')
+  await page.setViewportSize(timing?{width:1920,height:1080}:{width:800,height:500})
   await page.evaluate(({c,high})=>{
     localStorage.setItem('s27.options',JSON.stringify({quality:high?1:0,sound:false,adaptive:false}))
     localStorage.setItem('s27.career',JSON.stringify(c))
-  },{high,c:{...makePlayer(),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
+  },{high,c:{...makePlayer(),...(winter?{climate:{season:3,sky:6,time:1}}:{}),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
   await page.reload()
   trace('Save loaded')
   await page.locator('[data-act="resume"]').click()
   trace('Starting scene')
   await page.waitForSelector('#where')
   trace('Scene ready')
+  if(timing){
+   await page.waitForLoadState('networkidle')
+   const frames=await page.evaluate(async()=>{
+    const {renderer,world,c}=window.inspectTown(),gl=renderer.getContext()
+    const ext=gl.getExtension('WEBGL_debug_renderer_info')
+    const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+    const stats={gpu,weather:world.weather.climate.now.index,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
+    const snowy=c.climate?.sky===6
+    const views=snowy?[['square',5.6,-13.3,-.39],['street',20.1,7.73,-.904],['bay',0,22,Math.PI],['walking',-7,23.7,Math.PI/2],['riding',7.55,-94.47,Math.PI/2]]:
+     [['square',5.6,-13.3,-.39],['beach',-42.5,21,Math.PI],['street',20.1,7.73,-.904],['club',-157,-58,Math.PI/2],['gate',-58,-54,-Math.PI/2],['sand',-48,24.9,Math.PI/2],['swim',-42.5,38,Math.PI]]
+    for(const [name,x,z,yaw] of views){
+     Object.assign(c,{x,z,yaw})
+     Object.assign(world,{yaw,ready:false})
+     if(name==='riding')world.bicycle.toggle()
+     if(name==='swim'||name==='sand'||name==='walking'||name==='riding'){
+      world.player.root.rotation.y=Math.PI-yaw
+      window.inspectTown().keys.KeyW=true
+     }
+     let t0,elapsed=0,n=0
+     const warm=gpu.includes('SwiftShader')?5:45
+     for(let i=0;i<500;i++){
+      const t=await new Promise(requestAnimationFrame)
+      if(i===warm)t0=t
+      if(i<=warm)continue
+      elapsed=t-t0;n++
+      if(elapsed>2000&&n>=12)break
+     }
+     if(name==='sand'&&(!world.sand.marked||c.x<-46))throw Error('No sand marks')
+     if(name==='swim'&&(!world.swimming.active||c.z<=39))throw Error('Swimmer did not move')
+     if(name==='riding'&&(!c.riding||c.x<=9))throw Error('Bicycle did not move')
+     stats[name]={frames:n,ms:Math.round(elapsed),fps:+(1000*n/elapsed).toFixed(2)}
+    }
+    return stats
+   })
+   console.log(high?'High':'Performance','1920x1080 viewport, adaptive off',JSON.stringify(frames))
+   return
+  }
   await page.evaluate(()=>{window.requestAnimationFrame=()=>0})
   await page.waitForLoadState('networkidle')
   trace('Maps ready')
@@ -101,21 +148,44 @@ export async function checkTown(page,pic){
   if(motion){
    // Capture the actual skinned player, wind, shadows and water at a fixed
    // simulation rate, independently of the speed of the software GPU.
-   for(let frame=0;frame<120;frame++){
+   for(let frame=0;frame<360;frame++){
     const jpeg=await page.evaluate(frame=>{
-     const {world:w,c,cam,renderer,draw}=window.inspectTown()
+     const {world:w,c,cam,renderer,draw,interaction}=window.inspectTown()
      if(!frame){
       Object.assign(c,{x:-18,z:23.7,yaw:Math.PI/2,date:601,climate:{season:0,sky:0,time:-1}})
       w.weather.climate.reset(c)
       Object.assign(w,{yaw:c.yaw,ready:false,pitch:0,pace:0,jump:0})
       w.player.root.rotation.y=Math.PI/2
      }
+     const place=(x,z,yaw)=>{
+      Object.assign(c,{x,z,yaw,wetness:0})
+      delete c.swim
+      Object.assign(w,{yaw,ready:false,pace:0,jump:0})
+      w.player.root.rotation.y=Math.PI-yaw
+     }
+     if(frame===120)place(-48,24.83,Math.PI/2)
+     if(frame===192){place(-42.5,36.8,Math.PI);c.swim='sea'}
+     if(frame===288)place(-61.3,-54,-Math.PI/2)
      if(frame===53)w.leap()
-     for(let j=0;j<3;j++)
-      w.update(1/72,{KeyW:frame<111,ShiftLeft:frame>=27&&frame<95},(frame*3+j)/72)
-     const lift=.23*Math.exp(-(((frame-64)/9)**2))
-     cam.position.set(c.x+1.06-.008*frame,1.036+lift,c.z-2.91)
-     cam.lookAt(c.x+.231,.98+lift,c.z)
+     if(frame===305)interaction()
+     const keys={KeyW:frame<111||frame>=120&&frame<268||frame>=319,
+      ShiftLeft:frame>=27&&frame<95||frame>=157&&frame<192||frame>=220&&frame<264}
+     for(let j=0;j<3;j++)w.update(1/72,keys,(frame*3+j)/72)
+     if(frame<120){
+      const lift=.23*Math.exp(-(((frame-64)/9)**2))
+      cam.position.set(c.x+1.06-.008*frame,1.036+lift,c.z-2.91)
+      cam.lookAt(c.x+.231,.98+lift,c.z)
+     }else if(frame<192){
+      cam.position.set(c.x-2.27,1.63,c.z-2.37)
+      cam.lookAt(c.x-.48,.69,c.z)
+     }else if(frame<288){
+      const a=(frame-192)*.014-.4
+      cam.position.set(c.x+1.92*Math.cos(a),.32,c.z+2.34*Math.sin(a))
+      cam.lookAt(c.x,-.41,c.z+.09)
+     }else{
+      cam.position.set(-56.95-.017*(frame-288),1.73,-54.51)
+      cam.lookAt(-64,1.99,-54)
+     }
      draw(frame*1000/24,false)
      return renderer.domElement.toDataURL('image/jpeg',.946).split(',')[1]
     },frame)
@@ -125,6 +195,14 @@ export async function checkTown(page,pic){
    return
   }
   const views={
+   clearbay:[0,22,Math.PI,615,true],snowbay:[0,22,Math.PI,615,true],whiteout:[0,22,Math.PI,615,true],
+   wetbay:[0,22,Math.PI,615,true],nightbay:[0,22,Math.PI,1260,true],
+   beachwide:[-47,21.1,Math.PI,640,true],stands:[-152,-95,Math.PI/2,630,true],
+   beach:[-42.4,15.8,Math.PI,630,true],sand:[-48.1,26.9,2.27,720,true],
+   station:[1.3,-111.7,-.115,510,true],platform:[16.8,-127.89,-1.07,510,true],
+   bus:[-34.46,-47.25,-.34,510,true],roastery:[-22,-121.32,0,510,true],pottery:[22,-118.55,0,510,true],
+   gate:[-57.2,-54,-Math.PI/2,640,true],ground:[-158,-58,Math.PI/2,655,true],club:[-74,-51,0,590,true],
+   training:[-121.6,-17.5,Math.PI-.13,570,false],firsthome:[7.55,-94.5,0,530,true],
    lamplit:[-29.54,-98.24,.37,1250,true],terrace:[-34.42,-94.78,.31,1120,true],
    villa:[-26.65,-94.143,-.367,598,true],pool:[-29.54,-98.24,.37,650,true],
    boulevard:[-4.37,-91.04,-1.282,566,true],courtyard:[24.91,-96.62,.211,631,true],
@@ -157,7 +235,7 @@ export async function checkTown(page,pic){
   for(const name of selected.length?selected:Object.keys(views)){
    const stats=await page.evaluate(({view:[x,z,yaw,date=510,pov=false],name})=>{
     const {world:w,c,setHUD,draw,cam}=window.inspectTown()
-    const presets={sunrise:[0,1,0],coastline:[1,1,1],twilight:[1,0,2],rain:[2,3,1],wind:[0,2,1],winter:[3,5,1],blizzard:[3,6,1],storm:[2,4,2],moon:[1,0,3],autumn:[2,0,-1]}
+    const presets={clearbay:[1,0,1],snowbay:[3,5,1],whiteout:[3,6,1],wetbay:[2,3,1],nightbay:[1,0,3],sunrise:[0,1,0],coastline:[1,1,1],twilight:[1,0,2],rain:[2,3,1],wind:[0,2,1],winter:[3,5,1],blizzard:[3,6,1],storm:[2,4,2],moon:[1,0,3],autumn:[2,0,-1]}
     const [season,sky,time]=presets[name]??[-1,-1,-1]
     Object.assign(c,{x,z,yaw,date,climate:{season,sky,time}})
     w.weather.climate.reset(c)
@@ -165,6 +243,7 @@ export async function checkTown(page,pic){
     w.weather.climate.age=4
     Object.assign(w,{yaw,pov,ready:false,pitch:['riva','bakery','books','arcade','flowers','sports','cedar','lane','passage','promenade','alley'].includes(name)?-.113:['mini','fiat','coupe'].includes(name)?.154:.079})
     if(['native','scaled','villa','courtyard','kiremit','boulevard'].includes(name))w.pitch=-.113
+    if(['station','gate','club','firsthome','pottery'].includes(name))w.pitch=-.19
     if(name==='ridge')w.pitch=-.231
     if(name==='pool'||name==='lamplit')w.pitch=.074
     if(name==='terrace')w.pitch=-.121
@@ -211,6 +290,14 @@ export async function checkTown(page,pic){
      root.rotation.y=Math.PI+(name==='portrait'?.22:0)
      cam.position.set(c.x+.2,1.56,c.z+side*1.34)
      cam.lookAt(c.x,1.316,c.z)
+    }
+    if(name==='beachwide'){
+     cam.position.set(-54,4.65,16)
+     cam.lookAt(-41,.87,29)
+    }
+    if(name==='stands'){
+     cam.position.set(-152,13,-95)
+     cam.lookAt(-113,0,-48)
     }
     setHUD()
     if(['native','scaled'].includes(name)){
@@ -303,7 +390,7 @@ export async function checkTown(page,pic){
   }
   move(9.41,4.28)
   for(const [id,,x,z] of destinations){
-   const r=w.paths.route(c.x,c.z,{x,z})
+   const r=w.paths.route(c.x,c.z,w.access.target(c,{x,z}))
    result.paths.push([id,r.length])
    for(let i=1;i<r.length;i++){
     const [a,b]=r[i-1],[u,v]=r[i],n=Math.ceil(Math.hypot(u-a,v-b)*8)
@@ -316,10 +403,11 @@ export async function checkTown(page,pic){
    }
   }
   // Follow the same direction hints with the normal walking update, without setting the player position.
-  for(const id of ['bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
+  for(const id of ['club','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
    const [,,x,z]=destinations.find(a=>a[0]===id)
-   for(let j=0;j<680&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
-    const [,a]=w.paths.route(c.x,c.z,{x,z})
+   for(let j=0;j<1400&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
+    if(w.spot()?.id==='reader'&&x< -64)interaction()
+    const [,a]=w.paths.route(c.x,c.z,w.access.target(c,{x,z}))
     w.yaw=Math.atan2(a[0]-c.x,c.z-a[1])
     w.update(.041,{KeyW:true,ShiftLeft:true},j*.041)
    }

@@ -1,7 +1,7 @@
 import {T,scene,quality} from './engine.js'
 import {sky} from './sky.js'
 import {scenery} from './scenery.js'
-import {Climate} from './climate.js'
+import {Climate,fogDensity} from './climate.js'
 import {precipitation} from './precipitation.js'
 import {setAtmosphere} from './weather-surfaces.js'
 import {sound,windNoise} from './audio.js'
@@ -49,7 +49,7 @@ export class Weather{
   offset.set((home?18:34)*v.sunX,home?10+5*light:5+29*Math.max(.06,v.sunY),home?-36:22)
   scene.fog.color.copy(this.night).lerp(this.light,v.daylight)
    .lerp(this.amber,v.dusk*.59).lerp(this.cumulus,v.cloud*.7)
-  scene.fog.density=(home?.0031:.0037)+.004*v.cloud+.006*v.rain+.016*v.snow+.009*v.snow*v.wind+.003*v.thunder
+  scene.fog.density=fogDensity(v,home)
   return v
  }
 }

@@ -1,3 +1,4 @@
+import {authorized} from './club-access.js'
 import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
@@ -48,11 +49,11 @@ export function createForm(){
  '<button type="submit" class="primary">Kariyere Başla '+icon('arrow')+'</button></form>'
 }
 export function status(c){
- return Object.keys(needs).map(k=>'<div class="vital" title="'+needs[k]+'">'+icon(k==='energy'?'bolt':k)+'<div><strong>'+Math.round(c[k])+'</strong>'+meter(c[k],c[k]<24?'#ff8859':k==='water'?'#62d4f3':'var(--lime)')+'</div></div>').join('')
+ return Object.keys(needs).map(k=>'<div class="vital" title="'+needs[k]+'">'+icon(k==='energy'?'bolt':k)+'<div><strong>'+Math.round(c[k])+'</strong>'+meter(Math.round(c[k]),c[k]<24?'#ff8859':k==='water'?'#62d4f3':'var(--lime)')+'</div></div>').join('')
 }
 export function hud(c){
  return '<header><div class="place glass">'+icon('pin')+'<div><b id="where"></b><small id="date"></small><button id="conditions" data-act="weather" title="Hava durumu · H"></button></div></div><div class="right glass"><strong id="cash"></strong>'+btn('phone',icon('phone'),'','Telefon · Tab')+btn('pause',icon('pause'),'','Duraklat · Esc')+'</div></header>'+
- '<aside class="mission glass"></aside><div class="needs glass"></div><div id="prompt"></div><div id="bag"></div><div id="help" class="glass"><kbd>WASD</kbd> Yürü　<kbd>← →</kbd> Dön　<kbd>E</kbd> Kullan　<kbd>Tab</kbd> Telefon</div>'+touch(false)
+ '<aside class="mission glass"></aside><div class="needs glass"></div><div id="prompt"></div><div id="bag"></div><div id="help" class="glass"></div>'+touch(false)
 }
 export function touch(match){
  const key=(k,n,label='')=>'<button data-key="'+k+'" aria-label="'+(label||k)+'">'+n+'</button>'
@@ -61,6 +62,7 @@ export function touch(match){
 export function phone(c){
  const unread=contacts.filter((p,i)=>c.talked[i]<3&&available(c,'chat'+i)).length
  return title(c.age+' yaş　/　'+roles[c.role][1],c.name)+row(clubs[c.club][0],rating(c)+' GEN')+
+ row('BSK · Sporcu kartı',authorized(c)?'#'+c.num+' · Aktif':'Geçersiz')+
  '<div class="needs inline">'+status(c)+'</div>'+
  (c.outing?box('cancelwalk',contacts[c.outing.i][0]+' · '+meetTypes[c.outing.k][0],'Planı iptal et',icon('close')):'')+
  (c.place==='home'?box('decorate','Evi düzenle','Renkler, eşyalar ve depo',icon('home')):'')+
@@ -146,7 +148,7 @@ export function contracts(c){
 }
 export function controls(){
  return title('Striker 27','Kontroller')+'<h3>Mahalle</h3>'+
- [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
+ [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Bisiklete bin / in','E · WASD · Shift'],['Bisiklet freni','Boşluk'],['Plajdan yüz','Denize doğru yürü'],['Havuz / merdiven','E ile gir veya çık'],['Gar / Çamlı Yol','Durakta E'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
  '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Şut gücü / Top kap','Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
 }
 export function settings(o){
@@ -179,6 +181,7 @@ export function weather(c){
   (pref.sky>=0?'':'<p>Sıradaki tahmin · '+skies[f.next]+'</p>')+
   choose('season','Mevsim',seasons,pref.season)+choose('sky','Hava',skies,pref.sky)+
   choose('lighting','Gün ışığı',times,pref.time)+
+  '<p>Kar ve tipide örtü zamanla kalınlaşır. Derin karda daha çok güç harcarsın. Bisiklette durmak için Boşluk tuşuna erken bas.</p>'+
   '<p>Otomatik döngüde her mevsim 7 gün sürer. Gün ışığı seçimi maç ve dükkân saatlerini değiştirmez.</p>'+
   btn('forecast','Uygula','primary')+back('phone')
 }

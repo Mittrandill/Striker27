@@ -1,7 +1,7 @@
 // Metres. Parcel bounds are the source of truth, including the front garden.
 // A street-facing frame (+Z outwards) keeps doors, fences, collisions and map aligned.
 const {PI,sin,cos,abs}=Math
-export const limits={side:62,north:117.5,south:25.53}
+export const limits={side:62,west:168,north:131.5,south:25.53}
 const parcels=[]
 function parcel(street,x,z,frontage,depth,angle,style,detail=false,home=false){
  parcels.push({street,x,z,frontage,depth,angle,style,detail,home})

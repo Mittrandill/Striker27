@@ -1,82 +1,15 @@
-import {T,scene,group,box,cyl,beam,ell,blob,glow,floor,flat,tex,batch,label,PI,sin,cos,random} from './engine.js'
+import {T,quality,scene,group,box,cyl,beam,ell,blob,glow,floor,flat,tex,batch,label,PI,sin,cos,random} from './engine.js'
 
 import {registerWater} from './reflections.js'
 
-// Distort the reflection with two scales of wind-driven waves.
+import {waterMaterial,waveGrid} from './water-material.js'
+import {waveHeight,poolLevel,seaLevel} from './waves.js'
+
 export function surface(home=false,pool=null){
- const material=new T.ShaderMaterial({
-   defines:pool?{POOL:1}:{},
-   uniforms:{uLive:{value:0},uClock:{value:0},uLight:{value:1},uWind:{value:0},uDusk:{value:0},uCloud:{value:0}},
-   vertexShader:`
-     varying vec3 wp;
-     void main(){
-       wp=(modelMatrix*vec4(position,1.)).xyz;
-       gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
-     }`,
-   fragmentShader:`
-     varying vec3 wp;
-     uniform float uLight,uClock,uLive;
-     uniform mat4 uProjection;
-     uniform sampler2D uMirror;
-     uniform vec3 uSun;
-     uniform float uWind,uDusk,uCloud;
-     float hash(vec2 p){
-       vec3 v=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
-       v+=dot(v,v.yzx+33.33);
-       return fract((v.x+v.y)*v.z);
-     }
-     float noise(vec2 p){
-       vec2 i=floor(p),f=fract(p);
-       f=f*f*(3.-2.*f);
-       return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-     }
-     void main(){
-       float t=uClock*(.38+.14*uWind);
-       vec2 p=wp.xz;
-       vec2 swell=vec2(noise(p*.23+vec2(t*.24,0.)),noise(p*.45+vec2(0.,t*.31)));
-       float h=noise(p*vec2(.74,4.)+vec2(-t,.8*t)+swell*2.3);
-       float fine=noise(p*vec2(2.4,14.)+vec2(t,t*2.7)+swell*3.1);
-       vec3 v=normalize(cameraPosition-wp);
-       vec2 ripples=vec2(fine-.5,h-.5)*vec2(.077+uWind*.17,.16+uWind*.34);
-       #ifdef POOL
-        ripples*=.31;
-       #endif
-       vec3 reflected=reflect(-v,normalize(vec3(ripples.x,1.,ripples.y)));
-       vec3 bank=mix(vec3(.26,.51,.69),vec3(.88,.385,.169),uDusk);
-       bank=mix(bank,vec3(.18,.25,.31),uCloud)*(.23+.77*smoothstep(-.01,.29,reflected.y));
-       float f=pow(1.-abs(v.y),3.);
-       vec3 water=mix(vec3(.006,.064,.087),vec3(.019,.131,.16),h*.7+fine*.3);
-       vec3 tint=mix(vec3(.14,.2,.39),vec3(1.),uLight);
-       bank*=tint;
-       if(uLive>.5){
-        vec4 q=uProjection*vec4(wp,1.);
-        vec2 uv=.5+.5*q.xy/q.w+ripples*vec2(.21,.37);
-        vec2 margin=min(uv,1.-uv);
-        float inside=smoothstep(0.,.04,min(margin.x,margin.y));
-        bank=mix(bank,texture2D(uMirror,uv).rgb,inside);
-       }
-       #ifdef POOL
-        vec2 bed=(wp.xz+ripples*1.14-v.xz*.42)*6.5;
-        vec2 tile=abs(fract(bed)-.5);
-        float grout=smoothstep(.437,.506,max(tile.x,tile.y));
-        float caustic=pow(1.-abs(sin(h*9.+fine*1.73+t*.41)),3.);
-        water=mix(vec3(.007,.235,.291),vec3(.036,.527,.593),hash(floor(bed))*.29+grout*.42+.55*caustic);
-        tint+=vec3(.03,.12,.15)*(1.-uLight);
-       #endif
-       float reflectance=.095+f*.74;
-       #ifdef POOL
-        reflectance=.16+.71*pow(1.-abs(v.y),1.68);
-       #endif
-       vec3 col=mix(water*tint,bank,reflectance);
-       float glint=pow(max(0.,dot(reflected,uSun)),330.);
-       col+=glint*mix(vec3(.27,.43,.73),vec3(1.,.77,.43),uLight)*(.76+fine*3.)*(1.-uCloud);
-       col+=vec3(.35,.36,.33)*(.22+.68*uLight)*smoothstep(.88,.98,h*.57+fine*.43);
-       gl_FragColor=vec4(col,1.);
-       #include <tonemapping_fragment>
-       #include <colorspace_fragment>
-     }`
- })
- const o=pool?floor(pool.parent,5.6,3.35,pool.x,.105,pool.z,material):floor(scene,540,190,0,home?-3.1:-.49,home?-100:120.65,material)
+ const material=waterMaterial(!!pool,quality)
+ const o=pool?floor(pool.parent,5.6,3.35,pool.x,poolLevel,pool.z,material):floor(scene,540,190,0,home?-3.1:seaLevel,home?-100:120.65,material)
+ o.geometry=waveGrid(!!pool,quality)
+ if(!pool)o.renderOrder=-1
  registerWater(scene,o,o.position.y,!!pool,pool?.bank)
  return o
 }
@@ -128,12 +61,14 @@ export class Harbour{
   }
  }
  update(clock,day,v,age){
-  this.water.material.uniforms.uClock.value=age*(.84+v.wind*.78)
+  this.water.material.uniforms.uClock.value=age
   this.water.material.uniforms.uWind.value=v.wind
   this.water.material.uniforms.uDusk.value=v.dusk
   this.water.material.uniforms.uCloud.value=v.cloud
   this.water.material.uniforms.uLight.value=day
-  this.ferry.position.set(120-((clock*1.98+121)%240),-.41+.062*sin(clock*2),62)
+  const x=120-((clock*1.98+121)%240)
+  this.water.material.uniforms.boat.value=x
+  this.ferry.position.set(x,-.41+waveHeight(false,x,62,age,v.wind)*.64,62)
   this.ferry.rotation.x=.016*cos(clock*1.8)
   this.birds.forEach(({q,wings},i)=>{
    const t=clock*.116+i*2.5

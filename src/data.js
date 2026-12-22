@@ -49,7 +49,9 @@ export const catalog={
  coffee:['Kahve köşesi',1.12,.53,1340,'brew'],
  case:['Kupa dolabı',1.34,.58,3200,'trophy'],
  ball:['İmzalı top',.5,.5,900,'touch'],
- cactus:['Kaktüs',.46,.46,270,'rest']
+ cactus:['Kaktüs',.46,.46,270,'rest'],
+ cot:['Demir somya',1.1,2.16,580,'sleep'],
+ pantry:['Ocaklı eviye',2.22,.72,1150,'food']
 }
 export const colors=['#e5dfcc','#1a292b','#c77942','#78917d','#385271','#842e37','#c4ef4a']
 export const furniture=[

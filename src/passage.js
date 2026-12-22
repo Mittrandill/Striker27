@@ -42,9 +42,9 @@ export function passage(t,q,body){
 // The outer streets have room for planting at the bends and in the spaces
 // between front gates. Keep the narrow stretches free for pedestrians.
 const islands=[
- [-44.76,-51.87,'olive'],[-34.52,-53.18,'plane'],[-23.39,-55.17,'olive'],
+ [-44.76,-51.87,'olive'],[-32.28,-53.78,'plane'],[-23.39,-55.17,'olive'],
  [11.64,-55.37,'plane'],[23.43,-56.14,'olive'],[34.49,-54.24,'plane'],[44.84,-51.71,'lemon'],
- [-47.96,-48.56,'cypress'],[48,-49,'cypress'],[-49.06,-21.14,'olive'],[49.08,-21.14,'olive'],
+ [-47.96,-48.56,'cypress'],[48,-49,'cypress'],[-49.06,-19.14,'olive'],[49.08,-19.14,'olive'],
  [-49.42,.312,'plane'],[49.82,.312,'plane'],[-38.44,1.84,'lemon'],[39.22,1.84,'lemon'],
  [-3.78,-41.507,'cypress'],[3.78,-41.507,'cypress'],[-3.78,-45.091,'plane'],[3.78,-45.091,'plane'],
  [-26.74,-12.386,'lemon'],[26.74,-12.386,'olive'],[-32.24,-12.386,'olive'],[32.24,-12.386,'plane']

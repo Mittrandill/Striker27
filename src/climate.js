@@ -39,6 +39,11 @@ export function forecast(c){
   label:seasons[season]+' · '+skies[index]+' · '+degrees+'°'}
 }
 const channels=['cloud','wind','rain','snow','thunder','daylight','dusk','sunX','sunY','fall','cold']
+// Keep contrast across the 90–145 m strait. Local visibility in a storm
+// also depends on the density of falling snow and rain within 18 m.
+export function fogDensity(v,home=false){
+ return (home?.0015:.00195)+.00148*v.cloud+.00155*v.rain+.00165*v.snow+.0016*v.snow*v.wind+.00056*v.thunder
+}
 export class Climate{
  constructor(c){
   this.windOffset=0
@@ -46,6 +51,7 @@ export class Climate{
   this.lightning=0
   this.strike=4.7
   this.reset(c)
+  if(Number.isFinite(c.snowCover))this.cover=Math.max(0,Math.min(1,c.snowCover))
  }
  reset(c){
   this.now=forecast(c)
@@ -62,6 +68,7 @@ export class Climate{
   this.windOffset+=dt*(.17+v.gust*2.5)
   this.wet+=(v.rain-this.wet)*(1-Math.exp(-dt*(v.rain>this.wet?.21:.044)))
   this.cover+=(v.snow-this.cover)*(1-Math.exp(-dt*(v.snow>this.cover?.118:.033+.064*v.rain)))
+  c.snowCover=this.cover<.001?0:this.cover
   this.lightning=Math.max(0,this.lightning-dt*2.41)
   if(v.thunder>.7){
    this.strike-=dt

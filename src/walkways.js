@@ -1,10 +1,10 @@
 // Half-metre walkable cells, built once from the same collision boxes as the player.
 // A single flood from the current destination also works while approaching it from another lane.
 import {limits} from './lots.js'
-const {side,north,south}=limits
-const width=4*side+1,height=Math.floor(2*(north+south))+1,count=width*height
+const {side,west,north,south}=limits
+const width=2*(west+side)+1,height=Math.floor(2*(north+south))+1,count=width*height
 const index=(x,z)=>x+z*width
-const point=id=>[id%width*.5-side,Math.floor(id/width)*.5-north]
+const point=id=>[id%width*.5-west,Math.floor(id/width)*.5-north]
 const bucket=(i,j)=>i+j*width
 const cell=n=>Math.floor(n/4)
 export class Walkways{
@@ -22,7 +22,7 @@ export class Walkways{
      if(!this.buckets.has(k))this.buckets.set(k,[])
      this.buckets.get(k).push(wall)
     }
-   const lo=Math.max(0,Math.ceil((x+side-w-.36)*2)),hi=Math.min(width-1,Math.floor((x+side+w+.36)*2))
+   const lo=Math.max(0,Math.ceil((x+west-w-.36)*2)),hi=Math.min(width-1,Math.floor((x+west+w+.36)*2))
    const a=Math.max(0,Math.ceil((z+north-d-.36)*2)),b=Math.min(height-1,Math.floor((z+north+d+.36)*2))
    for(let j=a;j<=b;j++)if(hi>=lo)blocked.fill(1,index(lo,j),index(hi+1,j))
   }
@@ -39,11 +39,11 @@ export class Walkways{
   return false
  }
  nearest(x,z){
-  const cx=Math.round((x+side)*2),cz=Math.round((z+north)*2)
+  const cx=Math.round((x+west)*2),cz=Math.round((z+north)*2)
   let best=-1,d=Infinity
   for(let r=0;r<12&&best<0;r++)for(let j=Math.max(cz-r,0);j<=Math.min(height-1,cz+r);j++){
    for(let k=Math.max(0,cx-r);k<=Math.min(width-1,cx+r);k++){
-    const i=index(k,j),dist=(x+side-k*.5)**2+(z+north-j*.5)**2
+    const i=index(k,j),dist=(x+west-k*.5)**2+(z+north-j*.5)**2
     if(!this.blocked[i]&&dist<d){best=i;d=dist}
    }
   }
@@ -65,15 +65,25 @@ export class Walkways{
   }
  }
  line(a,b){
-  // Exact segment / expanded box intersection. Rounding to the nearest
-  // grid cell here can cut through the edge of a table or a corner.
-  const dx=b[0]-a[0]||1e-9,dz=b[1]-a[1]||1e-9
-  for(const [x,z,w,d] of this.walls){
-   const x0=(x-a[0]-w-.285)/dx,x1=(x-a[0]+w+.285)/dx
-   const z0=(z-a[1]-d-.285)/dz,z1=(z-a[1]+d+.285)/dz
-   if(Math.max(0,Math.min(x0,x1),Math.min(z0,z1))<Math.min(1,Math.max(x0,x1),Math.max(z0,z1)))return false
+  // Walk the 4 m buckets in segment order. Each bucket includes walls
+  // up to .435 m outside it, covering the .285 m clearance at corners.
+  if(!Number.isFinite(a[0]+a[1]+b[0]+b[1]))return false
+  const x=a[0],z=a[1],dx=b[0]-x||1e-9,dz=b[1]-z||1e-9
+  const sx=Math.sign(dx),sz=Math.sign(dz),stepX=4/Math.abs(dx),stepZ=4/Math.abs(dz)
+  let i=cell(x),j=cell(z)
+  let tx=((sx>0?i+1:i)*4-x)/dx,tz=((sz>0?j+1:j)*4-z)/dz
+  while(true){
+   const list=this.buckets.get(bucket(i,j))
+   if(list)for(let k=0;k<list.length;k++){
+    const wall=list[k],u=wall[0]-x,v=wall[1]-z
+    const x0=(u-wall[2]-.285)/dx,x1=(u+wall[2]+.285)/dx
+    const z0=(v-wall[3]-.285)/dz,z1=(v+wall[3]+.285)/dz
+    if(Math.max(0,Math.min(x0,x1),Math.min(z0,z1))<Math.min(1,Math.max(x0,x1),Math.max(z0,z1)))return false
+   }
+   if(tx>=1&&tz>=1)return true
+   if(tx<tz){i+=sx;tx+=stepX}
+   else{j+=sz;tz+=stepZ}
   }
-  return true
  }
  route(x,z,goal){
   const start=this.nearest(x,z),end=this.nearest(goal.x,goal.z)

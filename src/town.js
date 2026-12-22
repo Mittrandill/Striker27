@@ -15,7 +15,8 @@ export const stops=[
  ['juice','Limonatacı',14,-16.14],['clock','Saat kulesi',0,-29.7],['park','Çiçek Parkı',29,-22.5],...shopStops,
  ['vineyard','Asma Parkı',-28,-22.34],['lane','Çamlı Yol',0,-56.41],
  ['sedir','Sedir Evleri',-31,-94.15],['kiremit','Kiremit Sokak',12,-92],
- ['avlu','Emek Avlusu',26.39,-99.21]]
+ ['avlu','Emek Avlusu',26.39,-99.21],
+ ['station','Bebek Garı',0,-125],['bus','Çamlı Yol durağı',-36,-51.7]]
 function pennants(p,x,z,x2,z2,h,seed=1){
  const span=hypot(x-x2,z-z2),n=Math.ceil(span/.6),q=group(p,x,h,z)
  q.rotation.y=Math.atan2(z-z2,x2-x)
@@ -272,6 +273,8 @@ export class Town{
   })
  }
  area(x,z){
+  if(abs(x+36)<2.75&&abs(z+51.7)<1.72)return 'Çamlı Yol · 27G'
+  if(z< -116)return abs(x)<12?'Bebek Garı':'İstasyon Çarşısı'
   if(z< -68){
    if(abs(x)<2.61)return 'Sedir Geçidi'
    if(abs(x-26.39)<4.8&&z< -96.1)return 'Emek Avlusu'
@@ -314,5 +317,6 @@ export class Town{
    this.lamp.position.set(14*Math.tanh(c.x*.162),3.87,-18)
    this.lamp.intensity=34*(1-light)
   }else this.lamp.intensity=0
+  this.railService(c,light)
  }
 }

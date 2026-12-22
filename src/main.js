@@ -4,7 +4,9 @@ import {visitShop} from './shops.js'
 import * as ui from './ui.js'
 import * as sim from './career.js'
 import * as story from './story.js'
-import {destinations,townMap} from './townmap.js'
+import {ride} from './transit.js'
+import {seconds} from './open-water.js'
+import {townMap,addresses} from './townmap.js'
 import {World,plans,visits} from './world.js'
 import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
@@ -63,8 +65,7 @@ function create(){
    e.preventDefault()
    const name=$('#name').value.replace(/[^\p{L} '\-]/gu,'').trim().replace(/ +/g,' ')
    if(name.length<2)return toast('En az iki harfli bir ad gir.')
-   c=sim.makePlayer(name,+$('#role').value,+$('#club').value,+$('#num').value,+$('#skin').value,$('#hair').selectedIndex)
-   Object.assign(c,{place:'street',x:9.41,z:4.28,yaw:-.27,hand:null,townVersion:1})
+   c=sim.createCareer(name,+$('#role').value,+$('#club').value,+$('#num').value,+$('#skin').value,$('#hair').selectedIndex)
    save();enterWorld(true)
  }
 }
@@ -83,25 +84,54 @@ function enterWorld(first=false){
   match=null;field=null;quick=false;pausedFrom=false;poseTime=0
   change('life');setup(opts.quality);world=new World(c)
   pane.innerHTML=ui.hud(c);setHUD()
-  if(first){navigation={x:0,z:-4,name:'Kıyı Kafe'};toast('Kıyı Kahve solunda. Meydan için tabelayı takip et.')}
+  if(first){navigation=null;toast('Kiremit Sokak 3 · E ile kapıdan çık, B ile evini düzenle.')}
   if(c.offers)contracts()
  })
+}
+const lastHTML=new WeakMap()
+function renderChanged(node,html){
+ if(lastHTML.get(node)===html)return
+ node.innerHTML=html
+ lastHTML.set(node,html)
 }
 function setHUD(){
  if(!world||state!=='life')return
  $('#where').textContent=world.location()
- $('#conditions').textContent=forecast(c).label
+ const help=$('#help'),move=c.swim?'Yüz':c.riding?'Sür':'Yürü'
+ if(help.dataset.move!==move){
+  help.dataset.move=move
+  const action=c.riding?'<kbd>Shift</kbd> Hızlan　<kbd>Boşluk</kbd> Fren':
+   c.swim?'<kbd>Shift</kbd> Hızlan':'<kbd>E</kbd> Kullan'
+  help.innerHTML='<kbd>WASD</kbd> '+move+'　<kbd>← →</kbd> Dön　'+action+'　<kbd>Tab</kbd> Telefon'
+ }
+ const depth=world.snow&&!c.swim?Math.round(100*world.snow.depth(c.x,c.z)):0
+ $('#conditions').textContent=forecast(c).label+(depth?' · '+depth+' cm kar':'')+(c.wetness>.04?' · Islak %'+Math.ceil(c.wetness*100):'')
  $('#date').textContent='Gün '+(sim.day(c)+1)+'　'+time(c.date)
  $('#cash').textContent=cash(c.cash)
- $('.needs').innerHTML=ui.status(c)
+ renderChanged($('.needs'),ui.status(c))
  const s=world.spot()
  if(!world.home&&navigation&&Math.hypot(c.x-navigation.x,c.z-navigation.z)<1.9)navigation=null
- const goal=plans[c.outing?.k]||navigation||{name:'Boğaz Arena',x:28,z:-4}
- const route=world.home?null:world.paths.route(c.x,c.z,goal)
+ if(navigation?.id==='cycle'&&c.riding)navigation=null
+ if(world.trialMessage){
+  toast(world.trialMessage);world.trialMessage=''
+  if(!world.trial.active)save()
+ }
+ const trial=world.trial?.active?world.trial:null
+ const exit=trial?.target||(world.swimming.active?world.swimming.ladder():null)
+ const final=exit||plans[c.outing?.k]||navigation||{name:'Boğaz Arena',x:28,z:-4}
+ const goal=world.access?.target(c,final)||final
+ const route=world.home?null:exit?[[c.x,c.z],[goal.x,goal.z]]:world.paths.route(c.x,c.z,goal)
  const dist=route?.reduce((total,[x,z],i)=>i?total+Math.hypot(x-route[i-1][0],z-route[i-1][1]):0,0)
  const a=route?Math.atan2(route[1][0]-c.x,c.z-route[1][1])-world.yaw:0
- let aim=c.place==='home'?'Düzenle [B]  ·  Çıkış kapısı':goal.name+'　'+Math.round(dist)+' m <b style="display:inline-block;transform:rotate('+a+'rad)">↑</b>'
- $('.mission').innerHTML=aim+'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):'Maç vakti · Oyuncu girişine git')+'</small>'
+ const aim=c.place==='home'?(navigation?navigation.name+' · Kapıdan çık':'Düzenle [B]  ·  Çıkış kapısı'):(trial?.label||goal.name)+'　'+Math.round(dist)+' m <b style="display:inline-block;transform:rotate('+a+'rad)">↑</b>'
+ const mission=$('.mission')
+ let heading
+ if(trial){
+  const time=trial.next?seconds(Math.round(trial.elapsed*100)):'1 → 2 → 3 → 1'
+  const record=c.seaBest?'Rekor '+seconds(c.seaBest):'Bebek Plajı'
+  heading=aim+'<small>'+time+' · '+record+'</small>'
+ }else heading=aim+'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):'Maç vakti · Oyuncu girişine git')+'</small>'
+ renderChanged(mission,heading)
  const group=world.destination(s)
  const key=(s?.id||'')+(group?'group':'')
  const name=s?.name||''
@@ -110,10 +140,10 @@ function setHUD(){
   $('#prompt').dataset.name=name
   $('#prompt').innerHTML=s?btn('interact','<kbd>E</kbd>'+(group?contacts[c.outing.i][0]+' · '+sim.meetTypes[c.outing.k][0]:s.name)):''
  }
- $('#bag').innerHTML=c.hand!=null?btn('consume','<kbd>F</kbd>'+food[c.hand][0]):''
+ renderChanged($('#bag'),c.hand!=null?btn('consume','<kbd>F</kbd>'+food[c.hand][0]):'')
 }
 function go(place){
- Object.assign(c,place==='home'?{place,x:0,z:2.67,yaw:0}:{place,x:-28,z:1.52,yaw:PI})
+ Object.assign(c,sim.homeArrival(c,place))
  if(place==='home'){navigation=null;c.outing=null}
  save();enterWorld()
 }
@@ -140,7 +170,7 @@ function log(){
 function interaction(){
  if(world.pose==='sit')return
  const s=world.spot()
- if(!s)return toast('Bir kişiye, tezgâha veya eşyaya yaklaş.')
+ if(!s)return toast(c.swim?'Çıkmak için kıyıya yüz veya merdivene yaklaş.':'Bir kişiye, tezgâha veya eşyaya yaklaş.')
  if(world.destination(s)){
    const {i,k}=c.outing,friend=world.companion
    if(Math.hypot(friend.x-c.x,friend.z-c.z)>3.4)return toast(contacts[i][0]+' yolda. Biraz bekle.')
@@ -156,10 +186,36 @@ function interaction(){
   const message=visitShop(c,s.merchant)
   save();setHUD();return toast(message)
  }
- let id=s.id
+ let id=s.id.startsWith('pool:')?'pool':s.id
  if(id.startsWith('friend:'))return friend(+id.split(':')[1])
  if(id.startsWith('item:'))id=catalog[c.home[+id.split(':')[1]][0]][4]
  switch(id){
+  case 'trial':{
+   const message=world.trial.toggle(c,world.companion)
+   if(world.trial.active){
+    if(!c.swim)world.yaw=Math.PI
+    sound('go')
+   }else world.showMarkers?.(null)
+   setHUD();return toast(message)
+  }
+  case 'reader':{
+   const msg=world.access.tap(c,world.companion)
+   sound(world.access.grant?'hit':'denied')
+   setHUD();return toast(msg)
+  }
+  case 'wading':return toast(s.name)
+  case 'cycle':case 'dismount':{
+   const msg=world.bicycle.toggle()
+   save();setHUD();return toast(msg)
+  }
+  case 'sea':case 'dry':case 'pool':{
+   const msg=world.swimming.change(s)
+   save();setHUD();return toast(msg)
+  }
+  case 'station':case 'bus':{
+   const msg=ride(c,id,world)
+   save();setHUD();return toast(msg)
+  }
   case 'fruit':case 'juice':return action(id==='fruit'?'buy:9':'buy:8')
   case 'spring':{
    const error=sim.pay(c,0,2)
@@ -214,7 +270,7 @@ function practice(){
  world.court.start();release();pane.hidden=true;modal='drill'
  overlay.hidden=false;overlay.className='drill'
  overlay.innerHTML=btn('close',icon('close'),'glass pause','Çık')+
-  '<div class="training glass"><div class="cap">Sahil sahası · Bitiricilik</div><strong id="tries"></strong><div class="meter"><i></i></div><small>A / D ile nişan al. Boşluk ile güç ver, bırakınca vur.</small></div>'+
+  '<div class="training glass"><div class="cap">Kulüp sahası · Bitiricilik</div><strong id="tries"></strong><div class="meter"><i></i></div><small>A / D ile nişan al. Boşluk ile güç ver, bırakınca vur.</small></div>'+
   '<div id="matchInfo"></div><div class="shoot"><button data-key="KeyA">←</button><button data-key="KeyD">→</button><button data-key="Space">Şut</button></div>'
 }
 function updatePractice(dt){
@@ -395,7 +451,7 @@ function action(key){
   case 'pause':return pause()
   case 'close':return dismiss()
   case 'map':return map()
-  case 'court':navigation={name:'Sahil sahası',x:-47,z:20.3};close();setHUD();return
+  case 'court':return action('target:court')
   case 'phone':return phone()
   case 'story':return chapter()
   case 'chapter':{
@@ -419,7 +475,7 @@ function action(key){
    c.sp--;c.stats[i]++;save();return action('profile')
   case 'league':return show('league',ui.league(c))
   case 'target':{
-   const [,name,x,z]=destinations.find(r=>r[0]===n);navigation={name,x,z}
+   const [,name,x,z]=addresses(c).find(r=>r[0]===n);navigation={id:n,name,x,z}
    close();setHUD();return
   }
   case 'find':{
@@ -433,6 +489,7 @@ function action(key){
    if(!world.home)return
    toast(sim.meet(c,i,2));save();return enterWorld()
   case 'meet':
+   if(c.riding||c.swim)return toast('Yürüyüş için önce karada ve yaya olmalısın.')
    if(world.spot()?.id!=='friend:'+i)return
    if(plans[+o]&&!world.home){
     if(c.outing)return toast('Önce mevcut planı bitir veya telefondan iptal et.')
@@ -503,7 +560,7 @@ function key(k,down){
   if(k==='KeyF')return consume()
   if(k==='KeyH')return action('weather')
   if(k==='KeyV'){world.pov=!world.pov;return}
-  if(k==='Space')return world.leap()
+  if(k==='Space'&&!c.riding)return world.leap()
   if(k==='KeyB')return edit()
   keys[k]=true
  }

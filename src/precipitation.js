@@ -5,13 +5,17 @@ import {district} from './lots.js'
 // Coordinates are world XZ. Roof masks cut precipitation off at the eaves,
 // including when looking from indoors through the doors and windows.
 function shelter(home,stadium){
- const n=768,px=new Uint8Array(n*n),index=x=>Math.round((x+128)*n/256)
+ const n=1152,px=new Uint8Array(n*n),index=x=>Math.round((x+192)*n/384)
  function cover(x,z,w,d,h=4.16){
   for(let j=index(z-d/2);j<index(z+d/2);j++)
    px.fill(Math.round(h*16),n*j+index(x-w/2),n*j+index(x+w/2))
  }
  if(home)cover(0,0,14.1,10.3,8)
  else if(!stadium){
+  cover(-74,-68.5,12.7,19.7,4.1);cover(-74,-58.2,6.4,2,3.3)
+  for(const z of [-46,-70])cover(-83.6,z,1.8,6,2.2)
+  cover(-162,-58,6.5,38,5.9)
+  cover(0,-126,17,6.4,4);cover(-36,-52.3,5,1.9,2.6)
   for(const {u,v,a,b,d,w,h} of district)cover(u-a*d*.5,v-b*d*.5,(a?d:w)+.6,(a?w:d)+.6,h+1.45)
   for(const s of merchants){
    const d=s.depth/2-.45
@@ -28,6 +32,7 @@ function shelter(home,stadium){
 
 export function precipitation(scene,quality,home,stadium){
  const roof=shelter(home,stadium)
+ scene.userData.roof=roof
  let seed=27
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const time={value:0},breeze={value:0},shift={value:0},sun={value:1}
@@ -66,9 +71,10 @@ export function precipitation(scene,quality,home,stadium){
       pos+=vec2(cos(time*1.4+seed.y*20.),sin(time+seed.z*22.))*.38;
      #endif
      p.xz=cameraPosition.xz+mod(pos-cameraPosition.xz+span*.5,span)-span*.5;
-     float mask=texture2D(roof,p.xz/256.+.5).r*15.94;
+     if(p.z>25.7&&p.y<.04)p.y=-.46;
+     float mask=texture2D(roof,p.xz/384.+.5).r*15.94;
      float range=distance(cameraPosition,p);
-     alpha=smoothstep(.56,1.6,range)*(1.-smoothstep(12.,18.,range))*step(mask,p.y)*(.65+.35*sun);
+     alpha=smoothstep(.56,1.6,range)*(1.-smoothstep(12.,18.,range))*step(mask,max(p.y,0.))*(.65+.35*sun);
      vec4 mv=viewMatrix*vec4(p,1.);
      #if LAYER==0
       vec3 dir=vec3(breeze*.37,-1.,-breeze*.13);
