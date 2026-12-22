@@ -1,0 +1,221 @@
+import * as T from 'three'
+import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js'
+
+const vertexShader=`
+ varying vec2 coords;
+ void main(){coords=uv;gl_Position=vec4(position.xy,0.,1.);}
+`
+const highlights=`
+ uniform sampler2D base;
+ uniform vec2 px;
+ varying vec2 coords;
+ void main(){
+   vec3 sum=vec3(0.);
+   for(int i=0;i<4;i++){
+     vec2 d=vec2(i%2,i/2)*2.-1.;
+     vec3 c=texture2D(base,coords+px*d).rgb;
+     float y=max(max(c.r,c.g),c.b);
+     sum+=min(vec3(6.),c*smoothstep(.72,1.65,y));
+   }
+   gl_FragColor=vec4(sum*.25,1.);
+ }
+`
+const blur=`
+ uniform sampler2D source;
+ uniform vec2 axis;
+ varying vec2 coords;
+ void main(){
+   vec3 c=texture2D(source,coords).rgb*.227027;
+   c+=.316216*(texture2D(source,coords+axis*1.384615).rgb+texture2D(source,coords-axis*1.384615).rgb);
+   c+=.070270*(texture2D(source,coords+axis*3.230769).rgb+texture2D(source,coords-axis*3.230769).rgb);
+   gl_FragColor=vec4(c,1.);
+ }
+`
+const space=`
+ uniform sampler2D depth;
+ uniform vec2 px;
+ uniform mat4 invProjection;
+ varying vec2 coords;
+ vec3 viewPos(vec2 uv){
+    // A half-size AO pixel otherwise straddles four depth texels. Round to
+    // one consistent pixel centre for both depth reads and unprojection.
+    uv=(floor(uv/px+0.001)+0.5)*px;
+    float d=texture2D(depth,uv).r;
+    vec4 q=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
+    return q.xyz/q.w;
+ }
+`
+const ambient=space+`
+ float occlusion(vec3 p){
+   // Reconstruct the most continuous local tangent, rejecting depth discontinuities.
+   if(p.z < -49.)return 1.;
+   vec3 xa=p-viewPos(coords-vec2(px.x,0.));
+   vec3 xb=viewPos(coords+vec2(px.x,0.))-p;
+   vec3 ya=p-viewPos(coords-vec2(0.,px.y));
+   vec3 yb=viewPos(coords+vec2(0.,px.y))-p;
+   vec3 n=normalize(cross(abs(xa.z)<abs(xb.z)?xa:xb,abs(ya.z)<abs(yb.z)?ya:yb)+vec3(0.,0.,1e-12));
+   float angle=6.28318*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   vec2 dir=vec2(cos(angle),sin(angle));
+   float rad=clamp(.31/(max(-p.z,.1)*px.y),7.,62.);
+   float occ=0.;
+   for(int j=0;j<SAMPLES;j++){
+     float t=(float(j)+.5)/float(SAMPLES);
+     vec2 delta=floor(dir*(2.+rad*t*t)+.5)*px;
+     vec3 v=viewPos(coords+delta)-p;
+     float l=max(length(v),.0001);
+     occ+=max(0.,dot(v,n)/l-.09)*(1.-smoothstep(.08,.55,l));
+     dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+   }
+   return clamp(1.-2.35*occ/float(SAMPLES),.35,1.);
+ }
+ void main(){
+    vec3 p=viewPos(coords);
+    gl_FragColor=vec4(occlusion(p),min(-p.z/50.,1.),0.,1.);
+ }
+`
+// Spatial reconstruction in linear light. Smooth along the edge, not across it.
+// Limit overshoot independently per channel to protect emissive signs and fine branches.
+const resolve=`
+ uniform float detail;
+ vec3 reconstruct(){
+   vec3 c=texture2D(base,coords).rgb;
+   if(detail<=0.)return c;
+   vec2 dx=vec2(px.x,0.),dy=vec2(0.,px.y);
+   vec3 l=texture2D(base,coords-dx).rgb,r=texture2D(base,coords+dx).rgb;
+   vec3 t=texture2D(base,coords-dy).rgb,b=texture2D(base,coords+dy).rgb;
+   vec3 lo=min(c,min(min(l,r),min(t,b))),hi=max(c,max(max(l,r),max(t,b)));
+   vec3 lum=vec3(.2126,.7152,.0722);
+   vec2 gradients=vec2(dot(abs(l-r),lum),dot(abs(t-b),lum));
+   vec2 weight=gradients.yx+vec2(.026);
+   weight/=weight.x+weight.y;
+   vec3 along=.5*(weight.x*(l+r)+weight.y*(t+b));
+   vec3 mean=mix(along,.25*(l+r+t+b),.48);
+   float contrast=dot(hi-lo,lum)/(.04+dot(hi,lum));
+   float gain=detail*(1.-.73*smoothstep(.45,1.,contrast));
+   vec3 limit=(hi-lo)*.065;
+   return clamp(c+(c-mean)*gain,max(vec3(0.),lo-limit),hi+limit);
+ }
+`
+const composite=space+`
+ uniform sampler2D base,sheen,contact;
+`+resolve+`
+ uniform float exposure;
+ uniform vec2 stepAO;
+ // A depth-weighted reconstruction softens the sampling pattern without
+ // dragging dark foreground silhouettes across the sky.
+ float ambientTerm(){
+   float z=min(-viewPos(coords).z/50.,1.);
+   vec2 v=vec2(0.);
+   vec2 grid=coords/stepAO-.5;
+   vec2 blend=fract(grid);
+   for(int i=0;i<2;i++)for(int j=0;j<2;j++){
+    vec2 tap=vec2(i,j);
+    vec2 sampleAt=(floor(grid)+tap+.5)*stepAO;
+    vec2 spatial=1.-abs(blend-tap);
+    vec2 info=texture2D(contact,sampleAt).rg;
+    float weight=(1.-smoothstep(.0006,.004+z*.036,abs(z-info.g)))*spatial.x*spatial.y;
+    v+=vec2(info.r,1.)*weight;
+   }
+   return v.y>.001?v.x/v.y:1.;
+ }
+ vec3 film(vec3 x){
+   // Soft shoulder for direct sun and practical lights, with headroom for deep navy fabric.
+   vec3 a=x*(2.51*x+.03),b=x*(2.43*x+.59)+.14;
+   vec3 c=mix(x/(.74+x),a/b,.62);
+   float y=dot(c,vec3(.2126,.7152,.0722));
+   c=mix(vec3(y),c,1.055);
+   c*=mix(vec3(.92,.987,1.09),vec3(1.045,1.009,.955),smoothstep(.03,.65,y));
+   return clamp(c+vec3(.002,.003,.005),0.,1.);
+ }
+ void main(){
+   vec3 c=reconstruct();
+   float ao=ambientTerm();
+   vec3 sum=texture2D(sheen,coords).rgb;
+   vec2 r=coords-.5;
+   c=film((c*ao+sum*.145)*exposure*(1.-.33*dot(r,r)));
+   gl_FragColor=vec4(c,1.);
+   #include <colorspace_fragment>
+ }
+`
+function quad(fragmentShader,uniforms,q){
+ return new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
+  defines:{SAMPLES:q===2?18:10},depthTest:false,depthWrite:false}))
+}
+export class Optics{
+ constructor(renderer,q){
+   this.q=q
+   const hdr=renderer.extensions.has('EXT_color_buffer_float')
+   const type=hdr?T.HalfFloatType:T.UnsignedByteType
+   this.color=new T.WebGLRenderTarget(1,1,{type,samples:Math.min(renderer.capabilities.maxSamples,q===2?4:2),
+     depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+   this.small=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
+   this.temp=this.small.clone()
+   this.ao=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
+   const px={value:new T.Vector2(1,1)},base={value:this.color.texture}
+   this.bright=quad(highlights,{px,base},q)
+   this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
+   const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
+   this.contact=quad(ambient,view,q)
+   this.lens=quad(composite,{...view,base,detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.size=new T.Vector2()
+ }
+ draw(renderer,scene,cam,scale=1){
+   renderer.getDrawingBufferSize(this.size)
+   const w=Math.max(2,Math.round(this.size.x*scale)),h=Math.max(2,Math.round(this.size.y*scale))
+   const a=Math.max(2,Math.ceil(w/4)),b=Math.max(2,Math.ceil(h/4))
+   this.color.setSize(w,h);this.small.setSize(a,b);this.temp.setSize(a,b)
+   const u=this.lens.material.uniforms
+   const ratio=this.q===2?.75:.5
+   this.ao.setSize(Math.ceil(w*ratio),Math.ceil(h*ratio))
+   u.stepAO.value.set(1/this.ao.width,1/this.ao.height)
+   u.px.value.set(1/w,1/h);u.invProjection.value=cam.projectionMatrixInverse
+   u.detail.value=Math.min(.86,3.5*(1-scale))
+   u.exposure.value=scene.userData.exposure??1
+   renderer.setRenderTarget(this.color);renderer.render(scene,cam)
+   renderer.setRenderTarget(this.ao);this.contact.render(renderer)
+   renderer.setRenderTarget(this.small);this.bright.render(renderer)
+   const blur=this.blur.material.uniforms
+   blur.source.value=this.small.texture;blur.axis.value.set(1.75/a,0)
+   renderer.setRenderTarget(this.temp);this.blur.render(renderer)
+   blur.source.value=this.temp.texture;blur.axis.value.set(0,1.75/b)
+   renderer.setRenderTarget(this.small);this.blur.render(renderer)
+   renderer.setRenderTarget(null);this.lens.render(renderer)
+ }
+ dispose(){
+   for(const rt of [this.color,this.small,this.temp,this.ao])rt.dispose()
+   for(const q of [this.bright,this.blur,this.lens,this.contact]){q.material.dispose();q.dispose()}
+ }
+}
+
+// The lightweight preset bypasses all post effects at full resolution.
+export class Scaler{
+ constructor(){
+  this.q=0
+  this.size=new T.Vector2()
+  this.color=new T.WebGLRenderTarget(1,1)
+  this.lens=quad(`
+    uniform vec2 px;
+    uniform sampler2D base;
+    varying vec2 coords;
+  `+resolve+`
+    void main(){
+      gl_FragColor=vec4(reconstruct(),1.);
+      #include <colorspace_fragment>
+    }
+  `,{base:{value:this.color.texture},detail:{value:0},px:{value:new T.Vector2()}},0)
+ }
+ draw(renderer,scene,cam,scale){
+  if(scale===1)return renderer.render(scene,cam)
+  renderer.getDrawingBufferSize(this.size)
+  const w=Math.max(2,Math.round(this.size.x*scale)),h=Math.max(2,Math.round(this.size.y*scale))
+  this.color.setSize(w,h)
+  const u=this.lens.material.uniforms
+  u.px.value.set(1/w,1/h)
+  u.detail.value=Math.min(.86,3.5*(1-scale))
+  renderer.setRenderTarget(this.color);renderer.render(scene,cam)
+  renderer.setRenderTarget(null);this.lens.render(renderer)
+ }
+ dispose(){
+  this.color.dispose();this.lens.material.dispose();this.lens.dispose()
+ }
+}

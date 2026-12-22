@@ -1,14 +1,12 @@
-import {T,V,cam,scene,light,group,box,cyl,beam,floor,tex,glow,flat,human,canvasMat,poster,blob,batch,label,PI,sin,cos,hypot,min,max,ease} from './engine.js'
+import {T,V,cam,scene,light,group,box,cyl,beam,floor,glow,flat,human,canvasMat,poster,blob,batch,label,PI,sin,cos,hypot,min,max,ease} from './engine.js'
 import {clubs,clamp} from './data.js'
+import {Weather} from './weather.js'
 import {ball} from './props.js'
+import {pitch,flashlights,terrace} from './pitch.js'
 const white='#ffffff'
 function markings(){
  return canvasMat(2048,3072,(q,w,h)=>{
   q.scale(w/68,h/105)
-  for(let j=0;j<20;j++){
-    q.fillStyle=j%2?'#f6ffcc17':'#132d1612'
-    q.fillRect(0,j*5.25,68,5.25)
-  }
   q.strokeStyle='#fffff6';q.lineWidth=.145;q.fillStyle=white
   q.strokeRect(.08,.08,67.84,104.84)
   function arc(x,z,r,start=0,end=PI*2){
@@ -41,10 +39,15 @@ function goal(p,z){
 }
 function stadium(){
  const p=group(),navy='#101a27'
- scene.fog=new T.FogExp2(0x7296b1,.0069)
+ scene.fog=new T.FogExp2(0x65849d,.0056)
  scene.background=new T.Color('#051429')
- light(false,true)
- floor(p,96,140,0,-.01,0,tex('turf',34,51,false,0xaed59d))
+ const rig=light(false,true)
+ rig.sun.intensity=2.89
+ rig.hemi.intensity=1.32
+ scene.environmentIntensity=.18;scene.userData.exposure=.94
+ const rim=new T.DirectionalLight(0xe5edff,1.45)
+ rim.position.set(42,31,25);scene.add(rim)
+ const turf=pitch(p),sparkles=[]
  floor(p,68,105,0,.014,0,markings())
  for(const s of [-1,1]){
   goal(p,s*52.5)
@@ -61,19 +64,26 @@ function stadium(){
  for(let j=0;j<4;j++){
   const side=group(p);side.rotation.y=j*PI*.5
   const d=j%2?39.5:59,w=j%2?152:114
+  sparkles.push(flashlights(side,w,d),terrace(side,w,d,j))
   for(let k=0;k<3;k++){
    const h=6.8+k*7.46,z=-d-7.2-k*6.3
-   const crowd=poster(side,w+14*k,9.8,0,h,z,tex('stands',j%2?7:5,1,true,k===2?0x8299b6:0xacbfd4))
-   crowd.rotation.x=-.73
    box(side,w+14*k,1.54,1,0,h-4.36,z+3.19,navy)
-   box(side,w+14*k,.082,1.09,0,h-4.16,z+3.24,flat(k===1?'#7cdcea':'#adc3fc'))
+   box(side,w+14*k,.116,1.09,0,h-4.16,z+3.24,flat(k===1?'#65d9ea':'#adc3fc',2.1))
+   for(let i=-8;i<=8;i++){
+    const x=i*w/17
+    box(side,1.96,1.54,.81,x,h-3.56,z+3.61,'#0c1723')
+    box(side,1.99,.127,.78,x,h-2.77,z+3.65,flat('#ffdc94',1.82))
+    box(side,.12,6.52,.125,x,h,z+.47,'#708293').rotation.x=-.73
+   }
    for(let i=-6;i<=6;i++)box(side,.36,.7,.3,i*w/13,h-4.41,z+3.8,'#344358')
   }
   box(side,w+54,1.12,26,0,26,-d-13,navy)
   for(let i=-10;i<=10;i++){
    const x=i*w/20
    beam(side,[x,25.61,-d-1],[x,23.66,-d-16],.1,'#657378')
-   box(side,5.28,.58,.66,x,24.88,-d-1,flat('#edfbff'))
+   box(side,5.28,.69,.66,x,24.88,-d-1,flat('#dff5ff',7.3))
+   beam(side,[x,25.36,-d-.87],[x+2.62,23.63,-d-.87],.083,'#506175')
+   beam(side,[x,25.36,-d-.87],[x-2.62,23.63,-d-.87],.083,'#506175')
    for(let k=0;k<7;k++)box(side,.036,.62,.681,x-2.49+k*.791,24.88,-d-1,navy)
    glow(side,x,24.86,-d+.16,16,9,'#86ccff',.75)
    if(!(i%3))glow(side,x,24.7,-d+.19,31,31,'#b1ddff',.39)
@@ -81,18 +91,22 @@ function stadium(){
   const n=j%2?6:4
   for(let i=0;i<n;i++)poster(side,19.56,.993,(i-(n-1)*.5)*19.56,.539,-d,board)
   batch(side)
+  // The floodlights hang below the roof. The roof should never cast a hard
+  // daytime-style shadow across the playing surface.
+  side.traverse(o=>{o.castShadow=false})
  }
  batch(p)
+ return {turf,sparkles}
 }
 export class Field{
  constructor(m){
-  stadium();this.m=m;this.marker=group()
+  this.arena=stadium();this.weather=new Weather(m.c,false,true);this.m=m;this.marker=group()
   const mark=new T.Mesh(new T.ConeGeometry(.178,.32,4),flat('#bdfe39'))
   mark.rotation.x=PI;this.marker.add(mark)
   this.humans=m.players.map((p,i)=>{
    const c=m.c,a=clubs[p.side?m.foe:c.club],me=p===m.me
    const shirt=p.j?a[2]:p.side?'#ffb617':'#ed4094',trim=p.j?a[3]:navyColor()
-   return human(scene,{shirt,trim,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:me?c.num:([1,2,4,5,3,6,8,18,11,7,9][p.j]===c.num?22:[1,2,4,5,3,6,8,18,11,7,9][p.j]),name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
+   return human(scene,{shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:me?c.num:([1,2,4,5,3,6,8,18,11,7,9][p.j]===c.num?22:[1,2,4,5,3,6,8,18,11,7,9][p.j]),name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
   })
   this.ball=ball(scene,0,.135,0,.146)
   this.shadow=blob(scene,0,.027,0,.72,.62,.83)
@@ -100,6 +114,13 @@ export class Field{
  }
  move(dt,snap=false){
   const m=this.m,f=m.me,b=m.ball
+  this.weather.update(m.c,dt)
+  if(this.arena.turf){
+   this.arena.turf.visible=!m.cam
+   this.arena.turf.material.uniforms.center.value.set(f.x,f.z)
+  }
+  this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
+  this.marker.visible=!m.awaiting||!!m.cam
   m.players.forEach((p,i)=>{
     const o=this.humans[i]
     o.root.position.set(p.x,.017,p.z);o.root.rotation.y=p.face
@@ -120,12 +141,15 @@ export class Field{
   }else if(m.cam){
    pos=V(clamp(b.x*.62,-14,12)+29+y,18+y,b.z*.88)
    aim=V(b.x*.79,0,b.z*.88)
+  }else if(m.awaiting){
+   pos=V(f.x+1.12+.22*cos(m.clock*.41),1.19+y*.27,f.z+3.93+y*.45)
+   aim=V(f.x+.24,1.18,f.z-.76)
   }else{
    const k=clamp(dist/27,0,1)
    const x=f.x+(b.x-f.x)*(.23+.25*k),z=f.z+(b.z-f.z)*(.25+.24*k)
    const extra=min(24,dist*.52)
-   pos=V(x*.98,5.41+y+extra*.74,z+8.1+extra)
-   aim=V(x*.89,.6,z-4.2)
+   pos=V(x*.98,4.31+y+extra*.78,z+7.15+extra)
+   aim=V(x*.94,.86,z-3.36)
   }
   const a=snap?1:1-Math.exp(-dt*7)
   cam.position.lerp(pos,a);this.aim.lerp(aim,a)

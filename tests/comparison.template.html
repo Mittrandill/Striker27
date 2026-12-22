@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07121c">
+<title>STRIKER 27 · Kasaba turu</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Inter;src:url(__FONT(inter-latin-wght-normal)__);font-weight:100 900}
+@font-face{font-family:Inter;src:url(__FONT(inter-latin-ext-wght-normal)__);unicode-range:U+0100-024F;font-weight:100 900}
+@font-face{font-family:Barlow;src:url(__FONT(barlow-condensed-latin-900-italic)__);font-weight:900;font-style:italic}
+:root{--accent:#c1fa35;--soft:#9db1c3;--line:#263645;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 16% 10%,#102739,transparent 62%),#060e17;color:#f4f9fc;min-height:100vh;font:500 14px/1.5 Inter,Arial,sans-serif}
+main{width:min(1080px,94%,max(640px,calc((100dvh - 366px)*1.6)));margin:auto;padding:16px 0}
+header,#scenes,footer,.tools{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between}
+header{padding-bottom:7px}
+h1{font:italic 900 32px/1 Barlow,Impact,sans-serif;margin:0;letter-spacing:-.7px;white-space:nowrap}
+h1 span{color:var(--accent)}
+.meta{color:var(--soft);font-size:12px;flex:1;margin-left:5px;border-left:1px solid #3e5364;padding-left:17px}
+a,button{cursor:pointer;color:inherit;text-decoration:none;font:700 13px/1.35 Inter,Arial,sans-serif}
+a{color:var(--accent);display:flex;gap:8px;align-items:center}
+a:hover{color:white}
+button{background:none;padding:0;border:0}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+#scenes{margin:0 0 14px;display:grid;grid-template-columns:repeat(8,1fr);gap:0 5px;border-bottom:1px solid var(--line)}
+#scenes button{padding:8px 0;color:#aebfce;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+#scenes .split::after{content:'↔';margin-left:4px;opacity:.65}
+#scenes button:hover{color:white}
+#scenes button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#stage{position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;background:#0f2031;border-radius:8px;box-shadow:0 12px 40px #0004}
+#stage img,#slider{position:absolute;inset:0;display:block;width:100%;height:100%;user-select:none;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#slider{appearance:none;z-index:4;opacity:0;margin:0;pointer-events:all;cursor:ew-resize;touch-action:pan-y}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:100%}
+#slider::-moz-range-thumb{width:1px;border:0}
+#grip{position:absolute;top:0;left:var(--cut);width:2px;background:white;height:100%;transform:translateX(-50%);box-shadow:0 0 6px #02101a99;pointer-events:none}
+#grip svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;box-shadow:0 2px 12px #0006;background:var(--accent);color:#07131f}
+#slider:focus-visible+#grip svg{outline:3px solid white;outline-offset:3px}
+#stage.full #grip{visibility:hidden}
+#stage.full:focus-within{outline:1px solid var(--accent)}
+footer{padding-top:15px;gap:20px;position:relative}
+p{margin:0;color:#c4d2dd;font-size:13px}
+.tools{border:1px solid #304355;gap:0;border-radius:6px;padding:3px;background:#0c1926}
+.tools button{padding:7px 13px;white-space:nowrap;color:#b5c4d5;font-size:12px}
+.tools button:hover{color:white}
+.tools button[aria-pressed=true]{background:#263948;color:white;border-radius:4px}
+#hint{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#b9c8d6;font-size:11px;letter-spacing:.02em}
+#hint strong{font-weight:750;color:#fff}
+#hint strong:last-child{color:var(--accent)}
+#watch{display:flex;align-items:center;gap:6px;border:1px solid #476170;padding:7px 11px;border-radius:7px}
+#watch svg{fill:var(--accent)}
+#watch:hover{border-color:var(--accent)}
+#player{width:min(94vw,820px);border:1px solid #395266;border-radius:14px;background:#0a1723;color:#fff;padding:12px}
+#player::backdrop{background:#020912d9}
+#player video{display:block;width:100%;max-height:76dvh;border-radius:7px}
+#player form{display:flex;justify-content:space-between;align-items:center;padding:0 4px 11px}
+#player button{color:var(--accent);padding:4px}
+@media(max-width:740px){
+ #watch{padding:6px;font-size:12px}
+ #scenes{max-height:171px;overflow-y:auto;scrollbar-color:#658292 #132235;scrollbar-width:thin}
+
+ main{padding:20px 0}
+ header{flex-wrap:wrap;padding-bottom:9px}
+ .meta{flex-basis:100%;order:3;border:0;padding:0;margin:0}
+ #scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:0 5px;padding-bottom:6px}
+ #scenes button{padding:6px 0;font-size:12px}
+ #grip svg{width:32px;height:32px}
+ footer{flex-direction:column-reverse;align-items:stretch;gap:13px}
+ .tools button{flex:1;padding:9px 2px;font-size:11px}
+ #hint{font-size:10px}
+}
+@media(max-width:360px){#scenes button{font-size:11px}}
+
+[hidden]{display:none!important}
+@media(min-width:741px){#scenes{gap:0 6px;max-height:204px;overflow-y:auto;scrollbar-color:#658292 #132235;scrollbar-width:thin}#scenes button{font-size:clamp(11px,1.15vw,13px)}}
+@media(min-width:741px) and (max-height:720px){
+ main{padding:9px 0}#scenes{margin-bottom:8px;max-height:112px}#scenes button{padding:5px 0}
+ footer{padding-top:10px}p{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>STRIKER <span>27</span></h1>
+<div class="meta">Oyun içi görüntüler &nbsp;·&nbsp; Yüksek &nbsp;·&nbsp; 1080 × 675</div>
+<button id="watch" aria-haspopup="dialog"><svg aria-hidden="true" width="12" height="14" viewBox="0 0 12 14"><path d="M1 1L11 7 1 13Z"/></svg>Hareketi izle</button>
+<a href="./index.html">Oyunu aç <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+</header>
+<nav id="scenes" aria-label="Sahne seç"></nav>
+<div id="hint"><strong>Önce</strong><span>Çizgiyi sürükle veya ← → kullan</span><strong>Şimdi</strong></div>
+<div id="stage" style="--cut:50%">
+<img id="after" draggable="false" alt="">
+<img id="before" draggable="false" alt="">
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="Eski görüntünün kapladığı alan">
+<div id="grip" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 14l-6 6 6 6m8-12 6 6-6 6"/></svg></div>
+</div>
+<footer>
+<p id="caption" aria-live="polite"></p>
+<div class="tools" role="group" aria-label="Görünüm">
+<button data-cut="100">Önce</button>
+<button data-cut="50">Karşılaştır</button>
+<button data-cut="0">Şimdi</button>
+</div>
+</footer>
+</main>
+<dialog id="player" aria-labelledby="clip-title">
+<form method="dialog"><strong id="clip-title">Yürüyüş, koşu ve sıçrama</strong><button>Kapat ×</button></form>
+<video id="clip" aria-label="Sahil yolunda yürüyüşten koşuya geçen futbolcu sıçrayıp tekrar yürümeye başlıyor." controls loop muted playsinline preload="none" src="__MOTION__"></video>
+</dialog>
+<script>
+const points=__SCENES__
+const get=id=>document.getElementById(id)
+const player=get('player'),clip=get('clip')
+get('watch').onclick=()=>{
+ player.showModal()
+ clip.currentTime=0
+ clip.play().catch(()=>{})
+}
+player.onclose=()=>clip.pause()
+player.onclick=e=>{if(e.target===player)player.close()}
+const slider=get('slider'),stage=get('stage')
+const hint=get('hint').innerHTML
+const controls=[...document.querySelectorAll('[data-cut]')]
+function setCut(percent){
+ const cut=Number(percent)
+ slider.value=cut
+ slider.setAttribute('aria-valuetext',controls[0].textContent+' solda %'+cut+', '+controls[2].textContent+' sağda %'+(100-cut))
+ stage.style.setProperty('--cut',cut+'%')
+ stage.classList.toggle('full',cut===0||cut===100)
+ for(const button of controls)button.setAttribute('aria-pressed',Number(button.dataset.cut)===(cut>0&&cut<100?50:cut))
+}
+slider.addEventListener('input',()=>setCut(slider.value))
+for(const button of controls)button.addEventListener('click',()=>setCut(button.dataset.cut))
+function select(scene,current){
+ for(const button of get('scenes').children)button.setAttribute('aria-pressed',button===current)
+ get('caption').textContent=scene.caption
+ const scale=scene.id==='native'
+ const left=scale?'%70 büyütülmüş':'Önce',right=scale?'%100 tam':'Şimdi'
+ controls[0].textContent=left;controls[2].textContent=right
+ slider.setAttribute('aria-label',left+' görüntüsünün kapladığı alan')
+ get('after').alt=scene.label+' · '+right
+ get('before').alt=scene.label+' · '+left
+ get('after').src=scene.after
+ const single=!scene.before
+ get('before').hidden=slider.hidden=document.querySelector('.tools').hidden=single
+ get('hint').innerHTML=single?'<strong>Kasaba turu</strong><span>↔ ile işaretli kareleri karşılaştırabilirsin</span>':hint
+ if(!single){
+  get('hint').firstElementChild.textContent=left
+  get('hint').lastElementChild.textContent=right
+ }
+ get('before').src=scene.before||scene.after
+ setCut(single?0:50)
+ history.replaceState(null,'','#'+scene.id)
+}
+for(const scene of points){
+ const button=document.createElement('button')
+ button.textContent=scene.label
+ if(scene.before)button.className='split'
+ button.addEventListener('click',()=>select(scene,button))
+ get('scenes').appendChild(button)
+}
+const chosen=points.findIndex(s=>s.id===location.hash.slice(1))
+const activeScene=get('scenes').children[chosen<0?1:chosen]
+activeScene.click()
+activeScene.scrollIntoView({block:'nearest'})
+</script>
+</body>
+</html>

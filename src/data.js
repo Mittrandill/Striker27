@@ -24,7 +24,9 @@ export const food=[
  ['Simit ve çay',85,25,{food:32,water:20,mood:6},'Sahilde kahvaltı'],
  ['Köfte ve ayran',280,50,{food:76,water:35,mood:11},'Kafenin özel menüsü'],
  ['Çift espresso',80,15,{energy:22,water:-8,mood:4},'Kısa süreli enerji'],
- ['Limonata',65,15,{water:46,mood:7},'Ev yapımı']
+ ['Limonata',65,15,{water:46,mood:7},'Ev yapımı'],
+ ['Dalından elma',35,5,{food:16,water:8,energy:4},'Çınar Meydanı'],
+ ['Peynirli açma',45,8,{food:25,energy:6,mood:3},'Köşe Fırını']
 ]
 // Footprint in metres, price, interaction
 export const catalog={

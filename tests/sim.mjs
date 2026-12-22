@@ -3,6 +3,11 @@ import * as sim from '../src/career.js'
 import {Match} from '../src/match.js'
 import {clubs,catalog,contacts} from '../src/data.js'
 
+import {district,limits} from '../src/lots.js'
+import {Walkways} from '../src/walkways.js'
+import {FrameBudget} from '../src/frame-budget.js'
+import {merchants,trading,visitShop} from '../src/shops.js'
+
 const roster = new Set()
 for(let week=0;week<7;week++){
  const pairs=sim.schedule(week)
@@ -135,3 +140,80 @@ for(const choice of [1,2]){
  assert.equal(JSON.stringify(c),ending)
 }
 console.log('Passed · Yamuk Kale, both endings and single reward')
+
+// The same parcel boundaries, street graph and collision radii are used in play.
+assert.equal(district.length,43)
+for(const [i,p] of district.entries()){
+ const [x,z,x1,z1]=p.bounds
+ assert.ok(x>=-limits.side&&z>=-limits.north&&x1<=limits.side&&z1<=limits.south)
+ assert.ok(p.len>2.5&&p.side>=.7&&p.w>4.5&&p.d>4)
+ assert.ok(Math.abs(p.depth-p.len-p.rear-p.d)<1e-5)
+ for(const {bounds:[a,b,c,d]} of district.slice(i+1)){
+  assert.ok(x1<=a||x>=c||z1<=b||z>=d,'Overlapping parcel at '+p.street)
+ }
+}
+const walls=district.map(({bounds:[x,z,u,v]},i)=>[(x+u)/2,(z+v)/2,(u-x)/2,(v-z)/2,i%3!==0])
+const paths=new Walkways(walls)
+for(let x=-62;x<62;x+=.87)for(let z=-limits.north;z<25;z+=1.51){
+ for(const [pad,tall] of [[.209,false],[.435,true]]){
+  assert.equal(paths.hits(x,z,pad,tall),walls.some(([a,b,w,d,t])=>(!tall||t)&&Math.abs(a-x)<w+pad&&Math.abs(b-z)<d+pad))
+ }
+}
+for(const x of [-60,60])assert.ok(paths.nearest(x,20)>=0)
+const budget=new FrameBudget()
+let ms=100
+const frames=(n,dt,adaptive=true)=>{
+ let scale
+ for(let f=0;f<n;f++)scale=budget.sample(ms+=dt,adaptive)
+ return scale
+}
+assert.equal(frames(90,16.67),1)
+assert.equal(frames(1,3500),1)
+assert.equal(frames(60,33.33),.9)
+assert.equal(frames(120,16.67),.9)
+assert.equal(frames(245,16.67),1)
+assert.equal(frames(400,33.33),.70)
+assert.equal(frames(1,33.33,false),1)
+for(const s of merchants){
+ const c=sim.makePlayer()
+ const [open,close]=s.hours
+ assert.equal(trading(s,60*open-1),false)
+ assert.equal(trading(s,60*open+1440),true)
+ assert.equal(trading(s,60*close),false)
+ c.cash=0;c.date=open*60
+ const before=JSON.stringify(c)
+ visitShop(c,s)
+ assert.equal(JSON.stringify(c),before)
+}
+console.log('Parcels, walkways, adaptive rendering and shops passed')
+
+import {Climate,forecast,skies} from '../src/climate.js'
+{
+ const c={date:0},seen=new Set()
+ for(let day=0;day<56;day++)for(let slot=0;slot<6;slot++){
+  c.date=day*1440+slot*240+11
+  const f=forecast(c)
+  assert.equal(f.season,Math.floor(day/7)%4)
+  assert.equal(f.next,forecast({date:c.date+240}).index)
+  assert.deepEqual(f,forecast(JSON.parse(JSON.stringify(c))))
+  seen.add(f.index)
+ }
+ assert.equal(seen.size,skies.length)
+ c.climate={season:1,sky:0,time:1}
+ const weather=new Climate(c)
+ const date=c.date
+ c.climate={season:3,sky:6,time:3}
+ const transition=weather.update(c,.05)
+ assert.ok(transition.snow>0&&transition.snow<.1&&transition.daylight>.9)
+ for(let i=0;i<900;i++)weather.update(c,.04)
+ assert.ok(weather.cover>.96&&weather.now.daylight<.001)
+ c.climate.sky=4
+ let flash=false
+ for(let i=0;i<500;i++){
+  weather.update(c,.04)
+  if(weather.lightning>.9)flash=true
+ }
+ assert.ok(flash&&weather.wet>.9&&weather.cover<.3)
+ assert.equal(c.date,date)
+ console.log('Four seasons, seven weather states, lightning and accumulation passed')
+}

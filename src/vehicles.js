@@ -1,0 +1,202 @@
+import {preserveDetail} from './texels.js'
+import {T,PI,group,box,blob,label,batch,glow,floor,canvasMat,ell,beam,cyl,quality,finish} from './engine.js'
+import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import coupe from '../models/m4.glb'
+import sedan from '../models/w212.glb'
+import mini from '../models/mini.glb'
+import fiat from '../models/fiat.glb'
+
+import m4Far from '../models/lod/m4.glb'
+import w212Far from '../models/lod/w212.glb'
+import miniFar from '../models/lod/mini.glb'
+import fiatFar from '../models/lod/fiat.glb'
+const distant={m4:{data:m4Far},w212:{data:w212Far},mini:{data:miniFar},fiat:{data:fiatFar}}
+
+// All four meshes face +X and have ground at y=0. See models/CREDITS.md.
+const models={
+ m4:{data:coupe,length:4.794,width:1.9},
+ w212:{data:sedan,length:4.87,width:1.86},
+ mini:{data:mini,length:3.054,width:1.41},
+ fiat:{data:fiat,length:2.97,width:1.39}
+}
+const fleet=[
+ ['mini','#285848'],['m4','#1255a2'],['w212','#ffc024'],['mini','#b82927'],
+ ['fiat','#91cab6'],['w212','#657586'],['mini','#315b54'],['fiat','#f4e0b6'],
+ ['m4','#a6b0b5'],['w212','#5a2730']
+]
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+function loadModel(spec){
+ // Decode one copy per model. Clones share immutable textures and geometry.
+ return spec.ready??=loader.parseAsync(spec.data.buffer,'').then(({scene})=>{
+  scene.traverse(o=>{
+   if(!o.isMesh)return
+   const m=o.material
+   for(const map of Object.values(m))if(map?.isTexture){
+    map.anisotropy=4
+    map.userData.keep=true
+   }
+   if(m.transparent){m.depthWrite=false;m.side=T.FrontSide}
+   m.envMapIntensity=m.name==='glass'?1.85:1.18
+   preserveDetail(m)
+   o.castShadow=!m.transparent
+   o.receiveShadow=true
+  })
+  return scene
+ })
+}
+function paint(color,body,taxi){
+ const m=quality?new T.MeshPhysicalMaterial({
+  color,metalness:.35,roughness:.31,clearcoat:.91,clearcoatRoughness:.16,envMapIntensity:1.35
+ }):new T.MeshStandardMaterial({color,metalness:.13,roughness:.36})
+ // Project the belt and lower-panel road dust in vehicle space, before the
+ // chassis moves. The loader retains meshopt's per-node quantization transform.
+ m.customProgramCacheKey=()=>taxi?'taxiPaint':'carPaint'
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.chassis={value:new T.Vector4(...body.position.toArray(),body.scale.x)}
+  shader.vertexShader='uniform vec4 chassis; varying vec3 vCar;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vCar=position*chassis.w+chassis.xyz;
+  `)
+  shader.fragmentShader='varying vec3 vCar;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float footprint=length(fwidth(vCar));
+   float metallicGrain=fract(sin(dot(floor(vCar*613.),vec3(17.12,11.73,37.84)))*3973.);
+   diffuseColor.rgb*=1.+(metallicGrain-.5)*.17*(1.-smoothstep(.001,.007,footprint));
+   float dirt=1.0-smoothstep(.12,.44,vCar.y);
+   float grains=fract(sin(dot(floor(vCar.xy*480.),vec2(19.82,43.24)))*17983.);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.205,.155,.104),dirt*(.05+.14*grains));
+  `+(taxi?`
+   vec2 stripe=vec2(vCar.x,vCar.y-.795+.028*vCar.x);
+   if(abs(vCar.z)>.76 && abs(stripe.x)<1.76 && abs(stripe.y)<.049){
+    float checker=mod(floor(stripe.x/.04)+floor(stripe.y/.04),2.);
+    if(abs(stripe.y)>.04||checker<.5)diffuseColor.rgb=vec3(.011,.032,.074);
+   }
+  `:''))
+ }
+ return m
+}
+function roofSign(q){
+ const ink='#171e26',yellow=finish('enamel','#ffbf27')
+ box(q,.22,.039,.586,-.098,1.449,0,ink,.015)
+ box(q,.18,.157,.531,-.098,1.537,0,yellow,.036)
+ for(const s of [-1,1])label(q,'TAKSİ',.479,.139,-.098+s*.092,1.535,0,null,ink,s*PI/2)
+}
+// Driver eye level, headlamp and tail lamp centres in vehicle-local metres.
+const mounts={
+ m4:  [[.058,1.118,-.379],[2.114,.691,.648],[-2.252,.899,.691]],
+ w212:[[.052,1.151,-.36],[2.175,.709,.648],[-2.329,.826,.667]],
+ mini:[[.027,1.095,-.314],[1.458,.586,.492],[-1.423,.484,.548]],
+ fiat:[[.103,1.102,-.296],[1.397,.578,.409],[-1.358,.539,.558]]
+}
+function driver(parent,pos,index){
+ const q=group(parent,...pos),shirt=['#263b54','#a5a599','#513844'][index%3]
+ const skin=['#b27650','#854f38','#d29874'][index%3],hair='#301f19'
+ ell(q,.136,.301,.202,-.06,-.386,0,shirt).rotation.z=.17
+ cyl(q,.065,.077,.166,-.032,-.125,0,skin)
+ ell(q,.111,.138,.093,0,-.004,0,skin)
+ ell(q,.118,.093,.103,-.024,.071,0,hair)
+ ell(q,.073,.108,.094,-.063,.021,0,hair)
+ ell(q,.027,.031,.021,.103,-.013,0,skin)
+ for(const s of [-1,1]){
+  ell(q,.012,.008,.011,.101,.006,s*.034,'#211c18',6)
+  beam(q,[-.044,-.219,s*.186],[.077,-.429,s*.228],.057,shirt)
+  beam(q,[.077,-.429,s*.228],[.353,-.307,s*.166],.041,skin)
+  ell(q,.057,.046,.04,.353,-.307,s*.166,skin,8)
+ }
+ batch(q)
+ return q
+}
+const beams=new Map()
+function movingLights(parent,head,tail){
+ const q=group(parent)
+ for(const s of [-1,1]){
+  glow(q,head[0],head[1],head[2]*s,.934,.717,'#fff2cc',.49)
+  glow(q,tail[0],tail[1],tail[2]*s,.673,.454,'#ff2110',.56)
+ }
+ // Project two widening pools along the car's forward axis. Their falloff
+ // is baked once per beam width, without a dynamic light for every vehicle.
+ if(!beams.has(head[2])){
+  const spill=canvasMat(256,128,(g,w,h)=>{
+   const pixels=g.createImageData(w,h)
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const d=x/w*9,z=Math.abs((y/h-.5)*5)
+    const spread=.34+d*.184,offset=(z-head[2])/spread
+    const a=Math.exp(-offset*offset*1.5)*Math.min(1,d*1.5)*Math.pow(1-d/9,1.76)
+    pixels.data.set([255,236,198,Math.round(83*a)],(x+w*y)*4)
+   }
+   g.putImageData(pixels,0,0)
+  },true,true)
+  spill.blending=T.AdditiveBlending
+  spill.map.userData.keep=true
+  beams.set(head[2],spill)
+ }
+ floor(q,9,5,head[0]+4.49,.018,0,beams.get(head[2]))
+ q.visible=false
+ return q
+}
+
+export function car(parent,index,parked=false){
+ const q=group(parent),[id,color]=fleet[index],spec=models[id],taxi=index===2
+ const {length,width}=spec
+ q.name=id
+ q.userData={wheels:[],length,width,parked}
+ blob(q,0,.003,0,length*1.46,width*1.57,.95)
+ const local=group(q)
+ q.userData.ready=Promise.all([loadModel(spec),loadModel(distant[id])]).then(([template,proxy])=>{
+  const far=proxy.clone(true)
+  far.traverse(o=>{
+   if(o.isMesh&&o.material.name==='coat'){
+    o.material=o.material.clone()
+    o.material.color.set(color)
+   }
+  })
+  q.add(far)
+  far.visible=false
+  q.userData.far=far
+  q.userData.local=local
+  const model=template.clone(true),body=model.getObjectByName('body')
+  const coat=paint(color,body,taxi)
+  for(const part of model.children.slice()){
+   if(!part.name.startsWith('wheel'))continue
+   const hub=part.userData.pivot
+   const mount=group(model,hub[0],hub[1],part.position.z)
+   const pivot=group(mount)
+   pivot.userData.radius=mount.position.y
+   part.position.sub(mount.position)
+   pivot.add(part)
+   q.userData.wheels.push(pivot)
+   blob(local,mount.position.x,.005,mount.position.z,.92,.49,.84)
+  }
+  body.traverse(o=>{
+   if(!o.isMesh)return
+   if(o.material.name==='paint'||o.material.name==='overlay')o.material=coat
+  })
+  if(taxi)roofSign(q)
+  if(id==='w212'||id==='m4'){
+   const x=id==='m4'?2.415:2.424,y=id==='m4'?.439:.455
+   const number=149+index*64+(parked?0:33)
+   const plate=taxi?(parked?'34 T 2727':'34 T 2742'):'34 BK '+number
+   box(local,.027,.144,.561,x-.011,y,0,'#12171c',.009)
+   label(local,plate,.52,.113,x+.006,y,0,'#f6f6e9','#15191c',PI/2)
+   box(local,.005,.113,.044,x+.009,y,.241,'#133a87')
+  }
+  if(!parked){
+   const [seat,head,tail]=mounts[id]
+   driver(local,seat,index)
+   q.userData.lights=movingLights(q,head,tail)
+  }
+  local.add(model)
+ })
+ return q
+}
+
+// Use a small hysteresis band so a camera at the threshold does not flip meshes.
+export function showCar(p,distance){
+ p.visible=distance<56
+ const {far,local}=p.userData
+ if(!p.visible||!far)return
+ const limit=quality===2?24:quality?18:12
+ far.visible=distance>limit+(far.visible?-1:1)
+ local.visible=!far.visible
+}

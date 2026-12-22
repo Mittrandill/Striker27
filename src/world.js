@@ -1,52 +1,49 @@
+import {glassPane} from './surfaces.js'
+import {jumpAt,jumpDuration} from './stride.js'
+import {sound} from './audio.js'
+import {townVisibility} from './visibility.js'
+import {fitOut,entrance} from './shop-rooms.js'
+import {Weather} from './weather.js'
 import {T,scene,cam,group,box,ell,cyl,beam,blob,flat,mat,label,poster,floor,tex,glow,batch,human,light,V,PI,ease,arc,hypot,min,max,sin,cos,abs,random} from './engine.js'
 import {catalog,colors,clamp,contacts} from './data.js'
 import {bounds} from './career.js'
 import {plant,furniture} from './props.js'
 import {Court} from './court.js'
 import {Harbour} from './harbour.js'
-export const sites=[['home','Daire',-28],['gym','Spor salonu',-14],['cafe','Kıyı Kafe',0],['store','Mobilya',14],['stadium','Stadyum',28]]
-export const visits=[[-4,20,.4],[4.15,23,PI],[25,2,.37],[29.9,-3.8,0],[3,-2.55,-1.6],[-16.2,-3.5,0]]
+import {finish,quality,canvasMat,combineInterior} from './engine.js'
+import {Streets} from './streets.js'
+import {coffeeHouse,apartmentDetails} from './architecture.js'
+import {tree,shrub} from './foliage.js'
+import {indoors} from './shops.js'
+import {clad} from './house-fabric.js'
+import {localCasting} from './people.js'
+import {limits} from './lots.js'
+import {Walkways} from './walkways.js'
+import {Town} from './town.js'
+export const sites=[['home','Bahçeli ev',-28,0],['gym','Spor salonu',-14,-33],['cafe','Kıyı Kafe',0,0],['store','Mobilya',14,-33],['stadium','Stadyum',28,0]]
+const inside=(x,z)=>sites.find(s=>abs(s[2]-x)<7&&z<s[3]&&z>s[3]-7.6)
+export const visits=[[-4,20,.4],[4.15,23,PI],[25,2,.37],[29.9,-3.8,0],[3,-2.55,-1.6],[-16.2,-36.5,0]]
 export const plans=[
  {name:'Sahil bankı',x:4,z:21,spots:['bench']},
  {name:'Kıyı Kafe · Kasa',x:.38,z:-4.04,spots:['cafe']},
  null,
- {name:'Pulse · Kardiyo',x:-10.42,z:-1.52,spots:['lift','bike']}
+ {name:'Pulse · Kardiyo',x:-10.42,z:-34.52,spots:['lift','bike']}
 ]
-const black='#19232a',wood='#905737',cream='#f4e5d1',glass=()=>new T.MeshStandardMaterial({color:'#618fa0',transparent:true,opacity:.19,roughness:.22,depthWrite:false})
-function tree(p,x,z,size){
- const q=group(p,x,0,z);q.scale.setScalar(size)
- cyl(q,.119,.21,3.6,0,1.8,0,'#624736')
- for(let j=0;j<12;j++){
-  const dx=cos(j*2.4)*1.12,dz=sin(j*2.4)*1.18,y=3.16+random(j)*1.76
-  beam(q,[0,1.9,0],[dx,y,dz],.056,'#503d2e',6)
-  const leaf=['#365733','#526830','#71843b','#364e2d'][j%4]
-  for(let i=0;i<6;i++)ell(q,.63+random(j+i)*.38,.78,.88,dx+.56*cos(i),y+sin(j+i)*.6,dz+.59*sin(i),leaf,5)
- }
- batch(q);blob(q,0,.046,0,4.8,4.8)
+export function moveShops(c){
+ if(c.townVersion)return
+ const shift=(x,z)=>Math.abs(Math.abs(x)-14)<7&&z<0&&z>-8?z-33:z
+ if(c.place!=='home')c.z=shift(c.x,c.z)
+ for(const a of Object.values(c.positions||{}))if(a)a[1]=shift(a[0],a[1])
+ for(const p of c.outing?.trail||[])p.z=shift(p.x,p.z)
+ c.townVersion=1
 }
-function car(p,i){
- const a=group(p)
- const paint=['#e6e3d9','#253041','#d69a20','#873730','#455a5b'][i%5]
- box(a,4.26,.72,1.84,0,.71,0,paint,.19)
- box(a,2.56,.708,1.68,-.147,1.18,0,'#202f3b',.27)
- box(a,2.02,.115,1.51,-.181,1.49,0,paint,.065)
- for(const side of [-1,1]){
-  box(a,.097,.48,1.678,0,1.25,0,black)
-  box(a,.06,.16,.45,2.117,.8,side*.56,flat('#fff8da'))
-  box(a,.06,.165,.48,-2.118,.83,side*.59,flat('#de3b27'))
-  for(const x of [-1.32,1.31]){
-   cyl(a,.365,.365,.233,x,.385,.84*side,'#151417',20).rotation.x=PI/2
-   cyl(a,.233,.233,.25,x,.385,.847*side,'#898886',16).rotation.x=PI/2
-  }
- }
- box(a,.04,.197,.6,2.14,.57,0,black);blob(a,0,.017,0,6.8,3,.9);batch(a)
- return a
-}
+const black='#19232a',wood='#905737',cream='#f4e5d1',glass=()=>glassPane({color:'#40788a',transparent:true,opacity:.25,metalness:.67,roughness:.088,envMapIntensity:2.5,depthWrite:false})
 export class World{
  constructor(c,editing=false){
+  moveShops(c)
   this.c=c;this.editing=editing;this.home=c.place==='home';this.static=group();c.positions??={}
-  this.walls=[];this.hot=[];this.walkers=[];this.cars=[];this.items=[];this.yaw=c.yaw||0;this.pitch=.142
-  this.door=[];this.sun=light(this.home);this.panorama=tex('city',1,1,true)
+  this.walls=[];this.hot=[];this.walkers=[];this.items=[];this.yaw=c.yaw||0;this.pitch=this.home?.142:.079
+  this.door=[];this.sun=light(this.home);this.weather=new Weather(c,this.home)
   this.sky=new T.Color(0xb3d4e0);scene.background=this.sky
   scene.fog=new T.FogExp2(0xc8d7dd,this.home?.004:.0088)
   if(this.home)this.apartment()
@@ -59,6 +56,9 @@ export class World{
   this.cup.visible=false
   this.meal=group(this.player.hand,0,-.295,.059)
   for(let i=0;i<3;i++)ell(this.meal,.071,.024,.061,0,.038*i,0,i===1?'#694124':'#d69c5b')
+  this.apple=group(this.player.hand,0,-.3,.07)
+  ell(this.apple,.066,.063,.061,0,0,0,'#c82e16')
+  ell(this.apple,.033,.014,.026,.017,.059,0,'#40783b')
   this.meal.visible=false;this.jump=0
   this.bar=group(this.player.body,0,.35,-.038)
   cyl(this.bar,.022,.022,1.27,0,0,0,'#bfc4c7').rotation.z=PI/2
@@ -66,14 +66,19 @@ export class World{
   batch(this.bar);this.bar.visible=false
   this.clock=0;this.ready=false
   if(c.outing&&!this.home)this.follow(c.outing.i)
+  if(!this.home){
+   this.paths=new Walkways(this.walls)
+   scene.onBeforeRender=townVisibility(this,sites,quality)
+  }
   this.update(.001,{},0)
  }
  wall(x,z,w,d,tall=true){
   this.walls.push([x,z,w/2,d/2,tall])
  }
  hotSpot(x,z,id,name,r=1.6){this.hot.push({x,z,id,name,r})}
- npc(x,z,i,angle=0,interact=true){
-  const q=human(scene,{shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
+ npc(x,z,i,angle=0,interact=true,look=null){
+  const serial=this.walkers.length
+  const q=human(scene,{serial,look:look||localCasting(i,interact,serial),shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
   q.root.position.set(x,0,z);q.root.rotation.y=angle
   const o={q,x,z,i,friend:interact}
   if(interact){
@@ -87,6 +92,7 @@ export class World{
   if(!o)return
   this.companion=o
   this.walls=this.walls.filter(w=>w!==o.wall)
+  if(this.paths)this.paths=new Walkways(this.walls)
   o.spot.r=-1
   this.trail=this.c.outing.trail??=[{x:this.c.x,z:this.c.z}]
  }
@@ -125,122 +131,156 @@ export class World{
  apartment(){
   const c=this.c,p=this.static
   this.title='Evim'
-  floor(p,14,10,0,0,0,tex('oak',3,2,false,[0xfbf1da,0x876d60,0xcdd7db][c.floor]))
-  const paint=colors[c.wall]
+  const flooring=c.floor===2?finish('ceramic','#eef7ff',2.1,1.5):
+    finish('floor',c.floor===1?'#a78470':'#ffeedc',4.2,3)
+  floor(p,14,10,0,0,0,flooring)
+  const tint=colors[c.wall]
+  const side=finish('limewash',tint,5,1.8)
+  const paint=finish('limewash',tint,1.72,1.8)
   for(const s of [-1,1]){
-   box(p,.14,3.6,10,s*7,1.8,0,paint)
-   box(p,.19,.14,10,s*6.99,.078,0,wood)
+   box(p,.14,3.6,10,s*7,1.8,0,side)
+   box(p,3.42,3.6,.14,s*5.29,1.8,-5.035,paint)
   }
   if(!this.editing){
-   box(p,14,3.6,.13,0,1.8,5,paint)
-   box(p,14,.15,10,0,3.6,0,cream)
-   box(p,1.51,2.53,.21,0,1.26,4.91,wood)
-   box(p,.051,.39,.051,-.53,1.12,4.756,black)
-   poster(p,51,16,0,1.1,-12,tex('city',1,1,true))
-   label(p,'27',.53,.33,0,1.85,4.79,null,cream,PI)
-   for(const side of [-1,1])poster(p,2.92,1.74,6.92*side,1.8,.15,tex(side===1?'court':'city'),-side*PI/2)
-   if(c.story===5){
-    box(p,2.33,1.55,.085,-5.26,1.99,-4.92,wood)
-    box(p,2.2,1.43,.09,-5.26,1.99,-4.91,cream)
-    poster(p,2.04,1.19,-5.26,2.04,-4.857,tex('court',1,1,true))
-    label(p,'YAMUK KALE    /    '+(c.storySponsor?'27':'BEBEK'),1.1,.12,-5.26,1.36,-4.85,null,black)
-   }
+   // Recess the entrance into the back wall so the camera never starts
+   // inside the door frame when returning from the garden.
+   for(const s of [-1,1])box(p,6.18,3.6,.13,s*3.91,1.8,5,finish('limewash',tint,3.09,1.8))
+   box(p,1.64,1.04,.13,0,3.08,5,finish('limewash',tint,.82,.52))
+   box(p,14,.15,10,0,3.6,0,finish('clapboard',cream,7,5))
+
   }
-  for(let i=-7;i<=7;i+=1.4)box(p,.055,3.6,.075,i,1.8,-5,black)
-  box(p,14,.22,.12,0,.11,-5,black);box(p,14,.07,.09,0,2.74,-5,black)
-  for(const x of [-5.51,5.15])box(p,3.6,3.5,.15,x,1.73,-5.024,paint)
+  apartmentDetails(p,c,this.editing)
   this.hotSpot(0,4.5,'exit','Sokağa çık',2)
   for(const [i,row] of c.home.entries()){
    const [id,x,z,rot]=row,[,w,d,,action]=catalog[id]
-   const obj=furniture(scene,row,c)
+   const obj=furniture(scene,row,c,this.editing)
    this.items.push(obj)
    if(id!=='carpet')this.wall(...bounds(row),['kitchen','fridge','case','book'].includes(id))
    if(action)this.hotSpot(x,z,'item:'+i,catalog[id][0],Math.max(w,d)/2+1.36)
   }
   if(c.guest>=0)this.npc(1.52,2.7,c.guest,-1.86)
-  this.indoor=new T.PointLight(0xffd9a8,c.lamps?23:2,12);this.indoor.position.set(0,3.22,.4);scene.add(this.indoor)
+  this.indoor=new T.PointLight(0xffd4a2,c.lamps?9:0,9);this.indoor.position.set(-4.95,2.35,-2.65);scene.add(this.indoor)
+  const lamp=c.home.find(r=>r[0]==='light')
+  if(lamp&&c.lamps){
+   const bulb=new T.PointLight(0xffb979,5.5,5)
+   bulb.position.set(lamp[1],1.45,lamp[2]);scene.add(bulb)
+   this.bulb=bulb
+  }
+ }
+ // The overhead editor only needs the selected object's transform. Switching
+ // back to play rebuilds the walking and interaction bounds from the save.
+ previewMove(index){
+  const [,x,z,rotation]=this.c.home[index]
+  const item=this.items[index]
+  item.position.set(x,0,z)
+  item.rotation.y=rotation*PI*.5
+  item.updateMatrixWorld(true)
+  if(this.bulb&&index===this.c.home.findIndex(r=>r[0]==='light'))this.bulb.position.set(x,1.45,z)
  }
  block(){
   const p=this.static
-  floor(p,151,48,0,-.028,5,tex('pave',33,10))
-  floor(p,151,7.47,0,-.015,10.2,tex('street',35,2))
-  for(let j=-18;j<=18;j++)box(p,2,.01,.097,j*4,-.006,10.2,cream)
-  for(let x=-1.6;x<1.7;x+=.58)box(p,.32,.012,7,x,-.003,10.2,cream)
-  for(const z of [6.52,13.89])box(p,149,.09,.2,0,.02,z,'#acacaa')
+  floor(p,128,48,0,-.028,-96.3,finish('stone','#ede4d6',29,11))
+  floor(p,160,101,0,-.028,-21.8,finish('stone','#ede4d6',36,23))
+  this.streets=new Streets(this)
   // Layered water, skyline, and the far bank.
   this.harbour=new Harbour()
-  // Wrap the far bank continuously around the waterfront.
-  const bank=new T.CylinderGeometry(107,107,82,112,1,true)
-  const uv=bank.attributes.uv
-  for(let j=0;j<uv.count;j++){
-   const t=uv.getX(j)*4+.5
-   uv.setX(j,1-abs(1-t%2))
-  }
-  const horizon=new T.Mesh(bank,this.panorama)
-  horizon.position.set(0,5.1,9);p.add(horizon)
   for(let x=-65;x<=65;x+=2.5){
    cyl(p,.047,.06,1.1,x,.53,25.85,black)
    for(const y of [.39,.7,1.05])box(p,2.51,.038,.044,x+1.25,y,25.85,black)
   }
   this.court=new Court(this)
+  this.pools=canvasMat(128,128,q=>{
+    const gradient=q.createRadialGradient(64,64,0,64,64,64)
+    gradient.addColorStop(0,'#ffe5b6af');gradient.addColorStop(.44,'#ffb96543');gradient.addColorStop(1,'#fb914100')
+    q.fillStyle=gradient;q.fillRect(0,0,128,128)
+  },true,true)
+  this.pools.blending=T.AdditiveBlending
+  this.streetLight=new T.PointLight(0xffbe74,0,10.8)
+  this.doorLight=new T.PointLight(0xffb45e,0,6.8)
+  this.doorLight.position.set(0,2.5,1.51)
+  scene.add(this.streetLight,this.doorLight)
   for(let i=-7;i<=7;i++){
    const x=i*9+4
    if(x>=-54&&x<=-31)continue
-   if(i%2===0){
+   if(i%2===0&&abs(x)<36){
     for(const z of [5.55,16]){
      cyl(p,.049,.09,4.83,x,2.4,z,black)
      cyl(p,.43,.37,.12,x,4.797,z,black)
      cyl(p,.35,.31,.046,x,4.71,z,flat('#fff0ce'))
      glow(p,x,4.68,z,2.27,1.32,'#ffbc6f',.3)
+     floor(p,9.84,9.84,x,.009,z,this.pools)
+     this.wall(x,z,.18,.18)
     }
    }
    if(abs(x)>2){
     tree(p,x,18.02,.85+random(i)*.39);this.wall(x,18,.56,.56)
     floor(p,5.5,3.55,x,.001,18,tex('turf',2,1))
     for(const s of [-1,1])box(p,5.6,.13,.14,x,.045,18+1.82*s,cream)
-    for(let k=0;k<5;k++)ell(p,.67,.39,.68,x-2+k,.255,18.9,'#5f783d',8)
+    for(let k=0;k<6;k++)shrub(p,x-2+k*.8,.022,18.94,.47,.89,quality?97:48,i*123+k*17,true)
     for(const s of [-1,1])box(p,.09,.77,.46,x+s*.76,.38,21,black)
-    for(let j=0;j<5;j++)box(p,2,.072,.1,x,.52,20.84+j*.116,wood)
-    for(let j=0;j<4;j++)box(p,2,.094,.068,x,.67+j*.118,20.78,wood)
+    for(let j=0;j<5;j++)box(p,2,.072,.1,x,.52,20.84+j*.116,finish('walnut'))
+    for(let j=0;j<4;j++)box(p,2,.094,.068,x,.67+j*.118,20.78,finish('walnut'))
     this.wall(x,21,2,.54,false);this.hotSpot(x,21,'bench','Bankta dinlen')
    }
   }
-  for(let i=0;i<6;i++){
-   const q=car(scene,i),dir=i%2?1:-1
-   q.position.set(21*i-60,0,dir>0?8.26:12.11);q.rotation.y=dir>0?0:PI
-   this.cars.push({q,dir})
+  this.shopInteriors=[]
+  for(let i=-2;i<=2;i++){
+    const start=this.walls.length,h=this.hot.length,z=sites[i+2][3]
+    const block=group(p,0,0,z)
+    this.shop(i,block)
+    batch(block)
+    for(const w of this.walls.slice(start))w[1]+=z
+    for(const spot of this.hot.slice(h))spot.z+=z
+    if(i!==-2)this.wall(i*14,z-8.22,14,1.65)
   }
-  for(let i=-4;i<=4;i++)this.shop(i)
+  for(const {decor} of this.shopInteriors)combineInterior(decor)
+  this.town=new Town(this)
   visits.forEach((v,i)=>{
     const [x,z,a]=this.c.positions[i]||v
     this.npc(x,z,i,a)
     if(this.c.positions[i])this.walls.pop()
   })
-  this.npc(.96,-5.82,3,-.22,false)
+  this.npc(.96,-5.82,3,-.22,false,'tee')
   for(let i=0;i<8;i++){
-    this.npc(i*13-48,i%2?15.12:4.61,i%6,0,false)
+    this.npc(i*8-28,i%2?15.12:3.39,i%6,0,false)
     this.walkers.at(-1).dir=i%3?1:-1
   }
  }
- shop(i){
-  const p=this.static,x=i*14
+ shop(i,p){
+  const x=i*14
   const id=sites[i+2]?.[0]
   const accent=['#243d41','#232728','#173c37','#644933','#122642'][i+2]||'#434442'
   const name=['RIVA    •    27','P U L S E    /    G Y M','K I Y I    K A H V E','F O R M    E V','B O Ğ A Z    A R E N A'][i+2]||'B O Ğ A Z    P A S A J I'
-  const high=i%2?10.3:9.75
-  box(p,14,high,9,x,4+high/2,-4.55,cream)
-  poster(p,13.99,high,x,4+high/2,.01,tex(i%2?'brick':'facade'))
-  for(const y of [4,high+4])box(p,14,.22,.47,x,y,.015,cream)
-  box(p,14,4,.19,x,2,-7.5,accent)
-  box(p,14,.14,7.5,x,3.94,-3.75,cream)
-  floor(p,14,7.39,x,.008,-3.7,tex(id==='gym'?'street':'oak',4,2))
-  box(p,13.96,.91,.48,x,3.45,.02,accent)
+  if(id==='home'){
+   // The house and its path are built with the rest of the cottages.
+   this.hotSpot(x,.4,'enter','Evine gir',1.91)
+   return
+  }
+  const brick=finish('brick','#ffdfb9'),stone=finish('masonry','#ebceaa')
+  const wall=id==='gym'||id==='cafe'?brick:finish('painted',id==='store'?'#ffdcae':'#cfdbde')
+  const casing=finish('clapboard',accent),panel=finish('lining',accent)
+  const brass=finish('bronze','#e4af62')
+  clad(p,14,.22,.55,x,4,.015,casing)
+  clad(p,14,4,.19,x,2,-7.5,wall)
+  clad(p,14,.14,7.5,x,3.94,-3.75,finish('limewash','#f2dfbe'))
+  for(const y of [3.021,3.903])box(p,13.983,.045,.074,x,y,.256,brass)
+  box(p,14.02,.092,.657,x,4.086,.04,finish('walnut','#f4dab4'))
+  entrance(p,x,id)
+  floor(p,14,7.39,x,.008,-3.7,id==='gym'?finish('gymFloor','#454951',11,6):
+   id==='stadium'?finish('ceramic','#718da1',3,2):finish('floor','#ebd2b4',4,2))
+  clad(p,13.96,.91,.48,x,3.45,.02,panel)
   label(p,name,9.05,.77,x,3.46,.27,null,id==='gym'?'#c5ff4f':'#fff6da')
   for(const s of [-1,1]){
-   box(p,.23,4,7.55,x+s*6.9,2,-3.7,accent)
-   box(p,5.9,.37,.22,x+s*4,.18,0,accent)
+   clad(p,.23,4,7.55,x+s*6.9,2,-3.7,wall)
+   clad(p,.41,3.97,.52,x+s*6.736,1.985,.08,wall)
+   clad(p,.49,.61,.611,x+s*6.736,.303,.073,stone)
+   for(const y of [.617,2.864])box(p,.506,.076,.63,x+s*6.736,y,.08,brass)
+   clad(p,.373,.86,7.32,x+s*6.9,.426,-3.721,stone)
+   clad(p,5.67,.105,.34,x+s*3.853,.401,.071,casing)
+   for(const j of [2.06,3.99,5.8])clad(p,1.95,.057,.121,x+s*j,2.38,.031,casing)
+   clad(p,5.9,.37,.224,x+s*4,.18,0,id==='store'?brick:stone)
    box(p,5.9,2.77,.086,x+s*4,1.66,0,glass()).castShadow=false
-   for(const j of [1.11,3.01,4.95,6.86])box(p,.114,3.11,.24,x+s*j,1.55,0,accent)
+   for(const j of [1.11,3.01,4.95,6.86])clad(p,.146,3.11,.24,x+s*j,1.55,0,casing,true)
    this.wall(x+s*4,0,5.92,.22)
    this.wall(x+s*6.9,-3.62,.25,7.62)
    for(let j=0;j<2;j++){
@@ -250,49 +290,40 @@ export class World{
     cyl(p,.274,.292,.04,k,2.923,-3,flat('#fff0bd'))
     glow(p,k,2.87,-3,1.48,1.1,'#ffbb69')
    }
-   if(id)plant(p,x+s*1.7,.69,1.04)
+   if(id&&id!=='cafe')plant(p,x+s*1.7,.69,1.04)
   }
   this.wall(x,-7.5,14,.3)
-  if(id==='cafe'){this.shopLight=new T.PointLight(0xffd8a9,16,8);scene.add(this.shopLight)}
-  if(!id||id==='home'){
-   box(p,13.75,3,.26,x,1.5,-.36,wood);this.wall(x,-.28,13.82,.5)
-   for(const s of [-1,1])box(p,.92,2.89,.135,x+.47*s,1.44,-.12,'#374041')
-   if(id)this.hotSpot(x,.4,'enter','Dairene gir',1.91)
-   return
-  }
   if(id==='cafe'){
-   poster(p,13.6,3.91,0,1.96,-7.384,tex('bar',1,1,true))
-   box(p,7,1.04,.82,0,.52,-4.97,'#64402f')
-   for(let j=0;j<70;j++)box(p,.046,1,.07,-3.42+j*.099,.52,-4.54,'#986542')
-   box(p,7.19,.085,.91,0,1.078,-4.97,cream)
-   box(p,.51,.42,.225,-.79,1.33,-4.9,black)
-   for(let j=0;j<9;j++)cyl(p,.051,.04,.132,1.08+j*.135,1.19,-4.81,cream)
+   this.shopLights=[]
+   for(const side of [-1,1]){
+    const lamp=new T.PointLight(0xffbd78,9.5,6.8)
+    lamp.position.set(side*1.65,2.77,-3.2)
+    scene.add(lamp);this.shopLights.push(lamp)
+   }
+   this.shopLight=new T.PointLight(0xffd19d,8,7.5);scene.add(this.shopLight)
+  }
+  const decor=group(p)
+  this.shopInteriors.push({decor,x,z:sites[i+2][3]})
+  fitOut(this,decor,x,id)
+  if(id==='cafe'){
+   coffeeHouse(decor)
    this.wall(0,-4.93,7.16,.94,false)
    this.hotSpot(.38,-4.04,'cafe','Sipariş ver',1.66)
+   this.wall(2.74,1.8,.71,.51,false)
    for(const s of [-1,1])for(const z of [2.1,-2.19,-5.31]){
-    const xx=s*5
-    this.wall(xx,z,1.77,1.03,false)
-    cyl(p,.6,.6,.074,xx,.79,z,wood,24);cyl(p,.055,.11,.79,xx,.39,z,black)
-    for(const j of [-1,1]){
-     box(p,.44,.1,.47,xx+j*.81,.455,z,'#b57749')
-     box(p,.068,.56,.48,xx+j*1.01,.731,z,wood)
-     cyl(p,.054,.103,.45,xx+j*.81,.22,z,black)
-    }
-    if(z>0){
-     cyl(p,.029,.029,2.68,xx,1.34,z,cream)
-     cyl(p,.093,1.51,.41,xx,2.58,z,'#b56c44')
-    }
+    this.wall(s*5,z,2.06,1.03,false)
    }
   }else if(id==='gym'){
-   poster(p,13.5,3.81,x,2,-7.38,tex('gym',1,1,true))
-   for(const s of [-1,1])for(let j=0;j<3;j++){
-    const row=[s>0?'bike':'weights',x+s*3.58,-1.52-j*2.32,0,3]
-    furniture(scene,row,this.c);this.wall(...bounds(row),false)
+   this.hotSpot(x+5.23,-5.99,'locker','Bankta dinlen',1.04)
+   for(let j=0;j<3;j++)this.hotSpot(x-5.74+1.71*j,-6,'stretch','Esneme yap · 10 dk',.99)
+   for(const s of [-1,1])for(let j=0;j<2;j++){
+    const row=[s>0?'bike':'weights',x+s*(3.58+(j&&s>0?.84:0)),-1.52-j*2.06,0,3]
+    furniture(decor,row,this.c);this.wall(...bounds(row),false)
     this.hotSpot(row[1],row[2],s>0?'bike':'lift',s>0?'Kardiyo yap':'Ağırlık çalış',1.97)
    }
   }else if(id==='store'){
-   for(const row of [['sofa',x-3,-2.62,1,2],['bed',x+3,-4,0,3],['book',x,-7,0,2],['tv',x-4,-6,0,1],['light',x+4,-1,0,2]]){
-    furniture(scene,row,this.c);this.wall(...bounds(row),false)
+   for(const row of [['sofa',x-3,-2.62,1,2],['bed',x+3.98,-5.79,0,3],['book',x,-7,0,2],['tv',x-4,-6,0,1],['light',x+5.8,-1,0,2]]){
+    furniture(decor,row,this.c);this.wall(...bounds(row),false)
    }
    this.hotSpot(x,-2.9,'store','Mobilyaları incele',3.28)
   }else{
@@ -307,17 +338,37 @@ export class World{
  location(){
   const c=this.c
   if(this.home)return 'Evim'
-  if(c.z<0)return sites.find(s=>abs(s[2]-c.x)<7)?.[1]||'Pasaj'
+  if(abs(c.x+28)<6.76&&c.z>=0&&c.z<2.91)return 'Riva 27 · Bahçe'
+  const merchant=indoors(c.x,c.z)
+  if(merchant){
+   if(merchant.id==='books'&&c.x>17.78&&c.z> -2.72)return 'Limon · Okuma köşesi'
+   if(merchant.id==='bakery'&&c.x< -17.78&&c.z> -2.72)return 'Köşe · Taş fırın'
+   return merchant.name
+  }
+  const building=inside(c.x,c.z)
+  if(building){
+   const dx=c.x-building[2],dz=c.z-building[3]
+   if(building[0]==='gym'&&dz< -4.86){
+    if(dx>1.58)return 'Pulse · Soyunma odası'
+    if(dx< -1.12)return 'Pulse · Esneme alanı'
+   }
+   if(building[0]==='store'&&dx>1.4&&dz< -2.37)return 'Form · Yatak odası'
+   if(building[0]==='cafe'&&abs(dx)>3.71&&dz< -4.07)return 'Kıyı · Loca'
+   return building[1]
+  }
+  if(c.z<0||abs(c.x)>38&&c.z<10)return this.town.area(c.x,c.z)
   if(c.z>15&&c.x>=-51&&c.x<=-33)return 'Sahil sahası'
   return c.z>=14?'Sahil yolu':'Bebek Caddesi'
  }
  spot(){
+  if(this.pose==='sit')return null
   const c=this.c
   let best=null,score=1e3
   for(const s of this.hot){
-   if(!this.home&&((s.z<0)!==(c.z<0)))continue
+   if(!this.home&&inside(c.x,c.z)!==inside(s.x,s.z))continue
+   if(s.merchant&&indoors(c.x,c.z)!==s.merchant)continue
    const d=hypot(s.x-c.x,s.z-c.z)
-   if(d>s.r)continue
+   if(d>s.r||s.open&&!s.open())continue
    const k=d+.51*(cos(this.yaw)*(s.z-c.z)-sin(this.yaw)*(s.x-c.x))/(d+.01)
    if(this.destination(s))return s
    if(k<score){score=k;best=s}
@@ -325,22 +376,17 @@ export class World{
   return best
  }
  can(x,z){
-  if(this.home?(abs(x)>6.68||abs(z)>4.64):(abs(x)>54||z< -7.12||z>25.53))return false
+  if(this.home?(abs(x)>6.68||abs(z)>4.64):(abs(x)>limits.side||z< -limits.north||z>limits.south))return false
+  if(this.paths)return !this.paths.hits(x,z)
   return !this.walls.some(([a,b,w,d])=>abs(a-x)<w+.209&&abs(b-z)<d+.209)
+ }
+ leap(){
+  if(!this.jump&&!this.pose&&!this.editing)this.jump=jumpDuration
  }
  update(dt,keys,clock){
   const c=this.c,avatar=this.player,root=avatar.root
-  const hour=c.date/60%24,lightness=clamp(sin((hour-6)*PI/14)*1.68,0,1)
-  this.sun.sun.intensity=lightness*(this.home?2.05:2.37)
-  this.sun.hemi.intensity=(this.home?.65:.91)+lightness*.85
-  const warm=1-lightness
-  this.sun.sun.color.setRGB(1,.83-.46*warm,.61-.46*warm)
-  this.sun.hemi.color.setRGB(.45+.49*lightness,.62+.31*lightness,1)
-  this.panorama.color.setRGB(.14+.86*lightness,.21+.79*lightness,.41+.59*lightness)
-  this.sun.offset.x=(this.home?13:29)*cos((hour-7)*PI/13)
-  this.sun.offset.y=this.home?12:11+26*lightness
-  scene.background.setRGB(.034+.47*lightness,.075+.61*lightness,.14+.71*lightness)
-  scene.fog.color.copy(scene.background)
+  const atmosphere=this.weather.update(c,dt,this.sun,!!(inside(c.x,c.z)||indoors(c.x,c.z)))
+  const lightness=atmosphere.daylight*(1-.58*atmosphere.cloud),warm=1-lightness
   if(this.editing){
    cam.position.set(0,16.8,3.6);cam.lookAt(0,0,0)
    const landscape=cam.aspect>1
@@ -353,14 +399,19 @@ export class World{
   const turn=+!!keys.ArrowRight-+!!keys.ArrowLeft
   this.yaw+=turn*dt*2.3
   const sx=+!!keys.KeyD-+!!keys.KeyA,sz=+!!(keys.KeyW||keys.ArrowUp)-+!!(keys.KeyS||keys.ArrowDown)
-  const dist=hypot(sx,sz),speed=dist?((keys.ShiftLeft||keys.ShiftRight)&&c.energy>8?5.16:2.31):0
+  const dist=hypot(sx,sz),sprint=(keys.ShiftLeft||keys.ShiftRight)&&c.energy>8
+  const x0=c.x,z0=c.z
+  const requested=dist&&this.pose!=='sit'?(sprint?5.16:1.68):0
+  this.pace=requested?ease(this.pace||0,requested,14,dt):0
+  const speed=this.pace
   if(dist&&!this.editing&&this.pose!=='sit'){
    const heading=this.yaw+Math.atan2(sx,sz),u=c.x+sin(heading)*speed*dt,v=c.z-cos(heading)*speed*dt
    if(this.can(u,c.z))c.x=u
    if(this.can(c.x,v))c.z=v
    root.rotation.y+=arc(root.rotation.y,PI-heading)*min(1,dt*13)
-   if(speed>3)c.energy=max(0,c.energy-dt*.26)
   }
+  const actual=dt>0?hypot(c.x-x0,c.z-z0)/dt:0
+  if(actual>3)c.energy=max(0,c.energy-dt*.26)
   if(!this.can(c.x,c.z)&&!this.editing&&this.pose!=='sit'){
    for(let r=.25;r<14;r+=.25){
     let ok=false
@@ -373,32 +424,62 @@ export class World{
   }
   c.yaw=this.yaw
   this.jump=Math.max(0,this.jump-dt)
-  const up=sin(this.jump*PI/.63)*.61
+  const jump=jumpAt(this.jump),up=jump?.height||0
   root.position.set(c.x,.025+up,c.z)
   avatar.shade.position.y=.018-up
-  avatar.animate(dt,speed,0,this.jump?'jump':this.pose,clock)
+  const step=avatar.animate(dt,actual,0,jump?'jump':this.pose,clock,jump)
+  if(step)sound(step)
   this.bar.visible=this.pose==='lift'
   const drink=[0,4,7,8].includes(c.hand)
   this.cup.visible=this.pose==='drink'||(c.hand!=null&&drink&&!this.pose)
-  this.meal.visible=this.pose==='eat'||(c.hand!=null&&!drink&&!this.pose)
+  this.apple.visible=(c.hand===9&&!this.pose)||(this.pose==='eat'&&this.ate===9)
+  this.meal.visible=!this.apple.visible&&(this.pose==='eat'||(c.hand!=null&&!drink&&!this.pose))
+  this.town?.update(dt,clock,c,lightness)
+  if(this.onSwing&&this.pose==='sit'){
+   // Move with the seat around its overhead pivot without changing the save position.
+   const a=this.town.swing.rotation.x
+   root.position.z-=1.776*sin(a)
+   root.position.y+=1.776*(1-cos(a))
+  }
   for(const o of this.walkers){
    if(o.dir){
     o.x+=o.dir*dt*1.14
-    if(abs(o.x)>54)o.dir*=-1
-    o.q.root.position.x=o.x;o.q.root.rotation.y=o.dir*PI/2
+    if(abs(o.x)>(o.z>10?31:35))o.dir=-Math.sign(o.x)
+    o.q.root.position.x=o.x
+    o.q.root.rotation.y+=arc(o.q.root.rotation.y,o.dir*PI/2)*min(1,dt*9)
    }
-   const far=abs(o.x-c.x)>38
+   const d2=(o.x-c.x)**2+(o.z-c.z)**2
+   const far=o.closed||d2>(o.friend?900:529)
    o.q.root.visible=!far
-   if(!far||this.companion===o)o.q.animate(dt,this.companion===o?this.walkTogether(dt):o.dir?1.2:0,0,'',clock+o.i)
+   if(far&&this.companion!==o)continue
+   // Simulation and root motion stay at the game tick. Only the skeleton
+   // mixer for distant background characters runs at a lower rate.
+   o.elapsed=(o.elapsed||0)+dt
+   if(this.companion!==o&&d2>144&&o.elapsed<(d2>324?1/18:1/28))continue
+   const stride=this.companion===o?this.walkTogether(dt):o.dir?1.14:o.pace||0
+   const hop=jumpAt(o.jump)
+   if(o.jump!=null){
+    o.q.root.position.y=hop?.height||0
+    o.q.shade.position.y=.018-o.q.root.position.y
+   }
+   o.q.animate(o.elapsed,stride,0,hop?'jump':o.pose||'',clock+o.i,hop)
+   o.elapsed=0
   }
-  for(const o of this.cars){
-   const stop=abs(o.q.position.z-c.z)<1.39&&(c.x-o.q.position.x)*o.dir<5&&(c.x-o.q.position.x)*o.dir>0
-   if(!stop)o.q.position.x+=o.dir*dt*6.9
-   if(abs(o.q.position.x)>69)o.q.position.x=-o.dir*69
+  this.streets?.update(c,dt,warm)
+  if(this.harbour)this.harbour.update(clock,lightness,atmosphere,this.weather.climate.age)
+  if(this.court)this.court.root.visible=c.x<8&&c.z>-23
+  if(this.streetLight){
+   this.pools.opacity=.235*warm
+   this.streetLight.position.set(4+18*Math.round((c.x-4)/18),4.47,c.z<11?5.55:16)
+   this.streetLight.intensity=c.z>0&&abs(c.x)<36?warm*19:0
+   this.doorLight.intensity=2.5+warm*12.5
   }
-  if(this.harbour)this.harbour.update(clock,lightness)
-  if(this.court)this.court.root.visible=c.x<8
-  if(this.shopLight)this.shopLight.position.set(Math.round(c.x/14)*14,3,-3.7)
+  if(this.shopLight){
+   for(const {decor,x,z} of this.shopInteriors)decor.visible=c.z>z-9&&(c.x-x)**2+(c.z-z)**2<35*35
+   const shop=inside(c.x,c.z)
+   this.shopLight.position.set(shop?.[2]??0,2.73,(shop?.[3]??0)-4.95)
+   this.shopLight.intensity=shop&&shop[0]!=='cafe'?12:4.5
+  }
   this.sun.sun.target.position.copy(root.position);this.sun.sun.position.copy(root.position).add(this.sun.offset)
   if(this.editing)return
   if(this.station){
@@ -416,7 +497,7 @@ export class World{
    const dx=side*.94*cos(angle)-.3*sin(angle),dz=-side*.94*sin(angle)-.3*cos(angle)
    for(let r=.7;r<d;r+=.15){
     const a=px+r*dx,b=pz+r*dz
-    if(this.home?(abs(a)>6.86||abs(b)>4.84):(a> -7.3||a< -20.6||b< -7.21||b>-.15)){d=r;break}
+    if(this.home?(abs(a)>6.86||abs(b)>4.84):(a> -7.3||a< -20.6||b< -40.21||b> -33.15)){d=r;break}
    }
    cam.position.set(px+dx*d,1.83,pz+dz*d)
    cam.lookAt(px-dz*.48,1,pz+dx*.48)
@@ -424,12 +505,14 @@ export class World{
   }
   const at=V(c.x,1.37+up*.32,c.z)
   const dx=-sin(this.yaw),dz=cos(this.yaw)
-  let range=this.home||c.z<0?2.76:3.66
+  let range=this.pov?.09:this.home||inside(c.x,c.z)||indoors(c.x,c.z)?2.76:4.09
   for(let r=.37;r<range;r+=.09){
    const x=c.x+dx*r,z=c.z+dz*r
-   if((this.home&&(abs(x)>6.87||abs(z)>4.87))||this.walls.some(([a,b,w,d,tall])=>tall&&abs(x-a)<w+.13&&abs(z-b)<d+.13)){range=r-.09;break}
+   const blocked=this.home
+    ?abs(x)>6.87||abs(z)>4.87||this.walls.some(([a,b,w,d,tall])=>tall&&abs(x-a)<w+.13&&abs(z-b)<d+.13)
+    :this.paths.hits(x,z,.435,true)
+   if(blocked){range=r-.09;break}
   }
-  if(this.pov)range=.09
   this.distance=this.ready?min(range,ease(this.distance,range,7,dt)):range
   this.ready=true;root.visible=this.distance>1.31
   if(!root.visible)at.y=1.595+up

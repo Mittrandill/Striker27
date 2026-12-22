@@ -1,8 +1,12 @@
+import {loadPeople} from './people.js'
+import {forecast} from './climate.js'
+import {visitShop} from './shops.js'
 import * as ui from './ui.js'
 import * as sim from './career.js'
 import * as story from './story.js'
-import {World,sites,plans,visits} from './world.js'
-import {setup,scene,renderer,cam,T,arc,PI,random} from './engine.js'
+import {destinations,townMap} from './townmap.js'
+import {World,plans,visits} from './world.js'
+import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
 import {Field} from './stadium.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
@@ -14,7 +18,7 @@ function read(k,d){try{return JSON.parse(localStorage.getItem('s27.'+k))??d}catc
 function write(k,d){try{localStorage.setItem('s27.'+k,JSON.stringify(d))}catch{toast('Kayıt yapılamadı. Tarayıcı depolamasını kontrol et.')}}
 const opts={quality:1,seconds:150,sound:true,music:52,...read('options',{})}
 let c=read('career',null),state='menu',modal='',pausedFrom=false,keys={},world,match,field,quick=false,profile
-let current=0,started=false,busy=false,clock=0,toastTimer,goalTimer,lastUI=0,saved=0,stepAt=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
+let current=0,started=false,busy=false,clock=0,toastTimer,goalTimer,lastUI=0,saved=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
 const save=()=>{if(c)write('career',c)}
 function toast(msg){
  $('#toast').textContent=msg;$('#toast').className='on';clearTimeout(toastTimer)
@@ -60,15 +64,15 @@ function create(){
    const name=$('#name').value.replace(/[^\p{L} '\-]/gu,'').trim().replace(/ +/g,' ')
    if(name.length<2)return toast('En az iki harfli bir ad gir.')
    c=sim.makePlayer(name,+$('#role').value,+$('#club').value,+$('#num').value,+$('#skin').value,$('#hair').selectedIndex)
-   Object.assign(c,{place:'street',x:0,z:5.63,yaw:0,hand:null})
+   Object.assign(c,{place:'street',x:9.41,z:4.28,yaw:-.27,hand:null,townVersion:1})
    save();enterWorld(true)
  }
 }
 function transition(callback){
  if(busy)return
  release();busy=true;$('#fade').hidden=false;$('#fade').textContent='STRIKER 27'
- setTimeout(()=>{
-  try{callback()}catch(err){
+ setTimeout(async()=>{
+  try{await loadPeople();callback()}catch(err){
    console.error(err);renderHome()
    show('error',title('3D görüntü','Sahne açılamadı')+'<p>Grafik hızlandırmayı destekleyen bir tarayıcıda tekrar dene.</p>'+btn('close','Tamam','primary'))
   }finally{busy=false;$('#fade').hidden=true}
@@ -79,27 +83,31 @@ function enterWorld(first=false){
   match=null;field=null;quick=false;pausedFrom=false;poseTime=0
   change('life');setup(opts.quality);world=new World(c)
   pane.innerHTML=ui.hud(c);setHUD()
-  if(first){navigation={x:0,z:-4,name:'Kıyı Kafe'};toast('İlk günün  ·  Açık kapıdan gir ve tezgâha yaklaş.')}
+  if(first){navigation={x:0,z:-4,name:'Kıyı Kafe'};toast('Kıyı Kahve solunda. Meydan için tabelayı takip et.')}
   if(c.offers)contracts()
  })
 }
 function setHUD(){
  if(!world||state!=='life')return
  $('#where').textContent=world.location()
+ $('#conditions').textContent=forecast(c).label
  $('#date').textContent='Gün '+(sim.day(c)+1)+'　'+time(c.date)
  $('#cash').textContent=cash(c.cash)
  $('.needs').innerHTML=ui.status(c)
  const s=world.spot()
- if(navigation&&Math.hypot(c.x-navigation.x,c.z-navigation.z)<1.9)navigation=null
+ if(!world.home&&navigation&&Math.hypot(c.x-navigation.x,c.z-navigation.z)<1.9)navigation=null
  const goal=plans[c.outing?.k]||navigation||{name:'Boğaz Arena',x:28,z:-4}
- const dist=Math.hypot(c.x-goal.x,c.z-goal.z)
- const a=Math.atan2(goal.x-c.x,c.z-goal.z)-world.yaw
+ const route=world.home?null:world.paths.route(c.x,c.z,goal)
+ const dist=route?.reduce((total,[x,z],i)=>i?total+Math.hypot(x-route[i-1][0],z-route[i-1][1]):0,0)
+ const a=route?Math.atan2(route[1][0]-c.x,c.z-route[1][1])-world.yaw:0
  let aim=c.place==='home'?'Düzenle [B]  ·  Çıkış kapısı':goal.name+'　'+Math.round(dist)+' m <b style="display:inline-block;transform:rotate('+a+'rad)">↑</b>'
  $('.mission').innerHTML=aim+'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):'Maç vakti · Oyuncu girişine git')+'</small>'
  const group=world.destination(s)
  const key=(s?.id||'')+(group?'group':'')
- if($('#prompt').dataset.id!==key){
+ const name=s?.name||''
+ if($('#prompt').dataset.id!==key||$('#prompt').dataset.name!==name){
   $('#prompt').dataset.id=key
+  $('#prompt').dataset.name=name
   $('#prompt').innerHTML=s?btn('interact','<kbd>E</kbd>'+(group?contacts[c.outing.i][0]+' · '+sim.meetTypes[c.outing.k][0]:s.name)):''
  }
  $('#bag').innerHTML=c.hand!=null?btn('consume','<kbd>F</kbd>'+food[c.hand][0]):''
@@ -110,20 +118,7 @@ function go(place){
  save();enterWorld()
 }
 function map(){
- const loc=world.home?[-28,.4]:[c.x,c.z]
- const pos=(x,z)=>'left:'+(50+x*.89)+'%;top:'+(30+z*2.03)+'%'
- let v=title('İstanbul','Bebek')+'<div class="map">'
- const points=[...sites.map(([id,n,x],i)=>['target:'+id,n,x,id==='home'?.4:-3,i+1]),['court','Sahil sahası',-47,20.3,6]]
- for(const [action,name,x,z,j] of points){
-   v+='<button class="pin" style="'+pos(x,j===6?z:-9)+'" data-act="'+action+'" title="'+name+'">'+j+'</button>'
- }
- visits.forEach((p,i)=>{
-   const [x,z]=c.positions[i]||p
-   v+='<button class="mapFriend" style="'+pos(x,z)+'" title="'+contacts[i][0]+'" data-act="find:'+i+'">'+contacts[i][0][0]+'</button>'
- })
- v+='<i class="me" style="'+pos(...loc)+'"></i></div><small>Yeşil nokta sensin. Harfler arkadaşlarını gösteriyor.</small>'
- for(const [action,name,x,z,j] of points)v+=box(action,j+'　'+name,Math.round(Math.hypot(loc[0]-x,loc[1]-z))+' m · Yönü göster',icon('pin'))
- show('map',v+ui.back('phone'))
+ show('map',townMap(world,c,plans[c.outing?.k]||navigation))
 }
 function friend(i){
  contact=i
@@ -143,6 +138,7 @@ function log(){
   c.news.map(m=>'<p class="chat">'+m+'</p>').join('')+c.career.map(h=>'<p>'+h.season+'. sezon · '+clubs[h.club][0]+' · '+h.rank+'. sırada · '+h.goals+' gol</p>').join('')+ui.back('phone'))
 }
 function interaction(){
+ if(world.pose==='sit')return
  const s=world.spot()
  if(!s)return toast('Bir kişiye, tezgâha veya eşyaya yaklaş.')
  if(world.destination(s)){
@@ -156,22 +152,50 @@ function interaction(){
    }
    save();setHUD();return
  }
+ if(s.merchant){
+  const message=visitShop(c,s.merchant)
+  save();setHUD();return toast(message)
+ }
  let id=s.id
  if(id.startsWith('friend:'))return friend(+id.split(':')[1])
  if(id.startsWith('item:'))id=catalog[c.home[+id.split(':')[1]][0]][4]
  switch(id){
+  case 'fruit':case 'juice':return action(id==='fruit'?'buy:9':'buy:8')
+  case 'spring':{
+   const error=sim.pay(c,0,2)
+   if(error)return toast(error)
+   sim.update(c,{water:28});world.pose='drink';poseTime=1.74
+   save();setHUD();return toast((c.z< -68?'Avlu çeşmesi':'Çınar Çeşmesi')+' · Su +28')
+  }
+  case 'cat':{
+   const today=sim.day(c)
+   if(c.catDay===today)return toast('Tarçın güneşli bir köşeye kıvrıldı.')
+   c.catDay=today;sim.update(c,{mood:6});world.town.greet=clock+3.2
+   save();setHUD();return toast('Tarçın kuyruğunu kaldırıp mırladı. Moral +6')
+  }
   case 'enter':return go('home')
   case 'exit':return go('street')
   case 'cafe':case 'food':return show('food',ui.menuFood(id==='food'))
   case 'store':return show('store',ui.shop())
   case 'drill':return practice()
   case 'stadium':quick=false;profile=c;return show('lineup',ui.lineup(c,false),'close','tunnel')
-  case 'bench':
+  case 'stretch':{
+   if(!sim.available(c,'stretch'))return toast('Bugünkü esneme çalışman tamamlandı.')
+   const error=sim.pay(c,0,10)
+   if(error)return toast(error)
+   c.dates.stretch=sim.day(c)
+   sim.update(c,{energy:5,mood:3})
+   world.pose='stretch';poseTime=3.1
+   save();setHUD();return toast('Esneme · Enerji +5 · Moral +3')
+  }
+  case 'locker':case 'parkseat':case 'bench':case 'swing':
    if(!sim.before(c))return toast('Maç vakti.')
-   c.x=s.x;c.z=s.z;world.yaw=Math.PI;world.player.root.rotation.y=0
+   c.x=s.x;c.z=s.z;world.player.root.rotation.y=0
+   world.onSwing=id==='swing'
+   world.yaw=world.onSwing?-.24:Math.PI
    world.pose='sit';poseTime=3.7
    sim.advance(c,35);sim.update(c,{mood:7,energy:14})
-   save();setHUD();return toast('Sahil molası · Enerji +14 · Moral +7')
+   save();setHUD();return toast((id==='bench'?'Sahil':id==='swing'?'Bahçe':id==='locker'?'Pulse':'Park')+' molası · Enerji +14 · Moral +7')
   case 'rest':id='rest';break
   case 'lift':case 'bike':return training(id)
   case 'trophy':return show('record',title('Başarılar','Kupalarım')+'<p>'+c.trophies+' şampiyonluk · '+c.goals+' gol · '+c.assists+' asist</p>'+ui.back())
@@ -229,6 +253,7 @@ function rep(){
 }
 function consume(){
  if(c.hand==null)return toast('Önce mutfaktan veya kafeden bir şey al.')
+ world.ate=c.hand
  const [name,,,d]=food[c.hand]
  world.pose=[0,4,7,8].includes(c.hand)?'drink':'eat';poseTime=1.52
  sim.update(c,d);c.hand=null;toast(name+' · '+sim.delta(d));sound('hit');save();setHUD()
@@ -266,6 +291,11 @@ function editAction(id,n){
    if(id==='move'){r[1]=n.x;r[2]=n.z}
    if(id!=='paint'&&!sim.valid(c,r,selected))return toast('Buraya sığmıyor.')
    c.home[selected]=r
+   if(id==='nudge'||id==='move'||id==='turn'){
+    world.previewMove(selected)
+    save()
+    return
+   }
   }
  }
  save();edit()
@@ -352,7 +382,7 @@ function action(key){
   case 'options':pausedFrom=modal==='pause';return show('options',ui.settings(opts))
   case 'saveopts':{
    const old=opts.quality
-   Object.assign(opts,{quality:+$('#quality').value,seconds:+$('#seconds').value,music:+$('#music').value,sound:$('#sound').checked})
+   Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,sound:$('#sound').checked})
    write('options',opts);listen(opts)
    dismiss()
    if(state==='menu')renderHome()
@@ -376,6 +406,11 @@ function action(key){
   }
   case 'decorate':close();return edit()
   case 'cancelwalk':world.goodbye();save();close();setHUD();return toast('Plan iptal edildi.')
+  case 'weather':return show('weather',ui.weather(c))
+  case 'forecast':{
+   c.climate={season:+$('#season').value,sky:+$('#sky').value,time:+$('#lighting').value}
+   save();close();setHUD();return
+  }
   case 'pov':close();world.pov=!world.pov;return
   case 'log':return log()
   case 'profile':return show('profile',ui.profile(c))
@@ -384,7 +419,7 @@ function action(key){
    c.sp--;c.stats[i]++;save();return action('profile')
   case 'league':return show('league',ui.league(c))
   case 'target':{
-   const s=sites.find(r=>r[0]===n);navigation={name:s[1],x:s[2],z:n==='home'?.8:-3}
+   const [,name,x,z]=destinations.find(r=>r[0]===n);navigation={name,x,z}
    close();setHUD();return
   }
   case 'find':{
@@ -452,7 +487,7 @@ function key(k,down){
  }
  if(modal){
   if(modal==='work'&&k==='Space')rep()
-  if(modal==='phone'&&k==='Tab'||modal==='map'&&k==='KeyM')close()
+  if(modal==='phone'&&k==='Tab'||modal==='map'&&k==='KeyM'||modal==='weather'&&k==='KeyH')close()
   return
  }
  if(state==='menu'){
@@ -466,8 +501,9 @@ function key(k,down){
   if(k==='KeyM')return map()
   if(k==='KeyE')return interaction()
   if(k==='KeyF')return consume()
+  if(k==='KeyH')return action('weather')
   if(k==='KeyV'){world.pov=!world.pov;return}
-  if(k==='Space'&&!world.jump&&!world.pose){world.jump=.63;return}
+  if(k==='Space')return world.leap()
   if(k==='KeyB')return edit()
   keys[k]=true
  }
@@ -475,6 +511,11 @@ function key(k,down){
 }
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.code==='F3'){
+  e.preventDefault()
+  if(!e.repeat)$('#fps').hidden=!$('#fps').hidden
+  return
+ }
  if(e.code!=='Escape'&&e.target.matches('input,select'))return
  if(e.code==='Tab'&&state==='life'||!modal&&state!=='create'&&['Space','Enter','ArrowDown','ArrowUp'].includes(e.code)||['work','drill'].includes(modal)&&e.code==='Space')e.preventDefault()
  if(!e.repeat)key(e.code,true)
@@ -502,7 +543,7 @@ document.addEventListener('pointermove',e=>{
  }
  if(drag?.id===e.pointerId&&state==='life'&&!modal){
   world.yaw+=(e.clientX-drag.x)*.0068
-  world.pitch=clamp(world.pitch+(e.clientY-drag.y)*.004,-.25,.52)
+  world.pitch=clamp(world.pitch+(e.clientY-drag.y)*.004,-.88,.52)
   drag.x=e.clientX;drag.y=e.clientY
  }
 })
@@ -534,7 +575,7 @@ function rainDraw(){
 let prev=0
 function tick(ms){
  const dt=Math.min(.14,(ms-prev)/1000);prev=ms;clock+=dt
- music(state==='match'?'match':state==='life'?world?.home?'home':world?.location()==='Kıyı Kafe'?'cafe':world?.location()==='Spor salonu'?'gym':'street':'menu')
+ music(state==='match'?'match':state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
  if(state==='menu'){rainDraw()}
  if(modal==='drill')updatePractice(dt)
  if(state==='life'&&!busy&&(!modal||modal==='work')){
@@ -549,11 +590,13 @@ function tick(ms){
     if(clock-lastUI>.116){setHUD();lastUI=clock}
     if(poseTime>0){
       poseTime-=dt
-      if(poseTime<=0){if(world.pose==='sit')c.z+=.77;world.pose=''}
+      if(poseTime<=0){
+       if(world.pose==='sit')c.z+=world.onSwing?1.033:.77
+       world.onSwing=false
+       world.pose=''
+      }
     }
-    if(clock>stepAt&&(keys.KeyW||keys.KeyD||keys.KeyA||keys.KeyS)){
-      stepAt=clock+(keys.ShiftLeft?.24:.38);sound('walk')
-    }
+
    }
    const frames=Math.max(1,Math.ceil(dt/.045))
    for(let i=0;i<frames;i++)world.update(dt/frames,keys,clock)
@@ -563,7 +606,7 @@ function tick(ms){
    for(let j=0;j<steps;j++)match.update(dt/steps)
    field.move(dt);updateScore()
  }
- if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))renderer.render(scene,cam)
+ if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)
  modeBefore=state
  requestAnimationFrame(tick)
 }

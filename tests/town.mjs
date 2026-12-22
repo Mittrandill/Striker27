@@ -1,0 +1,413 @@
+import assert from 'node:assert/strict'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {build} from 'esbuild'
+import {makePlayer} from '../src/career.js'
+
+export async function checkTown(page,pic){
+ const trace=msg=>{if(process.argv.includes('--trace'))console.log(msg)}
+ trace('Build')
+ const tour=process.argv.includes('--tour')
+ // Supply the test runner with the game's normal input/update functions in an isolated build.
+ const {outputFiles}=await build({
+  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,destinations,district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw})',resolveDir:process.cwd()+'/src'},
+  bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary'},minify:true,
+  plugins:[{name:'http-textures',setup(b){
+   b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify(path.slice(path.indexOf('/maps/')+1)),loader:'json'}))
+  }}]
+ })
+ await page.route('**/striker.js',route=>route.fulfill({contentType:'text/javascript',body:outputFiles[0].text}))
+ trace('Browser')
+ await page.goto('http://127.0.0.1:5277/')
+ trace('Menu')
+ if(process.argv.includes('--bench')){
+  const high=process.argv.includes('--high')
+  await page.setViewportSize({width:800,height:500})
+  await page.evaluate(({c,high})=>{
+    localStorage.setItem('s27.options',JSON.stringify({quality:high?1:0,sound:false,adaptive:false}))
+    localStorage.setItem('s27.career',JSON.stringify(c))
+  },{high,c:{...makePlayer(),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
+  await page.reload()
+  trace('Save loaded')
+  await page.locator('[data-act="resume"]').click()
+  trace('Starting scene')
+  await page.waitForSelector('#where')
+  trace('Scene ready')
+  await page.evaluate(()=>{window.requestAnimationFrame=()=>0})
+  await page.waitForLoadState('networkidle')
+  trace('Maps ready')
+  const data=await page.evaluate(async profile=>{
+   const {world:w,c,renderer,draw,scene}=window.inspectTown()
+   await Promise.all(w.streets.parked.map(p=>p.userData.ready))
+   const results=[]
+   renderer.info.autoReset=false
+   let groups
+   if(profile){
+    for(const [root,name] of [[w.town.root,'centre'],[w.player.root,'hero'],[w.static,'shops'],[w.court.root,'court'],
+     ...w.town.blocks.map(({q})=>[q,q.userData.house?'houses':'street']),
+     ...w.walkers.map(o=>[o.q.root,'crowd']),...w.streets.parked.map(o=>[o,'vehicles']),...w.streets.traffic.map(o=>[o.model,'vehicles'])])
+     root.traverse(o=>o.userData.section=name)
+    scene.traverse(o=>{
+     if(!o.isMesh&&!o.isSprite)return
+     const notify=o.onBeforeRender
+     o.onBeforeRender=function(...args){
+      notify.apply(this,args)
+      const g=groups[o.userData.section||'other']??=[0,0]
+      g[0]++;g[1]+=((o.geometry.index||o.geometry.attributes.position).count/3)*(o.isInstancedMesh?o.count:1)
+     }
+    })
+   }
+   for(const [name,x,z,yaw] of [['town',9.41,4.28,-.27],['square',5.6,-13.3,-.39],['coast',20.1,7.73,-.904],['riva',-30.64,10.65,.26],
+    ['sedir',-27.53,-94.57,-.283],['avlu',26.39,-98,.213]]){
+    Object.assign(c,{x,z,yaw,date:540})
+    Object.assign(w,{yaw,ready:false,pitch:.079})
+    w.update(.001,{},2)
+    renderer.info.reset()
+    if(profile)groups={}
+    draw()
+    const {calls,triangles}=renderer.info.render
+    const live=scene.userData.water.planes.filter(o=>o.surface.material.uniforms.uLive.value>.5)
+    if(live.length>1||name==='sedir'&&renderer.shadowMap.enabled&&!live[0]?.pool)throw Error('Water reflection selection failed')
+    results.push({name,calls,triangles,groups})
+   }
+   if(profile)groups={}
+   const {scale}=window.inspectTown()
+   const size=renderer.domElement.width
+   scale(.7);draw(performance.now(),true);scale(1)
+   if(renderer.domElement.width!==size)throw Error('Scaler resized the back buffer')
+   return results
+  },process.argv.includes('--profile'))
+  console.log(high?'High preset, 800x500':'Performance preset, 800x500',JSON.stringify(data))
+  return
+ }
+ if(tour){
+  const motion=process.argv.includes('--motion')
+  if(motion)await page.setViewportSize({width:768,height:432})
+  await page.evaluate(c=>{
+    localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+    localStorage.setItem('s27.career',JSON.stringify(c))
+  },{...makePlayer(),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1})
+  await page.reload()
+  trace('Save loaded')
+  await page.locator('[data-act="resume"]').click()
+  trace('Starting scene')
+  await page.waitForSelector('#where')
+  trace('Scene ready')
+  // Capture the same live session from each viewpoint. Stop the animation loop between shots.
+  await page.evaluate(()=>{window.requestAnimationFrame=()=>0})
+  await page.waitForLoadState('networkidle')
+  trace('Maps ready')
+  await page.evaluate(()=>Promise.all(window.inspectTown().world.streets.parked.map(a=>a.userData.ready)))
+  await page.waitForTimeout(650)
+  if(motion){
+   // Capture the actual skinned player, wind, shadows and water at a fixed
+   // simulation rate, independently of the speed of the software GPU.
+   for(let frame=0;frame<120;frame++){
+    const jpeg=await page.evaluate(frame=>{
+     const {world:w,c,cam,renderer,draw}=window.inspectTown()
+     if(!frame){
+      Object.assign(c,{x:-18,z:23.7,yaw:Math.PI/2,date:601,climate:{season:0,sky:0,time:-1}})
+      w.weather.climate.reset(c)
+      Object.assign(w,{yaw:c.yaw,ready:false,pitch:0,pace:0,jump:0})
+      w.player.root.rotation.y=Math.PI/2
+     }
+     if(frame===53)w.leap()
+     for(let j=0;j<3;j++)
+      w.update(1/72,{KeyW:frame<111,ShiftLeft:frame>=27&&frame<95},(frame*3+j)/72)
+     const lift=.23*Math.exp(-(((frame-64)/9)**2))
+     cam.position.set(c.x+1.06-.008*frame,1.036+lift,c.z-2.91)
+     cam.lookAt(c.x+.231,.98+lift,c.z)
+     draw(frame*1000/24,false)
+     return renderer.domElement.toDataURL('image/jpeg',.946).split(',')[1]
+    },frame)
+    writeFileSync('tests/captures/motion-'+String(frame).padStart(3,'0')+'.jpg',Buffer.from(jpeg,'base64'))
+    if(frame%12===0)trace('Frame '+frame)
+   }
+   return
+  }
+  const views={
+   lamplit:[-29.54,-98.24,.37,1250,true],terrace:[-34.42,-94.78,.31,1120,true],
+   villa:[-26.65,-94.143,-.367,598,true],pool:[-29.54,-98.24,.37,650,true],
+   boulevard:[-4.37,-91.04,-1.282,566,true],courtyard:[24.91,-96.62,.211,631,true],
+   kiremit:[13.98,-93.8,.327,616,true],ridge:[.23,-98.2,-.131,664,true],
+   walk:[-14,23.7,1.571,601],run:[-14,23.7,1.571,601],jump:[-14,23.7,1.571,601],
+   runner:[-13,-18,0,600],landing:[-14,23.7,1.571,601],
+   lockers:[-11.17,-38.06,1.02,683,true],reading:[16.43,-2.01,1.64,689,true],oven:[-16.2,-1.93,-1.495,611,true],
+   bedroom:[17.31,-35.01,.19,648,true],booth:[4.64,-3.48,.23,670,true],
+   sunrise:[-16,13.4,1.75,399,true],coastline:[3,21,2.79,660,true],twilight:[-9,18.3,-2.28,1120,true],
+   wind:[-14,-12,.29,754,true],rain:[1.6,-19,.44,930,true],winter:[-26.98,5.99,.136,720,true],
+   blizzard:[-4.17,-52.41,1.08,930,true],storm:[0,22,2.89,1110,true],moon:[0,22,2.81,1380,true],
+   autumn:[-24.75,-13.92,.3,910,true],gymroom:[-14.1,-33.68,-.37,645,true],
+   cafeinside:[0,-.68,.29,680,true],showroom:[13.86,-33.69,.47,560,true],
+   tunnel:[28,-.98,.06,558,true],bakeryroom:[-13.55,-3.2,-1.54,643,true],
+   native:[-8.25,-3.12,-1.31,572,true],scaled:[-8.25,-3.12,-1.31,572,true],
+   portrait:[9.41,4.28,-.27,550],neighbours:[22.78,2.72,1.36,716,true],jersey:[9.41,4.28,-.27,590],
+   bakery:[-8.25,-3.12,-1.31,572,true],books:[8.82,-3.65,1.42,680,true],bookcase:[14.11,-4.95,1.584,550,true],
+   arcade:[-.35,-24.08,.041,602,true],flowers:[-6.14,-28.1,.235,639,true],sports:[6.05,-27.67,-.22,653,true],
+   passage:[.22,-29.64,-.037,655,true],promenade:[.06,-37.31,.006,629,true],alley:[-21.8,-11.4,-1.32,709,true],
+   lane:[-3,-54.25,1.25,557,true],cedar:[25.64,-25.95,0,641,true],west:[-28,-15,0,580,true],
+   east:[28,-15,0,580,true],parkway:[-37,-18,.851,637,true],horizon:[-39,-40,-2.36,590,true],
+   coupe:[20.1,7.73,-.904,575,true],mini:[-20.41,7.92,-.87,580,true],fiat:[33.9,7.52,-.86,530,true],
+   riva:[-30.64,10.65,.26,545,true],swing:[-24.84,2.095,.166,561],drive:[-13,6.43,-1.47,1210,true],
+   cottage:[-28,5.42,.04,528,true],garden:[9.04,-6.6,1.28,540,true],
+   square:[5.6,-13.3,-.39],taxi:[-7.39,2.24,-2.3,510,true],
+   street:[0,5.63,0],night:[0,5.63,0,1260],town:[9.41,4.28,-.27],
+   green:[28,-17.7,0],evening:[-5.5,-12,.42,1195],market:[-14.85,-14.38,.23],avenue:[-6,4.4,1.18]
+  }
+  const selected=process.argv.filter(k=>Object.hasOwn(views,k))
+  for(const name of selected.length?selected:Object.keys(views)){
+   const stats=await page.evaluate(({view:[x,z,yaw,date=510,pov=false],name})=>{
+    const {world:w,c,setHUD,draw,cam}=window.inspectTown()
+    const presets={sunrise:[0,1,0],coastline:[1,1,1],twilight:[1,0,2],rain:[2,3,1],wind:[0,2,1],winter:[3,5,1],blizzard:[3,6,1],storm:[2,4,2],moon:[1,0,3],autumn:[2,0,-1]}
+    const [season,sky,time]=presets[name]??[-1,-1,-1]
+    Object.assign(c,{x,z,yaw,date,climate:{season,sky,time}})
+    w.weather.climate.reset(c)
+    w.weather.climate.lightning=name==='storm'?.88:0
+    w.weather.climate.age=4
+    Object.assign(w,{yaw,pov,ready:false,pitch:['riva','bakery','books','arcade','flowers','sports','cedar','lane','passage','promenade','alley'].includes(name)?-.113:['mini','fiat','coupe'].includes(name)?.154:.079})
+    if(['native','scaled','villa','courtyard','kiremit','boulevard'].includes(name))w.pitch=-.113
+    if(name==='ridge')w.pitch=-.231
+    if(name==='pool'||name==='lamplit')w.pitch=.074
+    if(name==='terrace')w.pitch=-.121
+    if(presets[name])w.pitch=['moon','storm'].includes(name)?-.2:-.077
+    w.jump=0;w.pace=0
+    w.player.root.rotation.y=Math.PI-yaw
+    if(name==='swing'){
+     w.update(.01,{},1)
+     window.inspectTown().interaction()
+     for(let i=0;i<19;i++)w.update(.04,{},i*.04)
+    }
+    if(name==='taxi'||name==='coupe'||name==='riva'){
+     // Let the pedestrians pass the parked car.
+     for(let j=0;j<135;j++)w.update(.04,{},j*.04)
+    }
+    const align=name==='street'||name==='night'
+    // Match the old camera's distance and vertical angle for the slider.
+    if(align)Object.assign(w,{pitch:.142,ready:true,distance:3.66})
+    w.update(align?0:.01,{},2)
+    if(['walk','run','jump','landing'].includes(name)){
+     const frames={walk:53,run:51,jump:73,landing:94}[name]
+     for(let j=0;j<frames;j++){
+      if(j===44&&frames>60)w.leap()
+      w.update(1/60,{KeyW:true,ShiftLeft:name!=='walk'},j/60)
+     }
+     const h=name==='jump'?1.23:.945
+     cam.position.set(c.x+.89,h+.019,c.z-2.54)
+     cam.lookAt(c.x+.15,h,c.z)
+    }
+    if(name==='runner'){
+     const runner=w.walkers.find(o=>o.warmup)
+     for(let i=0;i<2000;i++){
+      w.update(1/60,{},i/60)
+      if(runner.pace>3&&runner.x>-13.73&&runner.x< -13.64&&runner.z< -22)break
+     }
+     if(!runner||runner.pace<3)throw Error('Runner not in motion')
+     cam.position.set(runner.x+1.01,.97,runner.z+2.54)
+     cam.lookAt(runner.x,.951,runner.z)
+     w.player.root.visible=false
+    }
+    if(name==='portrait'||name==='jersey'){
+     const side=name==='portrait'?-1:1
+     const root=w.player.root
+     root.rotation.y=Math.PI+(name==='portrait'?.22:0)
+     cam.position.set(c.x+.2,1.56,c.z+side*1.34)
+     cam.lookAt(c.x,1.316,c.z)
+    }
+    setHUD()
+    if(['native','scaled'].includes(name)){
+     const {renderer,scale}=window.inspectTown()
+     const canvas=renderer.domElement
+     const size=[canvas.width,canvas.height]
+     document.getElementById('fps').hidden=false
+     scale(name==='scaled'?.7:1)
+     draw(performance.now(),false)
+     scale(1)
+     if(canvas.width!==size[0]||canvas.height!==size[1]||!document.getElementById('fps').textContent.endsWith(name==='scaled'?'%70':'%100'))throw Error('Resolution or overlay size mismatch')
+    }else{
+     document.getElementById('fps').hidden=true
+     draw(performance.now(),false)
+    }
+    return [w.distance,w.location()]
+   },{name,view:views[name]})
+   console.log(name,stats)
+   await pic('render-'+name,210)
+   if(name==='swing')await page.evaluate(()=>{
+    const {world}=window.inspectTown()
+    world.onSwing=false;world.pose=''
+   })
+  }
+  return
+ }
+ await page.evaluate(c=>{
+  localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
+  localStorage.setItem('s27.career',JSON.stringify(c))
+ },{...makePlayer(),x:-11.65,z:-1.52,place:'street',positions:{5:[-16.2,-3.5,0]}})
+ await page.reload()
+ await page.locator('[data-act="resume"]').click()
+ await page.waitForSelector('#where')
+ const results=await page.evaluate(async()=>{
+  const {world:w,c,destinations,interaction,setHUD,consume,renderer,scene}=window.inspectTown()
+  const result={moved:[c.z,c.positions[5][1],w.location()],paths:[],errors:[]}
+  const move=(x,z,time=510)=>{
+   Object.assign(c,{x,z,date:time})
+   w.update(.01,{},.1);setHUD()
+   return w.spot()?.id
+  }
+  const assert=(ok,msg)=>{if(!ok)result.errors.push(msg)}
+  assert(w.player.actor&&w.walkers.every(o=>o.q.actor),'rigged player and townspeople')
+  for(const [name,x,z] of [['Soyunma odası',-11,-39],['Esneme alanı',-17,-39],['Yatak odası',17.6,-36.4],
+     ['Loca',4.97,-4.28],['Taş fırın',-18.49,-1.87],['Okuma köşesi',18.51,-1.85]]){
+   const path=w.paths.route(0,4.1,{x,z})
+   assert(w.can(x,z)&&path.length>1&&path.slice(1).every((p,i)=>w.paths.line(path[i],p)),name+' access')
+   move(x,z)
+   assert(w.location().includes(name),name+' room')
+  }
+  assert(move(-9.68,-38.84)==='locker','locker bench')
+  assert(move(18.91,-1.84,600)==='books','reading nook')
+  assert(move(-18.03,-39)==='stretch','stretching mat')
+  const energy=c.energy
+  interaction()
+  const minutes=c.date
+  interaction()
+  assert(c.energy>energy&&minutes===520&&c.date===minutes&&w.pose==='stretch','daily stretching')
+  w.pose=''
+  const cars=[...w.streets.parked,...w.streets.traffic.map(v=>v.model)]
+  await Promise.all(cars.map(car=>car.userData.ready))
+  assert(new Set(cars.map(c=>c.name)).size===4,'car models')
+  for(const car of cars){
+   assert(car.userData.wheels.length===4,car.name+' wheels')
+   assert(car.getObjectByName('body')?.children.length>5,car.name+' chassis')
+   if(car.userData.parked)assert(!w.can(car.position.x,car.position.z),car.name+' collision')
+  }
+  const driver=w.streets.traffic[0],wheel=driver.model.userData.wheels[0]
+  const angle=wheel.rotation.z
+  w.streets.update(w.streets.at(driver.d),.1)
+  assert(wheel.rotation.z!==angle,'wheel spin')
+  assert(w.can(-28,2.88)&&!w.can(-30,2.88),'home gate')
+  assert(w.paths.line([0,-24],[0,-56.4])&&!w.can(1.89,-35),'walk through tower')
+  assert(move(-28,.65)==='enter','home')
+  assert(w.can(25.72,-32)&&!w.can(27.72,-32),'garden path')
+  const {district}=window.inspectTown()
+  result.gates=district.length
+  assert(district.length===43,'plots')
+  assert(w.paths.line([0,-56.4],[0,-92]),'upper town pedestrian link')
+  assert(w.paths.line([-58,-92],[58,-92]),'upper town boulevard')
+  assert(move(26.39,-99.81)==='spring','courtyard water')
+  assert(move(28.16,-104.28)==='parkseat','courtyard rest')
+  assert(!w.can(-26.45,-101.645),'pool boundary')
+  for(const [i,{u,v,a,b,len,gate,approach}] of district.entries()){
+   for(let d=.48;d<len+1.22;d+=.117)
+    assert(w.can(u+a*d,v+b*d),'blocked entrance '+i+' at '+d)
+   assert(w.can(...gate)&&w.can(...approach),'garden '+i)
+   const r=w.paths.route(0,-17,{x:approach[0],z:approach[1]})
+   assert(r.slice(1).every((point,j)=>w.paths.line(r[j],point)),'gate route '+i)
+  }
+  move(9.41,4.28)
+  for(const [id,,x,z] of destinations){
+   const r=w.paths.route(c.x,c.z,{x,z})
+   result.paths.push([id,r.length])
+   for(let i=1;i<r.length;i++){
+    const [a,b]=r[i-1],[u,v]=r[i],n=Math.ceil(Math.hypot(u-a,v-b)*8)
+    for(let k=1;k<n;k++){
+     const dx=a+(u-a)*k/n,dz=b+(v-b)*k/n
+     if(!w.can(dx,dz)&&Math.hypot(dx-x,dz-z)>.82){
+      result.errors.push([id,dx,dz]);break
+     }
+    }
+   }
+  }
+  // Follow the same direction hints with the normal walking update, without setting the player position.
+  for(const id of ['bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
+   const [,,x,z]=destinations.find(a=>a[0]===id)
+   for(let j=0;j<680&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
+    const [,a]=w.paths.route(c.x,c.z,{x,z})
+    w.yaw=Math.atan2(a[0]-c.x,c.z-a[1])
+    w.update(.041,{KeyW:true,ShiftLeft:true},j*.041)
+   }
+   if(Math.hypot(c.x-x,c.z-z)>1.33){
+    result.errors.push(['blocked',id,c.x,c.z]);move(x,z)
+   }
+  }
+  // Observe the NPC's complete warm-up, from approach to contact.
+  move(25,-19.91,605)
+  const trainer=w.walkers.find(o=>o.warmup)
+  let peak=0,land=false
+  if(trainer)for(let j=0;j<825;j++){
+   w.update(.04,{},j*.04)
+   peak=Math.max(peak,trainer.q.root.position.y)
+   if(peak>.46&&trainer.q.root.position.y===0){land=true;break}
+  }
+  assert(land,'runner jump and landing in the park')
+  move(0,-92)
+  const start=c.z
+  w.yaw=0;w.leap()
+  let high=0
+  for(let i=0;i<62;i++){
+   w.update(1/60,{KeyW:true,ShiftLeft:true},i/60)
+   high=Math.max(high,w.player.root.position.y)
+  }
+  assert(high>.5&&w.jump===0&&w.player.root.position.y<.04&&start-c.z>4.7,'player running jump')
+  const cash=c.cash
+  assert(move(-14,-16)==='fruit','fruit stand')
+  interaction()
+  assert(c.hand===9&&c.cash===cash-35,'purchase')
+  const hunger=c.food
+  consume();assert(c.hand==null&&c.food>hunger,'apple')
+  assert(move(14,-16,1260)!=='juice','closing')
+  assert(move(14,-16,420)==='juice','opening')
+  interaction();assert(c.hand===8,'lemonade');consume()
+  c.water=20
+  assert(move(0,-17.72)==='spring','spring')
+  interaction();assert(Math.abs(c.water-(20-4*2/60+28))<1e-6,'drink')
+  assert(move(-5,-16.2)==='cat','cat')
+  const mood=c.mood
+  interaction();interaction();assert(c.mood===mood+6,'one daily reward')
+  assert(move(-11.65,-34.52)==='bike','training')
+  assert(move(14,-35)==='store','furniture shop')
+  assert(move(28,-3.34)==='stadium','stadium')
+  const walker=w.walkers.find(o=>o.i===0&&o.friend)
+  assert(!!walker,'friend')
+  const shop=(id,time=600)=>{
+   const [,,x,z]=destinations.find(a=>a[0]===id)
+   assert(move(x,z,time)===id,'counter '+id)
+   interaction()
+  }
+  const budget=c.cash
+  shop('bakery',1140)
+  assert(c.hand==null&&budget===c.cash&&document.querySelector('#prompt').textContent.includes('kapalı'),'closed bakery')
+  shop('bakery');interaction()
+  assert(c.hand===10&&c.cash===budget-45,'açma')
+  consume()
+  shop('books');interaction()
+  assert(c.cash===budget-125&&c.readIssue!=null,'daily issue')
+  shop('florist');shop('sports')
+  assert(c.bag.at(-1)==='ball'&&c.bag.at(-2)==='plant'&&c.cash===budget-1455,'home delivery')
+  move(9.41,4.28)
+  result.draws=renderer.info.render.calls;result.triangles=renderer.info.render.triangles
+  result.objects=0;scene.traverse(()=>result.objects++)
+  assert(w.can(-24.84,2.048)&&w.can(-26.5,2.15),'swing path')
+  assert(move(-24.84,2.095)==='swing','swing prompt')
+  const before=c.date
+  interaction()
+  w.update(.04,{},1)
+  assert(w.onSwing&&w.pose==='sit'&&c.date===before+35,'garden rest')
+  assert(Math.abs(w.town.swing.rotation.x)>.001,'swing motion')
+  return result
+ })
+ console.log(JSON.stringify(results).slice(0,900))
+ assert.deepEqual(results.moved,[-34.52,-36.5,'Spor salonu'])
+ await page.keyboard.press('F3')
+ assert.ok(await page.locator('#fps').isVisible())
+ await page.keyboard.press('F3')
+ await page.keyboard.press('h')
+ await page.selectOption('#season','3')
+ await page.selectOption('#sky','6')
+ await page.selectOption('#lighting','3')
+ await page.locator('[data-act="forecast"]').click()
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')).climate),{season:3,sky:6,time:3})
+ assert.ok((await page.locator('#conditions').textContent()).includes('Tipi'))
+ await page.keyboard.press('m');await pic('town-map',100)
+ await page.locator('[data-act="target:square"]').first().click()
+ assert.ok((await page.locator('.mission').textContent()).includes('Çınar Meydanı'))
+ assert.deepEqual(results.errors,[])
+ console.log('Town walkthrough passed')
+}

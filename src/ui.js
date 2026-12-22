@@ -1,3 +1,4 @@
+import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
 import {sorted,opponent,day,available,delta,starter,rating,ready,before,duration,meetTypes,skip} from './career.js'
@@ -42,7 +43,7 @@ export function menu(has,sound){
 export function createForm(){
  return '<form id="make">'+btn('home',icon('back')+'Ana menü','link')+title('01　/　Oyuncu profili','Futbolcunu oluştur')+
  '<label>Ad soyad<input id="name" value="Deniz Kaya" maxlength="23" required autocomplete="off"></label><div class="pair"><label>Mevki<select id="role">'+roles.map((r,i)=>'<option value="'+i+'">'+r[0]+'</option>').join('')+'</select></label><label>Forma numarası<input id="num" type="number" min="1" max="99" value="10" required></label></div>'+
- '<div class="pair"><label>Ten<select id="skin"><option value="0">Açık</option><option value="1" selected>Buğday</option><option value="2">Esmer</option><option value="3">Koyu</option></select></label><label>Saç<select id="hair"><option>Siyah</option><option>Kestane</option><option>Kısa</option><option>Kumral</option></select></label></div>'+
+ '<div class="pair"><label>Ten<select id="skin"><option value="0">Açık</option><option value="1" selected>Buğday</option><option value="2">Esmer</option><option value="3">Koyu</option></select></label><label>Saç<select id="hair"><option>Siyah</option><option>Kestane</option><option>Kısa</option><option>Kumral</option><option>Kıvırcık</option></select></label></div>'+
  '<label>İlk kulübün<select id="club">'+clubs.slice(0,3).map((t,i)=>'<option value="'+i+'">'+t[0]+'</option>').join('')+'</select></label><p id="bio">'+roles[0][3]+'</p>'+
  '<button type="submit" class="primary">Kariyere Başla '+icon('arrow')+'</button></form>'
 }
@@ -50,7 +51,7 @@ export function status(c){
  return Object.keys(needs).map(k=>'<div class="vital" title="'+needs[k]+'">'+icon(k==='energy'?'bolt':k)+'<div><strong>'+Math.round(c[k])+'</strong>'+meter(c[k],c[k]<24?'#ff8859':k==='water'?'#62d4f3':'var(--lime)')+'</div></div>').join('')
 }
 export function hud(c){
- return '<header><div class="place glass">'+icon('pin')+'<div><b id="where"></b><small id="date"></small></div></div><div class="right glass"><strong id="cash"></strong>'+btn('phone',icon('phone'),'','Telefon · Tab')+btn('pause',icon('pause'),'','Duraklat · Esc')+'</div></header>'+
+ return '<header><div class="place glass">'+icon('pin')+'<div><b id="where"></b><small id="date"></small><button id="conditions" data-act="weather" title="Hava durumu · H"></button></div></div><div class="right glass"><strong id="cash"></strong>'+btn('phone',icon('phone'),'','Telefon · Tab')+btn('pause',icon('pause'),'','Duraklat · Esc')+'</div></header>'+
  '<aside class="mission glass"></aside><div class="needs glass"></div><div id="prompt"></div><div id="bag"></div><div id="help" class="glass"><kbd>WASD</kbd> Yürü　<kbd>← →</kbd> Dön　<kbd>E</kbd> Kullan　<kbd>Tab</kbd> Telefon</div>'+touch(false)
 }
 export function touch(match){
@@ -64,6 +65,7 @@ export function phone(c){
  (c.outing?box('cancelwalk',contacts[c.outing.i][0]+' · '+meetTypes[c.outing.k][0],'Planı iptal et',icon('close')):'')+
  (c.place==='home'?box('decorate','Evi düzenle','Renkler, eşyalar ve depo',icon('home')):'')+
  box('story','Yamuk Kale',stage(c)===5?'Hikâye tamamlandı':chapters[stage(c)][0]+' · '+stage(c)+' / 5',icon('play'))+
+ box('weather','Hava durumu',forecast(c).label,icon('target'))+
  box('map','Semt haritası','Güzergâh belirle',icon('pin'))+
  box('social','Mesajlar',unread+' yeni konuşma',icon('people'))+box('profile','Futbolcum',c.sp+' gelişim puanı',icon('shirt'))+
  box('league','Lig ve fikstür',c.season+'. sezon  ·  '+(c.round+1)+'. hafta',icon('cup'))+
@@ -101,7 +103,7 @@ export function talk(c,i,near){
  (c.place==='home'&&c.bonds[i]>=30&&available(c,'meet'+i)?box('invite:'+i,'Eve davet et','₺155 · 40 dk'):!near&&!c.outing?box('find:'+i,'Konumunu göster','Haritada işaretle'):'')+back('social')
 }
 export function menuFood(home){
- return title(home?'Ev':'Kıyı Kafe',home?'Mutfak':'Menü')+'<p>Seçimini aldıktan sonra F ile tüket.</p>'+food.map(([n,p,m,d],i)=>(home?i<5:i>=4)?box('buy:'+i,n+' · '+cash(p),delta(d)+' · '+m+' dk'):'').join('')
+ return title(home?'Ev':'Kıyı Kafe',home?'Mutfak':'Menü')+'<p>Seçimini aldıktan sonra F ile tüket.</p>'+food.map(([n,p,m,d],i)=>(home?i<5:i>=4&&i<9)?box('buy:'+i,n+' · '+cash(p),delta(d)+' · '+m+' dk'):'').join('')
 }
 export function shop(){
  return title('Form Ev','Mobilyalar')+'<p>Satın aldığın eşya evdeki düzenleme ekranına teslim edilir.</p>'+Object.entries(catalog).map(([key,[n,w,d,p]])=>box('furn:'+key,n,w+' × '+d+' m',cash(p))).join('')
@@ -114,7 +116,8 @@ export function editor(c,sel){
  (row?'<div class="colors">'+colors.map((co,i)=>btn('paint:'+i,'<i style="background:'+co+'"></i>',i===row[4]?'chosen':'','Renk '+(i+1))).join('')+'</div><div class="arrows">'+btn('nudge:0',icon('back'))+btn('nudge:1',icon('up'))+btn('nudge:2',icon('down'))+btn('nudge:3',icon('arrow'))+'</div>'+
  '<div class="pair">'+btn('turn','Döndür','sub')+btn('remove','Kaldır','sub')+'</div>':'')+
  '<div class="pair">'+btn('wall','Duvar','sub')+btn('floor','Zemin','sub')+'</div>'+
- '<h3>Depo · '+c.bag.length+'</h3>'+(types.map(([k,[n]])=>btn('place:'+k,'+ '+n,'link')).join('')||'<p>Eşya almak için Form Ev’e uğra.</p>')+
+ '<p>'+['Açık meşe parke','Koyu meşe parke','Sırlı seramik'][c.floor]+' · Kireç sıva</p>'+
+ '<h3>Depo · '+c.bag.length+'</h3>'+(types.map(([k,[n]])=>btn('place:'+k,'+ '+n,'link')).join('')||'<p>Form Ev, Filiz Çiçek ve Tribün Spor’dan aldıkların burada görünür.</p>')+
  '<p>Eşyayı seç, zemine tıkla veya ok tuşlarıyla taşı. R ile döndür.</p>'+btn('done','Düzenlemeyi bitir','primary')+'</div>'
 }
 export function lineup(c,quick){
@@ -143,13 +146,39 @@ export function contracts(c){
 }
 export function controls(){
  return title('Striker 27','Kontroller')+'<h3>Mahalle</h3>'+
- [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Evi düzenle','B'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
+ [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
  '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Şut gücü / Top kap','Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
 }
 export function settings(o){
  return title('Oyun tercihleri','Ayarlar')+
  '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
+ '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
- btn('saveopts','Kaydet','primary')
+ btn('saveopts','Kaydet','primary')+
+ '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
+ '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+
+ '<p>Gökyüzü ve yüzeyler · <a href="https://polyhaven.com/" target="_blank" rel="noopener noreferrer">Poly Haven</a> · CC0</p>'+
+ '<p>Ay haritası · <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener noreferrer">Solar System Scope</a> · CC BY 4.0. Boyut ve renk değerleri oyuna uyarlandı.</p>'+
+
+ '<p><a href="https://sketchfab.com/3d-models/fiat-500-4606659ff31142e3b8080f995514452f" target="_blank" rel="noopener noreferrer">Fiat 500</a> · Francesco Coldesina</p>'+
+ '<p><a href="https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b" target="_blank" rel="noopener noreferrer">BMW M4 Competition M Package</a> · 𝙎𝙍𝙏 𝙋𝙚𝙧𝙛𝙤𝙢𝙖𝙣𝙘𝙚™</p>'+
+ '<p><a href="https://sketchfab.com/3d-models/austin-mini-mini-cooper-1968-34651008e7074c03ab3aa7e1795dbd00" target="_blank" rel="noopener noreferrer">Austin Mini - Mini Cooper - 1968</a> · Márcio Meireles</p>'+
+ '<p><a href="https://sketchfab.com/3d-models/mercedes-e-class-w212-119c5e10733142b197aa53b86f6aeb04" target="_blank" rel="noopener noreferrer">Mercedes E Class W212</a> · Peter_D</p>'+
+ '<p>Modeller <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> kapsamında kullanıldı. Geometri, ölçek ve malzemeler oyuna uyarlandı. Tekerlek hareketi, aydınlatma ve taksi ayrıntıları eklendi.</p></details>'
+}
+
+export function weather(c){
+ const f=forecast(c),pref=c.climate||{}
+ function choose(id,label,values,current){
+  return '<label>'+label+'<select id="'+id+'"><option value="-1">Otomatik</option>'+
+   values.map((s,j)=>'<option value="'+j+'" '+(current===j?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'
+ }
+ return title('Bebek · '+f.degrees+' °C','Hava durumu')+
+  '<p>'+f.label+' · Rüzgâr '+Math.round(f.wind*54)+' km/sa</p>'+
+  (pref.sky>=0?'':'<p>Sıradaki tahmin · '+skies[f.next]+'</p>')+
+  choose('season','Mevsim',seasons,pref.season)+choose('sky','Hava',skies,pref.sky)+
+  choose('lighting','Gün ışığı',times,pref.time)+
+  '<p>Otomatik döngüde her mevsim 7 gün sürer. Gün ışığı seçimi maç ve dükkân saatlerini değiştirmez.</p>'+
+  btn('forecast','Uygula','primary')+back('phone')
 }
