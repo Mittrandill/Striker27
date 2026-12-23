@@ -50,7 +50,7 @@ function arcade(t){
     const warm=u*s<0
     box(facade,1.39,2.177,.084,u,1.837,0,ivory)
     box(facade,1.176,1.981,.079,u,1.857,.083,teal)
-    box(facade,1.031,1.854,.036,u,1.856,.137,warm?t.materials.windows.warm:t.materials.windows.cool)
+    t.materials.windows(facade,u,1.856,.155,1.031,1.854,warm,3)
     for(const y of [1.336,2.21])box(facade,1.079,.049,.061,u,y,.165,teal)
     box(facade,.043,1.876,.061,u,1.855,.165,teal)
     box(facade,1.534,.134,.262,u,.815,.119,ivory)

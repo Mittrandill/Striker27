@@ -1,7 +1,7 @@
 // Metres. Parcel bounds are the source of truth, including the front garden.
 // A street-facing frame (+Z outwards) keeps doors, fences, collisions and map aligned.
 const {PI,sin,cos,abs}=Math
-export const limits={side:62,west:168,north:131.5,south:25.53}
+export const limits={side:62,east:166,west:168,north:131.5,south:25.53}
 const parcels=[]
 function parcel(street,x,z,frontage,depth,angle,style,detail=false,home=false){
  parcels.push({street,x,z,frontage,depth,angle,style,detail,home})
@@ -15,11 +15,13 @@ for(const side of [-1,1]){
  parcel(street,side*34.04,-35.65,7.74,9.31,0,east?1:4,true)
  // Break the perimeter into detached plots with footpath gaps and view corridors.
  let start=-50.45
- for(const [j,w] of [8.35,9.22,9.1,8.18,10.27,8.91].entries()){
+ // Keep the central alley aligned while clearing the south-east road exit.
+ const frontages=east?[8.35,9.22,9.1,7.15,8.14,7.45]:[8.35,9.22,9.1,8.18,10.27,8.91]
+ for(const [j,w] of frontages.entries()){
   const z=start+w/2,d=[10.5,9.74,10.12,10.6,9.21,10.48][j]
   const streetEdge=[49.55,48.5,48.82,50.1,51.2,50.73][j]
   parcel(east?'Yasemin Sokak':'Defne Sokak',side*(streetEdge+d/2),z,w,d,-side*PI/2,(j*5+(east?1:3))%6,j===1||j===4)
-  start+=w+[.68,.83,2.41,.93,1.55,.74][j]
+  start+=w+[.68,.83,2.41,.93,east?.88:1.55,.74][j]
  }
  let edge=1.87
  for(const [j,w] of [9.24,10.06,8.58,9.54,8.79].entries()){

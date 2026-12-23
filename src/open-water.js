@@ -31,7 +31,7 @@ export class SeaTrial{
   if(this.active)return this.stop()
   if(!this.spot(c)||c.riding)return
   if(friend)return 'Önce arkadaşınla yürüyüşünü tamamla.'
-  if(c.hand!=null)return 'Önce elindekini tüket.'
+  if(c.hand!=null)return 'Yüzmek için önce elini boşalt.'
   if(!before(c))return 'Maç vakti. Önce stadyuma git.'
   this.elapsed=0
   this.next=c.swim?1:0

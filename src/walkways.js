@@ -1,7 +1,7 @@
 // Half-metre walkable cells, built once from the same collision boxes as the player.
 // A single flood from the current destination also works while approaching it from another lane.
 import {limits} from './lots.js'
-const {side,west,north,south}=limits
+const {east:side,west,north,south}=limits
 const width=2*(west+side)+1,height=Math.floor(2*(north+south))+1,count=width*height
 const index=(x,z)=>x+z*width
 const point=id=>[id%width*.5-west,Math.floor(id/width)*.5-north]

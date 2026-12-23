@@ -40,6 +40,7 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 
 - Derin karda adımlar kısalır, ayaklar daha yükseğe kalkar ve hareket daha çok enerji harcar. Birinin izinden giderken daha az direnç hissedersin.
 - Bisiklette **WASD** ile sür, **Shift** ile hızlan ve **Boşluk** ile fren yap. Derin karda pedal çevirmek zorlaşır. Sıkışmış izlerde daha kolay ilerlerken fren mesafesi uzar.
+- **Sahilden kulübe** parkuru için bisiklette **T** tuşuna bas veya **Bisiklet parkuru** düğmesine dokun. **M** ile rotayı görebilirsin. Süre sahil yolundaki yeşil halkada başlar. Sarı halka bir sonraki hedefi gösterir. Kulüp girişinden önceki dar dönüşte fren yap. Günün ilk finişi 20 XP ve 3 moral kazandırır. Rekorun ve ara sürelerin kariyerine kaydedilir. **T** ile parkurdan ayrılabilir veya **E** ile bisikletten inebilirsin.
 - Trafikteki araçlar daha yavaş hareket eder. Lastiklerin sıkıştırdığı kar ve ayak izleri yeni yağışla dolar. Kar örtüsü kariyer kaydına yazılır. Ayrıntılı zemin şekli oyuncunun çevresindeki 24 × 24 metrelik alanda hesaplanır. Tek tek izler kayıt dosyasına yazılmaz.
 
 ## İlk gün
@@ -53,10 +54,22 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 
 ## Kontroller
 
+Araba, kahve ve bagaj akışlarını sınamak için yerel sunucu açıkken `npm run browser -- --routes --drive --gpu` komutunu çalıştırabilirsin. Dört kokpiti, el hareketlerini ve tüketme animasyonlarını sınamak için `npm run browser -- --routes --cabins --gpu` komutunu kullan.
+
 | Eylem | Tuş |
 | --- | --- |
 | Yürü, koş | WASD, Shift |
 | Bisiklete bin veya in | E, sürmek için WASD ve Shift, fren için Boşluk |
+| Arabaya bin veya durunca in | Kapının yanında E |
+| Gaz, geri vites, direksiyon, fren | W, S, A / D, Boşluk |
+| Yakıt, parça durumu, onarım, çekici | Y veya telefondan Arabam |
+| Pompa görevlisi, kasiyer veya ustayla konuş | Yaya olarak yaklaş, çalışana dön ve E tuşuna bas |
+| Arabayı elle hareket ettir | Araçtan in, P ile tut, W ile it, S ile çek, A / D ile yön ver, E ile bırak |
+| Sol ve sağ sinyal, dörtlü | Q, R, X |
+| Silecek, far, korna, sürücü kamerası | J, L, C, V |
+| Bagajı aç veya kapat, eşyaları yönet | Arka tamponda E, ardından G |
+| Kahveyi yudumla, bardağı bırak | F, G |
+| Bardağı al, masaya bırak veya çöpe at | Yanında E |
 | Yüz | WASD, hızlanmak için Shift |
 | Havuz ve rıhtım merdiveni | E |
 | Gar ve Çamlı Yol arasında seyahat | Durakta E |
@@ -69,10 +82,19 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 | Kare hızı ve çözünürlük göstergesi | F3 |
 | Duraklat, pencereyi kapat | Esc |
 | Ev düzeni | B, zemine tıklama veya oklar, R ile döndürme |
-| Maçta pas ver veya iste | J |
+| Maçta kısa pas ver veya iste | J veya X |
+| Ara pas, havadan pas veya kanattan orta | U, O |
+| Topu yakın tut, rakibe karşı vücudunu kullan | E basılı |
 | Şut çek | Boşluk veya K ile basılı tut, sonra bırak |
+| Plase, yerden sert şut, aşırtma | Şutla birlikte Q, Z, V |
+| Gelişine vuruş, kafa veya vole | Top gelmeden Boşluk |
 | Topu kap | Topsuzken Boşluk veya K |
+| Kayarak müdahale | F |
 | Çalım, sprint, yayın kamerası | L, Shift, C |
+
+**Maç içinde** • Sert pas gelirken E tuşunu basılı tutarak ilk dokunuşa hazırlan. Topu aldıktan sonra E ile yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Kaleci açıldığında V ile aşırtmayı dene. Düz sprinti baskı karşılamadan önce L ile yön değiştir veya pas verip savunmanın arkasına koş. Yağış topun sekmesini ve çimdeki hızını değiştirir. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.
+
+**Tekrarlanabilir maç testi** • `node tests/match-lab.mjs 6 0 --compare` aynı altı karşılaşmayı 30, 60 ve 120 FPS’de oynatır. Her saniye 22 oyuncunun ve topun konumunu, hızını ve oyuncuların hareketlerini karşılaştırır. Maç sonunda skoru, oyuncu puanını ve iki takımın istatistiklerini denetler. İkinci sayı ilk maçın numarasıdır. Belirli bir maçı tek başına denemek için ilk sayıyı 1 yap.
 
 **Hareket** • Serbest dolaşımda normal yürüyüş hızı saniyede 1,68 metre, tam koşu hızı 5,16 metre. Yürürken ağırlık topuktan parmak ucuna aktarılır. Koşarken adım uzunluğu, kol salınımı ve gövde eğimi değişir. Boşluk tuşu, durduğun yerde veya hızını koruyarak sıçramanı sağlar. Kalkış ve iniş dahil hareket yaklaşık 0,94 saniye sürer. Spor yapan mahalle sakinleri de koşar, parkta ısınan koşucu dönüşte sıçrar.
 
@@ -86,6 +108,16 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 - **Deniz merdivenleri** rıhtımdaki can simitlerinin yanında. Yaklaşınca **E** ile denize gir. Şamandıralar yüzme alanını gösterir. Çıkmak için en yakın merdivene yüzüp **E**’ye bas veya plajdan kıyıya çık. **Sedir Evleri**’ndeki altı havuzun her birine bahçe yolundan **E** ile girip çıkabilirsin.
 - **Islaklık** suya girince artar. Kıyafetler koyulaşır, çıkarken ayakların zeminde iz bırakır. Hava aydınlıkken daha çabuk kurursun. Deniz, rüzgâra bağlı dört dalga bileşeniyle hareket eder. Oyuncunun yüzerken yükselip alçalmasını aynı dalga hesabı yönetir. Havuzun dalga boyu ve genliği daha küçük. Su yüzeyi ve köpük için gerçek zamanlı gölgelendirici, yansımalar için tek ayna kamerası kullanılır. Donanımsal ışın izleme veya tam hacimsel akışkan simülasyonu uygulanmaz.
 - **Bisikletim** haritada bisikletini en son park ettiğin yeri gösterir. İlk kez Kiremit Sokak 3’ün bahçe kapısı önünden al. Dükkâna veya eve girmeden önce **E** ile in.
+- **Arabam** haritada seçili arabanın yerini gösterir. İlk park yeri Bebek Caddesi’nde Limon Kitabevi’nin önü. Direksiyonu topladığında sinyal kapanır. **J** ile yavaş, hızlı ve kapalı silecek ayarları arasında geçiş yap. Yağmur ve kar fren mesafesini uzatır. **V** ile ön camdan yolu görebilirsin.
+- **Bagaj** altı eşya alır. Arka tampona yaklaş, **E** ile kapağı aç, **G** ile yükleme menüsünü aç. Elindekini veya depodaki bir eşyayı koyabilirsin. Yiyeceği geri almak için elin boş olmalı. Tekrar **E** ile kapağı kapat. Park konumu ve bagaj içeriği kariyer kaydında kalır.
+- **Doğu Sahil Yolu** İğde Parkı’nın çevresinden dönüp Yamaç Caddesi üzerinden kasabaya bağlanır. Haritada **Kıyı 27**, **Sahil Oto** veya **İğde Parkı** seç. Kordon boyunca dinlenme noktaları ve limonata büfesi var.
+- **Araç seçmek** için bagajı kapat ve park ettiğin arabanın yanında **Y → Araç seç** menüsünü aç. Model değiştirirken yakıt, kilometre, hasar ve bagaj korunur. Mini’de direksiyon sağda, hız göstergesi ortada. Fiat 500’de fildişi direksiyon, E Serisi’nde ahşap konsol ve analog saat var.
+- **Direksiyona geçmek** için yan kapıya yaklaşıp **E** tuşuna bas. Kapı kapanınca hareket edebilirsin. **V** ile kokpite geç. M4’ün kadranlarında hız, motor devri ve otomatik vitesi, orta ekranda benzin, mesafe ve harareti görebilirsin. Virajdan önce yavaşla. Islak ve karlı yollarda tutuş azalır. Yağmurun ses düzeyini **Ayarlar → Yağmur sesi** ile değiştirebilirsin.
+- **Yakıt almak** için pompanın yanında durup gazı bırak. Emre ne kadarlık benzin istediğini sorar. Lira cinsinden bir tam sayı gir, hazır tutarlardan birini seç veya depoyu doldur. Dolumdan sonra ücretsiz cam temizliği isteyebilir, dilersen bahşiş bırakabilirsin. Sipariş ekranını kapatırsan **Y** ile yeniden açabilirsin.
+- **Kıyı 27** pompalarının arasında Emre’den benzin alabilirsin. Arkadaki marketin ortasındaki girişten geçip kasadaki Derya’dan maden suyu, limonata veya peynirli açma al. **F** ile tüket.
+- **Çarpışmanın izlerini** arabanın üzerinde görürsün. Kaput gevşer, ön plaka eğilir ve sert darbelerde aynalar kopabilir. Radyatör hasarı dumana, hararete ve motor arızasına yol açabilir. **Y** ile parça durumunu incele. Sahil Oto’nun sarı çizgilerine park edip Cem Usta’ya **E** ile tek parça onarımı veya tam bakım yaptırabilirsin. Motor durursa arabayı itip çekebilir veya **Y → Çekici çağır** üzerinden ücretsiz olarak servise ya da benzinliğe gidebilirsin.
+- Yiyecek ve içecekleri elinde taşırken **V** ile birinci kişiye geçebilir, **F** ile yiyip içebilirsin. Karakter kâseyi sol elinde tutup sağ eliyle kaşığı kullanır. Bardak ve şişede kalan sıvı yudumla azalır.
+- **Çift espresso** için Kıyı Kafe’de kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
 - **Çamlı Yol durağı** ile **Bebek Garı** arasında 27G her iki yönde ücretsiz çalışır. Yolculuk oyun saatinde beş dakika sürer. Banliyö treni her yarım saatte perona gelir, on dakika bekler. Tren çevre animasyonudur.
 - **Kartlı giriş** • **M** ile kulübü veya şut antrenmanını seç. Rota önce ana kapıya yönlendirir. Bisikletten in, arkadaşınla yürüyüşünü bitir ve **E** ile kartını okut. Yeşil ışık yanınca içeri gir. Kapı tek geçişten sonra kilitlenir. İçeriden çıkış serbesttir. Bina kapıları yaklaşınca açılır. Yeni ve eski profesyonel kariyerlerin sporcu kartı **Tab** ekranında görünür, transferde yenilenir.
 - **Bebek Spor Kulübü** batıda, Defne Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Kadro masasından da maç ekranını açabilirsin. Lig maçları Boğaz Arena’da oynanır.
@@ -126,13 +158,14 @@ Bitki ve top evdeki depoya teslim edilir. **B** ile düzenlemeyi açıp eşyayı
 
 ## Kapsam
 
-Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan, parklar ve çevre yolu bulunur. 43 konut parselinin bahçe girişlerine yürüyebilirsin. Konutlar arasında yalnızca oyuncunun kayıtlı evinin içi oynanabilir. Evin içi ile stadyum ayrı 3B sahnelerdir. Otomobiller çevre trafiğidir. Bisikleti kullanabilirsin. Maçta süre sıkıştırılmıştır. Ofsayt, faul, kart, korner ve ayrıntılı taç kuralları modellenmemiştir. Oyuncu ve kasaba sakinleri 17 iskeletli modelden üretilir. Aynı model birden fazla kişide görülebilir. Futbolcular iki temel modelden türetilir. İsim, numara ve forma renkleri oyun içinde uygulanır. Tribünlerde uzaktaki seyirciler basit nokta geometrisiyle çizilir. Kapak ve ara ekranlar daha gerçekçi bir görsel stile sahiptir. Ana kontroller klavye ve fare içindir. Dokunmatik kontrollerin kapsamı sınırlıdır.
+Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan, parklar ve çevre yolu bulunur. 43 konut parselinin bahçe girişlerine yürüyebilirsin. Konutlar arasında yalnızca oyuncunun kayıtlı evinin içi oynanabilir. Evin içi ile stadyum ayrı 3B sahnelerdir. Kendi otomobilini ve bisikletini kullanabilirsin. Maçta süre sıkıştırılmıştır. Ofsayt, faul, serbest vuruş, penaltı, korner, kale vuruşu ve taç oyunda yer alır. Sarı ve kırmızı kart uygulanmaz. Oyuncu ve kasaba sakinleri 17 iskeletli modelden üretilir. Aynı model birden fazla kişide görülebilir. Futbolcular iki temel modelden türetilir. İsim, numara ve forma renkleri oyun içinde uygulanır. Tribünlerde uzaktaki seyirciler basit nokta geometrisiyle çizilir. Kapak ve ara ekranlar daha gerçekçi bir görsel stile sahiptir. Ana kontroller klavye ve fare içindir. Dokunmatik kontrollerin kapsamı sınırlıdır.
 
 ## Geliştirme
 
 - `npm install` geliştirme bağımlılıklarını kurar. `npm run build` oyun kodunu `striker.web.js` dosyasına, çevrimdışı JPEG dokularını `striker.textures-*.js` paketlerine yazar. `index.html` dosyasını doğrudan açtığında `striker.js` önce doku paketlerini, ardından oyun kodunu yükler. `npm start` ile çalıştırıldığında tarayıcı JPEG dosyalarını gerektiğinde `maps/` dizininden alır. GLB modelleri iki kullanımda da oyun koduna gömülüdür.
 - `npm test` 17 karakter iskeletinde beş hızı, ayak basışını ve inişi, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
 - Playwright için Chromium kuruluysa sunucu çalışırken `npm run browser` ile tarayıcı akışlarını test edebilirsin. Test, konumlar arasında hızla geçmek için ayrı tarayıcı profilindeki kayıt koordinatlarını değiştirir. Kafeye giriş ve sipariş akışını gerçek tuş olaylarıyla oynar.
+- `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün ses ayarını ve maçta arka plan sesinin varsayılan olarak kapalı olduğunu sınar.
 - `npm run browser -- --quality` oyun içi ayarlar menüsünden üç grafik seçeneği arasında geçiş yapar. Her geçişte kayıtlı ayarı ve WebGL durumunu kontrol eder.
 - `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
 - `npm run browser -- --routes` eski kayıtların taşınmasını, 29 hedefe rota bulmayı, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.

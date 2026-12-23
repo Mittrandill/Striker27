@@ -174,7 +174,7 @@ export class Swimming{
  change(spot){
   const w=this.world,c=w.c
   if(w.companion)return 'Önce arkadaşınla yürüyüşünü tamamla.'
-  if(c.hand!=null)return 'Önce elindekini tüket.'
+  if(c.hand!=null)return 'Yüzmek için önce elini boşalt.'
   if(this.active){
    const exit=this.ladder()
    c.x=exit.x;c.z=this.pool?exit.z:24.85

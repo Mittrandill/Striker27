@@ -1,0 +1,130 @@
+import {clamp} from './data.js'
+
+const {abs,sign,sqrt,sin,cos,hypot,max,min,exp}=Math
+const radius=.12,iron=.069
+export const distance=(p,q)=>hypot(p.x-q.x,p.z-q.z)
+
+// Time to the intercept point matters more than proximity to the passer.
+// Penalise defenders who can get into the passing lane before the ball.
+export function laneRisk(players,p,q){
+ const dx=q.x-p.x,dz=q.z-p.z,d2=dx*dx+dz*dz
+ if(d2<.01)return 1
+ const travel=sqrt(d2)/19
+ let risk=0
+ for(const o of players){
+  if(o.side===p.side||o.stun>0)continue
+  const u=clamp(((o.x-p.x)*dx+(o.z-p.z)*dz)/d2,0,1)
+  if(u<.04)continue
+  const time=u*travel
+  const gap=hypot(o.x+o.vx*min(.34,time)-p.x-u*dx,o.z+o.vz*min(.34,time)-p.z-u*dz)
+  risk=max(risk,1-gap/(1.25+2.4*time))
+ }
+ return risk
+}
+
+export function passTarget(players,p,aim,mode){
+ let best=null,score=-Infinity
+ const {x,z}=aim.x||aim.z?aim:{x:0,z:p.dir}
+ for(const q of players){
+  if(q===p||p.side!==q.side||!q.j||q.stun>0)continue
+  const d=distance(q,p)
+  if(d<.2)continue
+  const forward=(q.z-p.z)*p.dir
+  const alignment=((q.x-p.x)*x+(q.z-p.z)*z)/d
+  let value=alignment*31-d*.55+forward*.19
+  if(mode==='through')value+=forward*.53+q.vz*p.dir*1.1+(q.j>=8?4:0)
+  if(mode==='loft')value+=min(20,d)*.83-abs(q.x)*.21
+  else value-=laneRisk(players,p,q)*15
+  if(value>score){score=value;best=q}
+ }
+ return best
+}
+
+// The first touch cushions the incoming velocity. Each subsequent touch
+// pushes the ball ahead, with a longer stride when running into space.
+export function carry(b,p,dt,skill,feint,close=false){
+ const speed=hypot(p.vx,p.vz),run=min(1,speed/8)
+ const pace=min(1,speed*1.9)*(1.61+run*.98+(close?.48:0))
+ const old=p.stride
+ p.stride+=dt*pace
+ const touch=Math.floor(old)!==Math.floor(p.stride)
+ const phase=p.stride%1,foot=Math.floor(p.stride)%2?-1:1
+ const fx=sin(p.face),fz=cos(p.face)
+ const marker=p.protect
+ const shield=marker?clamp((p.x-marker.x)*fz-(p.z-marker.z)*fx,-1,1):0
+ const side=.098*foot*cos(phase*Math.PI)+feint*.36+shield*.21
+ const alignment=(fx*p.vx+fz*p.vz)/max(.2,speed)
+ const turning=clamp(1-alignment,0,1)*run
+ const stride=run*(.31+.29*(1-skill))*(1-turning)*(close?.42:1)
+ const lead=(close?.35:.405)+stride*(.27+.73*sin(phase*Math.PI))-.11*turning
+ const dx=p.x+fx*lead+fz*side-b.x,dz=p.z+fz*lead-fx*side-b.z
+ const settle=p.trap?clamp(p.age/p.trap,.15,1):1
+ const pull=1-exp(-dt*(10+skill*7+turning*10+(close?4:0))*settle)
+ const control=10+3*skill
+ b.vx+=(p.vx+dx*control-b.vx)*pull
+ b.vz+=(p.vz+dz*control-b.vz)*pull
+ if(touch){
+  b.vx+=fx*stride*7.8;b.vz+=fz*stride*7.8
+ }
+ b.x+=b.vx*dt;b.z+=b.vz*dt
+ if(b.y>.26){
+  b.vy-=dt*9.81;b.y=max(radius,b.y+b.vy*dt)
+ }else{
+  b.vy=0
+  b.y+=(radius+.024*sin(phase*Math.PI)*run-b.y)*(1-exp(-dt*18))
+ }
+ return touch
+}
+
+function rebound(b,dx,dy,dz){
+ const d=hypot(dx,dy,dz)
+ if(d>=radius+iron||d<.00001)return false
+ const impulse=(b.vx*dx+b.vy*dy+b.vz*dz)/(d*d)
+ if(impulse>=0)return false
+ const out=(radius+iron+.002)/d-1
+ b.x+=dx*out;b.y+=dy*out;b.z+=dz*out
+ b.vx-=1.73*impulse*dx;b.vy-=1.73*impulse*dy;b.vz-=1.73*impulse*dz
+ b.spin*=.48
+ return true
+}
+
+// Subdivide fast shots so the centre can't jump over a post in a frame.
+export function flight(b,dt,inNet=false){
+ const pitch=b.pitch
+ const count=max(1,Math.ceil(hypot(b.vx,b.vy,b.vz)*dt/.09))
+ const step=dt/count
+ let frame=false
+ for(let i=0;i<count;i++){
+  const ground=b.y<=radius+.001&&abs(b.vy)<.3
+  const speed=hypot(b.vx,b.vz)
+  const drag=ground?max(0,1-step*(.16+1.85/max(speed,.001))*(pitch?.roll??1)):exp(-step*(.036+.004*speed))
+  const angle=b.spin*step*(ground?.24:1),u=b.vx,v=b.vz
+  b.vx=(u*cos(angle)-v*sin(angle))*drag
+  b.vz=(u*sin(angle)+v*cos(angle))*drag
+  b.spin*=exp(-step*(ground?3:.68))
+  b.x+=b.vx*step;b.z+=b.vz*step
+  if(!ground&&pitch){
+   const wind=step*min(1,(b.y-radius)*1.4)
+   b.vx+=pitch.windX*wind;b.vz+=pitch.windZ*wind
+  }
+  const gravity=9.81+(b.dip||0)*min(1,speed/24)
+  b.y+=step*(b.vy-.5*gravity*step);b.vy-=step*gravity
+  if(b.y<radius){
+   b.y=radius
+   if(b.vy<-.84){
+    const skid=pitch?.skid??.93
+    b.vy=-b.vy*.49*(pitch?.bounce??1)
+    b.vx*=skid;b.vz*=skid;b.spin*=.64
+   }
+   else b.vy=0
+   b.dip=0
+  }
+  const dz=b.z-sign(b.z)*52.5,dx=b.x-sign(b.x)*3.66
+  if(abs(dz)<radius+iron){
+   if(b.y<=2.44&&rebound(b,dx,0,dz))frame=true
+   if(abs(b.x)<=3.66&&rebound(b,0,b.y-2.44,dz))frame=true
+  }
+  if(!inNet&&(abs(b.z)>52.5+radius||abs(b.x)>34+radius))break
+ }
+ return frame
+}

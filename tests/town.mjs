@@ -19,6 +19,14 @@ export async function checkTown(page,pic){
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--cabins')){
+  const {cabins}=await import('./cabins.mjs')
+  return cabins(page,pic)
+ }
+ if(process.argv.includes('--drive')){
+  const {drive}=await import('./drive.mjs')
+  return drive(page,pic)
+ }
  if(process.argv.includes('--snow')){
   const {winter}=await import('./winter.mjs')
   return winter(page,pic)

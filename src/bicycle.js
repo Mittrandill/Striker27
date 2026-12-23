@@ -148,7 +148,7 @@ export class Bicycle{
    return 'Bisikleti park ettin. M ile yerini bulabilirsin.'
   }
   if(w.companion)return 'Önce arkadaşınla yürüyüşünü tamamla.'
-  if(c.hand!=null)return 'Önce elindekini tüket.'
+  if(c.hand!=null)return 'Bisiklete binmek için önce elini boşalt.'
   const {x,z}=bicycle(c)
   c.riding=true
   if(!w.can(x,z)){c.riding=false;return 'Bisikletin önü kapalı.'}

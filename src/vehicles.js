@@ -1,4 +1,5 @@
 import {surfaceWeather} from './weather-surfaces.js'
+import {cars} from './car-specs.js'
 import {preserveDetail} from './texels.js'
 import {T,PI,group,box,blob,label,batch,glow,floor,canvasMat,ell,beam,cyl,quality,finish} from './engine.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -16,10 +17,10 @@ const distant={m4:{data:m4Far},w212:{data:w212Far},mini:{data:miniFar},fiat:{dat
 
 // All four meshes face +X and have ground at y=0. See models/CREDITS.md.
 const models={
- m4:{data:coupe,length:4.794,width:1.9},
- w212:{data:sedan,length:4.87,width:1.86},
- mini:{data:mini,length:3.054,width:1.41},
- fiat:{data:fiat,length:2.97,width:1.39}
+ m4:{data:coupe,...cars.m4},
+ w212:{data:sedan,...cars.w212},
+ mini:{data:mini,...cars.mini},
+ fiat:{data:fiat,...cars.fiat}
 }
 const fleet=[
  ['mini','#285848'],['m4','#1255a2'],['w212','#ffc024'],['mini','#b82927'],
@@ -46,15 +47,19 @@ function loadModel(spec){
   return scene
  })
 }
-function paint(color,body,taxi,parked){
+function paint(color,body,taxi,parked,dents,spec){
  const m=quality?new T.MeshPhysicalMaterial({
   color,metalness:.35,roughness:.31,clearcoat:.91,clearcoatRoughness:.16,envMapIntensity:1.35
  }):new T.MeshStandardMaterial({color,metalness:.13,roughness:.36})
  // Project the belt and lower-panel road dust in vehicle space, before the
  // chassis moves. The loader retains meshopt's per-node quantization transform.
- m.customProgramCacheKey=()=>taxi?'taxiPaint':'carPaint'
+ m.customProgramCacheKey=()=>dents?'ownerPaint':taxi?'taxiPaint':'carPaint'
  m.onBeforeCompile=shader=>{
   shader.uniforms.surfaceWeather=surfaceWeather
+  if(dents){
+   shader.uniforms.dents={value:dents}
+   shader.uniforms.hullScale={value:new T.Vector2(cars.m4.length/spec.length,cars.m4.width/spec.width)}
+  }
   shader.uniforms.retention={value:parked?1:.56}
   shader.uniforms.chassis={value:new T.Vector4(...body.position.toArray(),body.scale.x)}
   shader.vertexShader='uniform vec4 chassis; varying vec3 vCar; varying float catchSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -82,6 +87,25 @@ function paint(color,body,taxi,parked){
     if(abs(stripe.y)>.04||checker<.5)diffuseColor.rgb=vec3(.011,.032,.074);
    }
   `:''))
+  if(dents){
+   shader.vertexShader='uniform vec2 hullScale; uniform vec4 dents; varying float scuff;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+    vec2 ends=smoothstep(vec2(1.53),vec2(2.32),vec2(vCar.x,-vCar.x)*hullScale.x)*dents.xy;
+    vec2 sides=smoothstep(vec2(.63),vec2(.94),vec2(-vCar.z,vCar.z)*hullScale.y)*dents.zw;
+    sides*=1.-smoothstep(.95,1.39,vCar.y);
+    float crease=.65+.25*sin(vCar.y*31.+vCar.z*9.)+.1*cos(vCar.x*17.);
+    scuff=max(max(ends.x,ends.y),max(sides.x,sides.y));
+    transformed.x+=(ends.y-ends.x)*.22*crease/chassis.w;
+    transformed.z+=(sides.x-sides.y)*.117*crease/chassis.w;
+    transformed.y+=scuff*.048*sin(14.*vCar.x+10.*vCar.z)/chassis.w;
+    #include <project_vertex>
+   `)
+   shader.fragmentShader='varying float scuff;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`
+    float scrape=sin(vCar.y*339.+vCar.x*15.+vCar.z*22.+2.*sin(vCar.z*14.));
+    float chip=smoothstep(.67,1.,scuff*(grains*.72+.71+.24*scrape));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.16,.15)*(.67+scrape*.28),chip);
+    #include <alphamap_fragment>
+   `)
+  }
   shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
    metalnessFactor*=1.-coat;
@@ -100,10 +124,10 @@ function roofSign(q){
 const mounts={
  m4:  [[.058,1.118,-.379],[2.114,.691,.648],[-2.252,.899,.691]],
  w212:[[.052,1.151,-.36],[2.175,.709,.648],[-2.329,.826,.667]],
- mini:[[.027,1.095,-.314],[1.458,.586,.492],[-1.423,.484,.548]],
- fiat:[[.103,1.102,-.296],[1.397,.578,.409],[-1.358,.539,.558]]
+ mini:[cars.mini.seat,cars.mini.head,cars.mini.tail],
+ fiat:[cars.fiat.seat,cars.fiat.head,cars.fiat.tail]
 }
-function driver(parent,pos,index){
+export function driver(parent,pos,index){
  const q=group(parent,...pos),shirt=['#263b54','#a5a599','#513844'][index%3]
  const skin=['#b27650','#854f38','#d29874'][index%3],hair='#301f19'
  ell(q,.136,.301,.202,-.06,-.386,0,shirt).rotation.z=.17
@@ -122,7 +146,7 @@ function driver(parent,pos,index){
  return q
 }
 const beams=new Map()
-function movingLights(parent,head,tail){
+export function movingLights(parent,head,tail){
  const q=group(parent)
  for(const s of [-1,1]){
   glow(q,head[0],head[1],head[2]*s,.934,.717,'#fff2cc',.49)
@@ -150,7 +174,7 @@ function movingLights(parent,head,tail){
  return q
 }
 
-export function car(parent,index,parked=false){
+export function car(parent,index,parked=false,owner=false){
  const q=group(parent),[id,color]=fleet[index],spec=models[id],taxi=index===2
  const {length,width}=spec
  q.name=id
@@ -170,7 +194,8 @@ export function car(parent,index,parked=false){
   q.userData.far=far
   q.userData.local=local
   const model=template.clone(true),body=model.getObjectByName('body')
-  const coat=paint(color,body,taxi,parked)
+  if(owner)q.userData.dents=new T.Vector4(0,0,0,0)
+  const coat=paint(color,body,taxi,parked,q.userData.dents,spec)
   for(const part of model.children.slice()){
    if(!part.name.startsWith('wheel'))continue
    const hub=part.userData.pivot
@@ -184,16 +209,19 @@ export function car(parent,index,parked=false){
   }
   body.traverse(o=>{
    if(!o.isMesh)return
+   if(q.userData.dents&&o.material.name==='paint')o.userData.paintwork=true
    if(o.material.name==='paint'||o.material.name==='overlay')o.material=coat
   })
   if(taxi)roofSign(q)
   if(id==='w212'||id==='m4'){
    const x=id==='m4'?2.415:2.424,y=id==='m4'?.439:.455
    const number=149+index*64+(parked?0:33)
-   const plate=taxi?(parked?'34 T 2727':'34 T 2742'):'34 BK '+number
-   box(local,.027,.144,.561,x-.011,y,0,'#12171c',.009)
-   label(local,plate,.52,.113,x+.006,y,0,'#f6f6e9','#15191c',PI/2)
-   box(local,.005,.113,.044,x+.009,y,.241,'#133a87')
+   const plate=owner?'34 SK 027':taxi?(parked?'34 T 2727':'34 T 2742'):'34 BK '+number
+   const mount=group(local,x,y,0)
+   if(q.userData.dents)q.userData.plate=mount
+   box(mount,.027,.144,.561,-.011,0,0,'#12171c',.009)
+   label(mount,plate,.52,.113,.006,0,0,'#f6f6e9','#15191c',PI/2)
+   box(mount,.005,.113,.044,.009,0,.241,'#133a87')
   }
   if(!parked){
    const [seat,head,tail]=mounts[id]

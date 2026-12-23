@@ -12,6 +12,9 @@ function shelter(home,stadium){
  }
  if(home)cover(0,0,14.1,10.3,8)
  else if(!stadium){
+  cover(82,-2.2,16.8,11,4.6)
+  cover(82,-15.34,14.4,6.1,3.45)
+  cover(104,-12.41,16.54,11.1,4.87)
   cover(-74,-68.5,12.7,19.7,4.1);cover(-74,-58.2,6.4,2,3.3)
   for(const z of [-46,-70])cover(-83.6,z,1.8,6,2.2)
   cover(-162,-58,6.5,38,5.9)

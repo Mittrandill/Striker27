@@ -1,4 +1,5 @@
-let gusts,showers,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
+let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
+let stands,crowdLevel=0,lastReaction=-10,musicLevel=0
 function gain(to,v){
  const g=ctx.createGain();g.connect(to);g.gain.value=v;return g
 }
@@ -7,24 +8,58 @@ export function listen(opts){
  if(!ctx){
   ctx=new AudioContext()
   const limiter=ctx.createDynamicsCompressor();limiter.connect(ctx.destination)
-  bus=gain(limiter,.66);bg=gain(bus,.27);amb=gain(bus,0)
+  bus=gain(limiter,.66);bg=gain(bus,.27);amb=gain(bus,0);stands=gain(bus,0)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter()
   s.buffer=noise;s.loop=true;f.type='lowpass';f.frequency.value=790;s.connect(f);f.connect(amb);s.start()
-  gusts=gain(bus,0);showers=gain(bus,0)
-  for(const [output,freq] of [[gusts,260],[showers,3700]]){
-   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
-   source.buffer=noise;source.loop=true;filter.frequency.value=freq
-   filter.type='bandpass';filter.Q.value=.64
-   source.connect(filter);filter.connect(output);source.start()
-  }
+  gusts=gain(bus,0)
+  const wind=ctx.createBufferSource(),low=ctx.createBiquadFilter()
+  wind.buffer=noise;wind.loop=true;low.frequency.value=260
+  low.type='bandpass';low.Q.value=.64
+  wind.connect(low);low.connect(gusts);wind.start(0,1.2)
+  rainMix=gain(bus,0);showers=gain(rainMix,0)
+  rainFilter=ctx.createBiquadFilter()
+  rainFilter.type='lowpass';rainFilter.frequency.value=1850;rainFilter.Q.value=-3
+  rainFilter.connect(showers)
+  const rain=ctx.createBufferSource()
+  rain.buffer=rainfall(ctx);rain.loop=true;rain.connect(rainFilter);rain.start()
   const l=ctx.createOscillator();l.frequency.value=.18;l.connect(gain(f.frequency,302));l.start()
  }
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
- bg.gain.setTargetAtTime(opts.music/180,ctx.currentTime,.12)
+ crowdLevel=(opts.crowd??0)/100
+ musicLevel=opts.music/180
+ stands.gain.setTargetAtTime(mode==='match'?crowdLevel:0,ctx.currentTime,.05)
+ bg.gain.setTargetAtTime(mode==='match'||mode==='break'?0:musicLevel,ctx.currentTime,.12)
+ rainMix.gain.setTargetAtTime(((opts.rain??60)/100)**1.5,ctx.currentTime,.09)
+}
+
+// Low, diffuse patter plus individual soft impacts. Wrap each tail across
+// the buffer boundary and keep all synthesis off the animation thread.
+export function rainfall(context){
+ const rate=context.sampleRate,n=rate*9,buffer=context.createBuffer(2,n,rate)
+ const left=buffer.getChannelData(0),right=buffer.getChannelData(1)
+ const fade=1-Math.exp(-2*Math.PI*960/rate)
+ let a=0,b=0
+ for(let i=0;i<n;i++){
+  const common=Math.random()-.5
+  a+=fade*(common+Math.random()-.5-a)
+  b+=fade*(common+Math.random()-.5-b)
+  const envelope=Math.min(1,i/(rate*.14),(n-1-i)/(rate*.14))
+  left[i]=a*envelope;right[i]=b*envelope
+ }
+ for(let i=0;i<630;i++){
+  const start=Math.floor(Math.random()*n),pan=Math.random(),volume=.02+.15*Math.random()**3
+  const pitch=(390+Math.random()*1130)*2*Math.PI/rate,duration=rate*(.018+.031*Math.random())
+  for(let j=0;j<duration;j++){
+   const t=j/duration,k=(start+j)%n
+   const v=volume*Math.sin(pitch*j*(1+.19*t))*Math.min(1,t*20)*(1-t)**3
+   left[k]+=v*(1-pan);right[k]+=v*pan
+  }
+ }
+ return buffer
 }
 function tone(f,v,d,t,end=f,type='sine',out=bus,attack=.005){
  const o=ctx.createOscillator(),g=gain(out,0)
@@ -32,24 +67,90 @@ function tone(f,v,d,t,end=f,type='sine',out=bus,attack=.005){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+d+attack)
  o.connect(g);o.start(t);o.stop(t+d+attack+.05)
 }
-function hiss(f,v,d,t){
- const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=gain(bus,0)
+function hiss(f,v,d,t,out=bus){
+ const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=gain(out,0)
  src.buffer=noise;filter.frequency.value=f;filter.type='bandpass';filter.Q.value=1.5
- g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  src.connect(filter);filter.connect(g);src.start(t,Math.random());src.stop(t+d)
 }
 let lastAir=-1
 export function windNoise(wind,rain,inside=false){
  if(!ctx||ctx.currentTime-lastAir<.18)return
  lastAir=ctx.currentTime
- const attenuation=inside?.16:1
- gusts.gain.setTargetAtTime(wind*.36*attenuation,lastAir,.29)
- showers.gain.setTargetAtTime(rain*.164*attenuation,lastAir,.23)
+ const attenuation=mode==='match'||mode==='break'?0:inside?.16:1
+ gusts.gain.setTargetAtTime(wind*.195*attenuation,lastAir,.38)
+ rainFilter.frequency.setTargetAtTime(inside?720:1850,lastAir,.23)
+ showers.gain.setTargetAtTime(attenuation?rain*.19*(inside?.32:1):0,lastAir,.42)
+}
+let motor
+// A six-cylinder four-stroke fires three times per revolution. A second
+// oscillator follows crank order, while intake and tyres use filtered air.
+function motorVoice(){
+ const out=gain(bus,0),nodes=[]
+ function engine(coeffs){
+  const osc=ctx.createOscillator()
+  osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(coeffs.length),Float32Array.from(coeffs)))
+  const volume=gain(out,0)
+  osc.connect(volume);osc.start();nodes.push(osc)
+  return {pitch:osc.frequency,level:volume.gain}
+ }
+ function air(freq){
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter()
+  src.buffer=noise;src.loop=true;src.playbackRate.value=.87+Math.random()*.13
+  filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.85
+  const volume=gain(out,0)
+  src.connect(filter);filter.connect(volume);src.start(0,Math.random()*2);nodes.push(src)
+  return {pitch:filter.frequency,level:volume.gain}
+ }
+ return {out,nodes,exhaust:engine([0,1,.46,.24,.17,.096,.056,.031]),
+  crank:engine([0,.41,1,.18,.31,.21,.17]),induction:air(530),road:air(405),last:0}
+}
+export function engineSound(d,cabin=false){
+ if(!ctx)return
+ const time=ctx.currentTime
+ if(!d){
+  if(motor){
+   motor.out.gain.setTargetAtTime(0,time,.026)
+   for(const node of motor.nodes)node.stop(time+.14)
+   motor=null
+  }
+  return
+ }
+ const m=motor??=motorVoice()
+ if(time-m.last<.016)return
+ m.last=time
+ const rev=d.rpm/60,load=d.load*(d.shift>.055?.19:1),speed=Math.min(1,Math.abs(d.speed)/21.5)
+ if(d.shift>.13&&!m.shift)sound('gear')
+ m.shift=d.shift>.05
+ const set=(param,v,t=.041)=>param.setTargetAtTime(v,time,t)
+ set(m.out.gain,cabin?.83:1,.11)
+ set(m.exhaust.pitch,rev*3);set(m.crank.pitch,rev)
+ set(m.exhaust.level,(.093+.11*load)*(cabin?.74:1))
+ set(m.crank.level,.069+.053*load)
+ set(m.induction.pitch,231+rev*8.6)
+ set(m.induction.level,.008+load*.065)
+ set(m.road.pitch,320+speed*530)
+ set(m.road.level,speed*(.071+.003*Math.abs(d.lateral)),.15)
 }
 export function sound(k){
  if(!ctx)return
+ if((mode==='match'||mode==='break')&&k==='thunder')return
  const t=ctx.currentTime
- if(k==='kick'){tone(176,.43,.31,t,34);hiss(850,.37,.13,t)}
+ if(k==='indicator'){hiss(1240,.17,.043,t);tone(630,.048,.05,t,370)}
+ if(k==='horn'){tone(392,.15,.34,t,388,'square');tone(494,.085,.31,t,490,'triangle')}
+ if(k==='latch'){hiss(780,.35,.13,t);tone(124,.19,.14,t,47)}
+ if(k==='doorOpen'){hiss(1100,.14,.064,t);tone(360,.074,.065,t,135);tone(122,.08,.16,t+.06,83)}
+ if(k==='doorClose'){tone(123,.21,.21,t,39,'triangle');hiss(390,.24,.15,t);tone(328,.05,.07,t+.024,100)}
+ if(k==='pump'){tone(560,.038,.092,t,610);tone(800,.032,.11,t+.1)}
+ if(k==='gear'){tone(102,.054,.098,t,56,'triangle');hiss(370,.072,.102,t)}
+ if(k==='ignition'){hiss(366,.078,.37,t);tone(49,.12,.54,t,112,'triangle',bus,.19)}
+ if(k==='wipe')hiss(660,.048,.27,t)
+ if(k==='crash'){hiss(320,.64,.29,t);hiss(3500,.23,.37,t+.026);tone(105,.32,.29,t,28,'triangle')}
+ if(k==='sip')hiss(1450,.13,.44,t)
+ if(k==='kick'){tone(176,.145,.18,t,65);hiss(850,.13,.08,t)}
+ if(k==='touch'){tone(139,.026,.06,t,68);hiss(620,.023,.038,t)}
+ if(k==='post'){tone(726,.059,.31,t,692);tone(1135,.019,.16,t);hiss(460,.08,.09,t)}
+ if(k==='block'){tone(104,.093,.12,t,65);hiss(520,.096,.07,t)}
  if(k==='splash'){hiss(378,.44,.56,t);hiss(2450,.32,.79,t+.051);tone(112,.087,.27,t,48)}
  if(k==='stroke'){hiss(1120,.16,.38,t);hiss(388,.23,.31,t+.034)}
  if(k==='thunder'){hiss(126,.87,2.7,t);hiss(59,1.6,2.49,t+.24);tone(71,.18,2.24,t,26)}
@@ -70,15 +171,29 @@ export function sound(k){
  if(k==='hit'){tone(660,.12,.2,t);tone(880,.08,.25,t+.08)}
  if(k==='go'){tone(540,.082,.15,t,321);tone(845,.065,.24,t+.046)}
  if(k==='hover')tone(472,.053,.063,t,399)
- if(k==='whistle'){for(const f of [2180,2295])tone(f,.052,.51,t,f*1.03)}
- if(k==='goal'){hiss(780,.82,2.6,t);hiss(1460,.73,3.5,t+.21);tone(62,.32,.93,t,38)}
+ if(k==='whistle'){for(const f of [1800,1885])tone(f,.012,.27,t,f*1.03,'sine',bus,.022)}
+ // Reuse the goal effect for short reactions, never as a continuous bed.
+ if(k==='goal'||k==='nearMiss'||k==='attack'){
+  if(!crowdLevel||k!=='goal'&&t-lastReaction<3.6)return
+  lastReaction=t
+  const weight=k==='goal'?1:k==='nearMiss'?.57:.32
+  hiss(1160,.14*weight,.88*weight,t,stands)
+  hiss(1740,.11*weight,1.14*weight,t+.13,stands)
+ }
 }
 export function music(zone){
  if(!ctx||document.hidden)return
  const t=ctx.currentTime
- if(zone!==mode||!next){mode=zone;next=t+1;amb.gain.setTargetAtTime(zone==='match'?.41:zone==='street'?.064:.013,t,.38)}
+ if(zone!==mode||!next){
+  mode=zone;next=t+1
+  const stadium=zone==='match'||zone==='break'
+  amb.gain.setTargetAtTime(stadium?0:zone==='street'?.064:.013,t,.055)
+  stands.gain.setTargetAtTime(zone==='match'?crowdLevel:0,t,.04)
+  bg.gain.setTargetAtTime(stadium?0:musicLevel,t,.07)
+  if(stadium){gusts.gain.setTargetAtTime(0,t,.05);showers.gain.setTargetAtTime(0,t,.05)}
+ }
  if(zone==='menu')windNoise(0,0)
- if(zone==='match'||when>t+.08)return
+ if(zone==='match'||zone==='break'||when>t+.08)return
  const n=Math.max(t+.012,when)
  const f=[55,65.405,49,43.65][Math.floor(beat/16)%4]
  const high=mode==='menu'||mode==='cafe'||mode==='gym'

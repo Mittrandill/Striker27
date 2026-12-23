@@ -60,6 +60,7 @@ function bench(t,p,x,z){
 }
 
 function bin(t,p,x,z){
+ t.world.bins.push([p.position.x+x,p.position.z+z])
  cyl(p,.237,.196,.742,x,.372,z,iron,10)
  for(const y of [.122,.688,.936])cyl(p,.261,.257,.059,x,y,z,y===.688?gold:iron,10)
  for(const s of [-1,1])box(p,.042,.268,.091,x+s*.206,.812,z,iron)

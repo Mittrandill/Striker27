@@ -57,7 +57,7 @@ export function hud(c){
 }
 export function touch(match){
  const key=(k,n,label='')=>'<button data-key="'+k+'" aria-label="'+(label||k)+'">'+n+'</button>'
- return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C')+key('KeyL','Çalım')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'))+'</div></div>'
+ return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C')+key('KeyE','Koru')+key('KeyV','Aşırt')+key('KeyZ','Alçak')+key('KeyL','Çalım')+key('KeyF','Kay')+key('KeyQ','Plase')+key('KeyO','Hava')+key('KeyU','Ara')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('Space','Fren','Fren')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'))+'</div></div>'
 }
 export function phone(c){
  const unread=contacts.filter((p,i)=>c.talked[i]<3&&available(c,'chat'+i)).length
@@ -69,6 +69,7 @@ export function phone(c){
  box('story','Yamuk Kale',stage(c)===5?'Hikâye tamamlandı':chapters[stage(c)][0]+' · '+stage(c)+' / 5',icon('play'))+
  box('weather','Hava durumu',forecast(c).label,icon('target'))+
  box('map','Semt haritası','Güzergâh belirle',icon('pin'))+
+ (c.place==='street'?box('vehicleMenu','Arabam · Yol yardımı','Yakıt, hasar, bakım ve çekici',icon('target')):'')+
  box('social','Mesajlar',unread+' yeni konuşma',icon('people'))+box('profile','Futbolcum',c.sp+' gelişim puanı',icon('shirt'))+
  box('league','Lig ve fikstür',c.season+'. sezon  ·  '+(c.round+1)+'. hafta',icon('cup'))+
  box('log','Günlük ve finans',cash(c.cash),icon('phone'))+
@@ -105,7 +106,7 @@ export function talk(c,i,near){
  (c.place==='home'&&c.bonds[i]>=30&&available(c,'meet'+i)?box('invite:'+i,'Eve davet et','₺155 · 40 dk'):!near&&!c.outing?box('find:'+i,'Konumunu göster','Haritada işaretle'):'')+back('social')
 }
 export function menuFood(home){
- return title(home?'Ev':'Kıyı Kafe',home?'Mutfak':'Menü')+'<p>Seçimini aldıktan sonra F ile tüket.</p>'+food.map(([n,p,m,d],i)=>(home?i<5:i>=4&&i<9)?box('buy:'+i,n+' · '+cash(p),delta(d)+' · '+m+' dk'):'').join('')
+ return title(home?'Ev':'Kıyı Kafe',home?'Mutfak':'Menü')+'<p>'+(home?'Seçimini aldıktan sonra F ile tüket.':'Espressoyu F ile yudumla. Masaya bırakmak veya boş bardağı çöpe atmak için yaklaş ve E tuşuna bas.')+'</p>'+food.map(([n,p,m,d],i)=>(home?i<5:i>=4&&i<9)?box('buy:'+i,n+' · '+cash(p),delta(d)+' · '+m+' dk'):'').join('')
 }
 export function shop(){
  return title('Form Ev','Mobilyalar')+'<p>Satın aldığın eşya evdeki düzenleme ekranına teslim edilir.</p>'+Object.entries(catalog).map(([key,[n,w,d,p]])=>box('furn:'+key,n,w+' × '+d+' m',cash(p))).join('')
@@ -126,17 +127,31 @@ export function lineup(c,quick){
  const atKickoff=skip({...c})
  return title(quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta','Maç günü')+
  fixture(c)+(quick?box('switch','Rakibi değiştir','11’e 11  ·  '+roles[c.role][0]):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
- '<p>WASD ile hareket et. J ile pas ver veya pas iste. Şut için Boşluk tuşunu basılı tutup bırak. Topsuzken aynı tuşla müdahale et.</p>'+
+ '<p>WASD ile yönel, E ile topu koru. J kısa pas, U ara pas, O havadan pas veya orta. Şut için Boşluk tuşunu basılı tutup bırak. Şut sırasında Q ile plase, Z ile yerden sert vuruş, V ile aşırtma yap. Gelen topa Boşluk ile kafa veya vole vur. Savunmada Boşluk ile ayakta, F ile kayarak müdahale et.</p>'+
  (!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link'))
 }
 export function matchHUD(){
  return '<div id="score"></div><div id="matchInfo"></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
- '<div id="player" class="glass"></div><canvas id="radar" width="200" height="140"></canvas><div id="keys" class="glass">J　Pas iste / Ver<br>Boşluk　Şut / Müdahale<br>Shift　Sprint　 L　Çalım<br>C　Kamera</div>'+touch(true)
+ '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass">J　Pas　 U　Ara pas　 O　Orta<br>Boşluk　Şut / Top kap<br>F　Kayarak müdahale<br>Şutla　Q Plase　Z Sert　V Aşırtma<br>E　Topu koru　L　Çalım<br>Shift　Sprint<br>C　Kamera</div>'+touch(true)
+}
+function matchStats(r){
+ if(!r.teams)return ''
+ const [a,b]=r.teams
+ const total=a.possession+b.possession
+ const share=total?Math.round(a.possession/total*100):50
+ const pair=(label,left,right)=>'<div><b>'+left+'</b><span>'+label+'</span><b>'+right+'</b></div>'
+ return '<section class="matchStats" aria-label="Takım istatistikleri">'+
+  pair('Topla oynama','%'+share,'%'+(100-share))+
+  pair('Şut',a.shots,b.shots)+
+  pair('İsabetli pas',a.passes+' / '+a.attempts,b.passes+' / '+b.attempts)+
+  pair('Kurtarış',a.saves,b.saves)+
+  pair('Müdahale ile kazanılan top',a.tackles,b.tackles)+
+  pair('Faul',a.fouls,b.fouls)+'</section>'
 }
 export function results(c,r,quick){
  return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+'<div class="fixture">'+badge(c.club)+'<b>'+r.score.join(' – ')+'</b>'+badge(r.foe)+'</div>'+
- row('Maç puanın',r.note.toFixed(1))+
+ matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
  (quick?'':row('Gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
  btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
@@ -148,8 +163,9 @@ export function contracts(c){
 }
 export function controls(){
  return title('Striker 27','Kontroller')+'<h3>Mahalle</h3>'+
- [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Bisiklete bin / in','E · WASD · Shift'],['Bisiklet freni','Boşluk'],['Plajdan yüz','Denize doğru yürü'],['Havuz / merdiven','E ile gir veya çık'],['Gar / Çamlı Yol','Durakta E'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
- '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Şut gücü / Top kap','Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
+ [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Bisiklete bin / in','E · WASD · Shift'],['Bisiklet freni','Boşluk'],['Bisiklet parkuru','T'],['Plajdan yüz','Denize doğru yürü'],['Havuz / merdiven','E ile gir veya çık'],['Gar / Çamlı Yol','Durakta E'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
+ '<h3>Araba ve eşyalar</h3>'+[['Bin / in · Arkadan bagajı aç / kapat','E'],['Gaz / geri · Direksiyon','W S · A D'],['Fren · Sürücü kamerası','Boşluk · V'],['Yakıt, bakım ve yol yardımı','Y'],['İt / çek · Bırak','P, W / S · E'],['Sol / sağ sinyal · Dörtlü','Q R · X'],['Silecek · Far · Korna','J · L · C'],['Bagajdaki eşyalar · Bardak bırak','G'],['Yudumla · Bardağı al veya çöpe at','F · E']].map(v=>row(...v)).join('')+
+ '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Ara pas / Orta','U / O'],['Kayarak müdahale','F'],['Kafa veya vole','Top gelirken Boşluk'],['Şut gücü / Top kap','Boşluk'],['Yakın kontrol / Topu koru','E'],['Plase vuruş','Q + Boşluk'],['Yerden sert şut','Z + Boşluk'],['Aşırtma','V + Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
 }
 export function settings(o){
  return title('Oyun tercihleri','Ayarlar')+
@@ -157,6 +173,8 @@ export function settings(o){
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
+ '<label>Yağmur sesi<input type="range" id="rainVolume" min="0" max="100" value="'+(o.rain??60)+'"></label>'+
+ '<label>Tribün sesi<input type="range" id="crowdVolume" min="0" max="100" value="'+(o.crowd??0)+'"></label>'+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
  '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+

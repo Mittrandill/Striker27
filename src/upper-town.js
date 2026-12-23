@@ -79,9 +79,10 @@ function garden(t,lot){
 // Recessed joinery, transoms, deep reveals and curtains for both house types.
 function windowUnit(p,m,x,y,z,w,h,frame,lit,bays=2){
  box(p,w+.18,h+.19,.163,x,y,z,frame)
+ m.windows(p,x,y,z+.108,w-.058,h-.04,lit)
  for(let j=0;j<bays;j++){
   const u=x-w*.5+w*(j+.5)/bays
-  box(p,w/bays-.058,h-.04,.05,u,y,z+.083,lit?m.windows.warm:m.windows.cool)
+  if(j)box(p,.058,h,.06,u-w/(2*bays),y,z+.113,frame)
   box(p,w/bays,.048,.097,u,y+.264*h,z+.111,frame)
  }
  box(p,w+.33,.102,.314,x,y-.5*h-.123,z+.062,ivory)

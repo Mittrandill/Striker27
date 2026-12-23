@@ -1,0 +1,363 @@
+import {T,group,box,flat,PI,scene,human} from './engine.js'
+import {clamp} from './data.js'
+
+const {min,max,sin,cos,abs,hypot}=Math
+const pulse=u=>sin(PI*clamp(u,0,1))
+const aimPoint=new T.Vector3(),hand=new T.Vector3()
+const sides=['L','R']
+
+// Aim the ankle behind the contact patch so the toe meets the leather.
+// Use the actual ball at first touch and the release point on a follow-through.
+function touchFoot(o,foot,x,y,z,amount){
+ aimPoint.set(x,y,z)
+ o.root.worldToLocal(aimPoint)
+ const across=clamp(aimPoint.x+foot*.035,-.44,.44)
+ const height=clamp(aimPoint.y,.104,.54)
+ o.plantFoot(foot,across,height,clamp(aimPoint.z-.205,-.28,.59),.09,amount)
+}
+
+// Roll the skeleton about its hips. The shadow and the pitch-space heading
+// stay level while the upper leg folds and the lower leg trails the dive.
+function savePose(o,p,holding,ball){
+ const {bones:b,aim,tilt,root}=o,s=p.save
+ const direction=p.dir*s.side,angle=direction*s.roll
+ const lean=sin(angle),up=cos(angle),air=s.extend*(1-s.rise)
+ const brace=s.tuck*(1-s.rise),kneel=brace*sin(s.rise*PI)
+ if(!o.pivot){
+  o.pivot=group(root)
+  o.pivot.add(o.actor)
+ }
+ const pivot=o.pivot
+ b.LThigh.getWorldPosition(aimPoint);b.RThigh.getWorldPosition(hand)
+ root.worldToLocal(aimPoint.lerp(hand,.5))
+ pivot.rotation.set(.19*air+.29*brace,-.31*lean*brace,-angle,'ZXY')
+ pivot.position.set(0,s.y,0).sub(aimPoint.applyQuaternion(pivot.quaternion))
+ tilt(b.Spine1,.22*(1-air)+.13*brace,.06*lean,0)
+ tilt(b.Head,-.09+.24*brace,.29*lean,.14*lean)
+ for(const side of sides){
+  const k=side==='L'?1:-1,top=k===-direction
+  const thigh=b[side+'Thigh'],calf=b[side+'Calf'],foot=b[side+'Foot']
+  const spread=k*(.31*(1-air)+(top?.28:.04)*air)
+  const flex=.43+.46*s.load+.83*kneel
+  const lift=s.side?(top?.33:-.14)*air+.38*brace:(k===1?1.42:-.34)*air
+  const trailing=lean*(top?.54:.96)
+  aim(thigh,calf,spread*up-trailing,-up-spread*lean+.1*air+(!s.side&&k===1?.44*air:0),
+   flex*(1-air)+lift+.5*kneel)
+  aim(calf,foot,.16*k*up-trailing,-up+(top?.35:.21)*air-.52*brace,
+   -flex-(top?.74:.12)*air-.78*kneel)
+  aim(foot,b[side+'Toe0'],k*.1*up-.46*lean,-.59*up+.06*air,1)
+ }
+ // Keep boots, knees and the lower shoulder above the grass during recovery.
+ let floor=0
+ for(const side of sides){
+  for(const key of ['Foot','Toe0','Calf','UpperArm']){
+   const clearance=key==='Toe0'?.032:key==='UpperArm'?.083:.088
+   floor=max(floor,clearance-b[side+key].getWorldPosition(hand).y)
+  }
+ }
+ pivot.position.y+=floor
+ for(const side of sides){
+  const k=side==='L'?1:-1
+  const arm=b[side+'UpperArm'],fore=b[side+'Forearm'],palm=b[side+'Hand']
+  const open=holding?0:1-s.extend+s.rise
+  const spread=.114+open*.21
+  const prop=!holding&&k===direction?brace:0
+  aimPoint.set(s.handX*p.dir+k*spread*up,max(.07,s.handY-k*lean*spread-.21*prop-.16*open),s.handZ+.12*prop)
+  const lower=k===direction
+  o.reach(arm,fore,palm,lower?-k:k,root.localToWorld(aimPoint),1,.012,.64*air,.48,lower?-.98+1.12*abs(lean):-1)
+ }
+ if(holding){
+  b.LHand.getWorldPosition(ball.position);b.RHand.getWorldPosition(hand)
+  ball.position.lerp(hand,.5);ball.position.z+=.06*p.dir
+  ball.position.y=max(.14,ball.position.y)
+ }
+}
+
+// Overlay on the current stride. The actor's rest transforms are restored
+// by animate() before each frame, including frames after a catch or a fall.
+export function footballPose(o,p,m,ball){
+ if(!o.bones){
+  // The lightweight fallback rig has its own hip group and no skin.
+  if(!p.j){
+   const hips=o.body.parent,s=p.save
+   hips.rotation.z=s?-p.dir*s.side*s.roll:0
+   if(s)hips.position.y=max(s.y,.96*cos(s.roll))
+  }
+  return
+ }
+ const {bones:b,aim,actor,tilt}=o
+ const a=p.action,kind=a?.kind,t=a?clamp((m.clock-a.start)/a.duration,0,1):0
+ const weight=min(1,(1-t)*4.4),arc=pulse(t)
+ const throwing=m.dead?.taker===p&&m.restart==='throw'
+ const wall=m.dead?.wall.includes(p)
+ const holding=m.owner===p&&p.keeper==='hold'&&!m.dead
+ if(p.save){savePose(o,p,holding,ball);return}
+ if(m.celebrate>0&&!kind){
+  const lift=clamp((m.clock-m.goalTime-.16)/.38,0,1)
+  if(p.side===m.goalSide){
+   const leader=p===m.celebrant
+   if(leader||hypot(p.x-m.celebrant.x,p.z-m.celebrant.z)<12){
+    const pump=pulse((m.clock-m.goalTime-.91)/.78)
+    tilt(b.Spine1,-.14*lift,0,.09*lift*sin(m.clock*7))
+    tilt(o.head,-.1*lift,.29*lift*sin(m.clock*4),0)
+    for(const side of sides){
+     const k=side==='L'?1:-1
+     const height=leader?.14+.81*pump:.49
+     aim(b[side+'UpperArm'],b[side+'Forearm'],k,height,-.29,lift)
+     aim(b[side+'Forearm'],b[side+'Hand'],k*.79,height+pump,.32,lift)
+    }
+   }
+  }else{
+   tilt(b.Spine1,.14*lift,0,0)
+   tilt(o.head,.35*lift,0,0)
+  }
+  return
+ }
+ const takeoff=kind==='riseHeader',header=kind==='header'||takeoff
+ const jumping=kind==='leap'||kind==='wallJump'
+ const preparing=kind==='prepare',trap=kind==='control'
+ const released=kind==='shot',lose=kind==='lostBalance',block=kind==='block'
+ const opponent=m.owner&&m.owner.side!==p.side
+ const feint=p===m.me&&p===m.owner&&m.skill>.93&&!m.dead?pulse((1.44-m.skill)/.51):0
+ const plant=preparing?pulse(t*.84):0
+ const speed=hypot(p.vx,p.vz),track=p.j&&!kind&&p!==m.owner&&!m.dead
+ const carrying=p.j&&m.owner===p&&!m.dead&&!m.foul&&!m.celebrate
+ const shielding=carrying&&p.protect&&!preparing
+ const kickFoot=a?.foot||-1
+ if(p.j&&!wall&&!m.dead&&!kind){
+  const load=p.brake*.084
+  actor.position.y-=load
+  actor.position.x+=p.bank*.042
+  tilt(b.Spine1,-p.brake*.16,0,-p.bank*.24-p.bump*.36)
+  tilt(o.head,p.brake*.12,0,p.bank*.11)
+ }
+ if(shielding){
+  const q=p.protect
+  const side=Math.sign((q.x-p.x)*cos(p.face)-(q.z-p.z)*sin(p.face))||1
+  actor.position.y-=.081
+  tilt(b.Spine1,.21,.4*side,-.12*side)
+  tilt(o.head,-.14,.24*side,0)
+ }
+ const jockey=track&&opponent&&hypot(p.x-m.ball.x,p.z-m.ball.z)<(m.tactics?.cover===p?6:3.7)&&speed<4
+ if(track){
+  const yaw=Math.atan2(m.ball.x-p.x,m.ball.z-p.z)-p.face
+  tilt(o.head,0,sin(yaw)*(speed>4?.28:.52),0)
+ }
+ const ready=!p.j&&p.keeper!=='idle'&&!holding&&m.dead?.taker!==p
+ const slide=kind==='slide',stretch=kind==='standing'||kind==='steal'
+ const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'
+ const pass=kind==='pass'||kind==='through'||kind==='loft'
+ const parry=kind==='parry'||kind==='punch'
+ const low=kind==='scoop'||kind==='smother',bend=low?(holding?weight:arc):kind==='distribute'?t:0
+ const w=slide?min(1,t*6.7,(1-t)*3.3):0
+ const trip=m.foul?.victim===p?arc:0
+ const lateral=p.vx*cos(p.face)-p.vz*sin(p.face)
+ const shuffle=ready&&abs(lateral)>.4&&abs(lateral)>speed*.48
+ const sway=sin(m.clock*14)*min(1,abs(lateral)*.48)
+ if(slide){
+  actor.position.y-=.775*w;tilt(b.Spine1,-.63*w,.23*w,.29*w)
+  tilt(o.head,.29*w,0,0)
+ }else if(stretch){
+  actor.position.y-=.13*arc;tilt(b.Spine1,.26*arc,0,.15*arc)
+ }else if(kind==='stumble'||lose){
+  actor.position.y-=(lose?.046:.16)*arc+.29*trip
+  tilt(b.Spine1,(lose?.24:.62)*arc+.29*trip,-.13*arc,.16*arc)
+  tilt(o.head,-.17*arc,0,0)
+ }else if(block){
+  const recoil=pulse(t*1.44),high=a.height>.85
+  actor.position.y-=.067*weight
+  tilt(b.Spine1,(high?-.26:.24)*recoil,kickFoot*.29*weight,-kickFoot*.12*arc)
+  tilt(o.head,.17*recoil,-kickFoot*.18*weight,0)
+ }else if(header){
+  const rise=clamp((a.height??2.15)-1.71,0,.61)
+  const u=takeoff?(m.clock-a.start)/a.peak:1
+  const jump=takeoff?u<1?u*(2-u):max(0,1-((m.clock-a.start-a.peak)/.28)**2):max(0,1-(t/.63)**2)
+  actor.position.y+=rise*jump
+  tilt(b.Spine1,takeoff?-.18*jump:.39*pulse(t*1.53),0,.09*arc)
+  tilt(o.head,takeoff?-.13*jump:.32*pulse(t*2),0,0)
+ }else if(preparing){
+  actor.position.y-=.065*plant
+  tilt(b.Spine1,.19*plant,-.36*plant,.16*plant)
+  tilt(o.head,-.14*plant,.26*plant,0)
+ }else if(trap){
+  actor.position.y-=.056*arc
+  tilt(b.Spine1,a.height>.75?-.18*arc:.18*weight,.15*a.foot*arc,0)
+  tilt(o.head,.23*weight,0,0)
+ }else if(feint){
+  actor.position.y-=.11*feint
+  tilt(b.Spine1,.24*feint,0,-.42*feint*m.feint)
+ }else if(jockey){
+  actor.position.y-=.077
+  tilt(b.Spine1,.24,-.13*lateral,-.055*lateral)
+ }else if(kind==='volley'){
+  tilt(b.Spine1,-.29*weight,0,-kickFoot*.42*weight)
+  actor.position.y+=.09*arc
+ }else if(kind==='runUp'){
+  tilt(b.Spine1,.22*t,-.34*t,.17*t)
+ }else if(strike||pass||released){
+  const snap=pulse(t*1.56)
+  const posture=a.style==='chip'?-.16:a.style==='driven'?.52:pass?.12:.37
+  tilt(b.Spine1,posture*snap,-kickFoot*((cross?.51:.4)*snap-.17*weight),-kickFoot*.19*weight)
+  tilt(o.head,-.17*snap,0,0)
+ }else if(throwing||kind==='throwRelease'){
+  tilt(b.Spine1,throwing?-.13+.23*t:.32*weight,0,0)
+ }else if(jumping){
+  const jump=pulse((t-.12)/.75)
+  actor.position.y+=(kind==='wallJump'?.37:.41)*jump-.056*pulse(t/.16)
+  tilt(b.Spine1,.17*arc,0,0)
+ }else if(!p.j&&m.dead?.taker!==p){
+  if(shuffle)tilt(b.Spine1,0,0,-.047*lateral)
+  actor.position.y-=(ready?.085:0)+bend*.42
+  tilt(b.Spine1,(ready?.23:.03)+bend*.41,0,0)
+ }
+ for(const s of sides){
+  const left=s==='L',k=left?1:-1
+  const thigh=b[s+'Thigh'],calf=b[s+'Calf'],foot=b[s+'Foot']
+  const arm=b[s+'UpperArm'],fore=b[s+'Forearm'],palm=b[s+'Hand']
+  const leg=(x,y,z,u,v,h,f=weight)=>{
+   aim(thigh,calf,x,y,z,f);aim(calf,foot,u,v,h,f)
+  }
+  const reach=(x,y,z,u,v,h,f=weight)=>{
+   aim(arm,fore,x,y,z,f);aim(fore,palm,u,v,h,f)
+  }
+  if(throwing||kind==='throwRelease'){
+   if(throwing){
+    const lift=kind==='throwIn'?t:0
+    aimPoint.set(k*.108,1.93+.075*lift,-.145+.56*lift**3)
+    o.reach(arm,fore,palm,k,o.root.localToWorld(aimPoint),1,.015,.93,.65)
+   }else reach(k*.4,.38-.94*t,1,k*.11,-.12-.66*t,1)
+   leg(k*.21,-1,left?.28:-.12,k*.11,-1,left?-.13:-.33)
+  }else if(slide){
+   if(left)leg(.64,.42,1,.26,-.49,-.85,w)
+   else leg(-.14,.054,1,-.086,-.13,1,w)
+   aim(foot,b[s+'Toe0'],k*.09,left?-.23:.82,.61,w)
+   if(left)reach(.76,.11,.51,.24,.19,.91,w)
+   else reach(-.34,-.89,-.49,-.26,-.91,.11,w)
+  }else if(stretch){
+   leg(k*.18,-.65,left?.28:.94,k*.12,-1,left?-.68:.61,arc)
+   reach(k*.78,-.39,left?-.57:.25,k*.37,-.55,.58,arc)
+  }else if(kind==='stumble'||lose){
+   if(trip)leg(k*.24,-1,left?1.32:-.11,.16*k,left?-.91:-.39,left?-.49:-1,trip)
+   reach(k*.72,-.19,1,k*.27,-.48,1,arc*(lose?.56:1))
+  }else if(preparing){
+   const shot=a.mode==='shot'||a.mode==='cross'
+   if(left)leg(.2,-1,.35,.13,-1,-.28,plant)
+   else leg(-.21,-1,shot?-.45:-.11,-.23,shot?-.23:-.65,-1,plant)
+   reach(k*.91,-.42,-k*.58,k*.55,-.46,.42,plant)
+  }else if(trap){
+   const high=clamp((a.height-.21)*1.48,0,1)
+   if(k===a.foot)leg(k*.17,-.96+high*.9,.93,k*.28,-1,-.22+high*.38,weight)
+   reach(k*.7,-.81,-.25,k*.33,-.41,.34,arc*.7)
+  }else if(feint){
+   if(k===m.feint)leg(k*.54,-.79,.87,k*.37,-.93,.34,feint)
+   reach(k*.9,-.5,-.34,k*.34,-.42,.47,feint)
+  }else if(jockey){
+   const shuffle=sin(m.clock*13+p.j)*min(1,speed*.55)
+   const step=max(0,k*shuffle)
+   reach(k*.77,-1,.15-k*shuffle*.16,k*.17,-.76,.54,.76)
+   if(abs(lateral)>speed*.54||speed<1.6){
+    leg(k*.37+shuffle*.35,-1,(left?.52:.29)+step*.29,k*.16+shuffle*.26,-1,-.44-.23*step)
+   }
+
+  }else if(block){
+   if(k===kickFoot&&a.height<.75)touchFoot(o,k,a.x,a.height,a.z,weight*(1-t))
+   else leg(k*.34,-1,k===kickFoot?.48:.23,k*.16,-1,-.42)
+   reach(k*.24,-.84,.32,-k*.55,-.71,.13)
+  }else if(kind==='volley'){
+   if(k===kickFoot){
+    const h=clamp((a.height-.76)*1.7,-.27,.85)
+    leg(k*.46,h+.31,1,k*.21,h-.12,1)
+   }else leg(k*.17,-1,.17,k*.12,-1,-.19)
+   reach(k,.23,-kickFoot*k*.57,k*.76,.08,.12)
+  }else if(header||kind==='wallJump'||wall){
+   if(wall||kind==='wallJump')reach(k*.27,-1,.27,-k*.72,-.88,.24)
+   else reach(k*.92,-.27,.34,k*.35,-.6,.71)
+   leg(k*.22,-1,left?.35+(header?.44*arc:0):.09,k*.13,-1,-.14-(wall?0:.63*arc))
+  }else if(kind==='runUp'){
+   if(!left)leg(-.12,-1,-.34,-.14,-.15,-1,t*t)
+   reach(k*.74,-.61,-k*.45,k*.51,-.7,.42,t)
+  }else if(strike||pass||released){
+   const drive=released||strike
+   if(k===kickFoot){
+    const swing=a.style==='chip'?.6:a.style==='driven'?.49:.82
+    const angle=drive?.51+pulse(t*1.52)*swing:.45+.42*pulse(t*1.36)
+    leg(k*(cross?.29:.11),-cos(angle),sin(angle),k*(pass?-.29:.18),-cos(angle-.31),sin(angle-.31))
+    aim(foot,b[s+'Toe0'],k*(pass?.44:.08),-.45+.65*arc,1,weight)
+    if(a.x!=null&&t<.24)touchFoot(o,k,a.x,a.height,a.z,1-t/.24)
+   }else{
+    leg(k*.22,-1,.26,k*.13,-1,-.2-.45*arc)
+    aim(foot,b[s+'Toe0'],k*.16,-.55-.26*arc,1,weight)
+   }
+   reach(k*.86,drive?-.31:-.57,-kickFoot*k*(.54-arc),k*.37,-.34,.59)
+  }else if(shielding){
+   reach(k*.82,-.46,-.54,k*.52,-.32,.38,.89)
+   if(speed<1.6)leg(k*.34,-1,left?.67:.24,k*.21,-1,-.54)
+  }else if(!p.j){
+   if(holding){
+    const h=m.ball.y
+    aimPoint.set(k*.115,h,.37+.15*bend)
+    o.reach(arm,fore,palm,k,o.root.localToWorld(aimPoint),1,.025,.24,.63)
+   }else if(kind==='leap'||parry){
+    reach(k*(parry?.69:.22),parry?(a.height??2)-1.03:.96,.74,k*.08,parry?.14:.97,.6)
+   }else if(kind==='roll')reach(k*.27,-.63,1,k*.15,-.35,1)
+   else if(ready)reach(k*.59,-1,.22,k*.19,-.3,.88)
+   if(shuffle){
+    const step=max(0,sway*k)
+    leg(k*.33+sway*.27,-1,.43+.34*step,k*.21+sway*.29,-1,-.39-.23*step)
+   }else if((ready||bend)&&speed<2.1)leg(k*.31,-.97,.42+bend*1.3,k*.18,-1,-.39-bend*.95)
+  }
+ }
+ if(carrying&&!feint&&!m.charge&&(!kind||trap)&&m.ball.y<.68){
+  const phase=p.stride%1
+  const foot=trap?a.foot:Math.floor(p.stride+.5)%2?-1:1
+  const tap=trap?weight:max(0,1-min(phase,1-phase)*5)*min(1,speed)
+  if(tap>.01)touchFoot(o,foot,m.ball.x,m.ball.y,m.ball.z,.88*tap)
+ }
+ if(slide||stretch||bend||trip||trap||block||preparing||feint||shuffle||jockey||strike||released||pass||shielding||p.brake>.21){
+  const floor=min(b.LFoot.getWorldPosition(hand).y,b.RFoot.getWorldPosition(hand).y)
+  const settle=released||pass||strike||shielding||preparing
+  actor.position.y+=settle?clamp(.099-floor,-.09,.14):max(0,.085-floor)
+ }
+ if(throwing||holding){
+  b.LHand.getWorldPosition(ball.position);b.RHand.getWorldPosition(hand)
+  ball.position.lerp(hand,.5)
+  ball.position.y+=throwing?.066:0
+  ball.position.x+=sin(p.face)*.05;ball.position.z+=cos(p.face)*.05
+ }
+}
+
+export function makeOfficial(o,i){
+ const actor=human(scene,{official:true,serial:i+22,skin:i%3,hair:1,shirt:'#48ecd5',trim:'#132327'})
+ if(o.edge){
+  const pole=actor.flag=group(actor.root)
+  box(pole,.021,.66,.021,0,.28,0,'#1f2831')
+  for(let x=0;x<2;x++)for(let y=0;y<2;y++)
+   box(pole,.164,.141,.009,.085+x*.163,.385+y*.14,0,flat(x===y?'#ff520d':'#ffff28'))
+ }
+ return actor
+}
+
+export function moveOfficial(actor,o,m,dt){
+ const {root,flag,bones:b,aim}=actor
+ root.position.set(o.x,.017,o.z);root.rotation.y=o.face
+ const running=hypot(o.vx,o.vz)
+ actor.animate(dt,running,0,'',m.clock)
+ if(!b)return
+ const call=o.signal,raise=call?.kind==='offside'
+ if(flag||call){
+  const up=raise?1:call?.kind==='corner'?-.51:call?.kind==='throw'?.53:call?0:-1
+  const dir=call?.kind==='throw'?o.edge*call.dir:-1
+  const s=dir===1?'L':'R'
+  const forward=flag?dir:0
+  aim(b[s+'UpperArm'],b[s+'Forearm'],call&&!raise?forward:-.19,up,flag?.19:1)
+  aim(b[s+'Forearm'],b[s+'Hand'],call&&!raise?forward:-.12,up,flag?.18:1)
+  if(!flag){
+   aim(b.LUpperArm,b.LForearm,.31,-.76,.53)
+   aim(b.LForearm,b.LHand,-.68,.92,.17)
+  }else{
+   b[s+'Hand'].getWorldPosition(flag.position);root.worldToLocal(flag.position)
+   flag.rotation.z=raise?.08:call?-dir*(PI*.5-up):2.94
+   flag.rotation.y=call?0:.23*sin(m.clock*10)
+  }
+ }
+}

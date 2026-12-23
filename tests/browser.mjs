@@ -44,6 +44,9 @@ try{
  if(process.argv.includes('--routes')||process.argv.includes('--tour')){
   const {checkTown}=await import('./town.mjs')
   await checkTown(page,pic)
+ }else if(process.argv.includes('--match-play')){
+  const {matchBrowser}=await import('./match-browser.mjs')
+  await matchBrowser(page,pic)
  }else if(process.argv.includes('--garden')){
   // Exercise the shipped build from disk, with no development server or network.
   await page.setViewportSize({width:840,height:560})

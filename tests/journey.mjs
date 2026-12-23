@@ -38,14 +38,45 @@ export async function journey(page,pic){
   use('cycle')
   frame(25,{KeyW:true,ShiftLeft:true})
   check(c.riding&&c.x>11&&document.querySelector('#help').dataset.move==='Sür','bike movement')
+  check(document.querySelector('#where').textContent.includes('km/sa')&&!document.querySelector('#touch [data-key="Space"]').hidden,'cycling speed and brake')
   cam.position.set(c.x+2,1.34,c.z+2.84);cam.lookAt(c.x,.91,c.z)
   draw()
  })
  await capture('cycling')
+ await page.keyboard.press('t')
+ await page.keyboard.press('m')
+ await page.waitForSelector('.map polyline')
+ await page.keyboard.press('Escape')
+ await page.evaluate(()=>{
+  const {w,c,go,frame,check,draw}=window.tour
+  check(w.cycleTrial.active&&!w.cycleTrial.next,'route to start')
+  go(-25,13.3,-Math.PI/2)
+  frame(12,{KeyW:true})
+  check(!w.cycleTrial.elapsed,'free approach')
+  draw()
+ })
+ await capture('cycle-start')
+ await page.evaluate(()=>{
+  const {w,c,check,frame}=window.tour
+  const xp=c.xp+c.level*100,passed=[]
+  for(let i=0;i<800&&w.cycleTrial.active;i++){
+   const {x,z}=w.cycleTrial.target
+   if(passed.at(-1)!==w.cycleTrial.next)passed.push(w.cycleTrial.next)
+   w.yaw=Math.atan2(x-c.x,c.z-z)
+   frame(1,{KeyW:true,ShiftLeft:true})
+  }
+  check(passed.join()==='0,1,2,3,4,5,6'&&!w.cycleTrial.active,'cycle course '+passed)
+  check(c.cycleBest>750&&c.cycleSplits.at(-1)===c.cycleBest,'cycle record')
+  check(c.xp+c.level*100===xp+20,'cycling XP')
+  check(JSON.parse(localStorage.getItem('s27.career')).cycleBest===c.cycleBest,'saved ride')
+ })
+ await page.locator('[data-act="cycleTrial"]').click()
  await page.evaluate(()=>{
   const {w,c,go,check,frame,use,draw}=window.tour
+  check(w.cycleTrial.active,'restart by touch')
   use('dismount')
-  check(!c.riding&&c.bicycle.x>11,'park bike')
+  check(!c.riding&&!w.cycleTrial.active&&c.bicycle.x< -56,'park bike at club')
+  check(document.querySelector('#touch [data-key="Space"]').hidden,'hide brake on foot')
   go(-36,-51.7);use('bus')
   check(c.z===-120,'bus arrival')
   go(0,-125);use('station')
@@ -175,5 +206,5 @@ export async function journey(page,pic){
   use('trial')
   check(!w.trial.active&&c.swim==='sea','cancel to free swimming')
  })
- console.log('Open-water circuit, bike, shuttle, card gate, free exit, side fences, sand, club, pools, swimming, tracks and drying passed',result)
+ console.log('Open-water circuit, cycling course, shuttle, card gate, free exit, side fences, sand, club, pools, swimming, tracks and drying passed',result)
 }

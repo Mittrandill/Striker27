@@ -4,6 +4,7 @@ import {createCareer} from '../src/career.js'
 import {SandBed} from '../src/sand.js'
 import {strand} from '../src/sediment.js'
 import {SeaTrial,buoys,launch} from '../src/open-water.js'
+import {CycleTrial,course} from '../src/cycle-trial.js'
 import {shore} from '../src/waves.js'
 
 for(const hz of [30,60,120]){
@@ -99,3 +100,55 @@ for(const hz of [30,60,120]){
  assert.equal(c.xp,48);assert.ok(c.seaBest<1900)
 }
 console.log('Buoy order, cancellation, personal best and daily rewards passed')
+
+const times=[]
+for(const hz of [30,60,120]){
+ const c=Object.assign(createCareer(),{place:'street',riding:true})
+ const ride=new CycleTrial()
+ const pedal=(from,to,duration)=>{
+  const n=duration*hz
+  for(let i=1;i<=n;i++){
+   const {x,z}=c
+   c.x=from.x+(to.x-from.x)*i/n
+   c.z=from.z+(to.z-from.z)*i/n
+   ride.step(c,1/hz,x,z)
+  }
+ }
+ const run=duration=>{
+  Object.assign(c,{x:-24,z:13.3})
+  ride.toggle(c)
+  pedal({...c},course[0],1)
+  for(let i=1;i<course.length;i++)pedal(course[i-1],course[i],duration)
+  assert.ok(!ride.active)
+ }
+ ride.toggle(c)
+ const last=course.at(-1)
+ c.x=last.x;c.z=last.z
+ ride.step(c,1,c.x,c.z)
+ assert.equal(ride.next,0)
+ assert.equal(ride.elapsed,0)
+ ride.toggle(c)
+ assert.ok(!ride.active)
+ run(3)
+ const old=c.cycleBest
+ assert.equal(c.xp,20)
+ assert.equal(c.mood,81)
+ run(2)
+ assert.ok(c.cycleBest<old)
+ assert.equal(c.xp,20)
+ assert.equal(c.cycleSplits.length,course.length-1)
+ assert.equal(c.cycleSplits.at(-1),c.cycleBest)
+ times.push(c.cycleBest)
+ c.date+=1440
+ run(4)
+ assert.equal(c.xp,40)
+ assert.equal(c.cycleBest,times.at(-1))
+ ride.toggle(c)
+ c.date=c.next
+ ride.step(c,1,c.x,c.z)
+ assert.ok(!ride.active)
+ ride.toggle(c)
+ assert.ok(!ride.active)
+}
+assert.deepEqual(times,[times[0],times[0],times[0]])
+console.log('Cycling splits, timing at 30/60/120 Hz, cancellation and daily rewards passed')

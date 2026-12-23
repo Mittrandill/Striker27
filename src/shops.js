@@ -32,11 +32,12 @@ export function indoors(x,z){
 export function visitShop(c,s){
  if(!trading(s,c.date))return s.name+' kapalı · '+opening(s)
  if(s.item!=null){
-  if(c.hand!=null)return 'Önce elindekini tüket.'
+  if(c.hand!=null)return 'Alışveriş için önce elini boşalt.'
   const [name,price,minutes]=food[s.item]
   const error=pay(c,price,minutes)
   if(error)return error
   c.hand=s.item
+  if(s.item===7)c.sips=2
   return name+' aldın. F ile '+(s.item===7?'iç.':'ye.')
  }
  if(s.goods){

@@ -3,6 +3,7 @@ import {clubs,clamp} from './data.js'
 import {Weather} from './weather.js'
 import {ball} from './props.js'
 import {pitch,flashlights,terrace} from './pitch.js'
+import {footballPose,makeOfficial,moveOfficial} from './football-motion.js'
 const white='#ffffff'
 function markings(){
  return canvasMat(2048,3072,(q,w,h)=>{
@@ -20,22 +21,73 @@ function markings(){
   }
  },true,true)
 }
+// Keep the cord legible under minification. Fade to its average coverage
+// once the network of strands is too fine to resolve in the broadcast view.
+function netting(x,y){
+ const m=new T.MeshBasicMaterial({color:'#f1f6fa',transparent:true,depthWrite:false,side:T.DoubleSide})
+ m.forceSinglePass=true
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.knots={value:new T.Vector2(x,y)}
+  shader.vertexShader='varying vec2 strand; uniform vec2 knots;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   strand=uv*knots;
+  `)
+  shader.fragmentShader='varying vec2 strand;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   vec2 px=max(fwidth(strand),vec2(.001));
+   vec2 edge=abs(fract(strand+.5)-.5);
+   vec2 width=max(vec2(.039),px*.67);
+   vec2 wire=(1.-smoothstep(vec2(.0),width,edge))*min(vec2(.84),.078/px);
+   wire=mix(wire,vec2(.036),smoothstep(vec2(.26),vec2(.62),px));
+   diffuseColor.a*=max(wire.x,wire.y);
+  `)
+ }
+ return m
+}
+// Share each panel's rest geometry with its wave calculation. The frame
+// stays pinned, and the ripple starts where the ball actually met the net.
+function netPanel(p,z,kind,side=0){
+ const s=Math.sign(z),wall=kind==='side',roof=kind==='roof'
+ const geometry=new T.PlaneGeometry(1,1,wall?12:36,roof?10:14)
+ const {position:grid,uv}=geometry.attributes
+ const panel=new T.Mesh(geometry,netting(wall?12:43,roof?12:14))
+ const weight=new Float32Array(grid.count)
+ for(let i=0;i<grid.count;i++){
+  const u=uv.getX(i),v=uv.getY(i)
+  const depth=wall?u:roof?v:1
+  const y=(2.44-.23*depth)*(roof?1:v)
+  const x=wall?3.66*side:(u-.5)*7.32
+  grid.setXYZ(i,x,y,z+s*depth*(2.04-.13*y/2.21))
+  weight[i]=min(1,u*6,(1-u)*6,v*6,(1-v)*6)
+ }
+ p.add(panel)
+ const rest=grid.array.slice()
+ let impact=null
+ return m=>{
+  const hit=m.netImpact
+  if(hit&&hit.side===s&&hit.panel===kind&&(!wall||Math.sign(hit.x)===side)&&m.clock-hit.time<1.32)impact=hit
+  if(!impact)return
+  const t=m.clock-impact.time
+  if(t>1.32||!hit){
+   grid.array.set(rest);impact=null
+  }else for(let i=0;i<grid.count;i++){
+   const j=3*i,d=hypot(rest[j]-impact.x,rest[j+1]-impact.y,rest[j+2]-impact.z)
+   const travel=max(0,t-d*.055)
+   const wave=weight[i]*impact.force*.85*sin(travel*21)*Math.exp(-travel*4.4-d*.67)
+   grid.setXYZ(i,rest[j]+side*wave,rest[j+1]+(roof?wave:0),rest[j+2]+(!wall&&!roof?s*wave:0))
+  }
+  grid.needsUpdate=true
+ }
+}
 function goal(p,z){
- const s=Math.sign(z)
- const net=canvasMat(128,128,q=>{
-  q.strokeStyle='#ffffffa9';q.lineWidth=1.73;q.strokeRect(0,0,128,128)
- },true,true)
- net.map.wrapS=net.map.wrapT=T.RepeatWrapping;net.map.repeat.set(49,17)
+ const s=Math.sign(z),panels=[netPanel(p,z,'back'),netPanel(p,z,'roof')]
  for(let j of [-1,1]){
   cyl(p,.069,.069,2.5,j*3.66,1.25,z,white)
   beam(p,[j*3.66,2.43,z],[j*3.66,2.21,z+s*1.91],.041,white)
   beam(p,[j*3.66,0,z+s*2.04],[j*3.66,2.21,z+s*1.91],.041,white)
-  const mesh=poster(p,2.02,2.34,3.66*j,1.173,z+s*.99,net,PI*.5)
-  mesh.material.side=T.DoubleSide
+  panels.push(netPanel(p,z,'side',j))
  }
  beam(p,[-3.66,2.44,z],[3.66,2.44,z],.069,white)
- poster(p,7.32,2.3,0,1.13,z+s*1.97,net)
- floor(p,7.32,2.04,0,2.335,z+s,net).rotation.x+=s*.11
+ return m=>{for(const react of panels)react(m)}
 }
 function stadium(){
  const p=group(),navy='#101a27'
@@ -47,10 +99,10 @@ function stadium(){
  scene.environmentIntensity=.18;scene.userData.exposure=.94
  const rim=new T.DirectionalLight(0xe5edff,1.45)
  rim.position.set(42,31,25);scene.add(rim)
- const turf=pitch(p),sparkles=[]
+ const turf=pitch(p),sparkles=[],nets=[]
  floor(p,68,105,0,.014,0,markings())
  for(const s of [-1,1]){
-  goal(p,s*52.5)
+  nets.push(goal(p,s*52.5))
   for(const k of [-1,1]){
    cyl(p,.023,.023,1.46,s*34,.73,k*52.5,'#fff27c')
    box(p,.34,.23,.02,s*34+.17,1.34,k*52.5,'#ef3428')
@@ -96,7 +148,13 @@ function stadium(){
   side.traverse(o=>{o.castShadow=false})
  }
  batch(p)
- return {turf,sparkles}
+ return {turf,sparkles,nets}
+}
+function fieldRing(color,inner,outer){
+ const ring=new T.Mesh(new T.RingGeometry(inner,outer,72),flat(color))
+ ring.rotation.x=-PI/2
+ scene.add(ring)
+ return ring
 }
 export class Field{
  constructor(m){
@@ -106,9 +164,13 @@ export class Field{
   this.humans=m.players.map((p,i)=>{
    const c=m.c,a=clubs[p.side?m.foe:c.club],me=p===m.me
    const shirt=p.j?a[2]:p.side?'#ffb617':'#ed4094',trim=p.j?a[3]:navyColor()
-   return human(scene,{shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:me?c.num:([1,2,4,5,3,6,8,18,11,7,9][p.j]===c.num?22:[1,2,4,5,3,6,8,18,11,7,9][p.j]),name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
+   return human(scene,{onPitch:true,gloves:!p.j,shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:me?c.num:([1,2,4,5,3,6,8,18,11,7,9][p.j]===c.num?22:[1,2,4,5,3,6,8,18,11,7,9][p.j]),name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
   })
-  this.ball=ball(scene,0,.135,0,.146)
+  this.officials=m.officials.map(makeOfficial)
+  this.receiver=fieldRing('#86edff',.52,.567)
+  this.power=fieldRing('#bdfb47',.64,.715)
+  this.ball=ball(scene,0,.135,0,.125)
+  this.rollAxis=V();this.rotationStep=new T.Quaternion()
   this.shadow=blob(scene,0,.027,0,.72,.62,.83)
   this.aim=V();this.move(0,true)
  }
@@ -120,36 +182,84 @@ export class Field{
    this.arena.turf.material.uniforms.center.value.set(f.x,f.z)
   }
   this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
-  this.marker.visible=!m.awaiting||!!m.cam
+  for(const react of this.arena.nets)react(m)
+  this.receiver.visible=!!m.receiver&&!m.receiver.side&&m.celebrate<=0
+  if(this.receiver.visible)this.receiver.position.set(m.receiver.x,.045,m.receiver.z)
+  this.power.visible=m.charge>0
+  if(this.power.visible){
+   this.power.position.set(f.x,.048,f.z)
+   this.power.geometry.setDrawRange(0,6*Math.ceil(m.charge*72))
+  }
+  this.marker.visible=m.celebrate<=0&&(!m.awaiting||!!m.cam)
+  this.ball.position.set(b.x,b.y+.023,b.z)
+  m.officials.forEach((o,i)=>moveOfficial(this.officials[i],o,m,dt))
   m.players.forEach((p,i)=>{
     const o=this.humans[i]
-    o.root.position.set(p.x,.017,p.z);o.root.rotation.y=p.face
-    o.root.rotation.z=p.dive?sin(p.dive*PI/.44)*1.01*(p.x<b.x?-1:1):0
-    o.animate(dt,hypot(p.vx,p.vz),p.kick/.38,m.celebrate>0&&m.scorer===p?'cheer':p.dive?'dive':'',m.clock)
+    o.root.position.set(p.x,.017,p.z)
+    const yaw=p.face-o.root.rotation.y
+    const snapTurn=snap||p.save||m.dead||m.hold>0
+    o.root.rotation.y=snapTurn?p.face:o.root.rotation.y+Math.atan2(sin(yaw),cos(yaw))*(1-Math.exp(-dt*(p.kick||p.challenge?32:24)))
+    if(o.pivot){
+     o.pivot.position.set(0,0,0)
+     o.pivot.rotation.set(0,0,0)
+    }
+    if(o.motion){
+     o.motion.windup=p===f?m.charge:0
+     o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0
+     o.motion.control=p===m.owner&&hypot(p.vx,p.vz)>1?p.stride:null
+    }
+    const pace=p.save||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
+    if(!p.j)o.shade.scale.x=1+Math.sin(p.save?.roll||0)*.66
+    const pose=m.celebrate>0&&m.celebrant===p&&!o.bones?'cheer':!o.bones&&p.save?'dive':''
+    o.animate(dt,pace,p.action?0:p.kick/.38,pose,m.clock)
+    footballPose(o,p,m,this.ball)
   })
   this.marker.position.set(f.x,2.21+.044*sin(m.clock*4),f.z)
-  this.ball.position.set(b.x,b.y+.023,b.z)
-  this.ball.rotation.x+=dt*(b.vz||(m.owner?.vz||0))*4
-  this.ball.rotation.z-=dt*(b.vx||(m.owner?.vx||0))*4
-  this.shadow.position.set(b.x,.032,b.z)
+  const speed=hypot(b.vx,b.vz)
+  const roll=b.y<.17?8.1:b.dip<0?-1.4:b.dip>0?1.13+b.dip*.32:-.56
+  if(speed>.08){
+   const axis=this.rollAxis.set(b.vz*roll,b.spin*21,-b.vx*roll)
+   const angle=axis.length()*dt
+   this.ball.quaternion.premultiply(this.rotationStep.setFromAxisAngle(axis.normalize(),angle))
+  }
+  this.shadow.position.set(this.ball.position.x,.032,this.ball.position.z)
+  this.shadow.material.opacity=.83/(1+.62*this.ball.position.y)
   const y=cam.aspect<1?8:0,dist=hypot(b.x-f.x,b.z-f.z)
   let pos,aim
-  if(m.celebrate>0){
-   const p=m.scorer
-   pos=V(p.x+3.9*cos(m.clock),1.41,p.z+3.9*sin(m.clock))
-   aim=V(p.x,1.19,p.z)
+  if(m.celebrate>1.82){
+   pos=V(clamp(b.x+5.2,-8,8),2.94,m.goalSide?44:-44)
+   aim=V(b.x,1.23,b.z)
+  }else if(m.celebrate>0){
+   const p=m.celebrant,a=p.face+m.goalFlank*(.74-m.celebrate*.68)
+   pos=V(p.x+4.7*sin(a),1.54+y*.08,p.z+4.7*cos(a))
+   aim=V(p.x,1.09,p.z)
+  }else if(m.dead&&!m.cam){
+   const d=m.dead,dir=d.taker.dir,s=Math.sign(d.x)||1
+   if(d.kind==='throw'){
+    pos=V(d.x+s*6,3.17+y*.4,d.z-dir*3.7)
+    aim=V(d.x-s*3,1.16,d.z+dir*1.65)
+   }else if(d.kind==='corner'){
+    pos=V(d.x+s*6.8,4.93+y*.46,d.z+dir*3.72)
+    aim=V(d.x-s*6,1.15,d.z-dir*2.31)
+   }else{
+    pos=V(d.x+dir*1.03,3.16+y*.38,d.z-dir*7.4)
+    aim=V(d.x*.73,1.25,d.z+dir*5.1)
+   }
   }else if(m.cam){
-   pos=V(clamp(b.x*.62,-14,12)+29+y,18+y,b.z*.88)
-   aim=V(b.x*.79,0,b.z*.88)
+   const lead=clamp(b.vz*.26,-5,5)
+   const focus=clamp(b.z+lead,-44,44)
+   pos=V(clamp(b.x*.61,-14,12)+30+y,18+y+min(3,b.y*.6),focus*.9)
+   aim=V(b.x*.8,.57+b.y*.37,focus)
   }else if(m.awaiting){
    pos=V(f.x+1.12+.22*cos(m.clock*.41),1.19+y*.27,f.z+3.93+y*.45)
    aim=V(f.x+.24,1.18,f.z-.76)
   }else{
    const k=clamp(dist/27,0,1)
-   const x=f.x+(b.x-f.x)*(.23+.25*k),z=f.z+(b.z-f.z)*(.25+.24*k)
+   const x=f.x+(b.x-f.x)*(.32+.2*k),z=f.z+(b.z-f.z)*(.31+.22*k)
    const extra=min(24,dist*.52)
-   pos=V(x*.98,4.31+y+extra*.78,z+7.15+extra)
-   aim=V(x*.94,.86,z-3.36)
+   const lead=clamp(b.vx*.18,-3,3)
+   pos=V(x*.98,4.85+y+extra*.8,z+7.65+extra)
+   aim=V(x*.96+lead,.78+b.y*.35,z-3.42+clamp(b.vz*.12,-2,2))
   }
   const a=snap?1:1-Math.exp(-dt*7)
   cam.position.lerp(pos,a);this.aim.lerp(aim,a)

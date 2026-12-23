@@ -1,46 +1,14 @@
 import {glassPane} from './surfaces.js'
+import {glazing} from './room-windows.js'
 import {Blossoms} from './blossoms.js'
 import {footprint} from './lots.js'
 import {yard} from './yards.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {porch,pitchedRoof} from './cottage-roof.js'
-import {T,PI,group,box,ell,beam,flat,finish,label,poster,canvasMat,glow,batch,random,quality} from './engine.js'
+import {PI,group,box,ell,beam,flat,finish,label,poster,canvasMat,glow,batch,random,quality} from './engine.js'
 
 const ivory='#fbe6bc',wood='#674631',iron='#2e3838',olive='#456037'
 const colors=[['#ffd29e','#386c70'],['#d77c60','#304746'],['#ede5c7','#426e8a'],['#92b9b0','#304e4a'],['#e9bc72','#824436'],['#e2b49b','#536343']]
-// One small curtain texture for the whole district. Reflections are still
-// sampled from the environment while the folds remain visible behind the glass.
-function glazing(){
- const cool=canvasMat(192,256,(g,w,h)=>{
-  const recess=g.createLinearGradient(0,0,0,h)
-  recess.addColorStop(0,'#171d25');recess.addColorStop(.38,'#4d5559')
-  recess.addColorStop(.75,'#333e45');recess.addColorStop(1,'#182429')
-  g.fillStyle=recess;g.fillRect(0,0,w,h)
-  for(const edge of [0,w]){
-   const s=edge===0?1:-1
-   for(let j=0;j<51;j++){
-    const a=edge+s*j,fold=Math.sin(j*.67)
-    g.strokeStyle='hsl(36,18%,'+(49+18*fold+6*Math.sin(j*1.34))+'%)'
-    g.lineWidth=1.61
-    g.beginPath();g.moveTo(a,0)
-    g.bezierCurveTo(a,h*.48,a-s*j*.76,h*.62,a-s*j*.28,h)
-    g.stroke()
-   }
-  }
-  const shade=g.createLinearGradient(0,0,0,h)
-  shade.addColorStop(0,'#161410c9');shade.addColorStop(.28,'#16141000')
-  shade.addColorStop(.79,'#16141000');shade.addColorStop(1,'#161410a8')
-  g.fillStyle=shade;g.fillRect(0,0,w,h)
- },false)
- cool.side=T.FrontSide
- cool.roughness=.186;cool.metalness=.396;cool.envMapIntensity=1.78
- cool.userData.surface='window'
- const warm=cool.clone()
- warm.emissiveMap=warm.map;warm.emissive.set('#ffb05e');warm.emissiveIntensity=1.36
- warm.userData.surface='litWindow'
- return {cool,warm}
-}
-
 export function townMaterials(){
  const roof=finish('tiles','#ffbea8'),oldTile=finish('tiles','#e6bc9e'),slate=finish('tiles','#aeafaf')
  const pediment=finish('limewash',ivory)
@@ -94,8 +62,7 @@ function windows(p,m,w,y,d,trim,i,detail,perRow=3){
  for(let j=0;j<perRow;j++){
   const x=(j+.5)*span-w/2,z=d/2,lit=(i*11+j+Math.round(y*3))%4===0
   box(p,a+.178,1.872,.148,x,y,z+.029,ivory)
-  const glass=box(p,a,1.676,.068,x,y,z+.094,lit?m.windows.warm:m.windows.cool)
-  glass.castShadow=false
+  m.windows(p,x,y,z+.128,a,1.676,lit)
   box(p,a+.375,.112,.301,x,y-.95,z+.131,ivory)
   box(p,.048,1.714,.05,x,y,z+.145,ivory)
   box(p,a,.05,.05,x,y+.34,z+.15,ivory)

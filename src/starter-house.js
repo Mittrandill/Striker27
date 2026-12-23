@@ -48,9 +48,9 @@ function door(p){
  beam(p,[.451,1.087,.265],[.332,1.087,.265],.019,brass)
  cyl(p,.015,.015,.008,.455,.991,.21,brass).rotation.x=PI/2
 }
-function sash(p,m,x,lit){
+function sash(p,m,x,lit,style){
  box(p,1.409,1.641,.104,x,1.668,.059,timber)
- box(p,1.242,1.487,.047,x,1.668,.102,lit?m.windows.warm:m.windows.cool).castShadow=false
+ m.windows(p,x,1.668,.126,1.242,1.487,lit,style)
  box(p,1.629,.088,.346,x,.841,.14,linen)
  box(p,.056,1.573,.061,x,1.668,.139,linen)
  for(const y of [1.384,1.928])box(p,1.264,.045,.061,x,y,.139,linen)
@@ -109,7 +109,7 @@ export function starterHouse(t,lot){
  sash(back,m,0,false)
  for(const s of [-1,1]){
   const x=s*2.072
-  sash(p,m,x,s===1)
+  sash(p,m,x,s===1,s===1?1:2)
   const side=group(p,s*w*.5,0,-d*.5)
   side.rotation.y=s*PI/2
   for(const dx of [-1.734,1.734])sash(side,m,dx,false)

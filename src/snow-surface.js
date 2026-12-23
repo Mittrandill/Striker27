@@ -56,7 +56,7 @@ function surface(field,mask){
    // Keep the training pitch rolled so the ball stays above the snow.
    if(abs(x+120.)<37.&&abs(z+58.)<56.)h*=.16;
    if(x< -62. && (z>1.||z< -117.5||x< -168.))land=0.;
-   if(x>64.||z< -131.8)land=0.;
+   if(x>166.||z< -131.8||(x>62.&&z< -37.))land=0.;
    if(z>=15.5&&x> -57.5&&x< -27.5){
     float d=z-(30.4+1.04*sin(.37*x)+.49*sin(.72*x));
     float m=clamp(1.+d/8.2,0.,1.);

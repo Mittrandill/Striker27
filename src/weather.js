@@ -25,7 +25,7 @@ export class Weather{
    this.thunder-=dt
    if(this.thunder<=0)sound('thunder')
   }
-  windNoise(v.gust,v.rain,home||inside)
+  windNoise(v.gust,v.rain,home||inside||c.driving)
   this.dome(v,w)
   for(const {surface,pool} of scene.userData.water?.planes||[])if(pool){
    const u=surface.material.uniforms

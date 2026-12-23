@@ -101,7 +101,7 @@ export function scenery(home){
  }
  // Separate coastlines are displaced along their local normal, sharing a
  // sampling function with every villa and tree planted on that slope.
- function ridge(originX,originZ,angle,length,rise,seed,far){
+ function ridge(originX,originZ,angle,length,rise,seed,far,taper=22,woodDepth=80){
   const p=group(root,originX,0,originZ)
   p.rotation.y=angle
   function height(u,v){
@@ -110,7 +110,10 @@ export function scenery(home){
    const crag=sin(u*.21+v*.38)+.64*sin(.69*r+seed)+.46*cos(.74*v-u*.27)
    // The west goal sees the headland end-on. Blend the terminal rows
    // into the shoreline so the camera can never see under a raised end.
-   const fade=Math.min(1,Math.max(0,(length*.5-Math.abs(u))/22))
+   // At the east turn the camera looks straight down the join between
+   // adjoining hills. Roll the far edge into the wooded saddle as well.
+   const side=(length*.5-Math.abs(u))/taper
+   const fade=Math.max(0,Math.min(1,side,woodDepth>80?(124-v)/26:1))
    const relief=(1-Math.exp(-s/(far?48:64)))*rise*spine+crag*Math.min(1,s*.079)
    return -.61+relief*fade*fade*(3-2*fade)
   }
@@ -166,8 +169,8 @@ export function scenery(home){
     contact(u,v,width*.604,.64)
    }
   }
-  for(let i=0;i<Math.round(length*(quality===2?3.66:quality?3.17:2.5));i++){
-   const u=(random(seed+11*i)-.5)*length,v=6+random(i*8+seed)*80
+  for(let i=0;i<Math.round(length*(quality===2?3.66:quality?3.17:2.5)*woodDepth/80);i++){
+   const u=(random(seed+11*i)-.5)*length,v=6+random(i*8+seed)*woodDepth
    if(far&&houses.some(([x,z,r])=>Math.abs(x-u)<r&&Math.abs(z-v)<r+.63))continue
    const [x,y,z]=place(u,v)
    if(y<.06)continue
@@ -185,15 +188,19 @@ export function scenery(home){
  }
  ridge(0,127,0,436,39,12,true)
  // Headlands meet both ends of the deck, including the low-angle view from the quay.
- for(const s of [-1,1])ridge(10+s*99,103,s*PI/2,140,33,19+s,false)
+ for(const s of [-1,1])ridge(10+s*99,103,s*PI/2,140,s>0?27:33,19+s,false,s>0?34:22)
  if(!home){
   ridge(-48,-141,PI,430,39,5,false)
   ridge(-174,-56,-PI/2,184,32,3,false)
-  ridge(68,-56,PI/2,184,32,5,false)
+  ridge(68,-93.5,PI/2,111,24,5,false,34,115)
+  ridge(167,-12,PI/2,114,31,27,false,28)
   for(const edge of [-168,62]){
    const s=Math.sign(edge)
-   fences.push([edge+s*.5,.27,-56.5,.59,.61,164,'#a1957f'])
-   fences.push([edge+s*2.05,.41,-56.5,2.77,1.25,164,'#496133'])
+   const runs=s>0?[[-88.25,100.5]]:[[-56.5,164]]
+   for(const [z,length] of runs){
+    fences.push([edge+s*.5,.27,z,.59,.61,length,'#a1957f'])
+    fences.push([edge+s*2.05,.41,z,2.77,1.25,length,'#496133'])
+   }
   }
   fences.push([0,.492,-138.59,130,1.076,1.75,'#84775b'])
   // Join the upper railway, west campus and the strait without crossing

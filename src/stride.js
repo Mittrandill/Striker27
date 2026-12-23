@@ -196,5 +196,8 @@ export function movement(root,actor,bones,aim){
    plant(l,foot.x,foot.y+.202*depth*lift,foot.z+.065*depth*lift,-.22*lift,1)
   }
  }
- return {walking,running,swimming,jump,tilt,cycle,powder}
+ function plantFoot(side,x,y,z,pitch,weight){
+  plant(limbs[side>0?0:1],x,y,z,pitch,weight)
+ }
+ return {walking,running,swimming,jump,tilt,cycle,powder,plantFoot}
 }

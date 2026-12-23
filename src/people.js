@@ -4,7 +4,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
-import {teamKit} from './team-kit.js'
+import {teamKit,gloveWeights} from './team-kit.js'
 import striker from '../models/people/Sports_Male_02.glb'
 import keeper from '../models/people/Sports_Male_03.glb'
 import red from '../models/people/Male_Adult_06.glb'
@@ -98,12 +98,15 @@ export function person(parent,config){
  actor.traverse(o=>{
   if(o.isBone)bones[o.name.replace(/^Bip01[ _]/,'').replaceAll('_','')]=o
   if(o.isSkinnedMesh)o.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.44)
-  if(o.isMesh&&!look)o.material=preserveDetail(teamKit(o.material,config))
+  if(o.isMesh&&!look){
+   if(config.gloves&&o.isSkinnedMesh&&o.material.name.endsWith('_body'))gloveWeights(o)
+   o.material=preserveDetail(teamKit(o.material,config))
+  }
  })
  const head=bones.Head
  const sides=['L','R'].map(s=>['Thigh','Calf','Foot','UpperArm','Forearm','Hand'].map(b=>bones[s+b]))
  const mixer=new T.AnimationMixer(actor)
- const idle=mixer.clipAction(serial%3===2?library.idle_look_around:library.idle).play()
+ const idle=mixer.clipAction(!config.onPitch&&serial%3===2?library.idle_look_around:library.idle).play()
  idle.time=(serial*.519)%idle.getClip().duration
  const walk=mixer.clipAction(library.walk).setEffectiveWeight(0).play()
  const seat=mixer.clipAction(library.sit_chair_idle).setEffectiveWeight(0).play()
@@ -127,6 +130,24 @@ export function person(parent,config){
   b.quaternion.slerp(delta,amount)
  }
  const rest=new Map()
+ // A world-space hand target lets a moving prop and a skinned hand meet.
+ const motion={},shoulder=new T.Vector3(),bend=new T.Vector3(),axisHand=new T.Vector3()
+ function reach(arm,fore,palm,side,target,weight,inset=.052,raise=0,spread=.52,elbowY=-1){
+  arm.getWorldPosition(shoulder)
+  const upper=fore.getWorldPosition(bend).distanceTo(shoulder)
+  const lower=palm.getWorldPosition(axisHand).distanceTo(bend)
+  axisHand.subVectors(target,shoulder).applyAxisAngle(up,-root.rotation.y)
+  const d=max(Math.abs(upper-lower)+.001,min(upper+lower-.002,axisHand.length()-inset))
+  axisHand.normalize()
+  const along=(upper*upper-lower*lower+d*d)/(2*d)
+  bend.set(side*(spread+raise*.45),elbowY,-.48+raise*1.52)
+  bend.addScaledVector(axisHand,-bend.dot(axisHand)).normalize()
+  bend.multiplyScalar(Math.sqrt(max(0,upper*upper-along*along))).addScaledVector(axisHand,along)
+  aim(arm,fore,bend.x,bend.y,bend.z,weight)
+  axisHand.multiplyScalar(d).sub(bend)
+  aim(fore,palm,axisHand.x,axisHand.y,axisHand.z,weight)
+ }
+ const up=new T.Vector3(0,1,0)
  const gait=movement(root,actor,bones,aim)
  let immersion=0,swimAngle=0
  function animate(dt,speed=0,kick=0,pose='',clock=0,jump=null,snow=0,drive=min(1,speed/1.18),scan=0){
@@ -142,11 +163,11 @@ export function person(parent,config){
   const landed=wasAir&&(!jump||jump.air===1)
   wasAir=!!jump&&jump.air>0&&jump.air<1
   wasJump=!!jump
-  const active=pose==='swim'||pose==='ride'||pose==='sit'||pose==='pedal'||pose==='lift'?0:speed
+  const active=pose==='swim'||pose==='ride'||pose==='sit'||pose==='pedal'||pose==='lift'?0:motion.step||speed
   pace+=(active-pace)*response
   const stride=strideRate(active||pace,root.scale.y,female)
   racing+=(stride.run-racing)*response
-  sit+=((pose==='sit'?1:0)-sit)*response
+  sit=motion.seated??(sit+((pose==='sit'?1:0)-sit)*response)
   chat+=((pose==='talk'?1:0)-chat)*response
   blend+=(min(1,active/.65)-blend)*response
   const move=blend*(1-sit)
@@ -172,6 +193,10 @@ export function person(parent,config){
   immersion+=((pose==='swim'?1:0)-immersion)*(1-Math.exp(-dt*11))
   if(pose==='swim')swimAngle=clock
   if(immersion>.002)gait.swimming(swimAngle,drive,immersion)
+  if(motion.lean){
+   gait.tilt(bones.Spine1,motion.lean,0,0)
+   gait.tilt(head,-motion.lean*.42,0,0)
+  }
   if(pose==='ride'){
    gait.tilt(bones.Spine1,.34,0,.022*sin(clock))
    gait.tilt(head,-.28,0,0)
@@ -179,15 +204,38 @@ export function person(parent,config){
   }
   for(let i=0;i<2;i++){
    const [thigh,calf,foot,arm,fore,palm]=sides[i],s=i?-1:1
-   if(kick>0&&i===1){
-    const a=-sin(2*PI*kick)*1.19+.24
-    aim(thigh,calf,-.12,-cos(a),sin(a))
-    aim(calf,foot,0,-cos(a-kick),sin(a-kick))
+   if(motion.windup){
+    const load=min(1,motion.windup*2.7)
+    aim(thigh,calf,s*.13,-1,i?-.32:.27,load)
+    aim(calf,foot,s*.08,i?-.42:-1,i?-1:-.17,load)
+    aim(arm,fore,s*(i?.44:.93),i?-.81:-.65,i?.46:-.57,load)
+    aim(fore,palm,s*.26,-.66,i?.84:-.51,load)
+   }else if(kick>0){
+    // Plant the left leg, swing through contact and recover into the run.
+    const weight=min(1,kick*3.7),swing=sin(PI*max(0,1-kick)**.63)
+    if(i){
+     const a=.29+swing*.99
+     aim(thigh,calf,-.12,-cos(a),sin(a),weight)
+     aim(calf,foot,0,-cos(a-.29),sin(a-.29),weight)
+    }else{
+     aim(thigh,calf,.16,-1,.18,weight)
+     aim(calf,foot,.05,-1,-.22,weight)
+    }
+    aim(arm,fore,s*.83,-.51,i?-.64:.51,weight)
+   }else if(motion.control!=null&&Math.floor(motion.control)%2===i){
+    const tap=max(0,1-(motion.control%1)*4)
+    aim(calf,foot,s*.08,-1,.4,tap*.58)
    }
-   if(scan&&i===1){
+   if(motion.target&&i===(motion.arm??1)){
+    reach(arm,fore,palm,s,motion.target,motion.weight??1)
+   }else if(scan&&i===1){
     const raise=min(1,sin(PI*scan/.91)*1.46)
     aim(arm,fore,-.39,-.44,.76,raise)
     aim(fore,palm,-.12,.58,.81,raise)
+   }else if(pose==='push'){
+    if(!i)gait.tilt(bones.Spine1,.21,0,0)
+    aim(arm,fore,s*.18,-.48,.83)
+    aim(fore,palm,-s*.06,-.12,1)
    }else if(pose==='ride'){
     aim(arm,fore,s*.17,-.72,.635);aim(fore,palm,-s*.08,-.49,.85)
    }else if(pose==='stretch'){
@@ -195,7 +243,12 @@ export function person(parent,config){
     if(i===0)bones.Spine1.rotateZ(t)
     aim(arm,fore,s*.27+t,1,.16)
     aim(fore,palm,-s*.34+t,1,.03)
-   }else if(pose==='cheer'||pose==='dive'){
+   }else if(pose==='dive'){
+    aim(arm,fore,s*.19,.91,.46)
+    aim(fore,palm,-s*.03,.92,.35)
+    aim(thigh,calf,s*.21,-1,-.15)
+    aim(calf,foot,s*.15,-.84,-.58)
+   }else if(pose==='cheer'){
     aim(arm,fore,s*.51,1,.07);aim(fore,palm,s*.21,1,.21+.15*sin(clock*9))
    }else if(pose==='lift'||pose==='pedal'){
     const pedal=pose==='pedal',a=clock*6+i*PI,h=Math.abs(sin(clock*3))
@@ -203,9 +256,6 @@ export function person(parent,config){
     const u=pedal?1.12+.45*sin(a):1.03*h,v=pedal?-.56+.54*cos(a):-1.013*h
     aim(thigh,calf,.095*s,-cos(u),sin(u));aim(calf,foot,0,-cos(v),sin(v))
     aim(arm,fore,s*.16,-.49,.77);aim(fore,palm,s*.22,pedal?-.37:1,.41)
-   }else if((pose==='drink'||pose==='eat')&&i===1){
-    aim(arm,fore,-.04,-.81,.57)
-    aim(fore,palm,.66,1,.13);head.rotateY(-.075)
    }
   }
   if(!look){
@@ -214,7 +264,6 @@ export function person(parent,config){
    hand.position.set(0,0,0)
    for(let p=pivot;p&&p!==root;p=p.parent)hand.position.applyQuaternion(p.quaternion).add(p.position)
    hand.position.y+=.33;hand.position.z-=.038
-   hand.rotation.x=pose==='drink'?-.38:0
    body.position.y=.96+actor.position.y
   }
   if(landed)return 'land'
@@ -222,5 +271,7 @@ export function person(parent,config){
  }
  root.add(hand)
  animate(0)
- return {root,head,body,hand,animate,actor,get support(){return phase<.5?1:-1}}
+ return {root,head,body,hand,animate,actor,motion,bones,aim,reach,tilt:gait.tilt,plantFoot:gait.plantFoot,
+  trackJoint(b){if(!rest.has(b))rest.set(b,b.quaternion.clone())},
+  get support(){return phase<.5?1:-1}}
 }

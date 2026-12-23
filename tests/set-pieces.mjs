@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import {Match} from '../src/match.js'
+import {createCareer} from '../src/career.js'
+import {distance} from '../src/football.js'
+import {setPiece} from '../src/set-pieces.js'
+import {challenge} from '../src/duels.js'
+
+function play(){
+ const m=new Match(createCareer(),()=>{},125,true)
+ m.awaiting=false;m.hold=0
+ return m
+}
+function tap(m,code){m.key(code,true);m.key(code,false)}
+for(const hz of [30,60,120]){
+ const m=play()
+ setPiece(m,'throw',0,33.6,-7,m.me)
+ assert.equal(m.officials[2].signal.kind,'throw')
+ assert.ok(m.ball.y>1.85)
+ tap(m,'KeyJ')
+ for(let i=0;i<hz*.8;i++)m.update(1/hz)
+ assert.equal(m.me.action.kind,'throwIn')
+ m.update(.4)
+ assert.ok(!m.dead&&m.ball.x<34&&m.ball.vx<0&&m.ball.y>1.85)
+ assert.equal(m.offside,null)
+ assert.equal(m.me.action.kind,'throwRelease')
+ const c=play()
+ setPiece(c,'corner',0,-33.58,-52.04,c.me)
+ tap(c,'KeyO');c.update(1.24)
+ assert.equal(c.me.action.kind,'corner')
+ assert.equal(c.target.mode,'cross')
+ assert.ok(c.receiver&&c.ball.vx>0&&c.ball.vz>0&&c.ball.vy>4)
+ assert.equal(c.offside,null)
+}
+{
+ const m=play()
+ Object.assign(m.me,{x:1,z:-33,face:Math.PI})
+ Object.assign(m.ball,{x:1,z:-33.47})
+ const defender=m.players[15]
+ Object.assign(defender,{x:1,z:-31.3})
+ challenge(m,defender,true)
+ m.update(.23)
+ assert.equal(m.foul.victim,m.me)
+ assert.equal(m.me.action.kind,'stumble')
+ assert.ok(!m.dead&&distance(m.me,defender)<2)
+ m.update(.76)
+ assert.equal(m.restart,'freeKick')
+ assert.equal(m.dead.wall.length,4)
+ assert.ok(m.dead.wall.every(p=>distance(p,m.ball)>=9.15&&!p.action))
+ assert.equal(m.owner,m.me)
+ assert.equal(m.officials[0].signal.kind,'freeKick')
+ tap(m,'Space');m.update(1.3)
+ assert.equal(m.me.action.kind,'freeKick')
+ assert.ok(m.shot&&m.players.some(p=>p.action?.kind==='wallJump'))
+}
+{
+ const m=play()
+ Object.assign(m.me,{x:1,z:-42,face:Math.PI})
+ Object.assign(m.ball,{x:1,z:-42.47})
+ const defender=m.players[14]
+ Object.assign(defender,{x:1,z:-40.3})
+ challenge(m,defender,true);m.update(.23)
+ assert.equal(m.foul.kind,'penalty')
+ m.update(.76)
+ assert.equal(m.restart,'penalty')
+ assert.equal(m.ball.z,-41.5)
+ assert.equal(m.dead.wall.length,0)
+}
+for(const slide of [false,true]){
+ const m=play(),q=m.players[14]
+ m.take(q)
+ Object.assign(q,{x:0,z:-1.46,face:0})
+ Object.assign(m.me,{x:0,z:0,face:Math.PI})
+ Object.assign(m.ball,{x:0,z:-1.1})
+ tap(m,slide?'KeyF':'Space')
+ assert.equal(m.me.action.kind,slide?'slide':'standing')
+ m.update(.11)
+ assert.ok(!m.dead)
+ if(slide)assert.ok(!m.owner&&m.ball.vz<0)
+ else assert.ok(m.owner===m.me&&m.me.action.kind==='steal')
+}
+{
+ const m=play(),striker=m.players[8]
+ Object.assign(striker,{x:0,z:-43})
+ m.pass(m.me,striker)
+ assert.ok(m.offside.includes(striker)&&!m.dead)
+ Object.assign(m.ball,{x:0,z:-42.9})
+ m.update(.01)
+ assert.equal(m.restart,'offside')
+ assert.equal(m.officials[1].signal.kind,'offside')
+}
+for(const [height,kind] of [[2.11,'header'],[.93,'volley']]){
+ const m=play()
+ Object.assign(m.me,{x:0,z:-37})
+ m.owner=null;m.last=m.players[8];m.receiver=m.me;m.target={x:0,z:-37,mode:'cross'}
+ m.flightTime=.92
+ Object.assign(m.ball,{x:.41,y:height,z:-37,vx:-9,vz:0,vy:-1})
+ tap(m,'Space');m.update(.03)
+ assert.equal(m.me.action.kind,kind)
+ assert.ok(m.shot&&m.ball.vz<0&&m.last===m.me)
+}
+{
+ const m=play(),g=m.players[11]
+ m.give(m.me,0,-52,15);m.shot=true
+ Object.assign(m.ball,{x:0,y:1.21,z:-49.01,vz:-15})
+ m.update(.22)
+ assert.ok(m.owner===g&&g.keeper==='hold'&&g.action.kind==='catch')
+ m.update(1.03)
+ assert.ok(m.owner!==g&&m.last===g&&g.action.kind==='roll')
+}
+console.log('Match actions: throw, corner, wall, spot kick, standing and sliding tackles, offside, headers, volleys and goalkeeper distribution passed')
