@@ -115,6 +115,14 @@ for(const ownGoal of [false,true]){
  const a=ball(),b=ball()
  receive(player(),a,.98);receive(player(),b,.35)
  assert.ok(a.vz<b.vz&&a.vz>0)
+ // Reproduce a pass controlled on the run. The cushion must reduce velocity
+ // relative to the receiver without leaving the ball travelling behind them.
+ const runner=player(),moving=ball()
+ runner.face=Math.PI;runner.vz=-8
+ Object.assign(moving,{vz:-12,vx:0})
+ receive(runner,moving,.8)
+ assert.ok(moving.vz<runner.vz,'first touch stays ahead of the runner')
+ assert.ok(Math.abs(moving.vz-runner.vz)<1,'relative pass pace is cushioned')
  const m=play()
  m.key('KeyW',true);m.key('KeyE',true)
  Object.assign(m.players[18],{x:.5,z:m.me.z+.67})

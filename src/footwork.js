@@ -90,11 +90,13 @@ export function heavyTouch(p,b,skill,expected,braced){
 // A trap takes longer at pace and with a closed body angle. The first few
 // steps preserve the incoming direction instead of pinning the ball to a toe.
 export function receive(p,b,skill){
- const speed=hypot(b.vx,b.vz)
- const facing=(sin(p.face)*b.vx+cos(p.face)*b.vz)/max(.01,speed)
+ const x=b.vx-p.vx,z=b.vz-p.vz,speed=hypot(x,z)
+ const facing=(sin(p.face)*x+cos(p.face)*z)/max(.01,speed)
  const carrying=hypot(p.vx,p.vz)>2&&facing>.42
  const cushion=clamp(.08+speed*.005-(skill*.09)+(carrying?.07:0),.06,.28)
  p.trap=clamp(.06+speed*.0035+(1-skill)*.067+(b.y>.51?.052:0),.075,.24)
- b.vx*=cushion;b.vz*=cushion
+ // Cushion the pass in the receiver's moving frame. Scaling world velocity
+ // makes a runner overtake the trapped ball and produces a backwards snap.
+ b.vx=p.vx+x*cushion;b.vz=p.vz+z*cushion
  b.vy=b.y>.28?min(0,b.vy*.23):0
 }
