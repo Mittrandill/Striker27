@@ -11,6 +11,7 @@ const {abs,min,max,hypot,sign}=Math
 export function meetPass(m,p,input){
  const b=m.ball,t=m.target,speed=hypot(b.vx,b.vz)
  if(speed<1)return b
+ if(t.mode==='cross'&&m.flightTime<t.duration)return t
  if(t.mode==='loft'||t.mode==='cross'||t.mode==='throw'||t.mode==='punt'||t.mode==='overarm')return b.y>1.44||b.vy>2?t:b
  const ux=b.vx/speed,uz=b.vz/speed
  const along=(p.x-b.x)*ux+(p.z-b.z)*uz
@@ -164,6 +165,7 @@ function decide(m,p,defenceLine){
  if(goal<27.8&&angle<1.8){
   const block=min(lane(m,p,-2.6,dir*52.5,27,true),lane(m,p,2.6,dir*52.5,27,true))
   shot=.94-.023*(goal-10)-.24*min(1,angle)-.52*block+.12*pressure
+  shot-=.036*max(0,goal-17)*(1.16-.42*pressure)
   if(goal<11&&angle<.83)shot+=.23
  }
  const wide=abs(p.x)>12&&range<22
@@ -175,7 +177,10 @@ function decide(m,p,defenceLine){
   if(d>36||d<3.6||q.z*dir>max(0,defenceLine,m.ball.z*dir)+.04)continue
   const forward=q.z*dir-depth
   const dart=q===m.tactics?.runner
-  const running=q.job!=='cb'&&q.vz*dir>1.25&&forward>max(1,d*.28)&&q.z*dir<42
+  // A forward who has checked his stride to stay onside can still
+  // attack the space beyond the last defender once the pass is hit.
+  const channel=depth>12&&depth<33&&forward>2&&forward<13&&q.vz*dir>-.5&&abs(q.x)<19&&defenceLine-q.z*dir<5
+  const running=channel||q.job!=='cb'&&q.vz*dir>1.25&&forward>max(1,d*.28)&&q.z*dir<42
   for(let step=0;step<=(running?1:0);step++){
    const through=step===1
    const target=groundPass(p,q,through,m.ball)
@@ -192,21 +197,23 @@ function decide(m,p,defenceLine){
    const escape=clamp((open-gap)/5,-1,1)
    const inside=clamp((abs(p.x)-abs(x))/15,-1,1)
    const back=forward<-5&&depth<30
+   const flank=depth>9&&depth<38&&abs(p.x)<12&&abs(x)>12&&forward>1&&q.job!=='cb'?(1-danger)*.32:0
+   const breakLine=through?(channel?.23:dart?.1:0):0
    const value=.3+.37*gain+.16*min(1,open/7)+.29*finish+.085*escape
     +.08*pressure-.53*danger-.13*max(0,(length-19)/17)+inside*.11
     +(q===m.me?.055+m.c.bonds[0]*.001:0)+(through?.062:0)
     +(q===m.passer&&forward>2?.1:0)-(back?.12:0)
-    +(1-danger)*((through&&dart?.1:0)+(counter?.14*gain:0)+(wide&&inside>.4&&forward<0?.12:0)+(switchPlay?.17:0))
-    -contested*(through?.19:.115)
+    +(1-danger)*(breakLine+(counter?.14*gain:0)+(wide&&inside>.4&&forward<0?.12:0)+(switchPlay?.17:0))
+    -contested*(through?.19:.115)+flank
    if(value>best){best=value;ally=q;mode=through?'through':'short'}
   }
  }
  const carry=.29+.49*run.score-.17*pressure-.14*clamp((p.age-1.2)/1.6,0,1)+(gap>5.5&&run.score>.73?.09:0)
- if(shot>.41&&shot>=best-.18&&shot>=carry-.16)prepare(m,p,'shot')
- else if(wide&&p.age>.32&&best<.82){
+ if(shot>.41&&shot>=best-(goal<19?.18:.08)&&shot>=carry-.16)prepare(m,p,'shot')
+ else if(wide&&p.age>.25&&best<.97){
   const striker=crossTarget(m,p)
-  if(striker&&striker.z*dir>33&&abs(striker.x)<12&&
-     (range<15||pressure>.41))prepare(m,p,'cross',striker)
+  if(striker&&striker.z*dir>31.5&&abs(striker.x)<12&&
+     (range<18||pressure>.32))prepare(m,p,'cross',striker)
  }
  if(p.action?.kind!=='prepare'&&ally&&(best>carry||pressure>.82&&best>.21||p.age>2.85&&best>.16)&&(pressure>.42||p.age>(counter?.31:.44)))prepare(m,p,mode,ally)
  return run
@@ -346,7 +353,7 @@ export function support(m,p,defenceLine){
    x=near?b.x*.7:flank*5.3
    z=near?depth-3.4:min(45,depth+12);burst=!near
   }else{
-   x=flank*clamp((system.trio?14:21)-max(0,depth-6)*.48,8,21)+b.x*.09
+   x=flank*clamp((system.trio?16:21)-max(0,depth-14)*.26,12,22)+b.x*.09
    z=min(45,depth+(near?8.5:13));burst=!near||depth>12
   }
  }else if(job==='am'){

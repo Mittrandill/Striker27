@@ -108,7 +108,8 @@ function intercept(m,plan){
   if(abs(ball.x)>34.12||abs(ball.z)>52.62)break
   if(ball.y>2.18)continue
   for(const p of m.players){
-   if(!available(m,p)||p===m.last&&m.block>-.23||p===m.rebound&&m.block>0)continue
+   if(!available(m,p)||!m.second&&p===m.last&&m.block>-.23||p===m.rebound&&m.block>0)continue
+   if(m.offside?.includes(p))continue
    if(p.side===m.last?.side&&m.receiver&&p!==m.receiver&&m.flightTime<.85)continue
    if(p.side!==m.last?.side&&m.flightTime<.12&&distance(p,m.ball)>3.4)continue
    const side=p.side,eta=arrival(p,ball.x,ball.z)
@@ -120,12 +121,46 @@ function intercept(m,plan){
  }
 }
 
+// The primary pair contest the ball. A different forward attacks the
+// opposite post while a spare defender protects the space behind the duel.
+function boxRuns(m,plan){
+ const b=m.ball,side=m.last?.side
+ const cross=m.receiver&&m.target?.mode==='cross'
+ if(side==null||!m.second&&!cross&&!m.shot)return
+ const dir=m.last.dir
+ if(b.z*dir<29||m.second&&(abs(b.x)>19||b.z*dir<34))return
+ const primary=plan.chase[side]
+ const ballSide=sign(cross?m.launch?.x:primary.player?primary.x:b.x)||sign(b.vx)||1
+ const depth=cross?m.target.z*dir:primary.player?primary.z*dir:b.z*dir
+ const far=-ballSide*3.65,run=dir*clamp(depth+1.2,44,48.1)
+ const cover=dir*clamp(depth+3.7,45.6,50.5)
+ let attackCost=2.9,coverCost=2.6
+ for(const p of m.players){
+  if(!available(m,p)||p===m.receiver||p===plan.chase[p.side].player||m.offside?.includes(p))continue
+  if(p.side===side){
+   if(p.job==='cb'||p.job==='dm'||p.z*dir<27)continue
+   const cost=arrival(p,far,run)
+   if(cost<attackCost){
+    plan.farPost={p,x:far,z:run}
+    attackCost=cost
+   }
+  }else{
+   const cost=arrival(p,far*.51,cover)
+   if(cost<coverCost){
+    plan.guard={p,x:far*.51,z:cover}
+    coverCost=cost
+   }
+  }
+ }
+}
+
 export function shape(m){
  const plan=m.tactics??={runners:[],chase:[{},{}],next:0}
  const q=m.owner
- if(plan.owner===q&&plan.last===m.last&&plan.rebound===m.rebound&&m.clock<plan.next&&
+ if(plan.owner===q&&plan.last===m.last&&plan.rebound===m.rebound&&plan.second===m.second&&m.clock<plan.next&&
     (!plan.press||available(m,plan.press)))return plan
  plan.owner=q;plan.last=m.last;plan.rebound=m.rebound;plan.next=m.clock+.091
+ plan.guard=plan.farPost=null;plan.second=m.second
  if(q?.keeper==='hold'){
   plan.press=plan.cover=plan.screen=null
   for(const p of m.players)p.mark=null
@@ -133,6 +168,7 @@ export function shape(m){
  else{
   plan.press=plan.cover=plan.screen=null
   intercept(m,plan)
+  boxRuns(m,plan)
  }
  return plan
 }

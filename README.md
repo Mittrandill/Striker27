@@ -109,6 +109,10 @@ Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül,
 
 **Şut** • Güç için şut tuşunu basılı tutup bırak. Vuruş adımı sırasında tekrar şuta dokunursan top yerden sert gider. Aynı sırada pasa dokunursan şutu iptal edip rakibi yanıltırsın. Top sana gelirken şutla kafa ya da vole vurabilirsin.
 
+**Orta** • Kanatta orta tuşunu kullan. Yakın mesafede son çizgiden yapılan ortalar daha alçak gelir. Uzaktan yapılan ortalar ve kornerler havalanıp falso alır. Koşunu topun ineceği yere doğru yap. Kaleci yetişebileceği ortalara çıkıp topu tutar veya rakiplerle sıkışırsa yumruklar.
+
+**Dönen top** • Kaleciden, savunmadan veya direkten seken top yaklaşırken şut tuşuna dokun. Hücumda gelişine vurur, savunmada tehlikeyi uzaklaştırırsın. Pas tuşuyla tek pas da verebilirsin. Yön vermezsen oyuncun yakındaki topa doğru kısa bir adım atar. İlk şut sırasında ofsayttaysan dönen topa müdahale ettiğinde hakem oyunu durdurur.
+
 **Çalım** • Seçili düzene uygun Shift tuşunu basılı tut. Oyuncunun baktığı yöne göre yan oka dokunarak vücut çalımı at, basılı tutarak topu tabanla yana kaydır. İleri ve ardından yana basarak makas, ileri ve ardından geriye basarak topuktan topuğa hareketi yap. Geri okuyla topu çek. Ctrl ile bir oka basarak topu boşluğa doğru açabilirsin.
 
 **Taktikler** • Diziliş ve oyun planı maç içinde değiştirilebilir. Dengeli, Önde pres veya Kontra seç. 4-3-3, 4-2-3-1, 4-4-2, 3-5-2, 3-4-3, 4-1-4-1, 4-3-1-2 ve 5-3-2 arasından bir diziliş seçebilirsin. Yeşil nokta senin görevini, turuncu noktalar rakipleri gösterir. Diziliş değişse de aynı futbolcuyu yönetirsin. Hızlı maç ve kariyer taktikleri ayrı kaydedilir.

@@ -151,7 +151,7 @@ export function aerial(m,p,gap){
  const hero=p===m.me,attacking=p.side===m.last?.side
  const queued=hero&&m.queued?.until>=m.clock?m.queued:null
  if(hero&&!queued)return false
- if(attacking&&!hero&&p!==m.receiver)return false
+ if(attacking&&!hero&&p!==m.receiver&&!m.second)return false
  const t=clamp(gap/max(2,hypot(b.vx,b.vz)),0,.245)
  const y=b.y+b.vy*t-4.905*t*t
  const close=hypot(b.x+(b.vx-p.vx)*t-p.x,b.z+(b.vz-p.vz)*t-p.z)
@@ -160,10 +160,12 @@ export function aerial(m,p,gap){
   m.act(p,'riseHeader',peak+.28,{height:y,peak})
  }
  const header=b.y>=1.38
+ if(!header&&m.second)return false
  if(gap>(header?.53:.7)||b.y>2.43)return false
  const depth=52.5-b.z*p.dir
  const open=abs(b.x)<3.2+depth*1.08&&hypot(depth,b.x)<(header?17:22)
- const toGoal=hero?queued.mode==='shot':attacking&&open
+ const toGoal=hero?queued.mode==='shot'&&(!m.second||attacking):attacking&&open
+ const redirect=hero&&m.second&&queued.mode!=='shot'
  if(!hero&&!header&&!toGoal)return false
  const target=!hero&&attacking&&!toGoal?layoff(m,p):null
  if(!hero&&attacking&&!toGoal&&!target)return false
@@ -180,12 +182,12 @@ export function aerial(m,p,gap){
   const scale=min(1,13/hypot(b.vx,b.vz))
   b.vx*=scale;b.vz*=scale
   b.vy=clamp((.38-height)/max(.32,distance(p,target)/13),-3.6,0)
- }else if(attacking){
+ }else if(attacking||redirect){
   m.passOrRedirect(p,queued?.mode||'short',queued?.aim)
  }else{
   m.give(p,p.x+(sign(p.x)||1)*9,p.z+19*p.dir,16,4.5,kind)
  }
- m.act(p,kind,header?.47:.48,{height,foot:p.action?.foot})
+ m.act(p,kind,header?.47:.48,{height,foot:p.action?.foot,x:b.x,z:b.z})
  p.kick=.32
  if(hero)m.notify('info',header?'Kafa vuruşu':'Vole')
  return true

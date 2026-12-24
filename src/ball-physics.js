@@ -23,9 +23,10 @@ export function deflect(b,p,hand){
  const vx=b.vx-p.vx,vz=b.vz-p.vz
  let nx=dx,nz=dz
  if(hand){
-  // Open the wrist toward the nearer touchline, away from the goalmouth.
+  // Outstretched wrists send the ball wide. A reflex save against the
+  // body absorbs more pace but often leaves the rebound in the box.
   const side=p.save?.side||sign(dx)||sign(b.x)||1
-  nx=.54*side;nz=dir
+  nx=side*(.13+.33*clamp(abs(dx),0,1));nz=dir
  }
  const len=hypot(nx,nz)
  if(len<.01||nx*vx+nz*vz>=0){
@@ -33,11 +34,11 @@ export function deflect(b,p,hand){
   nx=-vx/d;nz=-vz/d
  }else{nx/=len;nz/=len}
  const toward=min(0,nx*vx+nz*vz)
- const tangent=hand?.53:.69,bounce=hand?.4:.38
+ const tangent=hand?.43:.69,bounce=hand?.34:.38
  let x=p.vx+tangent*vx-(tangent+bounce)*toward*nx
  let z=p.vz+tangent*vz-(tangent+bounce)*toward*nz
  if(hand&&z*dir<speed*.12)z=dir*speed*.12
- const cap=min(1,speed*(hand?.63:.8)/max(.01,hypot(x,z)))
+ const cap=min(1,speed*(hand?.48:.8)/max(.01,hypot(x,z)))
  b.vx=x*cap;b.vz=z*cap
  b.rollSpeed=hypot(b.vx,b.vz)*.23
  b.vy=clamp(-b.vy*.26+abs(toward)*(hand?.093:.052),.4,4.6)

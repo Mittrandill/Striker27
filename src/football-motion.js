@@ -182,7 +182,7 @@ export function footballPose(o,p,m,ball){
  const ready=!p.j&&p.keeper!=='idle'&&!holding&&m.dead?.taker!==p
  const set=ready?p.setWeight*(1-min(1,speed/6)):0
  const slide=kind==='slide',stretch=kind==='standing'||kind==='steal'
- const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'||kind==='punt'
+ const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'||kind==='punt'||kind==='clearance'
  const pass=kind==='pass'||kind==='through'||kind==='loft'||kind==='touch'
  const parry=kind==='parry'||kind==='punch'
  const delivery=holding&&p.delivery?.mode
@@ -240,6 +240,11 @@ export function footballPose(o,p,m,ball){
   tilt(o.head,-.17*snap,0,0)
  }else if(throwing||kind==='throwRelease'){
   tilt(b.Spine1,throwing?-.13+.23*t:.32*weight,0,0)
+ }else if(p.air){
+  const lift=p.air.lift
+  actor.position.y+=.39*lift
+  tilt(b.Spine1,-.085*lift,0,0)
+  tilt(o.head,(holding?.16:-.22)*lift,0,0)
  }else if(jumping){
   const jump=pulse((t-.12)/.75)
   actor.position.y+=(kind==='wallJump'?.37:.41)*jump-.056*pulse(t/.16)
@@ -323,6 +328,11 @@ export function footballPose(o,p,m,ball){
    if(k===kickFoot){
     const h=clamp((a.height-.76)*1.7,-.27,.85)
     leg(k*.46,h+.31,1,k*.21,h-.12,1)
+    if(t<.2&&a.x!=null){
+     aimPoint.set(a.x,a.height,a.z)
+     o.root.worldToLocal(aimPoint)
+     o.plantFoot(k,clamp(aimPoint.x,-.47,.47),clamp(aimPoint.y-.04,.35,1.3),aimPoint.z-.14,.42,1-t/.2)
+    }
    }else leg(k*.17,-1,.17,k*.12,-1,-.19)
    reach(k,.23,-kickFoot*k*.57,k*.76,.08,.12)
   }else if(header||kind==='wallJump'||wall){
@@ -361,6 +371,9 @@ export function footballPose(o,p,m,ball){
     if(delivery==='punt'&&!left)leg(-.15,-.85,-.6+.87*drop,-.18,-.3,-1+1.5*drop,arc+.42*drop)
    }else if(kind==='overarm'){
     reach(k*.41,left?-.58:.55-1.42*t,left?-.26:1,k*.11,-.52,.83)
+   }else if(kind==='punch'){
+    const follow=weight*(1-.57*t)
+    reach(.21*k+.54*a.side,.28+.8*follow,1,.07*k+.39*a.side,.59*follow,1)
    }else if(kind==='leap'||parry){
     reach(k*(parry?.69:.22),parry?(a.height??2)-1.03:.96,.74,k*.08,parry?.14:.97,.6)
    }else if(kind==='roll')reach(k*.27,-.63,1,k*.15,-.35,1)
@@ -372,7 +385,11 @@ export function footballPose(o,p,m,ball){
      o.reach(arm,fore,palm,k,o.root.localToWorld(aimPoint),bend,.02,.24,.63)
     }
    }else if(ready)reach(k*(.55+.3*set),-1,.22,k*.19,-.35+.29*set,.88)
-   if(shuffle){
+   if(p.air){
+    const lift=p.air.lift
+    if(left)leg(.31,-.18,1,.08,-1,-.52,lift)
+    else leg(-.18,-1,-.22,-.11,-1,-.55,lift)
+   }else if(shuffle){
     const step=max(0,sway*k)
     leg(k*.33+sway*.27,-1,.43+.34*step,k*.21+sway*.29,-1,-.39-.23*step)
    }else if((ready||bend)&&speed<2.1){

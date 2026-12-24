@@ -172,6 +172,12 @@ function closeAngle(m,p,depth,dist){
 
 export function keeperPlan(m,p){
  const b=m.ball,dir=p.dir,depth=52.5+b.z*dir,dist=distance(p,b)
+ if(p.air){
+  const a=p.air,t=m.clock-a.start
+  a.lift=max(0,1-((t-a.peak)/a.peak)**2)
+  if(t>=a.peak*2)p.air=null
+  else if(p.action?.kind==='punch')return {x:p.x,z:p.z,pace:0}
+ }
  const danger=clamp((22-depth)/16,0,1)
  // Close down a central attacker, but keep the near post protected
  // against a cutback from the byline.
@@ -202,7 +208,20 @@ export function keeperPlan(m,p){
   return closeAngle(m,p,depth,dist)
  }
  const close=depth<12&&abs(b.x)<min(12,3.8+depth*.81)
- const cross=!m.owner&&m.receiver&&m.target?.mode==='cross'
+ const cross=!m.owner&&m.receiver&&m.target?.mode==='cross'&&m.last?.side!==p.side
+ const claim=cross&&m.target.claim
+ if(claim){
+  const remaining=claim.time-m.flightTime
+  if(remaining>-.12&&m.flightTime>.12){
+   const gap=distance(p,claim)
+   p.keeper='claim'
+   if(!p.air&&!p.action&&remaining>.11&&remaining<.285&&gap<1.68){
+    p.air={start:m.clock,peak:remaining,lift:0}
+    m.act(p,'leap',2*remaining)
+   }
+   return {x:claim.x,z:claim.z,pace:min(5.8,gap/max(.075,remaining-.1)),claim:true}
+  }
+ }
  p.keeper=depth<27?'ready':'idle'
  const towardsGoal=!m.owner&&m.last?.side!==p.side&&b.vz*dir<-.5&&depth<26
  const goalTime=towardsGoal?-depth/(dir*b.vz):Infinity
@@ -223,9 +242,11 @@ export function keeperPlan(m,p){
    if(t>.042&&t<.356&&!p.action)commit(m,p,t)
   }
  }else if(cross&&depth<9&&abs(b.x)<7&&b.vy<0){
-  p.keeper='claim';x=clamp(b.x+b.vx*.17,-5,5);z=clamp(b.z,-51,51);pace=5.9
-  if(dist<2.7&&b.y>1.65&&!p.action)m.act(p,'leap',.59)
- }else if(close&&!m.owner&&!cross&&(m.last!==p||m.rebound||b.vz*dir<0)){
+  // A delivery beyond the claim radius calls for a set stance. Cover
+  // the angle of the coming header instead of chasing behind the cross.
+  x=clamp(m.target.x*.39,-2.7,2.7);z=-50.4*dir
+ }else if(close&&!m.owner&&!cross&&(m.last!==p||m.rebound||b.vz*dir<0)&&
+          !(m.rebound===p&&dist>3&&b.vz*dir>4)){
   p.keeper='rush'
   // Lead a live rebound instead of stepping back toward the centre while
   // the loose ball is already travelling across the six-yard box.
@@ -250,7 +271,7 @@ export function catchBall(m,p){
  m.impact('block','glove',hypot(m.ball.vx,m.ball.vz,m.ball.vy)/23)
  m.take(p)
  p.keeper='hold'
- p.catchHeight=clamp(height,.18,1.99)
+ p.catchHeight=clamp(height,.18,p.air?2.45:1.99)
  p.face=p.dir<0?Math.PI:0
  if(cradle){
   // Secure first, collapse onto the forearms, then bring a foot through
@@ -330,7 +351,7 @@ export function keeperContact(p,b){
   const u=clamp(x*dx+y*(b.y-s.y),0,.61)
   return hypot(dx-x*u,b.y-s.y-y*u,forward-.09)<.335
  }
- if(b.y>(p.action?.kind==='leap'?2.47:2.01))return false
+ if(b.y>2.01+.45*(p.air?.lift??0))return false
  const rush=p.keeper==='rush'
  return hypot(dx,forward-.32)<(rush?.79:b.y>1.7?.52:.61)
 }

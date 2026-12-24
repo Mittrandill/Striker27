@@ -28,7 +28,7 @@ export function setPiece(m,kind,side,x,z,victim){
   p.action=p.challenge=p.save=p.protect=p.mark=p.scanOwner=null
   p.trap=p.bump=p.bank=p.brake=0
   p.vx=p.vz=p.stun=p.kick=0
-  if(!p.j){p.keeper='ready';p.delivery=p.gather=p.cradle=null}
+  if(!p.j){p.keeper='ready';p.delivery=p.gather=p.cradle=p.air=null}
  }
  const lead=throwing?0:corner?1.47:2.24
  const startX=throwing?sign(x)*34.23:x-lead*sin(facing),startZ=z-lead*cos(facing)-(corner?dir*.6:0)
