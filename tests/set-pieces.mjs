@@ -98,6 +98,20 @@ for(const [height,kind] of [[2.11,'header'],[.93,'volley']]){
  assert.equal(m.me.action.kind,kind)
  assert.ok(m.shot&&m.ball.vz<0&&m.last===m.me)
 }
+for(const attack of [0,1]){
+ const m=play(),attacker=m.players[attack*11+9],defender=m.players[(1-attack)*11+9]
+ const z=attack?40:-40
+ for(const p of m.players)if(p!==attacker&&p!==defender)p.stun=5
+ Object.assign(attacker,{x:-.4,z,vx:0,vz:0,stun:0})
+ Object.assign(defender,{x:.4,z,vx:0,vz:0,stun:0})
+ m.owner=null;m.last=m.players[attack*11+8];m.receiver=attacker
+ m.target={x:0,z,mode:'cross'};m.flightTime=.8
+ Object.assign(m.ball,{x:0,y:1.8,z,vx:0,vz:0,vy:-1})
+ m.update(1/120)
+ assert.equal(m.last,defender,'defender wins an exact aerial tie')
+ assert.equal(m.shot,false)
+ assert.equal(defender.action.kind,'header')
+}
 {
  const m=play(),g=m.players[11]
  m.give(m.me,0,-52,15);m.shot=true
