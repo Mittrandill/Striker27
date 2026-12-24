@@ -1,6 +1,31 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stands,crowdLevel=0,lastReaction=-10,musicLevel=0
 let pitchBus
+let crowdReady
+const clips={}
+export function loadStands(sources){
+ if(!ctx)return
+ // Inline clips work in the offline launcher too. Decode once per context.
+ return crowdReady??=Promise.all(Object.entries(sources).map(async ([name,src])=>{
+  const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0))
+  clips[name]=await ctx.decodeAudioData(bytes.buffer)
+ })).catch(()=>{crowdReady=null})
+}
+function reaction(k,t,away){
+ if(!crowdLevel||mode!=='match'||k!=='goal'&&t-lastReaction<2.65)return
+ const clip=(id,volume,delay,rate)=>{
+  if(!clips[id])return
+  const source=ctx.createBufferSource()
+  source.buffer=clips[id];source.playbackRate.value=rate
+  source.connect(gain(stands,volume));source.start(t+delay)
+ }
+ lastReaction=t
+ if(k==='goal'){
+  clip('goal',away?.34:.62,.045,away?1.04:1)
+  clip('applause',away?.17:.31,.44,1)
+ }else if(k==='save')clip('applause',.38,.12,.94)
+ else clip('miss',.34,.065,1.03)
+}
 const lastContact=new Map()
 function gain(to,v){
  const g=ctx.createGain();g.connect(to);g.gain.value=v;return g
@@ -32,7 +57,7 @@ export function listen(opts){
  }
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
- crowdLevel=(opts.crowd??0)/100
+ crowdLevel=(opts.crowd??30)/100
  pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180
  stands.gain.setTargetAtTime(mode==='match'?crowdLevel:0,ctx.currentTime,.05)
@@ -192,6 +217,7 @@ export function sound(k,contact){
  if(!ctx)return
  if((mode==='match'||mode==='break')&&k==='thunder')return
  const t=ctx.currentTime
+ if(k==='goal'||k==='save'||k==='nearMiss')return reaction(k,t,contact?.away)
  if(k==='indicator'){hiss(1240,.17,.043,t);tone(630,.048,.05,t,370)}
  if(k==='horn'){tone(392,.15,.34,t,388,'square');tone(494,.085,.31,t,490,'triangle')}
  if(k==='latch'){hiss(780,.35,.13,t);tone(124,.19,.14,t,47)}
@@ -230,14 +256,6 @@ export function sound(k,contact){
  if(k==='go'){tone(540,.082,.15,t,321);tone(845,.065,.24,t+.046)}
  if(k==='hover')tone(472,.053,.063,t,399)
  if(k==='whistle'){for(const f of [1800,1885])tone(f,.012,.27,t,f*1.03,'sine',out,.022)}
- // Reuse the goal effect for short reactions, never as a continuous bed.
- if(k==='goal'||k==='nearMiss'||k==='attack'){
-  if(!crowdLevel||k!=='goal'&&t-lastReaction<3.6)return
-  lastReaction=t
-  const weight=k==='goal'?1:k==='nearMiss'?.57:.32
-  hiss(1160,.14*weight,.88*weight,t,stands)
-  hiss(1740,.11*weight,1.14*weight,t+.13,stands)
- }
 }
 export function music(zone){
  if(!ctx||document.hidden)return

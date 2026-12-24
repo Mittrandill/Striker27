@@ -55,7 +55,7 @@ export function separate(a,b){
  if(d>=clearance)return
  const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0
  const wa=weight(a,b,nx,nz),wb=weight(b,a,-nx,-nz)
- const share=wb/(wa+wb),gap=clearance-d
+ const share=a.cradle?0:b.cradle?1:wb/(wa+wb),gap=clearance-d
  a.x+=nx*gap*share;a.z+=nz*gap*share
  b.x-=nx*gap*(1-share);b.z-=nz*gap*(1-share)
  const closing=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz

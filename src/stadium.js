@@ -1,4 +1,5 @@
-import {T,V,cam,scene,light,group,box,cyl,beam,floor,glow,flat,human,canvasMat,poster,blob,batch,label,PI,sin,cos,hypot,min,max,ease} from './engine.js'
+import {T,V,cam,scene,light,group,box,cyl,beam,floor,flat,human,canvasMat,poster,blob,batch,PI,sin,cos,hypot,min,max} from './engine.js'
+import {scoreboards,tiers,pitchside,floodlights} from './arena.js'
 import {clubs,clamp} from './data.js'
 import {Weather} from './weather.js'
 import {ball} from './props.js'
@@ -89,7 +90,7 @@ function goal(p,z){
  beam(p,[-3.66,2.44,z],[3.66,2.44,z],.069,white)
  return m=>{for(const react of panels)react(m)}
 }
-function stadium(){
+function stadium(m){
  const p=group(),navy='#101a27'
  scene.fog=new T.FogExp2(0x65849d,.0056)
  scene.background=new T.Color('#051429')
@@ -99,7 +100,7 @@ function stadium(){
  scene.environmentIntensity=.18;scene.userData.exposure=.94
  const rim=new T.DirectionalLight(0xe5edff,1.45)
  rim.position.set(42,31,25);scene.add(rim)
- const turf=pitch(p),sparkles=[],nets=[]
+ const turf=pitch(p),sparkles=[],fans=[],nets=[],score=scoreboards(m)
  floor(p,68,105,0,.014,0,markings())
  for(const s of [-1,1]){
   nets.push(goal(p,s*52.5))
@@ -116,19 +117,11 @@ function stadium(){
  for(let j=0;j<4;j++){
   const side=group(p);side.rotation.y=j*PI*.5
   const d=j%2?39.5:59,w=j%2?152:114
-  sparkles.push(flashlights(side,w,d),terrace(side,w,d,j))
-  for(let k=0;k<3;k++){
-   const h=6.8+k*7.46,z=-d-7.2-k*6.3
-   box(side,w+14*k,1.54,1,0,h-4.36,z+3.19,navy)
-   box(side,w+14*k,.116,1.09,0,h-4.16,z+3.24,flat(k===1?'#65d9ea':'#adc3fc',2.1))
-   for(let i=-8;i<=8;i++){
-    const x=i*w/17
-    box(side,1.96,1.54,.81,x,h-3.56,z+3.61,'#0c1723')
-    box(side,1.99,.127,.78,x,h-2.77,z+3.65,flat('#ffdc94',1.82))
-    box(side,.12,6.52,.125,x,h,z+.47,'#708293').rotation.x=-.73
-   }
-   for(let i=-6;i<=6;i++)box(side,.36,.7,.3,i*w/13,h-4.41,z+3.8,'#344358')
-  }
+  const club=clubs[j?m.c.club:m.foe]
+  fans.push(terrace(side,d,j,club))
+  sparkles.push(flashlights(side,j%2?120:80,d),tiers(side,d,j,club,score.screen))
+  pitchside(side,d,j,m)
+  floodlights(side,d,w)
   box(side,w+54,1.12,26,0,26,-d-13,navy)
   for(let i=-10;i<=10;i++){
    const x=i*w/20
@@ -137,18 +130,19 @@ function stadium(){
    beam(side,[x,25.36,-d-.87],[x+2.62,23.63,-d-.87],.083,'#506175')
    beam(side,[x,25.36,-d-.87],[x-2.62,23.63,-d-.87],.083,'#506175')
    for(let k=0;k<7;k++)box(side,.036,.62,.681,x-2.49+k*.791,24.88,-d-1,navy)
-   glow(side,x,24.86,-d+.16,16,9,'#86ccff',.75)
-   if(!(i%3))glow(side,x,24.7,-d+.19,31,31,'#b1ddff',.39)
   }
   const n=j%2?6:4
-  for(let i=0;i<n;i++)poster(side,19.56,.993,(i-(n-1)*.5)*19.56,.539,-d,board)
+  for(let i=0;i<n;i++){
+   if(j===1&&(i===2||i===3))continue
+   poster(side,19.56,.993,(i-(n-1)*.5)*19.56,.539,-d,board)
+  }
   batch(side)
   // The floodlights hang below the roof. The roof should never cast a hard
   // daytime-style shadow across the playing surface.
   side.traverse(o=>{o.castShadow=false})
  }
  batch(p)
- return {turf,sparkles,nets}
+ return {turf,sparkles,nets,fans,score}
 }
 function fieldRing(color,inner,outer){
  const ring=new T.Mesh(new T.RingGeometry(inner,outer,72),flat(color))
@@ -158,7 +152,7 @@ function fieldRing(color,inner,outer){
 }
 export class Field{
  constructor(m){
-  this.arena=stadium();this.weather=new Weather(m.c,false,true);this.m=m;this.marker=group()
+  this.arena=stadium(m);this.weather=new Weather(m.c,false,true);this.m=m;this.marker=group()
   const mark=new T.Mesh(new T.ConeGeometry(.178,.32,4),flat('#bdfe39'))
   mark.rotation.x=PI;this.marker.add(mark)
   this.humans=m.players.map((p,i)=>{
@@ -182,6 +176,14 @@ export class Field{
    this.arena.turf.material.uniforms.center.value.set(f.x,f.z)
   }
   this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
+  this.arena.score.update()
+  this.arena.fans.forEach((u,j)=>{
+   u.clock.value=m.clock+j
+   const goal=m.celebrate>0&&m.goalSide===(j===0?1:0)
+   const save=m.clock-(m.lastSave??-10)<1.08&&m.saveSide===(j===0?1:0)
+   const excitement=goal?min(1,m.celebrate*2):save?.59:m.shot?.25:0
+   u.cheer.value+=(excitement-u.cheer.value)*(1-Math.exp(-dt*6.5))
+  })
   for(const react of this.arena.nets)react(m)
   this.receiver.visible=!!m.receiver&&!m.receiver.side&&m.celebrate<=0
   if(this.receiver.visible)this.receiver.position.set(m.receiver.x,.045,m.receiver.z)
@@ -197,7 +199,7 @@ export class Field{
     const o=this.humans[i]
     o.root.position.set(p.x,.017,p.z)
     const yaw=p.face-o.root.rotation.y
-    const snapTurn=snap||p.save||m.dead||m.hold>0
+    const snapTurn=snap||p.save||p.keeper==='hold'||m.dead||m.hold>0
     o.root.rotation.y=snapTurn?p.face:o.root.rotation.y+Math.atan2(sin(yaw),cos(yaw))*(1-Math.exp(-dt*(p.kick||p.challenge?32:24)))
     if(o.pivot){
      o.pivot.position.set(0,0,0)
@@ -208,8 +210,11 @@ export class Field{
      o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0
      o.motion.control=p===m.owner&&hypot(p.vx,p.vz)>1?p.stride:null
     }
-    const pace=p.save||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
-    if(!p.j)o.shade.scale.x=1+Math.sin(p.save?.roll||0)*.66
+    const pace=p.save||p.cradle||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
+    if(!p.j){
+     o.shade.scale.x=1+Math.sin(p.save?.roll||0)*.66
+     o.shade.scale.y=1+(p.cradle?.down??0)*1.3
+    }
     const pose=m.celebrate>0&&m.celebrant===p&&!o.bones?'cheer':!o.bones&&p.save?'dive':''
     o.animate(dt,pace,p.action?0:p.kick/.38,pose,m.clock)
     footballPose(o,p,m,this.ball)

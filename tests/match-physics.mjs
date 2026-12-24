@@ -46,6 +46,18 @@ const wet=surface(3),dry=surface(0),snow=surface(5)
 assert.ok(wet.run>dry.run&&dry.run>snow.run)
 assert.ok(dry.rise>wet.rise&&wet.rise>snow.rise)
 {
+ // Opposite spins must mirror each other through a partial-step bounce.
+ const left={...ball(),spin:.41,y:.13,vy:-4,rollSpeed:1},right={...left,spin:-.41}
+ for(const b of [left,right]){
+  flight(b,1/120)
+  assert.ok(b.bounceSpeed>4&&b.y>.12&&b.vy>0)
+  assert.ok(b.vz<19&&b.rollSpeed>1)
+ }
+ assert.ok(left.vx<0&&left.vx===-right.vx)
+ assert.equal(left.z,right.z)
+ assert.equal(left.y,right.y)
+}
+{
  const b=ball();b.y=1;b.vy=2;b.pitch=pitch(2)
  flight(b,.4)
  assert.ok(Math.abs(b.x)>.03)

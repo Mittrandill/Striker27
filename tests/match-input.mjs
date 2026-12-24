@@ -38,6 +38,19 @@ for(const index of [0,1]){
   assert.equal(!!m.ball.spin,key===k.finesse)
  }
  {
+  const m=play(),g=m.players[11]
+  m.result.score[1]=1
+  m.time=m.seconds*.9
+  Object.assign(m.me,{x:0,z:-34})
+  Object.assign(m.ball,{x:0,z:-34.44})
+  for(const p of m.players)if(p.j&&p!==m.me)p.stun=4
+  down(m,k.shoot);m.update(.24);up(m,k.shoot)
+  m.update(1.63)
+  assert.equal(m.owner,g)
+  assert.equal(g.action.kind,'cradle')
+  assert.equal(g.cradle.down,1)
+ }
+ {
   const m=play()
   tap(m,k.shoot);m.update(.07);tap(m,k.shoot)
   assert.equal(m.me.action.style,'driven')

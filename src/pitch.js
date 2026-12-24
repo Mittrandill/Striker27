@@ -73,9 +73,9 @@ export function pitch(p){
 export function flashlights(p,width,distance){
  const count=470,coords=[],sizes=[]
  for(let i=0;i<count;i++){
-  const t=random(i+16)*2.97,y=(t%1)*6.8+Math.floor(t)*7.46+3.44
-  const z=-distance-7.2-Math.floor(t)*6.3-(t%1-.5)*6.1+.24
-  coords.push((random(i+5)-.5)*width,y,z)
+  const t=random(i+16)*2.97,y=(t%1)*5.6+Math.floor(t)*7.15+3.5
+  const z=-distance-3.54-Math.floor(t)*7.35-(t%1)*6.66
+  coords.push((random(i+5)-.5)*(width+14*Math.floor(t)),y,z)
   sizes.push(random(i+27))
  }
  const g=new T.BufferGeometry()
@@ -103,64 +103,140 @@ export function flashlights(p,width,distance){
  return mat.uniforms.clock
 }
 
-// Each spectator occupies a seat in the terrace. Use point primitives for
-// sub-pixel heads and shirts so the entire end needs only one draw.
-export function terrace(side,width,distance,section){
- const positions=[],tints=[],seed=[]
- const colors=['#e1d6c2','#626f80','#20304a','#295671','#983c42','#193d68','#a8a299','#223249','#e6ba64','#8d9da5'].map(c=>new T.Color(c))
+// One instanced mesh per stand. The second pose raises the arms and a
+// scarf. The GPU staggers the reaction so it travels through the blocks.
+function supporter(){
+ const geo=new T.InstancedBufferGeometry(),points=[],indices=[],lift=[],detail=[]
+ // The backs of the stands are never seen from the pitch. Use open
+ // profiles on lighter settings, keeping both arm poses and the scarves.
+ const profile=quality===2?[[-1,0,.6],[-.65,.85,.94],[.63,.9,1],[1,0,.65],[0,-.84,.43]]:
+  quality?[[-1,0,.6],[0,1,1],[1,0,.7]]:[[-1,.65,.66],[1,.65,.93]]
+ const edges=quality===2?profile.length:profile.length-1
+ function ring(x,y,z,w,r,part,up=0,out=0,forward=0){
+  const i=points.length/3
+  for(const [a,b,light] of profile){
+   points.push(x+a*w,y,z+r*b);lift.push(out,up,forward);detail.push(part,light)
+  }
+  return i
+ }
+ function join(a,b){
+  for(let i=0;i<edges;i++){
+   const j=(i+1)%profile.length
+   indices.push(a+i,a+j,b+i,a+j,b+j,b+i)
+  }
+ }
+ function torso(y,w,r,part,d,upper){
+  const a=ring(0,y,0,w,r,part)
+  join(a,ring(0,upper,0,d,r,part))
+ }
+ for(const k of [-1,1])join(ring(k*.092,.012,0,.068,.088,0),ring(k*.083,.42,0,.091,.13,0))
+ torso(.38,.16,.142,1,.23,.84)
+ torso(.84,.23,.14,1,.094,.935)
+ torso(.916,.085,.108,2,.117,1.1)
+ torso(1.093,.126,.122,3,.082,1.205)
+ join(ring(0,1.204,0,.083,.12,3),ring(0,1.23,0,0,0,3))
+ for(const k of [-1,1]){
+  const shoulder=ring(k*.18,.843,0,.067,.091,1)
+  const elbow=ring(k*.235,.623,.055,.059,.073,1,.426,k*.079,.045)
+  join(shoulder,elbow)
+  join(ring(k*.235,.623,.055,.056,.07,2,.426,k*.079,.045),
+   ring(k*.137,.615,.25,.047,.06,2,.799,k*.237,-.151))
+ }
+ for(const [x,y,z] of [[-.425,1.362,0],[0,1.33,0],[.425,1.362,0]]){
+  for(let i=0;i<3;i++){
+   points.push(x,y+i*.058,.135);lift.push(0,0,0);detail.push(i===2?4:5,1)
+  }
+ }
+ const s=points.length/3-9
+ for(const i of [s,s+1,s+3,s+4])indices.push(i,i+3,i+1,i+1,i+3,i+4)
+ geo.setIndex(indices)
+ for(const [id,array,n] of [['position',points,3],['lift',lift,3],['detail',detail,2]])geo.setAttribute(id,new T.Float32BufferAttribute(array,n))
+ return geo
+}
+export function terrace(side,distance,section,club){
+ const rows=[],hues=[],seed=[],other=section%2?59:39.5
+ const colors=[club[2],club[2],club[2],club[3],'#dadbd9','#344460','#151d2d','#56637b','#716963','#32526b'].map(c=>new T.Color(c))
  for(let k=0;k<3;k++){
-  const w=width+14*k
+  const z0=-distance-3.95-k*7.35,y0=2.45+k*7.15
   for(let j=0;j<11;j++){
-   const y=3.11+k*7.46+j*.639,z=-distance-3.933-k*6.3-j*.622
-   box(side,w,.684,.729,0,y-.348,z,j%3?'#243447':'#182538')
-   const count=Math.floor(w/.582)
-   for(let i=0;i<count;i++){
-    const u=section*82319+k*7601+j*331+i
-    if((i+4)%23<2||random(u+124)<.058)continue
-    const x=(i-(count-1)*.5)*.582
-    positions.push(x+.067*random(u+7),y+.486+.153*random(u+88),z+.036)
-    const c=colors[Math.floor(random(u*7)*colors.length)],brightness=(.25+random(u*3)*.55)*(1-k*.17)
-    tints.push(c.r*brightness,c.g*brightness,c.b*brightness)
-    seed.push(random(2*u))
+   const y=y0+j*.56,z=z0-j*.666
+   const half=other+3.95+k*7.35+j*.666
+   box(side,half*2,.59,.71,0,y-.3,z,'#233247')
+   const count=Math.floor(half/.595)
+   for(let i=-count;i<=count;i++){
+    const x=i*.595,u=section*81274+k*8174+j*399+i+175
+    if(Math.abs(x-Math.round(x/12.5)*12.5)<.82||random(u+124)<.064)continue
+    rows.push(x+.075*(random(u+7)-.5),y,z+.036)
+    const block=Math.floor(x/12.5)
+    const n=random(u*7),team=section===0||section===2
+    const c=colors[n<(team?.44:.28)?(block%3===0?3:1):Math.floor(random(u+317)*colors.length)]
+    const light=(.47+random(u*3)*.45)*(1-k*.17)
+    hues.push(c.r*light,c.g*light,c.b*light)
+    seed.push(random(2*u),random(u+18),random(u+221))
    }
   }
  }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
- g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
- g.setAttribute('seed',new T.Float32BufferAttribute(seed,1))
- const uniforms={clock:{value:0},pixels:{value:675}}
- const m=new T.ShaderMaterial({uniforms,vertexColors:true,
+ const g=supporter()
+ g.instanceCount=rows.length/3
+ for(const [id,a] of [['seat',rows],['tint',hues],['variation',seed]])g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
+ g.boundingSphere=new T.Sphere(new T.Vector3(0,13,-distance-14),other+29)
+ const uniforms={clock:{value:0},cheer:{value:0},home:{value:new T.Color(club[2])},trim:{value:new T.Color(club[3])}}
+ const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
   vertexShader:`
-   attribute float seed;
-   uniform float clock,pixels;
-   varying vec3 shirt;
-   varying float tone;
+   attribute vec3 seat,tint,variation,lift;
+   attribute vec2 detail;
+   uniform vec3 home,trim;
+   uniform float clock,cheer;
+   varying vec3 cloth;
+   varying vec4 printUV;
    void main(){
-    vec3 p=position;
-    p.y+=.081*sin(2.3*clock+seed*18.);
-    vec4 v=modelViewMatrix*vec4(p,1.);
-    gl_Position=projectionMatrix*v;
-    gl_PointSize=clamp(pixels*projectionMatrix[1][1]*.574/max(.01,-v.z),1.,28.);
-    shirt=color;
-    tone=seed;
+    float phase=variation.y*25.0+clock*(2.3+variation.x);
+    float wave=sin(phase+seat.x*.13);
+    float scarf=step(.913,variation.z);
+    float arms=max(scarf,max(smoothstep(.86,.99,variation.z+.08*wave),smoothstep(.08,.75,cheer-.46*variation.x)*(.73+.27*variation.y)));
+    vec3 v=position+lift*arms;
+    if(detail.x>3.5){
+     v.y+=.031*wave*position.x;
+     if(scarf<.5)v=vec3(0.);
+    }
+    float jump=cheer*(.17+.17*sin(phase*2.4));
+    v.y*=.85+.21*variation.x;
+    v.x*=.92+.17*variation.y;
+    if(lift.y>.1)v.x+=arms*(.145*sin(phase)+.14*(variation.x-.5));
+    v.y+=jump+.022*wave;
+    v.x+=v.y*(.032*wave+.07*cheer*sin(phase*1.6));
+    v.z+=.075*variation.y;
+    vec3 skin=mix(vec3(.14,.063,.037),vec3(.68,.39,.24),variation.x);
+    vec3 hair=mix(vec3(.026,.016,.016),vec3(.23,.125,.055),pow(variation.y,5.));
+    vec3 c=detail.x<.5?vec3(.021,.032,.055):detail.x<1.5?tint:detail.x<2.5?skin:detail.x<3.5?hair:detail.x<4.5?trim:home;
+    cloth=c*(.57+.32*position.y)*detail.y*(.81+.17*variation.y)*(1.-.41*smoothstep(6.,24.,seat.y));
+    printUV=vec4(position.xy,detail.x,variation.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(seat+v,1.);
    }`,
   fragmentShader:`
-   varying vec3 shirt;
-   varying float tone;
+   varying vec3 cloth;
+   varying vec4 printUV;
+   uniform vec3 trim;
    void main(){
-    vec2 p=gl_PointCoord-vec2(.5,.22);
-    float head=length(p);
-    float shoulder=length((p-vec2(0.,.52))*vec2(2.92,2.05));
-    if(head>.177&&shoulder>1.)discard;
-    vec3 skin=vec3(.38,.216,.137)*(.35+.76*tone);
-    vec3 c=head<.177?(p.y<-.063?skin*.23:skin):shirt*(1.-.58*shoulder);
+    vec3 c=cloth;
+    vec2 p=printUV.xy;
+    if(printUV.z==1.&&abs(p.x)<.176){
+     float band=abs(p.y-.705);
+     if(printUV.w>.73&&abs(p.x)<.049)c=mix(c,trim,.62);
+     if(printUV.w<.24&&band<.049)c=mix(c,trim,.73);
+     c*=.96+.075*sin(63.*p.x+5.*p.y);
+     if(length(p-vec2(.084,.811))<.026)c=vec3(.83,.72,.51);
+     if(p.y>.823+abs(p.x)*.64)c*=.34;
+    }
+    if(printUV.z==2.&&p.y>.939&&abs(p.x)<.107){
+     float eye=length(vec2(abs(p.x)-.047,(p.y-1.049)*1.6));
+     if(eye<.019||length(vec2(p.x,(p.y-.984)*2.3))<.031)c*=.24;
+    }
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
    }`})
- const fans=new T.Points(g,m)
- const size=new T.Vector2()
- fans.onBeforeRender=renderer=>{uniforms.pixels.value=renderer.getRenderTarget()?.height||renderer.getDrawingBufferSize(size).y}
+ const fans=new T.Mesh(g,mat)
+ fans.name='Tribün '+section
  side.add(fans)
- return uniforms.clock
+ return uniforms
 }

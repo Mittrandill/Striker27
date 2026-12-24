@@ -14,7 +14,10 @@ import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
-import {sound,listen,music,engineSound} from './audio.js'
+import {sound,listen,music,engineSound,loadStands} from './audio.js'
+import goalRoar from '../art/stands/goal.mp3'
+import applause from '../art/stands/applause.mp3'
+import gasp from '../art/stands/miss.mp3'
 import {espresso,held as handItem,hold,itemName,sip,transfer,capacity} from './belongings.js'
 import {bins} from './coffee.js'
 import {cars} from './car-specs.js'
@@ -571,6 +574,7 @@ function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
 function startmatch(){
+ loadStands({goal:goalRoar,applause,miss:gasp})
  if(!quick){sim.skip(c);save()}
  transition(()=>{
   world=null;change('match')
@@ -583,7 +587,7 @@ function gameEvent(type,data){
   sound('whistle');endMatch(data)
  }else if(type==='info')toast(data)
  else if(type==='goal'){
-   sound('goal')
+   sound('goal',{away:!!data})
    $('#matchInfo').textContent=data?'Rakip gol':'GOOOL!'
    clearTimeout(goalTimer);goalTimer=setTimeout(()=>{if($('#matchInfo'))$('#matchInfo').textContent=''},2300)
  }else sound(type,data)

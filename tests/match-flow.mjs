@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../src/match.js'
 import {createCareer} from '../src/career.js'
 import {challenge,press} from '../src/duels.js'
-import {keeperContact,keeperPlan} from '../src/keeper.js'
+import {catchBall,keeperContact,keeperPlan} from '../src/keeper.js'
 import {support} from '../src/team-play.js'
 
 function play(){
@@ -13,9 +13,9 @@ function play(){
  return m
 }
 
-function shoot(side,x,lift,speed){
+function shoot(side,x,lift,speed,from=35){
  const m=play(),g=m.players[side*11],d=g.dir
- Object.assign(m.ball,{x:0,y:.12,z:-35*d})
+ Object.assign(m.ball,{x:0,y:.12,z:-from*d})
  m.give(m.players[10+11*(1-side)],x,-52.5*d,speed,lift)
  m.shot=true
  for(const p of m.players)if(p.j)p.stun=5
@@ -61,6 +61,66 @@ function dive(hz,side,low){
 for(const side of [0,1])for(const low of [true,false]){
  const trace=dive(60,side,low)
  for(const hz of [30,120])assert.deepEqual(dive(hz,side,low),trace)
+}
+
+function cradle(side,hz,lead,time){
+ const {m,g}=shoot(side,.13,5.5,18)
+ m.time=m.seconds*time
+ m.result.score[side]=lead
+ let prone=0,caught=false,recovered=false
+ for(let frame=0;frame<4*hz;frame++){
+  m.update(1/hz)
+  if(g.cradle){
+   caught=true
+   assert.equal(m.owner,g)
+   assert.equal(g.keeper,'hold')
+   assert.equal(g.delivery,null)
+   assert.ok(m.ball.y>=.12&&(m.ball.z-g.z)*g.dir>0)
+   if(g.cradle.down===1){
+    assert.ok(m.ball.y<.2&&(g.z-g.cradle.z)*g.dir>.53)
+    prone++
+   }
+  }else if(caught){
+   assert.equal(m.owner,g)
+   assert.ok(m.ball.y>1&&m.ball.y<1.3)
+   recovered=true
+   break
+  }
+ }
+ assert.ok(caught&&recovered&&prone)
+ return prone/hz
+}
+for(const side of [0,1]){
+ for(const hz of [30,60,120]){
+  const level=cradle(side,hz,0,.9),early=cradle(side,hz,1,.2),late=cradle(side,hz,1,.9)
+  assert.ok(level<early&&early<late&&late<1.6)
+ }
+ const drive=shoot(side,0,5,34)
+ drive.m.update(.64)
+ assert.equal(drive.m.rebound,drive.g)
+ assert.ok(!drive.g.cradle&&!drive.m.owner)
+ const corner=shoot(side,3.2,5,34,44)
+ corner.m.update(.57)
+ assert.equal(corner.m.result.score[1-side],1)
+ // Isolate one open teammate at each range and follow the actual release.
+ for(const [z,mode] of [[36,'roll'],[24,'overarm'],[2,'punt']]){
+  const m=play(),g=m.players[side*11],q=m.players[side*11+8]
+  for(const p of m.players)if(p.j)p.stun=5
+  Object.assign(q,{x:4,z:-z*g.dir,stun:0})
+  Object.assign(m.ball,{x:0,z:g.z+g.dir*.36,y:1.2})
+  catchBall(m,g)
+  m.update(.59)
+  assert.equal(g.delivery.mode,mode)
+  assert.equal(m.owner,g)
+  for(let i=0;i<120&&m.owner===g;i++)m.update(1/120)
+  assert.equal(m.last,g)
+  assert.equal(m.receiver,q)
+  assert.equal(m.target.mode,mode)
+  assert.equal(g.action.kind,mode)
+  assert.ok(mode==='roll'?m.ball.y<.3&&m.ball.vy<0:m.ball.vy>5)
+  m.update(.15)
+  assert.notEqual(g.keeper,'rush','stay in position after releasing a pass')
+ }
 }
 {
  const {m,g}=shoot(1,.2,6.5,26)
@@ -166,4 +226,4 @@ for(const hz of [30,60,120]){
  assert.ok(far.x<0&&far.z<m.ball.z&&far.z>=-41)
  assert.ok(midfield.z>far.z)
 }
-console.log('Match flow: mirrored saves, landing, deflection, tackles, whistle timing, cancelled shots and support runs passed at 30/60/120 Hz')
+console.log('Match flow: saves, cradle, recovery, distribution, deflection, tackles, whistle timing, cancelled shots and support runs passed')

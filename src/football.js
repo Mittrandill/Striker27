@@ -95,7 +95,7 @@ function rebound(b,dx,dy,dz){
 export function flight(b,dt,inNet=false){
  const pitch=b.pitch
  b.bounceSpeed=0
- const count=max(1,Math.ceil(hypot(b.vx,b.vy,b.vz)*dt/.09))
+ const count=max(1,Math.ceil(dt*120-1e-8),Math.ceil(hypot(b.vx,b.vy,b.vz)*dt/.09))
  const step=dt/count
  let frame=false
  for(let i=0;i<count;i++){
@@ -127,16 +127,27 @@ export function flight(b,dt,inNet=false){
    b.vx+=pitch.windX*wind;b.vz+=pitch.windZ*wind
   }
   const gravity=9.81+(b.dip||0)*min(1,speed/24)
-  b.y+=step*(b.vy-.5*gravity*step);b.vy-=step*gravity
+  const startY=b.y,vertical=b.vy
+  b.y+=step*(vertical-.5*gravity*step);b.vy-=step*gravity
   if(b.y<radius){
    b.y=radius
    if(b.vy<-.84){
-    b.bounceSpeed=max(b.bounceSpeed,-b.vy)
-    const sliding=speed-b.rollSpeed
-    const skid=clamp((pitch?.skid??.93)-clamp(sliding*.003,-.02,.06),.7,.995)
-    b.rollSpeed+=sliding*clamp(-b.vy*.084,.23,.72)
-    b.vy=-b.vy*.49*(pitch?.bounce??1)
-    b.vx*=skid;b.vz*=skid;b.spin*=.64
+    // Resolve at the instant of impact, then use the remainder of the
+    // substep for the bounce. A skimming ball loses less speed to turf.
+    const impact=sqrt(vertical*vertical+2*gravity*max(0,startY-radius))
+    const rest=clamp(step-(vertical+impact)/gravity,0,step)
+    b.bounceSpeed=max(b.bounceSpeed,impact)
+    const sliding=speed-b.rollSpeed,grip=pitch?.traction??1
+    const load=clamp(impact/5,.21,1)
+    const skid=clamp(1-((1-(pitch?.skid??.93))+clamp(sliding*.003,-.02,.06))*load,.7,.998)
+    b.rollSpeed+=sliding*clamp(impact*.084,.15,.72)*grip
+    const lift=impact*clamp(.54-impact*.008,.38,.53)*(pitch?.bounce??1)
+    b.y+=max(0,rest*(lift-rest*4.905))
+    b.vy=lift-rest*9.81
+    const kick=b.spin*load*grip*.053,dx=b.vx
+    b.vx=(dx*cos(kick)-b.vz*sin(kick))*skid
+    b.vz=(dx*sin(kick)+b.vz*cos(kick))*skid
+    b.spin*=1-.46*load
    }
    else b.vy=0
    b.dip=0

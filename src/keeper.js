@@ -1,5 +1,6 @@
 import {clamp} from './data.js'
 import {distance,laneRisk,flight} from './football.js'
+import {line} from './officials.js'
 
 const {abs,max,min,sign,hypot}=Math
 
@@ -22,9 +23,12 @@ function commit(m,p,t){
  const reach=jump?0:Math.sin(angle)*1.03
  const push=contact-.065
  const grip=m.pitch.traction
- const travel=jump?0:clamp(width-reach,.12,push*(4.64+clamp(side*p.vx,-2,1)*.54)*Math.sqrt(grip))
+ // A wrong-footed keeper must plant before pushing. A late dive cannot
+ // borrow the travel of a full wind-up on a close-range drive.
+ const budget=max(0,min(push,t-.052))
+ const travel=jump?0:clamp(width-reach,.08,budget*(4.07+clamp(side*p.vx,-2.6,1)*.46)*Math.sqrt(grip))
  const land=contact+(jump?.31:.18+.24*lift)
- const duration=land+(jump?.23:.69)
+ const duration=land+(jump?.23:.72)
  p.save={origin:p.x,line:p.z,start:m.clock,side,contact,land,duration,hip,angle,travel,
   slide:min(.56,travel*.46)/grip,
   target:jump?dx:side*clamp(width-travel,.51,reach+.04),height:clamp(height,.16,2.58)}
@@ -41,7 +45,8 @@ export function advanceSave(m,p,dt){
  const extend=smooth((t-.044)/(contact-.044))
  const fall=clamp((t-contact)/(land-contact),0,1)
  const settle=smooth((t-land)/.14)
- const rise=smooth((t-land-(side?.17:.04))/(duration-land-(side?.17:.04)))
+ const rest=side?(m.owner===p?.21:.13):.04
+ const rise=smooth((t-land-rest)/(duration-land-rest))
  const tuck=smooth((t-contact-.035)/(land-contact+.1))
  const push=clamp((t-.053)/(contact-.053),0,1)
  const slide=clamp((t-contact)/(land+.13-contact),0,1)
@@ -50,18 +55,85 @@ export function advanceSave(m,p,dt){
  p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.x=x;p.z=z
  p.face=p.dir===1?0:Math.PI
  s.load=load;s.extend=extend;s.rise=rise;s.tuck=tuck
- s.roll=mix(s.angle,side?1.53:0,smooth(fall))*extend*(1-rise)
+ // Roll to the shoulder, then get the trunk upright before extending
+ // the legs. Keep both gloves around the ball through the kneeling phase.
+ s.roll=mix(s.angle,side?1.53:0,smooth(fall))*extend*(1-smooth(rise*1.45))
  const contactHip=mix(.83,s.hip,extend)-.11*load
- s.y=mix(mix(contactHip,side?.176:.69,fall*fall),.83,rise)
+ const ground=side?.176:.69
+ s.y=mix(mix(contactHip,ground,fall*fall),.83,side?.44*rise+.56*rise**2:rise)
  const reach=extend*(1-tuck)
- s.handX=s.target*reach+side*.35*tuck*(1-rise)
+ s.handX=s.target*reach+side*.35*tuck*Math.sin(s.roll)
  s.handY=mix(s.y+.32,s.height,reach)
- if(side)s.handY-=.29*tuck*(1-rise)
+ if(side)s.handY-=.29*tuck*Math.sin(s.roll)
  s.handZ=.37+.09*extend-.13*settle+.04*rise
  if(t>=duration){
   p.save=null;p.vx=p.vz=0
-  if(m.owner===p){p.age=0;p.catchHeight=1.15;p.gather=null}
+  if(m.owner===p){p.age=0;p.catchHeight=1.15;p.gather=null;p.action=null}
   else p.keeper='ready'
+ }
+}
+
+// Contact and possession are separate decisions. Catchability depends on
+// relative velocity at the gloves, lateral stretch and a late bounce.
+export function canCatch(m,p){
+ const b=m.ball,s=p.save
+ const speed=hypot(b.vx-p.vx*.65,b.vz-p.vz*.45,b.vy)
+ const spread=abs(b.x-p.x)
+ const stretch=s?clamp(spread/.97,0,1):clamp((spread-.1)/.49,0,1)
+ const high=clamp((b.y-1.48)/.87,0,1)
+ const skid=b.y<.6&&b.vy>1.4
+ const unstable=clamp(hypot(p.vx,p.vz)/5,0,1)
+ const gloves=s&&hypot(b.x-p.x-s.handX,b.y-s.handY,(b.z-p.z)*p.dir-s.handZ)<.29
+ const limit=25.7-3.7*stretch-2.3*high-1.42*unstable+(gloves?1.94:s?-1.45:0)
+  -(skid?2.8:0)-5*(1-m.pitch.traction)
+ return speed<=limit
+}
+
+// Compare the recipient's space with the risk along the ground. A throw
+// can clear the first press, a punt can find a free runner beyond midfield.
+export function keeperOutlet(m,p){
+ const limit=max(0,line(m.players,p.dir),m.ball.z*p.dir)
+ let best=-Infinity,choice,fallback
+ for(const q of m.players){
+  if(q.side!==p.side||!q.j||q.z*p.dir>limit)continue
+  const length=distance(p,q),gain=(q.z-p.z)*p.dir
+  if(!fallback||length<fallback.length)fallback={q,length,mode:length<=20?'roll':length<=32?'overarm':'punt'}
+  if(q.stun||q.challenge||length<5||length>62||gain< -1.5)continue
+  const risk=laneRisk(m.players,p,q)
+  let space=12
+  for(const r of m.players)if(r.side!==p.side&&!r.stun){
+   space=min(space,hypot(q.x-r.x+(q.vx-r.vx)*.43,q.z-r.z+(q.vz-r.vz)*.43))
+  }
+  const mode=length<=20&&risk<.45?'roll':length<=32?'overarm':'punt'
+  const open=clamp((space-2)/7,0,1)
+  const breaking=gain>19&&q.vz*p.dir>2&&open>.58
+  const score=1.5*open+gain*.013+(breaking?.56:0)-risk*(mode==='roll'?1.45:mode==='overarm'?.38:.09)
+   +(mode==='roll'?.83:mode==='overarm'?.18:-.34)-max(0,length-50)*.026
+  if(score>best){best=score;choice={q,mode}}
+ }
+ return choice||fallback||{q:m.players[p.side*11+2],mode:'punt'}
+}
+
+function distribute(m,p){
+ if(!p.delivery&&p.age>(p.catchHeight<.72?.66:.48)){
+  const {q,mode}=keeperOutlet(m,p)
+  const duration=mode==='roll'?.59:mode==='overarm'?.69:.89
+  p.delivery={q,mode,start:m.clock,duration}
+  m.act(p,'distribute',duration,{mode})
+ }
+ const a=p.delivery
+ if(!a)return
+ const t=(m.clock-a.start)/a.duration
+ if(t>=1){
+  holdBall(m,p)
+  p.delivery=null
+  m.pass(p,a.q,a.mode)
+  return
+ }
+ // Approach the edge of the area for a drop kick. Never run out of
+ // the penalty area with the ball in hand.
+ if(a.mode==='punt'&&t<.72&&p.z*p.dir< -38){
+  return {x:clamp(a.q.x,-15,15),z:a.q.z,pace:2.7*smooth(t*5)}
  }
 }
 
@@ -107,15 +179,15 @@ export function keeperPlan(m,p){
  let x=clamp(b.x*(.17+.21*danger),-3.08,3.08)
  let z=dir*mix(-51.2+danger*2.17,-51.71,wide),pace=4.45
  if(m.owner===p){
-  if(p.age>.48&&!p.action&&p.keeper==='hold')m.act(p,'distribute',.61)
-  if(p.age>(p.keeper==='hold'?1.08:.67)){
+  if(p.keeper==='hold')return distribute(m,p)||{x:p.x,z:p.z,pace:0}
+  if(p.age>.67){
    let target=null,best=-Infinity
    for(const q of m.players){
     if(q.side!==p.side||!q.j||distance(q,p)>46)continue
     const score=-laneRisk(m.players,p,q)*24-distance(p,q)*.24+(q.z-p.z)*dir*.17
     if(score>best){best=score;target=q}
    }
-   m.pass(p,target||m.players[p.side*11+2],p.keeper==='hold'?'roll':'short')
+   m.pass(p,target||m.players[p.side*11+2],'short')
   }
   return {x:p.x,z:p.z,pace:0}
  }
@@ -139,7 +211,7 @@ export function keeperPlan(m,p){
   const t=(p.z+p.dir*.56-b.z)/b.vz
   const lateral=b.x+t*b.vx-.5*b.spin*b.vz*t*t
   z=p.z
-  if(m.flightTime<.159){
+  if(m.flightTime<.19+(m.shot&&!isolated(m,p,depth)?.056:0)){
    x=p.x;pace=0
   }else if(p.z*dir> -51.5&&(t<0||b.y+b.vy*t-4.905*t*t>2.52)){
    // Get back under a lob while it is still in flight. Diving commits
@@ -147,13 +219,13 @@ export function keeperPlan(m,p){
    x=clamp(b.x+b.vx*goalTime,-3.25,3.25)
    z=-51.95*dir;pace=4.8
   }else{
-   x=clamp(lateral*.71,-2.72,2.72);pace=2.34
+   x=clamp(lateral*.59,-2.72,2.72);pace=2.05
    if(t>.042&&t<.356&&!p.action)commit(m,p,t)
   }
  }else if(cross&&depth<9&&abs(b.x)<7&&b.vy<0){
   p.keeper='claim';x=clamp(b.x+b.vx*.17,-5,5);z=clamp(b.z,-51,51);pace=5.9
   if(dist<2.7&&b.y>1.65&&!p.action)m.act(p,'leap',.59)
- }else if(close&&!m.owner&&!cross){
+ }else if(close&&!m.owner&&!cross&&(m.last!==p||m.rebound||b.vz*dir<0)){
   p.keeper='rush'
   // Lead a live rebound instead of stepping back toward the centre while
   // the loose ball is already travelling across the six-yard box.
@@ -167,15 +239,43 @@ export function keeperPlan(m,p){
 }
 
 export function catchBall(m,p){
- const height=m.ball.y
+ const height=m.ball.y,shot=m.shot
+ const range=shot&&m.launch?distance(m.launch,m.ball):0
+ const leading=m.result.score[p.side]>m.result.score[1-p.side]
+ const cradle=!p.save&&shot&&m.flightTime>.27&&range>=(leading?7:10)&&range<=(leading?33:28)
+  &&height>(leading?.32:.47)&&height<(leading?1.69:1.49)&&abs(m.ball.x-p.x)<.52
+  &&m.ball.vz*p.dir< -6&&abs(m.ball.vx)<abs(m.ball.vz)*.75
+ p.delivery=null
  p.gather={x:clamp(m.ball.x-p.x,-.62,.62),forward:clamp((m.ball.z-p.z)*p.dir,.23,.75)}
  m.impact('block','glove',hypot(m.ball.vx,m.ball.vz,m.ball.vy)/23)
  m.take(p)
  p.keeper='hold'
  p.catchHeight=clamp(height,.18,1.99)
  p.face=p.dir<0?Math.PI:0
- if(!p.save)m.act(p,height>1.74?'highCatch':height<.71?'scoop':'catch',.46)
- m.notify('nearMiss')
+ if(cradle){
+  // Secure first, collapse onto the forearms, then bring a foot through
+  // to stand. A leading side can let the game clock run before rising.
+  const pause=leading?.73+.72*smooth((m.minute-62)/22):.24
+  const land=.49,up=land+pause,duration=up+.74
+  p.cradle={start:m.clock,z:p.z,land,up,duration,down:0,rise:0,load:0}
+  p.vx=p.vz=0
+  m.act(p,'cradle',duration)
+ }else if(!p.save)m.act(p,height>1.74?'highCatch':height<.71?'scoop':'catch',height<.71?.59:.46)
+ holdBall(m,p)
+ if(shot)m.notify('save')
+}
+
+export function advanceCradle(m,p,dt){
+ const c=p.cradle,t=m.clock-c.start
+ const fall=smooth((t-.08)/(c.land-.08)),rise=smooth((t-c.up)/(c.duration-c.up))
+ c.down=fall*(1-rise);c.rise=rise
+ c.load=smooth(t/.15)*(1-smooth((t-.15)/.23))
+ const travel=.69*smooth(t/(c.land+.16))+.15*rise
+ const z=min(max(c.z*p.dir,-36.94),c.z*p.dir+travel)*p.dir
+ p.vz=(z-p.z)/dt;p.z=z
+ if(t>=c.duration){
+  p.cradle=p.gather=p.action=null;p.age=0;p.catchHeight=1.16;p.vz=0
+ }
 }
 
 export function holdBall(m,p){
@@ -188,10 +288,33 @@ export function holdBall(m,p){
  }
  // Draw the ball in from the actual glove contact. A low scoop needs
  // more time to straighten up than a catch at chest height.
- const take=smooth(p.age/(p.catchHeight<.72?.52:.36)),roll=smooth((p.age-.63)/.45)
- b.x=p.x+(p.gather?.x??0)*(1-take)
- b.z=p.z+p.dir*(mix(p.gather?.forward??.38,.38,take)+.17*roll)
- b.y=mix(p.catchHeight,1.18,take)-.64*roll
+ const take=smooth(p.age/(p.catchHeight<.72?.52:.36)),a=p.delivery
+ let forward=mix(p.gather?.forward??.38,.345,take),side=0
+ b.y=mix(p.catchHeight,1.16,take)
+ if(p.cradle){
+  const c=p.cradle
+  b.y=mix(b.y-.12*c.load,.137,c.down)
+  forward=mix(forward,.55,c.down)
+ }
+ if(a){
+  const t=clamp((m.clock-a.start)/a.duration,0,1)
+  const wind=smooth(t/.56),release=smooth((t-.56)/.44)
+  if(a.mode==='roll'){
+   side=-.36*wind+.12*release
+   b.y-=.92*smooth(t)
+   forward+=-.59*wind+.91*release
+  }else if(a.mode==='overarm'){
+   side=-.43*wind+.21*release
+   b.y+=.51*wind+.28*Math.sin(release*Math.PI)
+   forward+=-.78*wind+1.04*release
+  }else{
+   forward+=.37*smooth(t)
+   b.y+=.1*wind-.81*clamp((t-.57)/.43,0,1)**2
+   side=-.15*wind
+  }
+ }
+ b.x=p.x+(p.gather?.x??0)*(1-take)+Math.sin(p.face)*forward+Math.cos(p.face)*side
+ b.z=p.z+Math.cos(p.face)*forward-Math.sin(p.face)*side
  b.vx=b.vz=b.vy=0
 }
 

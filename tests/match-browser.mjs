@@ -11,13 +11,47 @@ export async function matchBrowser(page,pic){
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
   const mix=await import(url)
   URL.revokeObjectURL(url)
-  mix.listen({sound:true,music:100,rain:100})
+  mix.listen({sound:true,music:100,rain:100,crowd:0})
   mix.music('match');mix.windNoise(1,1);mix.sound('thunder')
   mix.sound('goal');mix.sound('attack')
   const rendered=await mix.ctx.startRendering()
   return [0,1].map(i=>rendered.getChannelData(i).slice(44100).reduce((n,v)=>Math.max(n,Math.abs(v)),0))
  },readFileSync('src/audio.js','utf8'))
  assert.deepEqual(peak,[0,0])
+ const reactions=await page.evaluate(async ({code,files})=>{
+  window.AudioContext=class extends OfflineAudioContext{
+   constructor(){super(2,44100*13,44100)}
+   async resume(){}
+  }
+  const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
+  const mix=await import(url)
+  URL.revokeObjectURL(url)
+  const opts={sound:true,music:0,crowd:30}
+  mix.listen(opts);mix.music('match')
+  const {ctx}=mix
+  await mix.loadStands(files)
+  const times=[.45,3.55,6.65,10.15]
+  const events=['save','nearMiss','goal','goal']
+  const waits=times.map(t=>ctx.suspend(t))
+  const rendering=ctx.startRendering()
+  for(let i=0;i<times.length;i++){
+   await waits[i]
+   if(i===3)mix.listen({...opts,crowd:0})
+   mix.sound(events[i])
+   await OfflineAudioContext.prototype.resume.call(ctx)
+  }
+  const b=await rendering
+  return times.map(t=>[0,1].map(i=>{
+   const peak=(start,end)=>b.getChannelData(i).slice(start*44100,end*44100).reduce((a,c)=>Math.max(a,Math.abs(c)),0)
+   return [peak(t,t+2.5),peak(t+2.67,t+2.8)]
+  }))
+ },{code:readFileSync('src/audio.js','utf8'),files:Object.fromEntries(['goal','applause','miss'].map(name=>
+  [name,'data:audio/mpeg;base64,'+readFileSync('art/stands/'+name+'.mp3').toString('base64')]))})
+ for(let i=0;i<4;i++)for(const [peak,tail] of reactions[i]){
+  assert.ok(i===3?peak<.00001:peak>.002&&peak<.33)
+  assert.ok(tail<.00001,'crowd should return to silence')
+ }
+ console.log('Save, miss, goal, muted peaks',reactions.map(c=>c[0][0].toFixed(4)))
  const levels=await page.evaluate(async code=>{
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
   const mix=await import(url)
@@ -90,7 +124,7 @@ export async function matchBrowser(page,pic){
  await page.keyboard.press('Escape')
  await click('options')
  const slider=page.locator('#crowdVolume')
- assert.equal(await slider.inputValue(),'0')
+ assert.equal(await slider.inputValue(),'30')
  assert.equal(await page.locator('#pitchVolume').inputValue(),'78')
  await page.locator('#pitchVolume').fill('52')
  await slider.fill('18');await click('saveopts')

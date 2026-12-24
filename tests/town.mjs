@@ -10,7 +10,7 @@ export async function checkTown(page,pic){
  // Supply the test runner with the game's normal input/update functions in an isolated build.
  const {outputFiles}=await build({
   stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw})',resolveDir:process.cwd()+'/src'},
-  bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary'},minify:true,
+  bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary','.mp3':'dataurl'},minify:true,
   plugins:[{name:'http-textures',setup(b){
    b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify('maps/'+path.replaceAll('\\','/').split('/maps/').pop()),loader:'json'}))
   }}]

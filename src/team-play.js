@@ -11,7 +11,7 @@ const {abs,min,max,hypot,sign}=Math
 export function meetPass(m,p,input){
  const b=m.ball,t=m.target,speed=hypot(b.vx,b.vz)
  if(speed<1)return b
- if(t.mode==='loft'||t.mode==='cross'||t.mode==='throw')return b.y>1.44||b.vy>2?t:b
+ if(t.mode==='loft'||t.mode==='cross'||t.mode==='throw'||t.mode==='punt'||t.mode==='overarm')return b.y>1.44||b.vy>2?t:b
  const ux=b.vx/speed,uz=b.vz/speed
  const along=(p.x-b.x)*ux+(p.z-b.z)*uz
  const target=(t.x-b.x)*ux+(t.z-b.z)*uz
@@ -314,6 +314,14 @@ export function support(m,p,defenceLine){
  const flank=-sign(p.ax)*dir,wide=abs(b.x)>12,near=flank*b.x>0
  const cross=wide&&depth>20,deep=system.name==='5-3-2'
  const plan=m.tactics,owner=m.owner
+ if(owner?.keeper==='hold'){
+  // Split the centre backs and give the keeper staggered lines to play into.
+  const back=job==='cb',full=job==='fb'||job==='wb',pivot=job==='dm'||job==='cm'
+  const width=back?(system.trio?16:12):full?26:pivot?10:job==='wing'||job==='wide'?22:7
+  const lane=flank||(job==='st'&&system.pair?dir*system.partnerSide:0)
+  const depth=back?-34:full?-25:pivot?-19:job==='am'?-10:3
+  return {x:lane*width,z:depth*dir,burst:false}
+ }
  const counter=m.approaches[p.side]===COUNTER&&m.clock-m.turnover<3
  let x=-p.ax*dir+b.x*.21,z,burst=false
  if(job==='st'||job==='ss'){

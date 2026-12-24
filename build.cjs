@@ -19,7 +19,7 @@ const urls={
 
 async function bundle(){
  await build({entryPoints:['src/main.js'],bundle:true,minify:true,format:'iife',target:'es2020',
-  legalComments:'eof',loader:{'.hdr':'binary','.glb':'binary'},outfile:'striker.web.js',plugins:[urls]})
+  legalComments:'eof',loader:{'.hdr':'binary','.glb':'binary','.mp3':'dataurl'},outfile:'striker.web.js',plugins:[urls]})
  // Stable order and bounded sizes keep each generated pack small enough for Git.
  const scripts=[]
  let entries=[],bytes=0

@@ -221,7 +221,7 @@ export function settings(o){
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
  '<label>Yağmur sesi<input type="range" id="rainVolume" min="0" max="100" value="'+(o.rain??60)+'"></label>'+
  '<label>Saha efektleri<input type="range" id="pitchVolume" min="0" max="100" value="'+(o.pitchVolume??78)+'"></label>'+
- '<label>Tribün sesi<input type="range" id="crowdVolume" min="0" max="100" value="'+(o.crowd??0)+'"></label>'+
+ '<label>Tribün tepkileri<input type="range" id="crowdVolume" min="0" max="100" value="'+(o.crowd??30)+'"></label>'+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
  '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+

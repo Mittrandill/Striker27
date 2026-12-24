@@ -16,13 +16,8 @@ function touchFoot(o,foot,x,y,z,amount){
  o.plantFoot(foot,across,height,clamp(aimPoint.z-.205,-.28,.59),.09,amount)
 }
 
-// Roll the skeleton about its hips. The shadow and the pitch-space heading
-// stay level while the upper leg folds and the lower leg trails the dive.
-function savePose(o,p,holding,ball){
- const {bones:b,aim,tilt,root}=o,s=p.save
- const direction=p.dir*s.side,angle=direction*s.roll
- const lean=sin(angle),up=cos(angle),air=s.extend*(1-s.rise)
- const brace=s.tuck*(1-s.rise),kneel=brace*sin(s.rise*PI)
+function hipPivot(o,pitch,roll,height,yaw=0){
+ const {root,bones:b}=o
  if(!o.pivot){
   o.pivot=group(root)
   o.pivot.add(o.actor)
@@ -30,15 +25,55 @@ function savePose(o,p,holding,ball){
  const pivot=o.pivot
  b.LThigh.getWorldPosition(aimPoint);b.RThigh.getWorldPosition(hand)
  root.worldToLocal(aimPoint.lerp(hand,.5))
- pivot.rotation.set(.19*air+.29*brace,-.31*lean*brace,-angle,'ZXY')
- pivot.position.set(0,s.y,0).sub(aimPoint.applyQuaternion(pivot.quaternion))
+ pivot.rotation.set(pitch,yaw,roll,'ZXY')
+ pivot.position.set(0,height,0).sub(aimPoint.applyQuaternion(pivot.quaternion))
+ return pivot
+}
+
+// Keep the ball enclosed between the forearms as the keeper pitches
+// forward. On recovery the left knee moves under the chest first.
+function cradlePose(o,p,m){
+ const {bones:b,aim,tilt}=o,c=p.cradle
+ const down=c.down,kneel=pulse(c.rise),bend=Math.sin(down*PI)
+ const pivot=hipPivot(o,1.19*down+.18*c.load+.11*kneel,0,.84-.635*down-.07*c.load-.11*kneel)
+ tilt(b.Spine1,.13*down+.16*c.load,0,0)
+ tilt(o.head,-.38*down+.2*bend,0,0)
+ for(const side of sides){
+  const k=side==='L'?1:-1
+  const thigh=b[side+'Thigh'],calf=b[side+'Calf'],foot=b[side+'Foot']
+  const trail=k<0?kneel:0
+  aim(thigh,calf,k*.22,-1+.74*down,-1.02*down+.42*bend+.19*trail)
+  aim(calf,foot,k*.12,-1+.94*down+.46*trail,-1.26*down-.46*bend)
+  aim(foot,b[side+'Toe0'],k*.12,-.48+.46*down,1-1.95*down-.94*trail)
+  if(k>0&&c.rise>0)o.plantFoot(k,.22,.1,.065+.21*kneel,.08,min(1,c.rise*2.4))
+ }
+ let floor=0
+ for(const side of sides)for(const key of ['Foot','Toe0','Calf']){
+  floor=max(floor,(key==='Toe0'?.035:.08)-b[side+key].getWorldPosition(hand).y)
+ }
+ pivot.position.y+=floor
+ for(const side of sides){
+  const k=side==='L'?1:-1
+  aimPoint.set(m.ball.x+k*p.dir*.112,m.ball.y-.02,m.ball.z+.03*p.dir)
+  o.reach(b[side+'UpperArm'],b[side+'Forearm'],b[side+'Hand'],k,aimPoint,1,.018,.31,.65,-1)
+ }
+}
+
+// Roll the skeleton about its hips. The shadow and the pitch-space heading
+// stay level while the upper leg folds and the lower leg trails the dive.
+function savePose(o,p,holding,ball){
+ const {bones:b,aim,tilt,root}=o,s=p.save
+ const direction=p.dir*s.side,angle=direction*s.roll
+ const lean=sin(angle),up=cos(angle),air=s.extend*(1-s.rise)
+ const brace=s.tuck*(1-s.rise),kneel=brace*sin(s.rise*PI)
+ const pivot=hipPivot(o,.19*air+.29*brace,-angle,s.y,-.31*lean*brace)
  tilt(b.Spine1,.22*(1-air)+.13*brace,.06*lean,0)
  tilt(b.Head,-.09+.24*brace,.29*lean,.14*lean)
  for(const side of sides){
   const k=side==='L'?1:-1,top=k===-direction
   const thigh=b[side+'Thigh'],calf=b[side+'Calf'],foot=b[side+'Foot']
   const spread=k*(.31*(1-air)+(top?.28:.04)*air)
-  const flex=.43+.46*s.load+.83*kneel
+  const flex=.43+.46*s.load+(top?1.16:.55)*kneel
   const lift=s.side?(top?.33:-.14)*air+.38*brace:(k===1?1.42:-.34)*air
   const trailing=lean*(top?.54:.96)
   aim(thigh,calf,spread*up-trailing,-up-spread*lean+.1*air+(!s.side&&k===1?.44*air:0),
@@ -92,6 +127,7 @@ export function footballPose(o,p,m,ball){
  const wall=m.dead?.wall.includes(p)
  const holding=m.owner===p&&p.keeper==='hold'&&!m.dead
  if(p.save){savePose(o,p,holding,ball);return}
+ if(p.cradle){cradlePose(o,p,m);return}
  if(m.celebrate>0&&!kind){
   const lift=clamp((m.clock-m.goalTime-.16)/.38,0,1)
   if(p.side===m.goalSide){
@@ -146,10 +182,12 @@ export function footballPose(o,p,m,ball){
  const ready=!p.j&&p.keeper!=='idle'&&!holding&&m.dead?.taker!==p
  const set=ready?p.setWeight*(1-min(1,speed/6)):0
  const slide=kind==='slide',stretch=kind==='standing'||kind==='steal'
- const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'
+ const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'||kind==='punt'
  const pass=kind==='pass'||kind==='through'||kind==='loft'||kind==='touch'
  const parry=kind==='parry'||kind==='punch'
- const low=kind==='scoop'||kind==='smother',bend=low?(holding?weight:arc):kind==='distribute'?t:0
+ const delivery=holding&&p.delivery?.mode
+ const low=kind==='scoop'||kind==='smother'
+ const bend=low?(holding?clamp((.57-p.age)/.42,0,1):arc):delivery==='roll'?t:kind==='roll'?weight:0
  const w=slide?min(1,t*6.7,(1-t)*3.3):0
  const trip=m.foul?.victim===p?arc:0
  const lateral=p.vx*cos(p.face)-p.vz*sin(p.face)
@@ -207,6 +245,11 @@ export function footballPose(o,p,m,ball){
   actor.position.y+=(kind==='wallJump'?.37:.41)*jump-.056*pulse(t/.16)
   tilt(b.Spine1,.17*arc,0,0)
  }else if(!p.j&&m.dead?.taker!==p){
+  if(delivery==='overarm'||kind==='overarm'){
+   const twist=delivery?sin(t*PI)*.56-.31*t:-.31*weight
+   tilt(b.Spine1,delivery?-.17*arc:.36*arc,twist,.16*twist)
+   tilt(o.head,0,-twist*.67,0)
+  }
   if(shuffle)tilt(b.Spine1,0,0,-.047*lateral)
   actor.position.y-=(ready?.065:0)+set*.082+bend*.42
   tilt(b.Spine1,(ready?.18:.03)+set*.16+bend*.48,0,0)
@@ -307,8 +350,17 @@ export function footballPose(o,p,m,ball){
    if(speed<1.6)leg(k*.34,-1,left?.67:.24,k*.21,-1,-.54)
   }else if(!p.j){
    if(holding){
-    aimPoint.set(m.ball.x+k*p.dir*.115,m.ball.y,m.ball.z-.045*p.dir)
-    o.reach(arm,fore,palm,k,aimPoint,1,.025,.24,.63)
+    const handoff=delivery&&delivery!=='punt'?clamp((t-.09)*4,0,1):0
+    const drop=delivery==='punt'?clamp((t-.52)*5,0,1):0
+    const forward=.04+.04*handoff
+    const offset=k*.11*(1-handoff)
+    aimPoint.set(m.ball.x+offset*cos(p.face)-forward*sin(p.face),m.ball.y-.036-.05*handoff,
+      m.ball.z-offset*sin(p.face)-forward*cos(p.face))
+    if(left&&handoff)reach(.69,-.14,.68,.27,-.39,.81,handoff)
+    o.reach(arm,fore,palm,k,aimPoint,(left?1-handoff:1)*(1-drop),.025,.24,.63)
+    if(delivery==='punt'&&!left)leg(-.15,-.85,-.6+.87*drop,-.18,-.3,-1+1.5*drop,arc+.42*drop)
+   }else if(kind==='overarm'){
+    reach(k*.41,left?-.58:.55-1.42*t,left?-.26:1,k*.11,-.52,.83)
    }else if(kind==='leap'||parry){
     reach(k*(parry?.69:.22),parry?(a.height??2)-1.03:.96,.74,k*.08,parry?.14:.97,.6)
    }else if(kind==='roll')reach(k*.27,-.63,1,k*.15,-.35,1)
@@ -340,7 +392,7 @@ export function footballPose(o,p,m,ball){
   const settle=released||pass||strike||shielding||preparing||trap
   actor.position.y+=settle?clamp(.099-floor,-.09,.14):max(0,.085-floor)
  }
- if(throwing||holding){
+ if(throwing||holding&&!delivery){
   b.LHand.getWorldPosition(ball.position);b.RHand.getWorldPosition(hand)
   ball.position.lerp(hand,.5)
   ball.position.y+=throwing?.066:0
