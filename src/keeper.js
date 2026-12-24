@@ -283,7 +283,7 @@ export function catchBall(m,p){
   m.act(p,'cradle',duration)
  }else if(!p.save)m.act(p,height>1.74?'highCatch':height<.71?'scoop':'catch',height<.71?.59:.46)
  holdBall(m,p)
- if(shot)m.notify('save')
+ if(shot)m.notify('save',p.side)
 }
 
 export function advanceCradle(m,p,dt){

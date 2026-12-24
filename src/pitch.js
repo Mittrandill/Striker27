@@ -180,32 +180,36 @@ export function terrace(side,distance,section,club){
  g.instanceCount=rows.length/3
  for(const [id,a] of [['seat',rows],['tint',hues],['variation',seed]])g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
  g.boundingSphere=new T.Sphere(new T.Vector3(0,13,-distance-14),other+29)
- const uniforms={clock:{value:0},cheer:{value:0},home:{value:new T.Color(club[2])},trim:{value:new T.Color(club[3])}}
+ const uniforms={clock:{value:0},cheer:{value:0},tension:{value:0},home:{value:new T.Color(club[2])},trim:{value:new T.Color(club[3])}}
  const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
   vertexShader:`
    attribute vec3 seat,tint,variation,lift;
    attribute vec2 detail;
    uniform vec3 home,trim;
-   uniform float clock,cheer;
+   uniform float clock,cheer,tension;
    varying vec3 cloth;
    varying vec4 printUV;
    void main(){
     float phase=variation.y*25.0+clock*(2.3+variation.x);
     float wave=sin(phase+seat.x*.13);
-    float scarf=step(.913,variation.z);
-    float arms=max(scarf,max(smoothstep(.86,.99,variation.z+.08*wave),smoothstep(.08,.75,cheer-.46*variation.x)*(.73+.27*variation.y)));
+    float block=abs(seat.x)*.003+seat.y*.006;
+    float joy=smoothstep(block,.98,cheer);
+    float lean=tension*(1.-joy)*(.57+.43*variation.x);
+    float scarf=step(.925-.18*joy,variation.z);
+    float arms=max(scarf,max(smoothstep(.86,.99,variation.z+.08*wave),smoothstep(.08,.75,joy-.46*variation.x)*(.73+.27*variation.y)));
     vec3 v=position+lift*arms;
     if(detail.x>3.5){
      v.y+=.031*wave*position.x;
      if(scarf<.5)v=vec3(0.);
     }
-    float jump=cheer*(.17+.17*sin(phase*2.4));
+    float jump=joy*(.17+.17*sin(phase*2.4));
     v.y*=.85+.21*variation.x;
     v.x*=.92+.17*variation.y;
     if(lift.y>.1)v.x+=arms*(.145*sin(phase)+.14*(variation.x-.5));
-    v.y+=jump+.022*wave;
-    v.x+=v.y*(.032*wave+.07*cheer*sin(phase*1.6));
-    v.z+=.075*variation.y;
+    float upper=max(0.,v.y-.4);
+    v.z+=.075*variation.y+.17*upper*lean;
+    v.y+=jump+.022*wave-.08*upper*lean;
+    v.x+=v.y*(.032*wave+.07*joy*sin(phase*1.6));
     vec3 skin=mix(vec3(.14,.063,.037),vec3(.68,.39,.24),variation.x);
     vec3 hair=mix(vec3(.026,.016,.016),vec3(.23,.125,.055),pow(variation.y,5.));
     vec3 c=detail.x<.5?vec3(.021,.032,.055):detail.x<1.5?tint:detail.x<2.5?skin:detail.x<3.5?hair:detail.x<4.5?trim:home;

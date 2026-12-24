@@ -15,6 +15,7 @@ import {cross} from './cross.js'
 import {followUp,looseShot,punch} from './rebound.js'
 const {max,min,abs,hypot,sign}=Math
 const teamStats=()=>({possession:0,attempts:0,passes:0,shots:0,saves:0,tackles:0,fouls:0})
+const numbers=[1,2,4,5,3,6,8,18,11,7,9]
 function turn(p,dx,dz,dt,rate=14){
  const diff=Math.atan2(dx,dz)-p.face
  p.face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*rate))
@@ -26,7 +27,7 @@ export class Match{
   this.fitness=quick?100:ready(c);this.start=quick||starter(c)?0:57
   this.stamina=this.fitness;this.time=0;this.clock=0;this.minute=this.start;this.cam=0
   this.officials=officials();this.players=[];releaseInput(this)
-  this.result={score:[0,0],teams:[teamStats(),teamStats()],goals:0,assists:0,passes:0,note:6}
+  this.result={score:[0,0],scoring:[],teams:[teamStats(),teamStats()],goals:0,assists:0,passes:0,note:6}
   this.pitch=pitchConditions(c)
   this.ball={x:0,z:0,y:.125,vx:0,vz:0,vy:0,spin:0,dip:0,pitch:this.pitch}
   this.elapsed=0
@@ -40,6 +41,10 @@ export class Match{
    this.players.push({side,j,dir,system,job:systems[system].roles[j],x:-x*dir,z:-z*dir,vx:0,vz:0,face:side?0:Math.PI,ax:x,az:z,age:0,kick:0,stun:0,save:null})
   }
   this.me=this.players[roleSlot(c.role)]
+  for(const p of this.players){
+   const number=numbers[p.j]
+   p.number=p===this.me?c.num:!p.side&&number===c.num?22:number
+  }
   this.reset(0)
   this.awaiting=true
  }
@@ -323,7 +328,6 @@ export class Match{
   const lift=chip?clamp(time*5.25+.29+power*.91,4.1,9.3):
    driven?.55+power*1.31:clamp(time*4.94+(power-.33)*2.8+max(0,power-.84)*7,.4,8.7)
   this.give(p,x+spread+p.dir*bend,p.dir*52.5,pace,lift,'shot')
-  if(range<29)this.notify('attack')
   this.ball.spin=spin
   this.ball.dip=driven?2.9:chip?-.42:placed?.21:.81*power
   this.ball.rollSpeed=pace*(chip?-.24:driven?.48:placed?.09:.23)
@@ -560,10 +564,7 @@ export class Match{
     punch(this,p)
     return
    }
-   if(this.shot&&keeper&&hand){
-    this.result.teams[p.side].saves++
-    this.lastSave=this.clock;this.saveSide=p.side
-   }
+   if(this.shot&&keeper&&hand)this.result.teams[p.side].saves++
    if(this.shot&&(keeper?hand&&!canCatch(this,p):velocity>17)){
     // A block or a parry leaves a live ball, not an automatic catch.
     looseShot(this,p)
@@ -572,7 +573,9 @@ export class Match{
      const side=(b.x-p.x)*Math.cos(p.face)-(b.z-p.z)*Math.sin(p.face)
      this.act(p,keeper?'parry':'block',.43,{height:b.y,foot:side>0?1:-1,x:b.x,z:b.z})
     }
-    this.impact('block',keeper?'glove':'block',velocity/27);this.notify(keeper?'save':'nearMiss')
+    this.impact('block',keeper?'glove':'block',velocity/27)
+    if(keeper)this.notify('save',p.side)
+    else this.notify('nearMiss')
     this.notify('info',keeper?'Kaleci çeldi':'Savunmadan döndü')
     return
    }
@@ -599,6 +602,10 @@ export class Match{
   if(end&&!directThrow&&abs(b.x)<3.66&&b.y<2.44){
    this.result.score[attacking]++
    this.scorer=this.last||touch;this.goalSide=attacking;this.celebrate=2.38
+   this.result.scoring.push({
+    minute:Math.max(1,Math.ceil(this.minute)),side:attacking,score:this.result.score.slice(),
+    number:this.scorer.number,own:this.scorer.side!==attacking,you:this.scorer===this.me
+   })
    this.goalTime=this.clock
    this.celebrant=this.scorer.side===attacking?this.scorer:this.players[11*attacking+10]
    this.goalFlank=sign(this.celebrant.x)||sign(b.x)||1

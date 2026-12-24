@@ -8,7 +8,7 @@ export async function matchBrowser(page,pic){
  const mixLevels=await page.evaluate(async ({code,files})=>{
   const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,hz*64,hz)}
+   constructor(){super(2,hz*79,hz)}
    async resume(){}
   }
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
@@ -20,20 +20,25 @@ export async function matchBrowser(page,pic){
   // Kickoff may arrive before decoding finishes, even with reactions disabled.
   mix.music('match');mix.windNoise(1,1);mix.sound('thunder')
   await mix.loadStands(files)
-  const play=(dir,z)=>mix.updateStadium({owner:{dir},ball:{x:0,z}})
+  const game={result:{score:[0,0]},clock:0,minute:12,hold:0,celebrate:0}
+  const play=(dir,z,dead=null)=>mix.updateStadium(mix.atmosphere({...game,owner:{dir,side:dir>0?1:0},ball:{x:0,z},dead}))
   const contact=(kind,force=1,pan=0,range=0)=>mix.sound('kick',{kind,force,pan,range})
   const muted={...opts,ambience:0}
   const events=[
    [3,()=>play(-1,-43)],[6,()=>play(1,-45)],
    [10,()=>{mix.listen({...opts,crowd:30});mix.sound('save')}],
    [14,()=>mix.sound('nearMiss')],[14.3,()=>mix.sound('goal')],
+   [25,()=>play(-1,-41.5,{kind:'penalty',run:0})],[28,()=>play(-1,0)],
    [42,()=>mix.music('break')],[44,()=>mix.music('match')],
    [46,()=>mix.listen({...opts,sound:false})],[48,()=>mix.listen(muted)],
-   [49,()=>{mix.sound('attack');mix.sound('goal');play(1,46)}],
+   [49,()=>{mix.sound('goal');play(1,46)}],
    [51,()=>contact('pass',.54)],[52,()=>contact('shot')],[53,()=>contact('shot',1,-.72)],
    [54,()=>contact('shot',1,0,28)],[55,()=>mix.listen({...muted,pitchVolume:0})],
    [56,()=>contact('shot')],[57,()=>mix.listen({...muted,crowd:30})],
-   [58,()=>mix.sound('save')],[60.5,()=>mix.sound('nearMiss')],[61,()=>mix.sound('goal',{away:true})]
+   [58,()=>mix.sound('save')],[60.5,()=>mix.sound('nearMiss')],
+   [61,()=>mix.sound('goal',mix.fanReaction({...game,cam:1},'goal',1))],
+   [64,()=>mix.sound('goal',mix.fanReaction({...game,cam:1,minute:89},'goal',0))],
+   [68,()=>mix.listen(muted)],[70,()=>mix.music('result')],[71,()=>mix.music('result')]
   ]
   const waits=events.map(([t])=>ctx.suspend(t))
   const rendering=ctx.startRendering()
@@ -52,19 +57,22 @@ export async function matchBrowser(page,pic){
     floor:Math.min(...Array.from({length:164},(_,i)=>rms(1+i/4,1.25+i/4))),
     paused:peak(43,44),resume:rms(45,46),masterOff:peak(47,48),fansOff:peak(49,51),
     contacts:[51,52,53,54,56].map(t=>peak(t,t+.3)),
-    save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),max:peak(0,64)
+    hush:rms(26,28),save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),home:rms(65,67),
+    whistles:[70,70.31,70.72].map(t=>peak(t,t+.28)),end:peak(72,79),max:peak(0,79)
    }
   })
- },{code:readFileSync('src/audio.js','utf8'),files})
+ },{code:readFileSync('src/audio.js','utf8')+'\n'+readFileSync('src/atmosphere.js','utf8'),files})
  for(const m of mixLevels){
   assert.ok(m.floor>.008&&m.calm>.015&&m.resume>.015,'continuous crowd through loops and resume')
   assert.ok(m.box>m.calm*1.15&&m.goal>m.box*1.2,'crowd should build under pressure and peak at a goal')
   assert.ok(m.paused<.00001&&m.masterOff<.00001&&m.fansOff<.00001)
   assert.ok(m.max<.92&&m.save>.005&&m.miss>.005&&m.away>.005)
+  assert.ok(m.hush<m.calm*.8&&m.whistles.every(x=>x>.01)&&m.end<.00001)
   const [pass,shot,,far,off]=m.contacts
   assert.ok(shot>pass&&pass>.003&&shot>far&&off<.00001)
  }
  assert.ok(mixLevels[0].contacts[2]>mixLevels[1].contacts[2]*2)
+ assert.ok(mixLevels[0].home>mixLevels[1].home&&mixLevels[0].away<mixLevels[1].away)
  console.log('Crowd RMS, calm / attack / goal',mixLevels.map(m=>[m.calm,m.box,m.goal].map(x=>x.toFixed(4))))
  // Also check the shipped bundle actually starts both recordings, only once.
  await page.addInitScript(()=>{

@@ -16,6 +16,7 @@ import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
 import {sound,listen,music,engineSound,loadStands,updateStadium} from './audio.js'
 import matchClips from './match-clips.js'
+import {fanReaction} from './atmosphere.js'
 import {espresso,held as handItem,hold,itemName,sip,transfer,capacity} from './belongings.js'
 import {bins} from './coffee.js'
 import {cars} from './car-specs.js'
@@ -38,7 +39,7 @@ async function readLegends(){
 readLegends()
 window.addEventListener('focus',readLegends)
 let c=read('career',null),state='menu',modal='',pausedFrom=false,keys={},world,match,field,quick=false,profile
-let current=0,started=false,busy=false,clock=0,toastTimer,goalTimer,lastUI=0,saved=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
+let current=0,started=false,busy=false,clock=0,toastTimer,lastUI=0,saved=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
 const save=()=>{if(c)write('career',c)}
 function toast(msg){
  $('#toast').textContent=msg;$('#toast').className='on';clearTimeout(toastTimer)
@@ -584,16 +585,18 @@ function startmatch(){
 }
 function gameEvent(type,data){
  if(type==='end'){
-  sound('whistle');endMatch(data)
+  endMatch(data)
  }else if(type==='info')toast(data)
- else if(type==='goal'){
-   sound('goal',{away:!!data})
-   $('#matchInfo').textContent=data?'Rakip gol':'GOOOL!'
-   clearTimeout(goalTimer);goalTimer=setTimeout(()=>{if($('#matchInfo'))$('#matchInfo').textContent=''},2300)
+ else if(type==='goal'||type==='save'||type==='nearMiss'){
+   field.reaction=fanReaction(match,type,data)
+   sound(type,field.reaction)
+   if(type!=='goal')return
+   $('#toast').className=''
+   $('#goalBanner').innerHTML=ui.goalBanner(match)
  }else sound(type,data)
 }
 function endMatch(data){
- clearTimeout(toastTimer);clearTimeout(goalTimer);$('#toast').className=''
+ clearTimeout(toastTimer);$('#toast').className=''
  if(!quick)story.gamePhoto(c,data)
  const r=quick?{...data,foe:sim.opponent(profile)}:sim.settle(c,data)
  if(!quick)save()
@@ -602,6 +605,7 @@ function endMatch(data){
 function updateScore(){
  const m=match,r=m.result,b=m.ball,g=$('#radar').getContext('2d')
  $('#keys').hidden=g.canvas.hidden=$('#player').hidden=m.celebrate>0
+ $('#goalBanner').hidden=m.celebrate<=0
  const phase=(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
  if(m.tips!==phase){
   m.tips=phase
@@ -1003,7 +1007,7 @@ let prev=0
 function tick(ms){
  const dt=Math.min(.14,(ms-prev)/1000);prev=ms;clock+=dt
  engineSound(state==='life'&&c.driving&&!modal&&!busy&&!world.auto?.busy&&!failure(c.car)?world.auto.drive:null,world?.pov)
- music(state==='match'?(modal?'break':'match'):state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
+ music(state==='match'?(modal==='result'?'result':modal?'break':'match'):state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
  if(state==='menu'){rainDraw()}
  if(modal==='drill')updatePractice(dt)
  if(state==='life'&&!busy&&(!modal||modal==='work')){
@@ -1031,8 +1035,7 @@ function tick(ms){
  }
  if(state==='match'&&!busy&&!modal){
    match.update(dt)
-   updateStadium(match)
-   field.move(dt);updateScore()
+   field.move(dt);updateStadium(field.crowd);updateScore()
  }
  if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)
  modeBefore=state

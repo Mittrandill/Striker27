@@ -1,5 +1,6 @@
 import {T,V,cam,scene,light,group,box,cyl,beam,floor,flat,human,canvasMat,poster,blob,batch,PI,sin,cos,hypot,min,max} from './engine.js'
 import {scoreboards,tiers,pitchside,floodlights} from './arena.js'
+import {atmosphere} from './atmosphere.js'
 import {clubs,clamp} from './data.js'
 import {Weather} from './weather.js'
 import {ball} from './props.js'
@@ -109,11 +110,6 @@ function stadium(m){
    box(p,.34,.23,.02,s*34+.17,1.34,k*52.5,'#ef3428')
   }
  }
- const board=canvasMat(2048,112,(q,w,h)=>{
-  q.fillStyle='#0f1c34';q.fillRect(0,0,w,h);q.fillStyle='#bdff36';q.fillRect(0,0,w/2,h)
-  q.font='italic 900 72px Arial';q.textAlign='center';q.fillStyle='#0c1826';q.fillText('S T R I K E R   27',512,82)
-  q.fillStyle='white';q.fillText('B O Ğ A Z    A R E N A',1536,82)
- })
  for(let j=0;j<4;j++){
   const side=group(p);side.rotation.y=j*PI*.5
   const d=j%2?39.5:59,w=j%2?152:114
@@ -134,7 +130,7 @@ function stadium(m){
   const n=j%2?6:4
   for(let i=0;i<n;i++){
    if(j===1&&(i===2||i===3))continue
-   poster(side,19.56,.993,(i-(n-1)*.5)*19.56,.539,-d,board)
+   poster(side,19.56,.993,(i-(n-1)*.5)*19.56,.539,-d,score.board)
   }
   batch(side)
   // The floodlights hang below the roof. The roof should never cast a hard
@@ -158,7 +154,7 @@ export class Field{
   this.humans=m.players.map((p,i)=>{
    const c=m.c,a=clubs[p.side?m.foe:c.club],me=p===m.me
    const shirt=p.j?a[2]:p.side?'#ffb617':'#ed4094',trim=p.j?a[3]:navyColor()
-   return human(scene,{onPitch:true,gloves:!p.j,shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:me?c.num:([1,2,4,5,3,6,8,18,11,7,9][p.j]===c.num?22:[1,2,4,5,3,6,8,18,11,7,9][p.j]),name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
+   return human(scene,{onPitch:true,gloves:!p.j,shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:p.number,name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
   })
   this.officials=m.officials.map(makeOfficial)
   this.receiver=fieldRing('#86edff',.52,.567)
@@ -177,12 +173,13 @@ export class Field{
   }
   this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
   this.arena.score.update()
+  const crowd=this.crowd=atmosphere(m,this.reaction)
   this.arena.fans.forEach((u,j)=>{
    u.clock.value=m.clock+j
-   const goal=m.celebrate>0&&m.goalSide===(j===0?1:0)
-   const save=m.clock-(m.lastSave??-10)<1.08&&m.saveSide===(j===0?1:0)
-   const excitement=goal?min(1,m.celebrate*2):save?.59:m.shot?.25:0
-   u.cheer.value+=(excitement-u.cheer.value)*(1-Math.exp(-dt*6.5))
+   const target=j===0?crowd.away:crowd.home
+   const speed=target>u.cheer.value?(j%2?5:9):3.8
+   u.cheer.value+=(target-u.cheer.value)*(1-Math.exp(-dt*speed))
+   u.tension.value+=(crowd.tension-u.tension.value)*(1-Math.exp(-dt*4.6))
   })
   for(const react of this.arena.nets)react(m)
   this.receiver.visible=!!m.receiver&&!m.receiver.side&&m.celebrate<=0

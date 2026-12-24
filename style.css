@@ -203,6 +203,11 @@ header{position:absolute;inset:3.2% 2.45% auto;gap:10px}
 .matchStats span{text-align:center;color:#cbdce2;font-size:12px}
 .matchStats b:first-child{color:var(--lime)}
 .matchStats b:last-child{text-align:right}
+.goalList{font-size:13px;font-variant-numeric:tabular-nums;margin:0 0 12px;padding:4px 10px;background:#060e1e80;border-radius:5px}
+.goalList>div{display:grid;grid-template-columns:32px 40px 1fr auto;align-items:center;gap:6px;padding:7px 0}
+.goalList>div+div{border-top:1px solid var(--line)}
+.goalList b:first-child{color:var(--lime)}
+.goalList span{color:#cad9e7;font-size:12px}
 @media(max-width:420px){.matchStats>div{padding:4px 0;font-size:12px}.matchStats span{font-size:11px}}
 @media(max-height:470px){#keys~#touch .actions{max-width:226px}#keys~#touch .actions button{width:47px;height:47px}}
 .fixture>div{display:grid;justify-items:center;text-align:center;font-weight:700;gap:9px;width:42%;font-size:14px}
@@ -225,6 +230,17 @@ tr :first-child{text-align:left}
 .chosen i{outline:2px solid white;outline-offset:1px}
 .pause{position:absolute;top:3%;right:2.45%;width:47px;height:44px}
 #score{position:absolute;top:3%;left:2.45%}
+#goalBanner{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);pointer-events:none;width:min(340px,92vw)}
+#goalBanner>div{display:flex;align-items:stretch;color:white;background:#071427f5;border-radius:6px;overflow:hidden;box-shadow:0 5px 20px #0004}
+#goalBanner b{display:grid;place-items:center;min-width:74px;font:italic 900 32px Barlow;background:var(--shirt);color:var(--trim);border-right:4px solid var(--trim)}
+#goalBanner>div>div{padding:10px 16px}
+#goalBanner small{display:block;color:#ccdae3;font-size:12px;font-weight:650}
+#goalBanner strong{font:italic 900 25px Barlow;text-transform:uppercase}
+@media(pointer:coarse){#goalBanner{top:calc(3% + 58px);bottom:auto}}
+@media(prefers-reduced-motion:no-preference){
+ #goalBanner>div{animation:goalIn .24s ease-out}
+ @keyframes goalIn{from{opacity:0;transform:translateY(12px)}}
+}
 .scoreboard{overflow:hidden;border-radius:6px;background:#0a1627ef;height:42px;font:800 20px Barlow}
 .scoreboard span,.scoreboard b{display:grid;place-items:center;height:100%;padding:0 13px}
 .scoreboard b{background:var(--lime);color:var(--ink);letter-spacing:.13em}

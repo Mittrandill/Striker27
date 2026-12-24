@@ -4,6 +4,8 @@ import {createCareer} from '../src/career.js'
 import {challenge,press} from '../src/duels.js'
 import {catchBall,keeperContact,keeperPlan} from '../src/keeper.js'
 import {support} from '../src/team-play.js'
+import {atmosphere,fanReaction} from '../src/atmosphere.js'
+import {setPiece} from '../src/set-pieces.js'
 
 function play(){
  const events=[]
@@ -226,4 +228,35 @@ for(const hz of [30,60,120]){
  assert.ok(far.x<0&&far.z<m.ball.z&&far.z>=-41)
  assert.ok(midfield.z>far.z)
 }
-console.log('Match flow: saves, cradle, recovery, distribution, deflection, tackles, whistle timing, cancelled shots and support runs passed')
+for(const side of [0,1]){
+ const m=play(),end=side?'away':'home',other=side?'home':'away',dir=side?1:-1
+ m.cam=1
+ m.take(m.players[side*11+9])
+ m.ball.z=dir*43
+ const early=atmosphere(m)
+ assert.ok(early.pressure&&early[end]>early[other]&&early.pan*dir>0)
+ m.minute=89
+ assert.ok(atmosphere(m).energy>early.energy)
+ m.result.score[side]=3
+ assert.equal(atmosphere(m).energy,early.energy)
+ m.take(m.players[(1-side)*11])
+ assert.equal(atmosphere(m).energy,0,'keeper possession settles the stands')
+ const save=fanReaction(m,'save',1-side)
+ assert.ok(atmosphere(m,save)[other]>.4)
+ setPiece(m,'corner',side,33,52*dir)
+ assert.ok(atmosphere(m).energy>0)
+ setPiece(m,'penalty',side,0,41*dir)
+ const quiet=atmosphere(m)
+ m.dead.run=0
+ assert.ok(quiet.energy<0&&atmosphere(m).energy<quiet.energy&&!quiet.pressure)
+ const comfortable=fanReaction(m,'goal',side)
+ m.result.score[side]=1
+ const winner=fanReaction(m,'goal',side)
+ assert.ok(winner.weight>comfortable.weight&&winner.pan*dir>0)
+ m.reset(1-side)
+ m.clock+=3.5
+ assert.ok(atmosphere(m,winner)[end]>.8&&atmosphere(m,winner)[other]===0)
+ m.clock+=3
+ assert.equal(atmosphere(m,winner)[end],0)
+}
+console.log('Match flow: saves, cradle, recovery, distribution, deflection, tackles, whistle timing, cancelled shots, support runs and stadium reactions passed')

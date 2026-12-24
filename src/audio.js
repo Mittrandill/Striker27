@@ -1,7 +1,8 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stadiumBus,stands,terraces,pitchBus,musicLevel=0,crowdReady
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
-let liveCue,reactAfter=0,pressureAfter=0,attackUntil=0,nextCheck=0,excitement=0
+let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing=false
+const inStadium=zone=>zone==='match'||zone==='break'||zone==='result'
 
 export function loadStands(sources){
  if(!ctx)return
@@ -19,10 +20,12 @@ function startFans(){
  // The two recordings wrap at different times. Keep their playheads on pause.
  for(const [id,level] of [['terrace',.44],['supporters',.23]]){
   if(!clips[id]||loops.has(id))continue
-  const source=ctx.createBufferSource(),out=gain(terraces,0)
+  const source=ctx.createBufferSource(),stereo=ctx.createStereoPanner(),out=gain(stereo,0)
+  stereo.connect(terraces)
+  stereo.pan.value=id==='terrace'?pan:0
   source.buffer=clips[id];source.loop=true;source.connect(out)
-  source.start();out.gain.setTargetAtTime(level,ctx.currentTime,.28)
-  loops.set(id,{source,out,level})
+  source.start();out.gain.setTargetAtTime(level*(1+.75*excitement),ctx.currentTime,.28)
+  loops.set(id,{source,out,level,stereo})
  }
 }
 function fadeCue(t){
@@ -32,22 +35,35 @@ function fadeCue(t){
  liveCue=null
 }
 function stadiumMode(zone,t){
+ stadiumBus.gain.cancelScheduledValues(t)
+ if(zone==='result'){
+  // Let the whistle and the stands carry over the results screen once.
+  finalWhistle(t)
+  stadiumBus.gain.setTargetAtTime(0,t+1.55,.59)
+  for(const {source} of loops.values())source.stop(t+5.8)
+  return
+ }
  const playing=zone==='match'
  stadiumBus.gain.setTargetAtTime(playing?1:0,t,playing?.12:.045)
  if(playing){startFans();return}
  fadeCue(t)
- reactAfter=attackUntil=nextCheck=excitement=0
+ reactAfter=nextCheck=excitement=pan=0
+ pressing=false
  lastContact.clear()
- for(const {source,out,level} of loops.values()){
-  if(zone==='break')out.gain.setTargetAtTime(level,t,.18)
+ for(const {source,out,level,stereo} of loops.values()){
+  if(zone==='break'){
+   out.gain.setTargetAtTime(level,t,.18)
+   stereo.pan.setTargetAtTime(0,t,.18)
+  }
   else source.stop(t+.35)
  }
  if(zone!=='break'){loops.clear();pressureAfter=0}
 }
-function cue(id,bus,level,t){
+function cue(id,bus,level,t,position){
  if(!clips[id])return
  fadeCue(t)
- const source=ctx.createBufferSource(),out=gain(bus,level)
+ const source=ctx.createBufferSource(),stereo=ctx.createStereoPanner(),out=gain(stereo,level)
+ stereo.pan.value=position;stereo.connect(bus)
  source.buffer=clips[id];source.connect(out);source.start(t+.07)
  liveCue={source,out}
  source.onended=()=>{if(liveCue?.source===source)liveCue=null}
@@ -57,34 +73,33 @@ function variant(group,count){
  variants.set(group,n)
  return n
 }
-function reaction(k,t,away){
- if(mode!=='match')return
- if(k==='attack'){attackUntil=t+1.1;return}
- if(k!=='goal'&&t<reactAfter)return
+function reaction(k,t,{side=0,weight=1,pan=0}={}){
+ if(mode!=='match'||k!=='goal'&&t<reactAfter)return
  pressureAfter=t+8
  reactAfter=t+(k==='goal'?6:2.2)
- if(k==='goal')cue(away?'away':'roar',stands,away?.83:1.18,t)
- else if(k==='save')cue('save',stands,.69,t)
- else cue(variant('miss',2)?'close':'gasp',stands,.71,t)
+ if(k==='goal')cue(side?'away':'roar',stands,(side?.83:1.18)*weight,t,pan)
+ else if(k==='save')cue('save',stands,.69*weight,t,pan)
+ else cue(variant('miss',2)?'close':'gasp',stands,.71*weight,t,pan)
 }
-// Follow the attacking side. A keeper carrying the ball in their own box
-// should settle the ground even if the ball is close to the goal line.
-export function updateStadium(m){
+export function updateStadium(crowd){
  if(!ctx||mode!=='match'||ctx.currentTime<nextCheck)return
  const t=ctx.currentTime
  nextCheck=t+.1
- const {x,z}=m.ball,dir=(m.owner||m.last)?.dir
- const distance=dir?Math.hypot(x,52.5-z*dir):53
- const stopped=m.awaiting||m.dead||m.foul||m.celebrate>0
- const danger=stopped?0:t<attackUntil?1:Math.min(1,Math.max(0,(35-distance)/23))
- if(danger>.72&&excitement<=.72&&t>=pressureAfter){
-  cue('pressure',terraces,.48,t)
+ if(crowd.pressure&&!pressing&&t>=pressureAfter){
+  cue('pressure',terraces,.48,t,crowd.pan)
   pressureAfter=t+11
  }
- if(Math.abs(danger-excitement)<.035&&(danger>.72)===(excitement>.72))return
- const tau=danger>excitement?.32:1.45
- excitement=danger
- for(const {out,level} of loops.values())out.gain.setTargetAtTime(level*(1+.75*danger),t,tau)
+ pressing=crowd.pressure
+ // Keep the quieter spectators wide. Only the louder stand follows play.
+ if(Math.abs(crowd.pan-pan)>.025){
+  pan=crowd.pan
+  loops.get('terrace')?.stereo.pan.setTargetAtTime(pan,t,.34)
+ }
+ const energy=crowd.energy
+ if(Math.abs(energy-excitement)<.025)return
+ const tau=energy<0?.22:energy>excitement?.32:1.45
+ excitement=energy
+ for(const {out,level} of loops.values())out.gain.setTargetAtTime(level*(1+.75*energy),t,tau)
 }
 function gain(to,v){
  const g=ctx.createGain();g.connect(to);g.gain.value=v;return g
@@ -121,7 +136,7 @@ export function listen(opts){
  pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180
  stands.gain.setTargetAtTime((opts.crowd??30)/100,ctx.currentTime,.05)
- bg.gain.setTargetAtTime(mode==='match'||mode==='break'?0:musicLevel,ctx.currentTime,.12)
+ bg.gain.setTargetAtTime(inStadium(mode)?0:musicLevel,ctx.currentTime,.12)
  rainMix.gain.setTargetAtTime(((opts.rain??60)/100)**1.5,ctx.currentTime,.09)
 }
 
@@ -166,7 +181,7 @@ let lastAir=-1
 export function windNoise(wind,rain,inside=false){
  if(!ctx||ctx.currentTime-lastAir<.18)return
  lastAir=ctx.currentTime
- const attenuation=mode==='match'||mode==='break'?0:inside?.16:1
+ const attenuation=inStadium(mode)?0:inside?.16:1
  gusts.gain.setTargetAtTime(wind*.195*attenuation,lastAir,.38)
  rainFilter.frequency.setTargetAtTime(inside?720:1850,lastAir,.23)
  showers.gain.setTargetAtTime(attenuation?rain*.19*(inside?.32:1):0,lastAir,.42)
@@ -230,6 +245,17 @@ const pitchMix={
  slide:[15,1,.105,4400,.25],net:[16,1,.19,6600,.32],post:[17,1,.22,5300,.22],
  whistle:[18,1,.075,4800,.22]
 }
+// Two shortened cuts followed by the complete recorded whistle.
+function finalWhistle(t){
+ if(!clips.field)return
+ const [slot,,level]=pitchMix.whistle
+ for(const delay of [.03,.34,.74]){
+  const source=ctx.createBufferSource(),out=gain(pitchBus,level*.78)
+  source.buffer=clips.field;source.connect(out)
+  if(delay<.7)out.gain.setTargetAtTime(0,t+delay+.16,.025)
+  source.start(t+delay,slot*.72,.72)
+ }
+}
 function playPitch(kind,contact,t){
  if(mode!=='match'||!clips.field||!pitchMix[kind])return
  const [first,count,level,cutoff,interval]=pitchMix[kind]
@@ -250,9 +276,9 @@ function playPitch(kind,contact,t){
 }
 export function sound(k,contact){
  if(!ctx)return
- if((mode==='match'||mode==='break')&&k==='thunder')return
+ if(inStadium(mode)&&k==='thunder')return
  const t=ctx.currentTime
- if(k==='goal'||k==='save'||k==='nearMiss'||k==='attack')return reaction(k,t,contact?.away)
+ if(k==='goal'||k==='save'||k==='nearMiss')return reaction(k,t,contact)
  if(contact?.kind||k==='whistle')return playPitch(contact?.kind||k,contact,t)
  if(k==='indicator'){hiss(1240,.17,.043,t);tone(630,.048,.05,t,370)}
  if(k==='horn'){tone(392,.15,.34,t,388,'square');tone(494,.085,.31,t,490,'triangle')}
@@ -296,14 +322,14 @@ export function music(zone){
  const t=ctx.currentTime
  if(zone!==mode||!next){
   mode=zone;next=t+1
-  const stadium=zone==='match'||zone==='break'
+  const stadium=inStadium(zone)
   amb.gain.setTargetAtTime(stadium?0:zone==='street'?.064:.013,t,.055)
   stadiumMode(zone,t)
   bg.gain.setTargetAtTime(stadium?0:musicLevel,t,.07)
   if(stadium){gusts.gain.setTargetAtTime(0,t,.05);showers.gain.setTargetAtTime(0,t,.05)}
  }
  if(zone==='menu')windNoise(0,0)
- if(zone==='match'||zone==='break'||when>t+.08)return
+ if(inStadium(zone)||when>t+.08)return
  const n=Math.max(t+.012,when)
  const f=[55,65.405,49,43.65][Math.floor(beat/16)%4]
  const high=mode==='menu'||mode==='cafe'||mode==='gym'

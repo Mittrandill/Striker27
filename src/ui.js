@@ -170,7 +170,7 @@ export function lineup(c,quick,layout,keys,live=false){
  (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
 }
 export function matchHUD(){
- return '<div id="score"></div><div id="matchInfo"></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
+ return '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
  '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+touch(true)
 }
 export function matchTips(k,phase){
@@ -178,6 +178,23 @@ export function matchTips(k,phase){
  const pairs=defending?[[k.pass,'Pres'],[k.shoot,'Top kap'],[k.loft,'Kay'],[k.through,'Kaleciyi çıkar']]:
   [[k.pass,ask?'Pas iste':'Pas'],[k.shoot,ask?'Tek vuruş':'Şut'],[k.loft,ask?'Orta iste':'Orta'],[k.through,'Ara pas']]
  return '<strong>'+k.move+'　·　'+k.run+' Sprint</strong>'+pairs.map(([key,hint])=>'<div><kbd>'+key+'</kbd>'+hint+'</div>').join('')+'<small>Esc　Taktikler ve tuşlar</small>'
+}
+function scorer(g){
+ return '#'+g.number+(g.you?' · Sen':'')+(g.own?' · Kendi kalesine':'')
+}
+export function goalBanner(m){
+ const g=m.result.scoring.at(-1),club=clubs[g.side?m.foe:m.c.club]
+ const diff=g.score[g.side]-g.score[1-g.side]
+ const message=diff===0?'Beraberlik golü':diff===1?'Öne geçti':'Gol'
+ return '<div style="--shirt:'+club[2]+';--trim:'+club[3]+'"><b>'+g.minute+'′</b><div><small>'+
+  message+'　·　'+scorer(g)+'</small><strong>'+club[0]+'</strong></div></div>'
+}
+function goalList(c,r){
+ if(!r.scoring?.length)return ''
+ return '<section class="goalList" aria-label="Goller">'+r.scoring.map(g=>{
+  const club=clubs[g.side?r.foe:c.club]
+  return '<div><b>'+g.minute+'′</b><strong>'+club[1]+'</strong><span>'+scorer(g)+'</span><b>'+g.score.join(' – ')+'</b></div>'
+ }).join('')+'</section>'
 }
 function matchStats(r){
  if(!r.teams)return ''
@@ -195,7 +212,7 @@ function matchStats(r){
 }
 export function results(c,r,quick){
  return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+'<div class="fixture">'+badge(c.club)+'<b>'+r.score.join(' – ')+'</b>'+badge(r.foe)+'</div>'+
- matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
+ goalList(c,r)+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
  (quick?'':row('Gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
  btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')

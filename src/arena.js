@@ -5,15 +5,47 @@ const rail='#92a7ac',steel='#354958',navy='#101c2a'
 const dark='#091522'
 const pad=n=>String(n).padStart(2,'0')
 
-// Both end screens share one texture, updated only when a digit changes.
+// A single texture feeds every pitchside panel, including goal celebrations.
+function paintPanels(ctx,team){
+ ctx.fillStyle=team?team[2]:dark
+ ctx.fillRect(0,0,2048,112)
+ ctx.fillStyle=team?team[3]:'#bdff36'
+ ctx.fillRect(0,0,1024,112)
+ ctx.textAlign='center'
+ ctx.font='italic 900 72px Arial'
+ ctx.fillStyle=team?team[2]:navy
+ ctx.fillText(team?team[0].toLocaleUpperCase('tr-TR'):'S T R I K E R   27',512,82,935)
+ ctx.fillStyle=team?team[3]:'#ffffff'
+ ctx.fillText(team?'G O L !':'B O Ğ A Z    A R E N A',1536,82,945)
+ if(team)for(const dir of [-1,1]){
+  for(let j=0;j<3;j++){
+   const x=1536+dir*(271+68*j)
+   ctx.beginPath()
+   ctx.moveTo(x,0);ctx.lineTo(x-dir*43,56);ctx.lineTo(x,112)
+   ctx.lineTo(x+dir*30,112);ctx.lineTo(x-dir*13,56);ctx.lineTo(x+dir*30,0)
+   ctx.fill()
+  }
+ }
+ ctx.fillStyle='#00000022'
+ for(let y=0;y<112;y+=4)ctx.fillRect(0,y,2048,1)
+}
+
+// Both end screens share one texture, updated only on score or clock changes.
 export function scoreboards(m){
  const home=clubs[m.c.club],away=clubs[m.foe]
  const screen=canvasMat(1024,288,()=>{})
+ const board=canvasMat(2048,112,()=>{})
  const canvas=screen.map.image,ctx=canvas.getContext('2d')
- let last
+ let last,shown
  function update(){
   const [a,b]=m.result.score
-  const clock=pad(Math.floor(m.minute))+':'+pad(Math.floor(m.minute%1*60))
+  const team=m.clock-m.goalTime<3.5?(m.goalSide?away:home):null
+  if(shown!==team){
+   shown=team
+   paintPanels(board.map.image.getContext('2d'),team)
+   board.map.needsUpdate=true
+  }
+  const clock=team?'GOL!':pad(Math.floor(m.minute))+':'+pad(Math.floor(m.minute%1*60))
   const value=a+'   –   '+b,stamp=value+clock
   if(last===stamp)return
   last=stamp
@@ -25,11 +57,12 @@ export function scoreboards(m){
    ctx.font='900 88px Arial';ctx.fillText(team[1],x+131,174)
   }
   ctx.font='900 148px Arial';ctx.fillStyle='#ffffff';ctx.fillText(value,512,155,422)
-  ctx.font='bold 76px monospace';ctx.fillStyle='#adf7da';ctx.fillText(clock,512,251)
+  if(team){ctx.fillStyle=team[2];ctx.fillRect(262,175,500,113)}
+  ctx.font='bold 76px monospace';ctx.fillStyle=team?team[3]:'#adf7da';ctx.fillText(clock,512,251)
   screen.map.needsUpdate=true
  }
  update()
- return {screen,update}
+ return {screen,board,update}
 }
 
 function ribbon(team,section){
