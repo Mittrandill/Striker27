@@ -92,7 +92,9 @@ Araba, kahve ve bagaj akışlarını sınamak için yerel sunucu açıkken `npm 
 | Kayarak müdahale | F |
 | Çalım, sprint, yayın kamerası | L, Shift, C |
 
-**Maç içinde** • Sert pas gelirken E tuşunu basılı tutarak ilk dokunuşa hazırlan. Topu aldıktan sonra E ile yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Kaleci açıldığında V ile aşırtmayı dene. Düz sprinti baskı karşılamadan önce L ile yön değiştir veya pas verip savunmanın arkasına koş. Yağış topun sekmesini ve çimdeki hızını değiştirir. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.
+**Pas ve ilk kontrol** • Yerden pas gelirken yön tuşunu basılı tutabilirsin. Oyuncun topun yoluna doğru adımını ayarlar. Sert paslarda E ile ilk dokunuşa hazırlan. Topu aldıktan sonra E ile yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Yağış topun sekmesini ve çimdeki hızını değiştirir.
+
+**Kaleciyle karşı karşıya** • Önünde savunmacı kalmadığında kaleci açıyı kapatmak için öne çıkar. Topu fazla açarsan üzerine hamle yapar. Kaleci açıldığında V ve Boşluk ile aşırtma dene veya yana yönelip L ile çalım at. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.
 
 **Tekrarlanabilir maç testi** • `node tests/match-lab.mjs 6 0 --compare` aynı altı karşılaşmayı 30, 60 ve 120 FPS’de oynatır. Her saniye 22 oyuncunun ve topun konumunu, hızını ve oyuncuların hareketlerini karşılaştırır. Maç sonunda skoru, oyuncu puanını ve iki takımın istatistiklerini denetler. İkinci sayı ilk maçın numarasıdır. Belirli bir maçı tek başına denemek için ilk sayıyı 1 yap.
 

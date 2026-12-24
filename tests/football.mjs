@@ -44,7 +44,7 @@ volley.take(teammate)
 Object.assign(volley.ball,{x:0,z:5})
 volley.pass(teammate,volley.me)
 volley.key('Space',true);volley.key('Space',false)
-volley.update(.44)
+while(volley.receiver&&volley.clock<.65)volley.update(1/120)
 assert.ok(volley.shot&&volley.last===volley.me&&!volley.owner)
 
 for(const side of [-1,1]){

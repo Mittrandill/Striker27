@@ -32,17 +32,18 @@ for(const lane of [-25,-16,-10,-5,0,5,10,16,25]){
 {
  const m=play()
  m.key('ShiftLeft',true)
- m.update(.75)
+ // Cut when the first presser is three metres from the ball.
+ while(m.clock<1.2&&(!m.tactics||distance(m.ball,m.tactics.press)>3.1))m.update(1/120)
  const first=m.tactics.press
  m.key('KeyD',true);m.key('KeyL',true);m.update(.425)
  m.key('KeyD',false);m.update(.32)
- assert.ok(m.owner===m.me&&m.me.z<-9&&!m.foul)
+ assert.ok(m.owner===m.me&&m.me.z<first.z-1&&!m.foul)
  assert.notEqual(m.tactics.press,first)
 }
 {
  const m=play()
  for(const p of m.players)if(p.side&&p.j)Object.assign(p,{stun:6,x:21})
- m.key('ShiftLeft',true);m.update(4)
+ m.key('ShiftLeft',true);m.update(4.8)
  assert.ok(m.owner===m.me&&m.me.z<-28)
 }
 for(const side of [0,1]){

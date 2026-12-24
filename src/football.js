@@ -44,7 +44,7 @@ export function passTarget(players,p,aim,mode){
 // pushes the ball ahead, with a longer stride when running into space.
 export function carry(b,p,dt,skill,feint,close=false){
  const speed=hypot(p.vx,p.vz),run=min(1,speed/8)
- const pace=min(1,speed*1.9)*(1.61+run*.98+(close?.48:0))
+ const pace=min(1,speed*1.9)*(1.5+run*.86+(close?.48:0))
  const old=p.stride
  p.stride+=dt*pace
  const touch=Math.floor(old)!==Math.floor(p.stride)
@@ -52,10 +52,11 @@ export function carry(b,p,dt,skill,feint,close=false){
  const fx=sin(p.face),fz=cos(p.face)
  const marker=p.protect
  const shield=marker?clamp((p.x-marker.x)*fz-(p.z-marker.z)*fx,-1,1):0
- const side=.098*foot*cos(phase*Math.PI)+feint*.36+shield*.21
+ const cradle=p.trap?max(0,1-p.age/(p.trap+.08)):0
+ const side=(.098+.19*cradle)*foot*cos(phase*Math.PI)+feint*.36+shield*.21
  const alignment=(fx*p.vx+fz*p.vz)/max(.2,speed)
  const turning=clamp(1-alignment,0,1)*run
- const stride=run*(.31+.29*(1-skill))*(1-turning)*(close?.42:1)
+ const stride=run*(.235+.22*(1-skill))*(1-turning)*(close?.42:1)
  const lead=(close?.35:.405)+stride*(.27+.73*sin(phase*Math.PI))-.11*turning
  const dx=p.x+fx*lead+fz*side-b.x,dz=p.z+fz*lead-fx*side-b.z
  const settle=p.trap?clamp(p.age/p.trap,.15,1):1
@@ -64,7 +65,7 @@ export function carry(b,p,dt,skill,feint,close=false){
  b.vx+=(p.vx+dx*control-b.vx)*pull
  b.vz+=(p.vz+dz*control-b.vz)*pull
  if(touch){
-  b.vx+=fx*stride*7.8;b.vz+=fz*stride*7.8
+  b.vx+=fx*stride*6.4;b.vz+=fz*stride*6.4
  }
  b.x+=b.vx*dt;b.z+=b.vz*dt
  if(b.y>.26){

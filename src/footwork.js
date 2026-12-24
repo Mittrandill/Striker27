@@ -10,14 +10,14 @@ export function drive(p,dx,dz,speed,dt,grip,hero){
  const fx=v>.25?p.vx/v:sin(p.face),fz=v>.25?p.vz/v:cos(p.face)
  const along=ax*fx+az*fz,across=ax*fz-az*fx
  const sprint=clamp((v-3)/5,0,1)
- const limit=along<0?21:hero?15.3:13.8
- const lateral=(hero?17:16)-4.2*sprint
+ const limit=along<0?18:hero?11.6:10.85
+ const lateral=(hero?15:14)-3.2*sprint
  const demand=hypot(along/limit,across/lateral)
  const scale=min(1,dt*grip/max(1e-6,demand))
  p.vx+=ax*scale;p.vz+=az*scale
  const response=1-exp(-dt*12)
  const bank=clamp(across*scale/(dt*lateral),-1,1)*min(1,v/4)
- const brake=clamp(-along*scale/(dt*21),0,1)*min(1,v/4)
+ const brake=clamp(-along*scale/(dt*18),0,1)*min(1,v/4)
  p.bank+=(bank-p.bank)*response
  p.brake+=(brake-p.brake)*response
  p.x=clamp(p.x+dt*p.vx,-33.74,33.74);p.z=clamp(p.z+dt*p.vz,-52.1,52.1)

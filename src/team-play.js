@@ -1,40 +1,57 @@
 import {clamp} from './data.js'
 import {distance} from './football.js'
 import {crossTarget} from './duels.js'
+import {line} from './officials.js'
 
 const {abs,min,max,hypot,sign}=Math
 
-// Meet the pass on its flight path. For a through ball, keep running into
-// space until the receiver can intercept, instead of turning back too soon.
-export function meetPass(m,p){
- const b=m.ball,t=m.target,dx=p.x-b.x,dz=p.z-b.z
- const speed2=b.vx*b.vx+b.vz*b.vz
- if(speed2<1)return b
- const eta=clamp((dx*b.vx+dz*b.vz)/speed2,0,.68)
+// Run to the passing lane. Allow the receiver to check towards the ball
+// or continue upfield, trimming sideways movement as contact approaches.
+export function meetPass(m,p,input){
+ const b=m.ball,t=m.target,speed=hypot(b.vx,b.vz)
+ if(speed<1)return b
  if(t.mode==='loft'||t.mode==='cross'||t.mode==='throw')return b.y>1.44||b.vy>2?t:b
- const speed=Math.sqrt(speed2)
- if(t.mode==='through'&&eta>.11){
-  const dx=t.x-p.x,dz=t.z-p.z
-  const reach=min(1,2.1/max(.1,hypot(dx,dz)))
-  return {x:t.x+dx*reach,z:t.z+dz*reach}
- }
- if(eta>.58)return t
- const intercept=max(0,eta-.29/speed)
- return {x:b.x+b.vx*intercept,z:b.z+b.vz*intercept}
+ const ux=b.vx/speed,uz=b.vz/speed
+ const along=(p.x-b.x)*ux+(p.z-b.z)*uz
+ const target=(t.x-b.x)*ux+(t.z-b.z)*uz
+ const eta=max(0,target/speed)
+ const run=input?input.x*ux+input.z*uz:0
+ const checking=run<0?min(1.28,eta*2.2)*run:run*.54
+ // When the ball comes from behind, stay moving in the same direction
+ // at a speed the pass can overtake. Don't pivot back towards the passer.
+ const stride=max(0,run)*min(5.1,speed*.53)
+ const ahead=max(0,target+checking,stride>0?along+stride/5.6:0)
+ const point=t.mode==='through'?ahead:clamp(ahead,max(0,along-1.8),max(0,along+4.8))
+ const side=input?(input.x*uz-input.z*ux)*min(1.1,eta*eta):0
+ const x=b.x+ux*point+uz*side,z=b.z+uz*point-ux*side
+ const moving=input&&(input.x||input.z)
+ const pace=moving?max(stride,hypot(x-p.x,z-p.z)/max(.18,eta-.05)):Infinity
+ return {x,z,pace}
 }
 
-// Score the pass at the point where the receiver and the ball will meet.
-// The kick and the decision use the same target and ground speed.
-export function groundPass(p,q,through){
- const d=distance(p,q),lead=min(1.13,d/(10+d*.59))
- // Allow for the runner's existing sideways velocity. A long diagonal pass
- // can't ask for a full-width sprint and a second sprint toward goal.
- const lateral=q.vx*lead*(through?.75:.8)
- const reach=lead*clamp(hypot(q.vx,q.vz)+lead*3.9,4.4,6.6)
- const run=through?p.dir*Math.sqrt(max(0,reach*reach-lateral*lateral)):q.vz*lead*.79
- const x=clamp(q.x+lateral,-31.7,31.7),z=clamp(q.z+run,-50,50)
- const length=hypot(x-p.x,z-p.z)
- return {x,z,pace:clamp(9.6+length*.6+(through?1.5:0),11,32),length}
+// Solve the lead and pace together using the rolling resistance of the
+// pitch. Longer passes must still reach the receiver on a snowy surface.
+export function groundPass(p,q,through,origin=p){
+ const roll=origin.pitch?.roll??1
+ // A teammate sprinting back towards their own goal cannot instantly
+ // reverse. Put a requested through pass into that runner's actual path.
+ const turningBack=through&&q.vz*p.dir< -2.2
+ let x=q.x,z=q.z,length,pace
+ for(let i=0;i<3;i++){
+  length=hypot(x-origin.x,z-origin.z)
+  const base=clamp(6.55+length*.48,8.6,22)
+  const resistance=(1.85+.13*base)*roll
+  pace=max(base,Math.sqrt(25+2*length*resistance))+(through?1.05:0)
+  if(i===2)break
+  const arrival=2*length/(pace+Math.sqrt(max(1,pace*pace-2*length*resistance)))
+  const lead=min(1.45,arrival*.81)
+  // A runner changing direction needs time to shed lateral momentum.
+  const turn=through&&!turningBack?min(.32,lead*.53):lead
+  const burst=through?clamp((lead-turn)*6.3,0,6.7):0
+  x=clamp(q.x+q.vx*turn,-32.8,32.8)
+  z=clamp(q.z+q.vz*turn+burst*p.dir,-50.5,50.5)
+ }
+ return {x,z,pace,length}
 }
 
 function lane(m,p,x,z,speed,shot=false){
@@ -54,6 +71,28 @@ function lane(m,p,x,z,speed,shot=false){
   risk=max(risk,clamp(1-(clearance-.47)/reach,0,1))
  }
  return risk
+}
+
+// Score the actual lane after leading the run. A short pass should favour
+// a nearby outlet over a teammate directly behind a pressing opponent.
+export function groundTarget(m,p,aim,through){
+ const dir=p.dir,limit=max(0,m.ball.z*dir,line(m.players,dir))+.04
+ const v=aim.x||aim.z?aim:{x:0,z:dir}
+ let best=null,score=-Infinity
+ for(const q of m.players){
+  if(q===p||q.side!==p.side||!q.j||q.stun||q.challenge||q.z*dir>limit)continue
+  const {x,z,length,pace}=groundPass(p,q,through,m.ball)
+  if(length<1.05)continue
+  const dx=x-m.ball.x,dz=z-m.ball.z
+  const facing=(dx*v.x+dz*v.z)/length
+  const risk=lane(m,p,x,z,pace)
+  const space=spaceAt(m,p,x,z,min(.44,length/pace))
+  const progress=dz*dir
+  const value=facing*23-risk*32+min(5,space)*1.4-length*(through?.46:.77)
+   +progress*(through?.42:.09)+(through?max(0,q.vz*dir)*.92:0)
+  if(value>score){best=q;score=value}
+ }
+ return best
 }
 
 function spaceAt(m,p,x,z,time){
@@ -80,7 +119,7 @@ function carryPlan(m,p){
   if(score>best){best=score;x=tx;z=tz;side=sign(offset)}
  }
  p.runSide=side
- return {x,z,pace:best>.57?7.67:6.63,score:best}
+ return {x,z,pace:best>.57?6.22:5.22,score:best}
 }
 
 function prepare(m,p,mode,target){
@@ -103,7 +142,7 @@ export function release(m,p,action){
 function decide(m,p,defenceLine){
  const dir=p.dir,depth=p.z*dir,range=52.5-depth
  const run=carryPlan(m,p)
- if(p.age<.145)return run
+ if(p.age<.24)return run
  const gap=spaceAt(m,p,p.x+p.vx*.23,p.z+p.vz*.23,.23)
  const pressure=clamp((5.3-gap)/4,0,1)
  const angle=abs(p.x)/max(3,range)
@@ -124,7 +163,7 @@ function decide(m,p,defenceLine){
   const running=q.j>=5&&q.vz*dir>1.25&&forward>max(1,d*.28)&&q.z*dir<42
   for(let step=0;step<=(running?1:0);step++){
    const through=step===1
-   const target=groundPass(p,q,through)
+   const target=groundPass(p,q,through,m.ball)
    const {x,z,pace,length}=target
    const open=spaceAt(m,p,x,z,.34)
    const danger=lane(m,p,x,z,pace)
@@ -147,7 +186,7 @@ function decide(m,p,defenceLine){
   if(striker&&striker.z*dir>33&&abs(striker.x)<12&&
      (range<15||pressure>.41))prepare(m,p,'cross',striker)
  }
- if(p.action?.kind!=='prepare'&&ally&&(best>carry||pressure>.82&&best>.21||p.age>2.85&&best>.16)&&(pressure>.42||p.age>.32))prepare(m,p,mode,ally)
+ if(p.action?.kind!=='prepare'&&ally&&(best>carry||pressure>.82&&best>.21||p.age>2.85&&best>.16)&&(pressure>.42||p.age>.49))prepare(m,p,mode,ally)
  return run
 }
 

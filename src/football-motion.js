@@ -247,6 +247,12 @@ export function footballPose(o,p,m,ball){
   }else if(trap){
    const high=clamp((a.height-.21)*1.48,0,1)
    if(k===a.foot)leg(k*.17,-.96+high*.9,.93,k*.28,-1,-.22+high*.38,weight)
+   else{
+    // The receiving boot can lift while the other foot bears the weight.
+    // Move the planted ankle back relative to the hips during the stride.
+    const travel=clamp((.082-t*a.duration)*speed,-.29,.21)
+    o.plantFoot(k,k*.165,.103,travel,.08,weight)
+   }
    reach(k*.7,-.81,-.25,k*.33,-.41,.34,arc*.7)
   }else if(feint){
    if(k===m.feint)leg(k*.54,-.79,.87,k*.37,-.93,.34,feint)
@@ -300,7 +306,10 @@ export function footballPose(o,p,m,ball){
    }else if(kind==='leap'||parry){
     reach(k*(parry?.69:.22),parry?(a.height??2)-1.03:.96,.74,k*.08,parry?.14:.97,.6)
    }else if(kind==='roll')reach(k*.27,-.63,1,k*.15,-.35,1)
-   else if(ready)reach(k*.59,-1,.22,k*.19,-.3,.88)
+   else if(p.keeper==='rush'){
+    const spread=clamp((8-hypot(p.x-m.ball.x,p.z-m.ball.z))/5,0,1)
+    reach(k*(.67+.62*spread),-.88+.5*spread,.29,k*.54,-.46-bend,.66+.42*bend)
+   }else if(ready)reach(k*.59,-1,.22,k*.19,-.3,.88)
    if(shuffle){
     const step=max(0,sway*k)
     leg(k*.33+sway*.27,-1,.43+.34*step,k*.21+sway*.29,-1,-.39-.23*step)
@@ -315,7 +324,7 @@ export function footballPose(o,p,m,ball){
  }
  if(slide||stretch||bend||trip||trap||block||preparing||feint||shuffle||jockey||strike||released||pass||shielding||p.brake>.21){
   const floor=min(b.LFoot.getWorldPosition(hand).y,b.RFoot.getWorldPosition(hand).y)
-  const settle=released||pass||strike||shielding||preparing
+  const settle=released||pass||strike||shielding||preparing||trap
   actor.position.y+=settle?clamp(.099-floor,-.09,.14):max(0,.085-floor)
  }
  if(throwing||holding){

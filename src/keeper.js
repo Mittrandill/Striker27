@@ -63,6 +63,39 @@ export function advanceSave(m,p,dt){
  }
 }
 
+// Is a teammate between the carrier and either post? A trailing defender
+// cannot cover the shot even when closer to the striker than the keeper.
+function isolated(m,p,depth){
+ const b=m.ball
+ for(const q of m.players){
+  if(q.side!==p.side||!q.j||q.stun||q.challenge?.slide)continue
+  const ahead=(b.z-q.z)*p.dir
+  if(ahead<=.08||ahead>=depth)continue
+  const u=ahead/depth
+  if(abs(q.x-b.x*(1-u))<1.22+3.66*u)return false
+ }
+ return true
+}
+
+// Advance on the line between the goal and the runner's next touch. Once
+// set, hold the angle until a long touch makes the ball playable.
+function closeAngle(m,p,depth,dist){
+ const b=m.ball,q=m.owner,dir=p.dir
+ const approach=clamp(-q.vz*dir,0,8)
+ const step=clamp((dist-1.7)/15,0,.27)
+ const nextX=b.x+q.vx*step,nextDepth=max(.5,depth-approach*step)
+ const exposed=(b.z-q.z)*dir<-.57&&b.y<.6
+ const commit=dist<1.94||exposed&&dist<3.28
+ const current=52.5+p.z*dir
+ const advance=clamp(depth*.48+1.32,3,10.2)
+ const stand=clamp(max(current,min(advance,depth-2.05)),.7,10.2)
+ const line=commit?clamp(depth-.38,.55,10.9):stand
+ const x=commit?b.x:nextX*min(.97,line/nextDepth)
+ p.keeper='rush'
+ if(commit&&b.y<.75&&!p.action)m.act(p,'smother',.54)
+ return {x:clamp(x,-9.6,9.6),z:dir*(line-52.5),pace:commit?6.55:5.65}
+}
+
 export function keeperPlan(m,p){
  const b=m.ball,dir=p.dir,depth=52.5+b.z*dir,dist=distance(p,b)
  const danger=clamp((22-depth)/16,0,1)
@@ -83,6 +116,11 @@ export function keeperPlan(m,p){
    m.pass(p,target||m.players[p.side*11+2],p.keeper==='hold'?'roll':'short')
   }
   return {x:p.x,z:p.z,pace:0}
+ }
+ const runner=m.owner
+ if(runner?.j&&runner.side!==p.side&&depth>.1&&depth<(p.keeper==='rush'?24:21.5)&&
+    abs(b.x)<min(13,3.45+depth*.7)&&runner.vz*dir<1.55&&isolated(m,p,depth)){
+  return closeAngle(m,p,depth,dist)
  }
  const close=depth<12&&abs(b.x)<min(12,3.8+depth*.81)
  const cross=!m.owner&&m.receiver&&m.target?.mode==='cross'
@@ -108,7 +146,7 @@ export function keeperPlan(m,p){
  }else if(cross&&depth<9&&abs(b.x)<7&&b.vy<0){
   p.keeper='claim';x=clamp(b.x+b.vx*.17,-5,5);z=clamp(b.z,-51,51);pace=5.9
   if(dist<2.7&&b.y>1.65&&!p.action)m.act(p,'leap',.59)
- }else if(close&&(!m.owner||m.owner.side!==p.side)){
+ }else if(close&&!m.owner&&!cross){
   p.keeper='rush'
   // Lead a live rebound instead of stepping back toward the centre while
   // the loose ball is already travelling across the six-yard box.

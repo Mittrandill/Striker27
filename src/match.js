@@ -4,7 +4,7 @@ import {distance as dist,carry,flight,passTarget} from './football.js'
 import {drive,separate,shield,heavyTouch,receive as trapBall} from './footwork.js'
 import {shape,defend} from './defence.js'
 import {pitchConditions,deflect,netContact} from './ball-physics.js'
-import {attackPlan,support,meetPass,release,groundPass} from './team-play.js'
+import {attackPlan,support,meetPass,release,groundPass,groundTarget} from './team-play.js'
 import {officials,trackOfficials,offsideAtPass,line} from './officials.js'
 import {setPiece,choose,restartStep} from './set-pieces.js'
 import {keeperPlan,advanceSave,keeperContact,catchBall,holdBall} from './keeper.js'
@@ -132,13 +132,14 @@ export class Match{
   this.queued=null
   if(p.side!==this.last?.side||this.shot||this.rebound)this.passer=null
   this.charge=0
+  const received=this.receiver===p&&p.side===this.last?.side&&!this.shot&&!this.rebound
   if(this.receiver&&this.last&&p!==this.last&&p.side===this.last.side&&!this.shot&&!this.rebound){
    this.passer=this.last
    this.result.teams[p.side].passes++
    if(this.last===this.me){this.result.passes++;this.result.note+=.16}
   }
   p.run=null;p.runSide=0
-  this.owner=p;p.age=0;p.stride=0;this.last=null;this.receiver=null;this.shot=false;this.block=.34
+  this.owner=p;p.age=0;p.stride=0;this.last=null;this.receiver=null;this.shot=false;this.block=received?.47:.34
   this.lastTouch=p;this.rebound=null;this.restart=null
   const b=this.ball
   const pace=hypot(b.vx,b.vz)
@@ -152,7 +153,7 @@ export class Match{
   if(queued&&queued.until>=this.clock){
    const {mode,aim,placed}=queued
    if(mode==='shot')this.shoot(p,.61,aim,placed,queued.style)
-   else this.pass(p,passTarget(this.players,p,aim,mode),mode)
+   else this.passOrRedirect(p,mode,aim)
   }
  }
  give(p,x,z,v,vy=0,kind='pass'){
@@ -188,8 +189,8 @@ export class Match{
    return
   }
   const through=mode==='through',loft=mode==='loft'
-  const {x:aim,z,length,pace}=groundPass(p,q,through)
-  const err=(p===this.me?(100-this.c.stats[2])*.018:.61)*min(1,length/16)
+  const {x:aim,z,length,pace}=groundPass(p,q,through,this.ball)
+  const err=(p===this.me?(100-this.c.stats[2])*.012:.43)*min(1,length/18)
   const x=clamp(aim+err*(this.random()-.5),-32.9,32.9)
   const airTime=clamp(.65+length*.034,.94,2.16)
   this.give(p,x,z,loft?length/airTime*1.12:pace,loft?4.905*airTime:.26,loft?'loft':through?'through':'pass')
@@ -197,7 +198,9 @@ export class Match{
  }
  passOrRedirect(p,mode,aim){
   const cross=mode==='loft'&&p.z*p.dir>21&&abs(p.x)>12
-  const q=cross?crossTarget(this,p):passTarget(this.players,p,aim||{x:0,z:p.dir},mode)
+  const direction=aim||{x:0,z:p.dir}
+  const q=cross?crossTarget(this,p):mode==='loft'?passTarget(this.players,p,direction,mode):
+   groundTarget(this,p,direction,mode==='through')
   this.pass(p,q,cross?'cross':mode)
  }
  passOrCall(mode='short'){
@@ -306,7 +309,8 @@ export class Match{
   const closeControl=this.keys.KeyE&&poss===m
   const sprint=run&&!closeControl&&(v.x||v.z)
   this.stamina=clamp(this.stamina+dt*(sprint?-(4.9+(100-this.fitness)*.049):2.3+this.c.stats[4]*.039),0,Math.max(24,this.fitness))
-  const speed=(3.4+this.c.stats[0]*.028)*(sprint?1.51:1)*(.84+this.fitness*.0019)*(this.skill>1.16?1.22:1)*(this.charge?.66:1)*(closeControl?.56:1)
+  const speed=(2.85+this.c.stats[0]*.024)*(sprint?1.55:1)*(.84+this.fitness*.0019)*(poss===m?.93:1)*(this.skill>1.16?1.13:1)*(this.charge?.69:1)*(closeControl?.62:1)
+  const arriving=!poss&&this.receiver&&this.flightTime<3.2
   const defenceLine=side==null?0:line(this.players,side?1:-1)
   const plan=shape(this)
   for(const p of this.players){
@@ -321,9 +325,11 @@ export class Match{
     if(p.challenge){contest(this,p,dt);if(this.foul)return;continue}
     if(p.stun>0){this.move(p,0,0,0,dt);continue}
     if(p===m){
-     if(!v.x&&!v.z&&this.receiver===p&&this.flightTime<1.65){
-      const target=meetPass(this,p)
-      this.move(p,target.x-p.x,target.z-p.z,min(6,dist(p,target)*4),dt,dist(p,target)<1.7?b:null)
+     const ground=this.target?.mode==='short'||this.target?.mode==='through'||this.target?.mode==='roll'
+     if(arriving&&this.receiver===p&&(!v.x&&!v.z||ground&&this.skill<1.16)){
+      const target=meetPass(this,p,v),gap=dist(p,target)
+      const look=gap>1.18?null:ground&&(v.x||v.z)?{x:p.x+v.x,z:p.z+v.z}:b
+      this.move(p,target.x-p.x,target.z-p.z,min(sprint?7.15:6.35,gap*5.6,target.pace??Infinity),dt,look)
      }else{
       const q=p.protect
       this.move(m,v.x,v.z,speed,dt,q?{x:2*p.x-q.x,z:2*p.z-q.z}:null)
@@ -331,7 +337,7 @@ export class Match{
      continue
     }
     const attack=p.side===side,intercept=plan.chase[p.side]
-    let x,z,watch=false,pace=5.48+(p.side?(clubs[this.foe][4]-70)*.035:this.c.bonds[2]*.006)
+    let x,z,watch=false,pace=4.54+(p.side?(clubs[this.foe][4]-70)*.031:this.c.bonds[2]*.005)
     if(!p.j){
      const plan=keeperPlan(this,p)
      if(p.save){advanceSave(this,p,dt);continue}
@@ -339,7 +345,7 @@ export class Match{
     }else if(p===this.owner){
      const plan=attackPlan(this,p,defenceLine)
      x=plan.x;z=plan.z;pace=plan.pace
-    }else if(!poss&&this.receiver===p&&this.flightTime<1.74){
+    }else if(arriving&&this.receiver===p){
      const target=meetPass(this,p)
      x=target.x;z=target.z;pace+=1.92
     }else if(!poss&&intercept.player===p){
@@ -362,7 +368,7 @@ export class Match{
     // facing the ball while slowing down or stepping into the challenge.
     if(p.j&&watch&&hypot(p.vx,p.vz)>4&&(b.x-p.x)*p.vx+(b.z-p.z)*p.vz<0)watch=false
     const look=p.action?.kind==='prepare'?{x,z}:watch?b:null
-    this.move(p,x-p.x,z-p.z,min(pace,d*3),dt,look)
+    this.move(p,x-p.x,z-p.z,min(pace,d*(arriving&&this.receiver===p?5.6:3)),dt,look)
   }
   for(let i=0;i<22;i++)for(let j=i+1;j<22;j++)separate(this.players[i],this.players[j])
   if(this.owner){
@@ -373,7 +379,7 @@ export class Match{
    if(touch&&hero&&hypot(p.vx,p.vz)>2)this.notify('touch')
    if(abs(b.z)>52.62||abs(b.x)>34.12){this.out();return}
    const keeper=this.players[11*(1-p.side)]
-   if(p.j&&this.block<0&&keeperContact(keeper,b)){
+   if(p.j&&(this.block<0||keeper.action?.kind==='smother')&&keeperContact(keeper,b)){
     catchBall(this,keeper)
     if(hero)this.notify('info','Kaleci topu aldı')
    }
@@ -411,8 +417,14 @@ export class Match{
    const wall=p.action?.kind==='wallJump'
    if(!hand&&keeper&&(p.save||this.shot&&this.last?.side!==p.side))continue
    const block=this.shot&&!keeper
-   const reach=wall?.54:block?.44:p===this.receiver?.75:.61
+   const reach=wall?.54:block?.44:p===this.receiver?(b.y<.48?.94:.75):.61
    if(!hand&&(gap>reach||b.y>(wall?2.08:block?1.73:1.18)))continue
+   if(p===this.receiver&&gap>.4&&b.y<.48){
+    const fx=Math.sin(p.face),fz=Math.cos(p.face)
+    const behind=(p.x-b.x)*fx+(p.z-b.z)*fz
+    const gaining=(b.vx-p.vx)*fx+(b.vz-p.vz)*fz
+    if(behind>.38&&gaining>1.2)continue
+   }
    if(this.isOffside(p))return
    if(hand&&!this.shot&&b.y>1.63&&this.players.some(q=>q.side!==p.side&&dist(q,b)<1.63)){
     // In traffic, punch the ball out of the six-yard box instead of
