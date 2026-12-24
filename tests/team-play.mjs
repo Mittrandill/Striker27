@@ -3,8 +3,8 @@ import {Match} from '../src/match.js'
 import {makePlayer} from '../src/career.js'
 import {distance} from '../src/football.js'
 import {shape,defend} from '../src/defence.js'
-import {attackPlan,support,groundPass} from '../src/team-play.js'
-import {systems,selectedSystem,roleSlot} from '../src/formations.js'
+import {attackPlan,support,groundPass,coordinate,release} from '../src/team-play.js'
+import {systems,selectedSystem,roleSlot,selectedApproach,clubSystem,positionName,PRESS,COUNTER} from '../src/formations.js'
 
 function play(role=0){
  const m=new Match(makePlayer('Deniz',role),()=>{},125,true)
@@ -113,19 +113,45 @@ for(const side of [0,1]){
  assert.ok(!m.offside?.includes(q.action.target))
 }
 assert.equal(selectedSystem({formation:99}),0)
-for(const formation of [0,1,2])for(const role of [0,1,2]){
+assert.equal(selectedApproach({approach:-1}),0)
+assert.equal(new Set(systems.map((s,i)=>clubSystem(i))).size,8)
+for(const formation of systems.keys())for(const role of [0,1,2]){
  const c=makePlayer('Deniz',role)
  c.formation=formation
  const m=new Match(c,()=>{},125,true)
  assert.equal(m.me.j,roleSlot(role))
+ const system=systems[formation]
+ assert.equal(system.roles.length,11)
+ assert.equal(system.spots.length,11)
+ assert.ok(positionName(system,m.me.j))
  for(const p of m.players){
   assert.deepEqual([p.ax,p.az],systems[m.formations[p.side]].spots[p.j])
+  assert.equal(p.job,systems[p.system].roles[p.j])
  }
+ const positions=m.players.map(p=>[p.x,p.z,p.vx,p.vz])
+ c.formation=(formation+1)%systems.length
+ c.approach=COUNTER
+ const captain=m.me,ball={...m.ball}
+ m.changePlan()
+ assert.deepEqual(m.players.map(p=>[p.x,p.z,p.vx,p.vz]),positions)
+ assert.equal(m.me,captain);assert.equal(m.owner,captain);assert.deepEqual(m.ball,ball)
+ assert.equal(m.approaches[0],COUNTER)
+ assert.equal(m.formations[0],c.formation)
+ c.formation=formation;m.changePlan()
  m.reset(1)
  m.owner=null
  Object.assign(m.ball,{x:20,z:-24})
  const forward=support(m,m.players[10],46),partner=support(m,m.players[7],46)
  const pivot=support(m,m.players[6],46)
+ if(formation>=3){
+  const moves=m.players.slice(1,11).map(p=>support(m,p,46))
+  for(const t of moves)assert.ok(Math.abs(t.x)<=30&&Math.abs(t.z)<=47)
+  if(system.pair)assert.ok(moves[8].x*forward.x<0)
+  if(system.trio)assert.equal(system.roles.filter(r=>r==='wb').length,2)
+  if(formation===4)assert.ok(moves[3].x>moves[8].x)
+  if(formation===5||formation===6)assert.ok(moves[4].z>pivot.z)
+  continue
+ }
  if(formation===2){
   assert.ok(forward.x*partner.x<0&&partner.z< -36)
   const wing=defend(m,m.players[8],{},5)
@@ -135,4 +161,38 @@ for(const formation of [0,1,2])for(const role of [0,1,2]){
  if(formation===1)assert.ok(pivot.z>= -19)
  else assert.ok(pivot.z< -18)
 }
-console.log('Team play: three formations, recovery runs, cover, marking, transition, through pass, give-and-go and cross passed')
+for(const side of [0,1]){
+ const m=play(),q=m.players[side*11+7],d=q.dir
+ m.take(q)
+ Object.assign(q,{x:4,z:d*12,vz:d*4})
+ Object.assign(m.ball,{x:4,z:d*12})
+ const opponents=m.players.slice(11*(1-side),11*(2-side))
+ const [gk,cb,close,mid]=opponents
+ Object.assign(gk,{x:1,z:d*51})
+ Object.assign(cb,{x:0,z:d*33})
+ Object.assign(close,{x:3,z:d*13})
+ Object.assign(mid,{x:1,z:d*19})
+ Object.assign(opponents[6],{x:-2,z:d*14})
+ const runner=m.players[side*11+9],outlet=m.players[side*11+6]
+ Object.assign(runner,{x:9,z:d*20,vz:d*4})
+ Object.assign(outlet,{x:-4,z:d*9})
+ m.turnover=m.clock
+ m.approaches[1-side]=PRESS
+ const plan=shape(m)
+ coordinate(m,plan,30)
+ assert.ok(plan.runner&&plan.outlet&&plan.runner!==plan.outlet)
+ assert.ok(plan.screen&&plan.screen!==plan.press&&plan.screen!==plan.cover)
+ assert.ok(support(m,plan.outlet,30).z*d<12)
+ const target=support(m,plan.runner,30)
+ assert.ok(target.z*d>12&&target.z*d<=28.5&&target.burst)
+ const marks=opponents.map(p=>p.mark).filter(Boolean)
+ assert.equal(marks.length,new Set(marks).size)
+ const high=defend(m,cb,{},5)
+ m.approaches[1-side]=COUNTER
+ const low=defend(m,cb,{},5)
+ assert.ok(low.z*d>high.z*d)
+ runner.z=d*51
+ release(m,q,{mode:'through',target:runner})
+ assert.equal(m.owner,q,'skip the pass when the runner goes offside during the plant step')
+}
+console.log('Team play: eight formations, live switches, counter, pressure, outlets, cover, marking, through pass, give-and-go and cross passed')

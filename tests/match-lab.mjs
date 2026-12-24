@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {Match} from '../src/match.js'
 import {makePlayer} from '../src/career.js'
+import {systems,approaches} from '../src/formations.js'
 
 function random(seed){
  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
@@ -14,8 +15,8 @@ function input(m,roll,n){
   {x:p.j===8?-13:b.x*.38,z:Math.max(-44,b.z-7)}
  const x=target.x-p.x,z=target.z-p.z
  const press=code=>{m.key(code,true);m.key(code,false)}
- m.keys.KeyW=z<-.9;m.keys.KeyS=z>.9;m.keys.KeyD=x>.95;m.keys.KeyA=x<-.95
- m.keys.ShiftLeft=Math.hypot(x,z)>5&&m.stamina>15
+ m.keys.up=z<-.9;m.keys.down=z>.9;m.keys.right=x>.95;m.keys.left=x<-.95
+ m.keys.run=Math.hypot(x,z)>5&&m.stamina>15
  if(m.foul||m.celebrate>0||m.dead?.run!=null)return
  if(m.dead){
   if(m.owner===p&&!m.dead.choice&&m.dead.age>.38)press(p.z<-27?'Space':'KeyJ')
@@ -32,7 +33,8 @@ function input(m,roll,n){
 
 function play(seed,hz){
  const c=makePlayer('Deniz',seed%3,seed%8)
- c.formation=Math.floor(seed/3)%3
+ c.formation=Math.floor(seed/3)%systems.length
+ c.approach=(seed+Math.floor(seed/(3*systems.length)))%approaches.length
  c.climate={sky:seed%7,season:seed%4}
  const roll=random(15317+seed*31)
  const m=new Match(c,()=>{},90,true,random(773+seed*19))

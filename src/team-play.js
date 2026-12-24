@@ -2,6 +2,7 @@ import {clamp} from './data.js'
 import {distance} from './football.js'
 import {crossTarget} from './duels.js'
 import {line} from './officials.js'
+import {systems,COUNTER} from './formations.js'
 
 const {abs,min,max,hypot,sign}=Math
 
@@ -140,37 +141,52 @@ export function release(m,p,action){
   const style=space>4.7&&range>11&&range<22?'chip':range<11&&abs(p.x)>2?'driven':'normal'
   m.shoot(p,action.power,undefined,false,style)
  }
- else m.pass(p,action.target,action.mode)
+ else{
+  // A runner can cross the line while the passer is planting the foot.
+  const q=action.target
+  if(q.stun||q.challenge||q.z*p.dir>max(0,m.ball.z*p.dir,line(m.players,p.dir))+.04){
+   p.run=null
+   return
+  }
+  m.pass(p,q,action.mode)
+ }
 }
 
 function decide(m,p,defenceLine){
  const dir=p.dir,depth=p.z*dir,range=52.5-depth
  const run=carryPlan(m,p)
- if(p.age<.24)return run
+ if(p.age<.205)return run
  const gap=spaceAt(m,p,p.x+p.vx*.23,p.z+p.vz*.23,.23)
  const pressure=clamp((5.3-gap)/4,0,1)
  const angle=abs(p.x)/max(3,range)
  const goal=hypot(range,p.x)
  let shot=-1
- if(goal<26&&angle<1.8){
+ if(goal<27.8&&angle<1.8){
   const block=min(lane(m,p,-2.6,dir*52.5,27,true),lane(m,p,2.6,dir*52.5,27,true))
   shot=.94-.023*(goal-10)-.24*min(1,angle)-.52*block+.12*pressure
   if(goal<11&&angle<.83)shot+=.23
  }
  const wide=abs(p.x)>12&&range<22
+ const counter=m.approaches[p.side]===COUNTER&&m.clock-m.turnover<3
  let best=-Infinity,ally,mode
  for(const q of m.players){
   if(q.side!==p.side||q===p||!q.j||q.stun||q.challenge)continue
   const d=distance(q,p)
   if(d>36||d<3.6||q.z*dir>max(0,defenceLine,m.ball.z*dir)+.04)continue
   const forward=q.z*dir-depth
-  const running=q.j>=5&&q.vz*dir>1.25&&forward>max(1,d*.28)&&q.z*dir<42
+  const dart=q===m.tactics?.runner
+  const running=q.job!=='cb'&&q.vz*dir>1.25&&forward>max(1,d*.28)&&q.z*dir<42
   for(let step=0;step<=(running?1:0);step++){
    const through=step===1
    const target=groundPass(p,q,through,m.ball)
    const {x,z,pace,length}=target
    const open=spaceAt(m,p,x,z,.34)
    const danger=lane(m,p,x,z,pace)
+   // A free lane can end at a covered foot. Compare the receiver's run
+   // with a defender arriving from the side before forcing a through ball.
+   const arrival=length/max(6,pace-.095*length)
+   const contested=clamp((arrival*.85+.16-open/6.2),0,1)
+   const switchPlay=abs(p.x)>10&&x*p.x<0&&abs(x)>8&&open>5.5
    const gain=clamp((z*dir-depth)/14,-1,1)
    const finish=clamp((29-hypot(52.5-z*dir,x))/18,0,1)
    const escape=clamp((open-gap)/5,-1,1)
@@ -180,17 +196,19 @@ function decide(m,p,defenceLine){
     +.08*pressure-.53*danger-.13*max(0,(length-19)/17)+inside*.11
     +(q===m.me?.055+m.c.bonds[0]*.001:0)+(through?.062:0)
     +(q===m.passer&&forward>2?.1:0)-(back?.12:0)
+    +(1-danger)*((through&&dart?.1:0)+(counter?.14*gain:0)+(wide&&inside>.4&&forward<0?.12:0)+(switchPlay?.17:0))
+    -contested*(through?.19:.115)
    if(value>best){best=value;ally=q;mode=through?'through':'short'}
   }
  }
- const carry=.29+.49*run.score-.17*pressure-.14*clamp((p.age-1.2)/1.6,0,1)
- if(shot>.44&&shot>=best-.16&&shot>=carry-.13)prepare(m,p,'shot')
- else if(wide&&p.age>.36&&best<.76){
+ const carry=.29+.49*run.score-.17*pressure-.14*clamp((p.age-1.2)/1.6,0,1)+(gap>5.5&&run.score>.73?.09:0)
+ if(shot>.41&&shot>=best-.18&&shot>=carry-.16)prepare(m,p,'shot')
+ else if(wide&&p.age>.32&&best<.82){
   const striker=crossTarget(m,p)
   if(striker&&striker.z*dir>33&&abs(striker.x)<12&&
      (range<15||pressure>.41))prepare(m,p,'cross',striker)
  }
- if(p.action?.kind!=='prepare'&&ally&&(best>carry||pressure>.82&&best>.21||p.age>2.85&&best>.16)&&(pressure>.42||p.age>.49))prepare(m,p,mode,ally)
+ if(p.action?.kind!=='prepare'&&ally&&(best>carry||pressure>.82&&best>.21||p.age>2.85&&best>.16)&&(pressure>.42||p.age>(counter?.31:.44)))prepare(m,p,mode,ally)
  return run
 }
 
@@ -229,65 +247,144 @@ function findSpace(m,p,x,z,line){
  return shift
 }
 
-// Use the width of the pitch in possession. On a wide attack the near
-// winger shows short, the far winger attacks the back post, and the #10
-// trails for a cutback. The centre forward checks the last defender.
+// Keep one diagonal run and one short outlet at a time. Scan before the
+// players move so the result doesn't depend on shirt order.
+export function coordinate(m,plan,limit){
+ const q=m.owner
+ if(!q?.j){plan.runner=plan.outlet=plan.carrier=null;return}
+ if(plan.carrier===q&&m.clock<plan.scanRuns)return
+ const d=q.dir,depth=q.z*d,counter=m.approaches[q.side]===COUNTER&&m.clock-m.turnover<3
+ const release=counter||q.vz*d>1||depth>6||m.clock-m.turnover<1.65
+ const ceiling=max(0,limit-1.2,depth-.9)
+ const behind=min(45,ceiling,depth+(counter?19:14))
+ const old=plan.carrier===q?plan.runner:null
+ plan.carrier=q;plan.scanRuns=m.clock+.29
+ plan.runner=plan.outlet=null
+ let best=-Infinity
+ if(release&&behind>depth+5&&depth<34)for(const p of m.players){
+  if(p.side!==q.side||p===q||p===m.me||p.stun||p.challenge||p.job==='cb'||p.job==='fb'||p.job==='dm')continue
+  const ahead=p.z*d-depth
+  if(ahead< -3||ahead>26||abs(p.x-q.x)>28||p.vz*d< -2)continue
+  // Test the channels on either shoulder of the nearest defender.
+  for(const side of [-1,1]){
+   const x=clamp(p.x+side*4.4,-24,24)
+   const room=spaceAt(m,q,x,d*behind,.54)
+   const score=room*.48-lane(m,q,x,d*behind,17)*3.6-abs(x)*.08-abs(behind-p.z*d)*.16
+    +(p.job==='st'||p.job==='ss'||p.job==='wing'?1.65:0)
+    +(p===old?(abs(plan.runX-x)<4?1.65:.85):0)
+   if(score>best){best=score;plan.runner=p;plan.runX=x;plan.runDepth=behind}
+  }
+ }
+ // When pressed, offer a diagonal return ball that doesn't drag a centre
+ // back out of the last line. Keep the other side free for the switch.
+ if(spaceAt(m,q,q.x,q.z,.15)>5.3)return
+ best=-Infinity
+ for(const p of m.players){
+  if(p.side!==q.side||p===q||p===m.me||p===plan.runner||!p.j||p.stun||p.challenge||p.job==='cb')continue
+  const gap=distance(p,q)
+  if(gap>19||gap<2||p.z*d>depth+6)continue
+  const x=clamp(q.x+(p.x<q.x?-1:1)*7,-30,30),z=d*clamp(depth-4,-46,39)
+  const score=spaceAt(m,q,x,z,.3)*.32-lane(m,q,x,z,13)*3-distance(p,{x,z})*.27
+  if(score>best){best=score;plan.outlet=p;plan.outX=x;plan.outZ=z}
+ }
+}
+
+// Both controller layouts can ask a teammate in the aimed direction to
+// break or check back. The same offside and movement rules still apply.
+export function callRun(m,short){
+ if(m.owner!==m.me||m.dead||m.foul)return
+ const p=m.me,v=m.input(),dir=p.dir
+ let best=-Infinity,player
+ for(const r of m.players){
+  if(r.side||!r.j||r===p||r.stun||r.challenge||r.job==='cb')continue
+  const gap=max(.1,distance(p,r)),ahead=(r.z-p.z)*dir
+  if(gap>35||!short&&ahead< -8)continue
+  const alignment=(v.x||v.z)?((r.x-p.x)*v.x+(r.z-p.z)*v.z)/gap:ahead/gap
+  const value=alignment*16-gap*.36+(!short&&r.job==='st'?2:0)
+  if(value>best){player=r;best=value}
+ }
+ if(!player)return
+ const flank=sign(player.x-p.x)||dir
+ m.call={player,short,x:short?p.x+flank*5.6:player.x+flank*3.2,
+  depth:short?p.z*dir+1.3:max(player.z*dir+11,p.z*dir+12),until:m.clock+2.3}
+}
+
 export function support(m,p,defenceLine){
- const b=m.ball,dir=p.dir,depth=b.z*dir
- const flank=-sign(p.ax)*dir,wide=abs(b.x)>12
- const near=flank*b.x>0
- const pair=p.system===2,pivots=p.system===1
- let x=-p.ax*dir+b.x*.21,z
- let burst=false
- if(pair&&(p.j===7||p.j===10)){
-  // Separate the two forwards. The ball-side forward checks short until
-  // a winger gets into crossing range, then attacks the near post.
-  const lane=p.j===7?dir:-dir
-  const check=b.x*lane>0
-  x=lane*(wide&&depth>20?4.3:6.8)+b.x*.12
-  z=min(check?46:44,depth+(check&&!wide?5:14))
-  burst=wide||!check
- }else if(pair&&p.j>=8){
-  x=flank*(near?25:15)+b.x*.1
-  z=min(39,depth+(near?4:1.5))
-  burst=near
- }else if(p.j>=8){
-  if(p.j===10){
+ const b=m.ball,dir=p.dir,depth=b.z*dir,job=p.job,system=systems[p.system]
+ const flank=-sign(p.ax)*dir,wide=abs(b.x)>12,near=flank*b.x>0
+ const cross=wide&&depth>20,deep=system.name==='5-3-2'
+ const plan=m.tactics,owner=m.owner
+ const counter=m.approaches[p.side]===COUNTER&&m.clock-m.turnover<3
+ let x=-p.ax*dir+b.x*.21,z,burst=false
+ if(job==='st'||job==='ss'){
+  if(system.pair){
+   const signSS=-system.partnerSide*dir
+   const side=job==='ss'?signSS:-signSS
+   const check=b.x*side>0||b.x===0&&job==='ss'
+   x=side*(cross?4.3:counter?11:8.5)+b.x*.12
+   z=min(check?46:44,max(-3,depth+(check&&!wide?6:17)))
+   burst=wide||!check
+  }else{
    x=clamp(b.x*.29,-6,6)
-   z=min(46,depth+14);burst=true
-  }else if(wide&&depth>20){
+   z=min(46,max(-4,depth+16));burst=true
+  }
+ }else if(job==='wide'){
+  const backPost=cross&&!near&&!system.pair
+  x=backPost?flank*5.2:flank*(near?25:15)+b.x*.1
+  z=backPost?min(44,depth+12):min(39,depth+(near?4:1.5))
+  burst=near||backPost
+ }else if(job==='wing'){
+  if(cross){
    x=near?b.x*.7:flank*5.3
    z=near?depth-3.4:min(45,depth+12);burst=!near
   }else{
-   x=flank*clamp(21-max(0,depth-6)*.48,9,21)+b.x*.09
+   x=flank*clamp((system.trio?14:21)-max(0,depth-6)*.48,8,21)+b.x*.09
    z=min(45,depth+(near?8.5:13));burst=!near||depth>12
   }
- }else if(p.j===7){
-  x=(b.x>0?-1:1)*(pivots?3.8:6.1)+b.x*.18
-  z=min(pivots?41:37,depth+(wide?3.4:7.8))
- }else if(p.j===5||p.j===6){
-  x=flank*(pivots?7.4:11)+b.x*.27
-  z=pivots?min(near?25:17,depth-(near?5.2:11)):depth+(near&&!wide?1.8:near?-5:-8)
+ }else if(job==='am'){
+  x=(b.x>0?-1:1)*4.8+b.x*.18
+  z=min(system.pair?36:39,depth+(wide?3.4:7.8))
+ }else if(job==='dm'){
+  x=flank*7.4+b.x*(flank?.27:.31)
+  z=min(near?25:17,depth-(near?(system.trio?3.2:5.2):11))
+ }else if(job==='cm'){
+  const late=near&&depth>21&&!system.roles.includes('am')
+  x=flank*(late?6.5:11)+b.x*.25
+  z=late?min(38,depth+3.5):min(33,depth+(near&&!wide?1.8:near?-5:-8))
+  burst=late
+ }else if(job==='cb'){
+  x=flank*(system.trio?11.5:7.6)+b.x*.21
+  z=min(deep?14:21,depth-(deep?26:23))
  }else{
-  const full=abs(p.ax)>15
-  const overlap=full&&near&&wide&&depth>(pair?19:1)&&m.owner?.j>=5
-  x=full?flank*(overlap?28:21)+b.x*.1:x
-  z=overlap?min(39,depth+7):min(21,depth-(full?14:23))
+  const wb=job==='wb',high=wb&&!deep
+  // Keep the overlap alive while the pass travels to the winger.
+  const carrier=owner||m.receiver
+  const overlap=near&&depth>(deep?4:high?-24:p.system===2?19:1)&&
+   (wide||wb||p.system===6)&&carrier?.job!=='cb'&&carrier?.j
+  x=flank*(overlap?28:high?24:near?21:16)+b.x*.09
+  z=overlap?min(39,depth+(high?12:7)):high?min(30,depth-1):min(21,depth-(deep?19:14))
   burst=overlap
  }
- const limit=m.owner?max(0,defenceLine-1.5,depth-.64):47
- const giveAndGo=p.j>=5&&p.runZ!=null&&(m.last===p&&!!m.receiver||m.passer===p&&m.owner?.age<1.22)
- if(giveAndGo){
-  x=clamp(p.runX,-24,24)
-  z=max(z,min(45,p.runZ+10))
-  burst=true
- }else if(m.owner&&p.j>=5){
-  if(p.scanOwner!==m.owner||m.clock>=p.scan){
+ const limit=owner||m.receiver?max(0,defenceLine-1.5,depth-.64):47
+ const giveAndGo=job!=='cb'&&p.runZ!=null&&(m.last===p&&!!m.receiver||m.passer===p&&owner?.age<1.22)
+ const call=m.call
+ if(call?.player===p&&m.clock<call.until){
+  x=call.x;z=call.depth;burst=true
+ }else if(giveAndGo){
+  x=clamp(p.runX,-24,24);z=max(z,min(45,p.runZ+10));burst=true
+ }else if(owner&&plan?.outlet===p){
+  x=plan.outX;z=plan.outZ*dir
+ }else if(owner&&plan?.runner===p&&!cross){
+  x=plan.runX;z=plan.runDepth;burst=true
+ }else if(owner&&job!=='cb'&&job!=='fb'&&job!=='wb'){
+  if(p.scanOwner!==owner||m.clock>=p.scan){
    p.shift=findSpace(m,p,x,z,limit)
-   p.scanOwner=m.owner;p.scan=m.clock+.32
+   p.scanOwner=owner;p.scan=m.clock+.32
   }
-  x+=p.shift*(pair||pivots&&p.j<=6?.52:1)
+  x+=p.shift*(system.pair||job==='dm'||cross?.52:1)
  }
+ // Brake before the offside line while waiting for the pass. The intended
+ // receiver switches to meetPass as soon as the ball leaves the foot.
  z=min(z,limit)
- return {x:clamp(x,-30,30),z:dir*clamp(z,-46,47),burst:burst&&(giveAndGo||depth>10||m.owner?.vz*dir>1.2)}
+ return {x:clamp(x,-30,30),z:dir*clamp(z,-46,47),burst:burst&&(giveAndGo||counter||depth>10||owner?.vz*dir>1.2||call?.player===p&&m.clock<call.until)}
 }

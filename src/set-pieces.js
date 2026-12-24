@@ -21,10 +21,11 @@ export function setPiece(m,kind,side,x,z,victim){
  const facing=throwing?atan2(-x,-z*.27):corner?atan2(-x,dir*44-z):atan2(-x,goal-z)
  m.last=m.queued=m.passer=m.offside=null
  m.take(taker)
+ m.turnover=-Infinity;m.tactics=null
  m.restart=kind;m.hold=0;m.skill=0
  const wall=[]
  for(const p of m.players){
-  p.action=p.challenge=p.save=p.protect=null
+  p.action=p.challenge=p.save=p.protect=p.mark=p.scanOwner=null
   p.trap=p.bump=p.bank=p.brake=0
   p.vx=p.vz=p.stun=p.kick=0
   if(!p.j)p.keeper='ready'
@@ -73,7 +74,7 @@ export function choose(m,mode,power=.6){
  if(d.kind==='corner'&&(mode==='shot'||mode==='loft'))mode='cross'
  if(d.kind==='offside'&&mode==='shot')mode='short'
  if(d.kind==='penalty')mode='shot'
- d.choice={mode,power,aim:m.input(),placed:m.keys.KeyQ,style:d.taker===m.me?m.shotStyle():'normal'}
+ d.choice={mode,power,aim:m.input(),placed:d.taker===m.me&&m.keys.finesse,style:d.taker===m.me?m.shotStyle():'normal'}
  m.charge=0
 }
 

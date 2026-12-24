@@ -120,6 +120,11 @@ export function keeperPlan(m,p){
   return {x:p.x,z:p.z,pace:0}
  }
  const runner=m.owner
+ if(!p.side&&runner?.side===1&&m.keys.through&&depth>0&&depth<29){
+  p.keeper='rush'
+  if(dist<2.1&&b.y<.75&&!p.action)m.act(p,'smother',.54)
+  return {x:clamp(b.x+runner.vx*.15,-14,14),z:dir*(clamp(depth-.65,.55,15.7)-52.5),pace:6.15}
+ }
  if(runner?.j&&runner.side!==p.side&&depth>.1&&depth<(p.keeper==='rush'?24:21.5)&&
     abs(b.x)<min(13,3.45+depth*.7)&&runner.vz*dir<1.55&&isolated(m,p,depth)){
   return closeAngle(m,p,depth,dist)

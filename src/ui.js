@@ -1,5 +1,6 @@
 import {authorized} from './club-access.js'
-import {systems,selectedSystem,clubSystem,roleSlot} from './formations.js'
+import {systems,selectedSystem,clubSystem,roleSlot,positionName,approaches,selectedApproach} from './formations.js'
+import {keyNames} from './match-input.js'
 import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
@@ -58,7 +59,7 @@ export function hud(c){
 }
 export function touch(match){
  const key=(k,n,label='')=>'<button data-key="'+k+'" aria-label="'+(label||k)+'">'+n+'</button>'
- return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C')+key('KeyE','Koru')+key('KeyV','Aşırt')+key('KeyZ','Alçak')+key('KeyL','Çalım')+key('KeyF','Kay')+key('KeyQ','Plase')+key('KeyO','Hava')+key('KeyU','Ara')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('Space','Fren','Fren')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'))+'</div></div>'
+ return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C','Kamera')+key('KeyE','Koru')+key('KeyV','Aşırt')+key('KeyZ','Alçak')+key('KeyL','Çalım')+key('KeyQ','Plase')+key('KeyO','Orta')+key('KeyU','Ara')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('Space','Fren','Fren')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'),'Sprint')+'</div></div>'
 }
 export function phone(c){
  const unread=contacts.filter((p,i)=>c.talked[i]<3&&available(c,'chat'+i)).length
@@ -138,21 +139,45 @@ export function gamePlan(c){
   '<g stroke="#a9dcce75" stroke-width=".32" fill="none"><rect x="1" y="1" width="98" height="44"/>'+
   '<path d="M50 1v44M1 10h14v26H1M1 17h5v12H1M99 10H85v26h14M99 17h-5v12h5"/><circle cx="50" cy="23" r="7"/></g>'+
   '<g stroke="#06232b" stroke-width=".48">'+dots(own,0)+dots(away,1)+'</g></svg>'+
-  '<div class="planHead"><b>'+own.title+'</b><span class="yourSlot">● '+roles[c.role][0]+'</span></div><small>'+own.hint+'</small>'
+  '<div class="planHead"><b>'+own.title+'</b><span class="yourSlot">● '+positionName(own,roleSlot(c.role))+'</span></div><small>'+own.hint+'</small>'
 }
-export function lineup(c,quick){
+export function approach(c){
+ const index=selectedApproach(c)
+ return '<div class="planHead"><b>Oyun planı</b></div><div class="planTabs" role="group" aria-label="Oyun planı">'+
+  approaches.map((a,i)=>'<button data-act="approach:'+i+'" aria-pressed="'+(index===i)+'">'+a.name+'</button>').join('')+
+  '</div><small>'+approaches[index].hint+'</small>'
+}
+export function pitchKeys(layout=0,k=keyNames(layout),compact=false){
+ const tabs=['WASD','Ok tuşları'].map((name,i)=>'<button data-act="layout:'+i+'" aria-pressed="'+(layout===i)+'">'+name+'</button>').join('')
+ const table=rows=>rows.map(v=>row(...v)).join('')
+ const basics=table([['Pas / Pres',k.pass],['Şut / Top kap',k.shoot],['Orta / Kay',k.loft],['Ara pas / Kaleciyi çıkar',k.through],['Sprint',k.run]])
+ const extras=table([['Topu koru / Rakibi karşıla',k.shield],['Yakın kontrol',k.slow],['Koşu başlat / Yakına çağır',k.chip+' / '+k.finesse],
+  ['İkinci oyuncuyla pres',k.finesse],['Sert pas',k.finesse+' + '+k.pass],['Plase',k.finesse+' + '+k.shoot],['Aşırtma',k.chip+' + '+k.shoot],
+  ['Güçlü şut',k.power+' + '+k.shoot],['Yerden sert şut',k.shoot+' → '+k.shoot],['Şut iptali',k.shoot+' → '+k.pass],
+  ['Kafa veya vole','Top gelirken '+k.shoot],['Topu öne aç','Ctrl + ok'],['Topu kaldır',k.flick],['Kamera',k.camera]])+
+  '<h3>Çalımlar</h3><p>'+k.skill+' basılıyken oyuncunun baktığı yöne göre okları kullan.</p>'+
+  table([['Vücut çalımı','Yana dokun'],['Tabanla kaydır','Yana basılı tut'],['Makas','İleri → yan'],['Topuktan topuğa','İleri → geri'],['Geri çek','Geri']])
+ return '<div class="planHead"><b>Maç klavyesi</b></div><div class="planTabs" role="group" aria-label="Maç klavyesi">'+tabs+'</div>'+
+  (compact?'<details class="matchKeys"><summary>Pas '+k.pass+'　 Şut '+k.shoot+'　 Sprint '+k.run+'</summary>'+basics+extras+'</details>':basics+extras)
+}
+export function lineup(c,quick,layout,keys,live=false){
  const atKickoff=skip({...c})
- return title(quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta','Maç günü')+
- '<div class="lineupGrid"><div>'+fixture(c)+(quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
- '<details class="matchKeys"><summary>Maç kontrolleri</summary>'+
- '<p>WASD ile yönel, E ile topu koru. J kısa pas, U ara pas, O havadan pas veya orta. Şut için Boşluk tuşunu basılı tutup bırak. Şut sırasında Q ile plase, Z ile yerden sert vuruş, V ile aşırtma yap. Gelen topa Boşluk ile kafa veya vole vur. Savunmada Boşluk ile ayakta, F ile kayarak müdahale et.</p>'+
- '</details>'+(!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
+ return title(live?'Maç duraklatıldı':quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta',live?'Taktikler':'Maç günü')+
+ '<div class="lineupGrid"><div>'+fixture(c)+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
+ (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
- btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link'))
+ (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
 }
 export function matchHUD(){
  return '<div id="score"></div><div id="matchInfo"></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
- '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass">J　Pas　 U　Ara pas　 O　Orta<br>Boşluk　Şut / Top kap<br>F　Kayarak müdahale<br>Şutla　Q Plase　Z Sert　V Aşırtma<br>E　Topu koru　L　Çalım<br>Shift　Sprint<br>C　Kamera</div>'+touch(true)
+ '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+touch(true)
+}
+export function matchTips(k,phase){
+ const defending=phase==='defend',ask=phase==='off'
+ const pairs=defending?[[k.pass,'Pres'],[k.shoot,'Top kap'],[k.loft,'Kay'],[k.through,'Kaleciyi çıkar']]:
+  [[k.pass,ask?'Pas iste':'Pas'],[k.shoot,ask?'Tek vuruş':'Şut'],[k.loft,ask?'Orta iste':'Orta'],[k.through,'Ara pas']]
+ return '<strong>'+k.move+'　·　'+k.run+' Sprint</strong>'+pairs.map(([key,hint])=>'<div><kbd>'+key+'</kbd>'+hint+'</div>').join('')+'<small>Esc　Taktikler ve tuşlar</small>'
 }
 function matchStats(r){
  if(!r.teams)return ''
@@ -180,11 +205,13 @@ export function contracts(c){
  (c.rank===1?'<p>Şampiyonsun! ₺11.000 prim hesabına yattı. Kupanı evindeki vitrinde sergileyebilirsin.</p>':'')+
  c.offers.map(({id,wage,bonus},i)=>box('sign:'+i,clubs[id][0]+(!i?' · Yenile':''),cash(wage)+' / maç　+'+cash(bonus)+' imza primi',badge(id))).join('')
 }
-export function controls(){
- return title('Striker 27','Kontroller')+'<h3>Mahalle</h3>'+
+export function controls(layout,keys,match=false){
+ const pitch='<section id="pitchKeys">'+pitchKeys(layout,keys)+'</section>'
+ if(match)return title('Maç','Kontroller')+pitch+back()
+ return title('Striker 27','Kontroller')+pitch+'<h3>Mahalle</h3>'+
  [['Yürü / Koş','WASD / Shift'],['Kamera','Sürükle veya ← →'],['Bakış açısı / Zıpla','V / Boşluk'],['Etkileşim / Tüket','E / F'],['Telefon / Harita','Tab / M'],['Hava / FPS','H / F3'],['Evi düzenle','B'],['Bisiklete bin / in','E · WASD · Shift'],['Bisiklet freni','Boşluk'],['Bisiklet parkuru','T'],['Plajdan yüz','Denize doğru yürü'],['Havuz / merdiven','E ile gir veya çık'],['Gar / Çamlı Yol','Durakta E'],['Duraklat','Esc']].map(v=>row(...v)).join('')+
  '<h3>Araba ve eşyalar</h3>'+[['Bin / in · Arkadan bagajı aç / kapat','E'],['Gaz / geri · Direksiyon','W S · A D'],['Fren · Sürücü kamerası','Boşluk · V'],['Yakıt, bakım ve yol yardımı','Y'],['İt / çek · Bırak','P, W / S · E'],['Sol / sağ sinyal · Dörtlü','Q R · X'],['Silecek · Far · Korna','J · L · C'],['Bagajdaki eşyalar · Bardak bırak','G'],['Yudumla · Bardağı al veya çöpe at','F · E']].map(v=>row(...v)).join('')+
- '<h3>Saha</h3>'+[['Pas ver veya iste','J'],['Ara pas / Orta','U / O'],['Kayarak müdahale','F'],['Kafa veya vole','Top gelirken Boşluk'],['Şut gücü / Top kap','Boşluk'],['Yakın kontrol / Topu koru','E'],['Plase vuruş','Q + Boşluk'],['Yerden sert şut','Z + Boşluk'],['Aşırtma','V + Boşluk'],['Çalım / Sprint','L / Shift'],['Kamera değiştir','C']].map(v=>row(...v)).join('')+back()
+ back()
 }
 export function settings(o){
  return title('Oyun tercihleri','Ayarlar')+

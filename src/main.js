@@ -10,6 +10,7 @@ import {townMap,addresses} from './townmap.js'
 import {World,plans,visits} from './world.js'
 import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
+import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
@@ -24,6 +25,17 @@ const {btn,page,box,title,icon}=ui
 function read(k,d){try{return JSON.parse(localStorage.getItem('s27.'+k))??d}catch{return d}}
 function write(k,d){try{localStorage.setItem('s27.'+k,JSON.stringify(d))}catch{toast('Kayıt yapılamadı. Tarayıcı depolamasını kontrol et.')}}
 const opts={quality:1,seconds:150,sound:true,music:52,...read('options',{})}
+opts.layout=opts.layout===1?1:0
+let keymap,legends=keyNames(opts.layout)
+async function readLegends(){
+ try{
+  keymap=await navigator.keyboard?.getLayoutMap()
+  legends=keyNames(opts.layout,keymap)
+  if(match)match.tips=null
+ }catch{} // Locale fallback for browsers without keyboard layout access.
+}
+readLegends()
+window.addEventListener('focus',readLegends)
 let c=read('career',null),state='menu',modal='',pausedFrom=false,keys={},world,match,field,quick=false,profile
 let current=0,started=false,busy=false,clock=0,toastTimer,goalTimer,lastUI=0,saved=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
 const save=()=>{if(c)write('career',c)}
@@ -33,7 +45,7 @@ function toast(msg){
 }
 function release(){
  keys={}
- if(match){match.keys={};match.charge=0;match.queued=null}
+ if(match)releaseInput(match)
 }
 function close(){
  overlay.hidden=true;overlay.innerHTML='';overlay.className='';overlay.style.backgroundImage=''
@@ -409,7 +421,7 @@ function interaction(){
   case 'cafe':case 'food':return show('food',ui.menuFood(id==='food'))
   case 'store':return show('store',ui.shop())
   case 'drill':return practice()
-  case 'stadium':quick=false;profile=c;return show('lineup',ui.lineup(c,false),'close','tunnel')
+  case 'stadium':quick=false;profile=c;return lineup()
   case 'stretch':{
    if(!sim.available(c,'stretch'))return toast('Bugünkü esneme çalışman tamamlandı.')
    const error=sim.pay(c,0,10)
@@ -555,6 +567,9 @@ function point(e){
  const at=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
  if(at)editAction('move',{x:Math.round(at.x*4)/4,z:Math.round(at.z*4)/4})
 }
+function lineup(live=false){
+ show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
+}
 function startmatch(){
  if(!quick){sim.skip(c);save()}
  transition(()=>{
@@ -583,6 +598,16 @@ function endMatch(data){
 function updateScore(){
  const m=match,r=m.result,b=m.ball,g=$('#radar').getContext('2d')
  $('#keys').hidden=g.canvas.hidden=$('#player').hidden=m.celebrate>0
+ const phase=(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
+ if(m.tips!==phase){
+  m.tips=phase
+  $('#keys').innerHTML=ui.matchTips(legends,phase)
+  const defense=phase==='defend'
+  for(const [code,text] of [['KeyJ',defense?'Pres':phase==='off'?'İste':'Pas'],['Space',defense?'Kap':'Şut'],['KeyO',defense?'Kay':'Orta'],['KeyU',defense?'Kaleci':'Ara'],['KeyE',defense?'Karşıla':'Koru']]){
+   const el=$('#touch [data-key="'+code+'"]')
+   el.textContent=text;el.setAttribute('aria-label',text)
+  }
+ }
  const banner=$('#kickoff')
  banner.hidden=!m.awaiting&&!m.dead&&!m.foul
  if(m.foul){
@@ -590,9 +615,10 @@ function updateScore(){
   banner.textContent='Faul · Geç müdahale'
  }else if(m.dead){
   $('#toast').className=''
-  const key=m.restart==='throw'?'J · Taç at':m.restart==='corner'?'O · Orta   J · Kısa pas':
-   m.restart==='penalty'?'A / D · Köşe seç   Boşluk · Şut':m.restart==='offside'?'J · Pas':'Boşluk · Şut   J · Pas'
-  const text=restarts[m.restart]+' · '+(m.owner===m.me?key:m.owner.side?'Rakip kullanıyor':'J · Pas iste')
+  const pass=legends.pass+' · Pas',shot=legends.shoot+' · Şut'
+  const key=m.restart==='throw'?legends.pass+' · Taç at':m.restart==='corner'?legends.loft+' · Orta   '+pass:
+   m.restart==='penalty'?legends.move+' · Köşe seç   '+shot:m.restart==='offside'?pass:shot+'   '+pass
+  const text=restarts[m.restart]+' · '+(m.owner===m.me?key:m.owner.side?'Rakip kullanıyor':pass+' iste')
   if(banner.textContent!==text)banner.textContent=text
  }
  const txt='<div class="scoreboard"><span>'+clubs[profile.club][1]+'</span><b>'+r.score.join(' – ')+'</b><span>'+clubs[m.foe][1]+'</span><small>'+Math.floor(m.minute).toString().padStart(2,0)+':'+String(Math.floor(m.minute%1*60)).padStart(2,'0')+'</small></div>'
@@ -623,7 +649,7 @@ function updateScore(){
 function pause(){
  if(modal||busy||!['life','match'].includes(state))return
  if(state==='life')save()
- show('pause',title('Striker 27','Duraklatıldı')+btn('close','Devam Et','primary')+btn('controls','Kontroller','sub')+btn('options','Ayarlar','sub')+
+ show('pause',title('Striker 27','Duraklatıldı')+btn('close','Devam Et','primary')+(state==='match'?btn('tactics','Taktikler','sub'):'')+btn('controls','Kontroller','sub')+btn('options','Ayarlar','sub')+
  (state==='match'&&!quick?btn('abandon','Maçtan Çekil','sub'):btn('home','Ana Menü','sub')))
 }
 function dismiss(){
@@ -722,17 +748,29 @@ function action(key){
   case 'create':return create()
   case 'resume':return enterWorld()
   case 'home':return renderHome()
-  case 'quick':quick=true;profile=sim.makePlayer();profile.formation=opts.formation;return show('lineup',ui.lineup(profile,true),'close','tunnel')
-  case 'formation':{
-   if(modal!=='lineup')return
-   profile.formation=i
-   if(quick){opts.formation=i;write('options',opts)}else save()
-   $('#gamePlan').innerHTML=ui.gamePlan(profile)
-   $('#gamePlan [aria-pressed="true"]').focus({preventScroll:true})
+  case 'quick':quick=true;profile=sim.makePlayer();profile.formation=opts.formation;profile.approach=opts.approach;return lineup()
+  case 'tactics':if(state==='match'&&modal==='pause')return lineup(true);return
+  case 'formation':case 'approach':{
+   if(modal!=='lineup'&&modal!=='tactics')return
+   profile[id]=i
+   if(quick){opts[id]=i;write('options',opts)}else save()
+   if(modal==='tactics')match.changePlan()
+   const panel=$(id==='formation'?'#gamePlan':'#approach')
+   panel.innerHTML=id==='formation'?ui.gamePlan(profile):ui.approach(profile)
+   panel.querySelector('[aria-pressed="true"]').focus({preventScroll:true})
    return
   }
-  case 'switch':profile.round=(profile.round+1)%7;return show('lineup',ui.lineup(profile,true),'close','tunnel')
-  case 'controls':pausedFrom=modal==='pause';return show('controls',ui.controls())
+  case 'layout':{
+   opts.layout=i;write('options',opts);legends=keyNames(i,keymap)
+   if(match){releaseInput(match);match.tips=null}
+   const panel=$('#pitchKeys'),open=panel.querySelector('details')?.open
+   panel.innerHTML=ui.pitchKeys(i,legends,modal!=='controls')
+   if(open)panel.querySelector('details').open=true
+   panel.querySelector('[aria-pressed="true"]').focus({preventScroll:true})
+   return
+  }
+  case 'switch':profile.round=(profile.round+1)%7;return lineup()
+  case 'controls':pausedFrom=modal==='pause';return show('controls',ui.controls(opts.layout,legends,state==='match'))
   case 'options':pausedFrom=modal==='pause';return show('options',ui.settings(opts))
   case 'saveopts':{
    const old=opts.quality
@@ -881,6 +919,12 @@ function key(k,down){
  if(state==='match')match.key(k,true)
 }
 document.addEventListener('keydown',e=>{
+ if(state==='match'&&!modal&&!busy&&e.code!=='Escape'&&e.code!=='F3'&&!e.altKey&&!e.metaKey){
+  if(e.ctrlKey&&!e.code.startsWith('Arrow'))return
+  if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()
+  if(!e.repeat)keyboard(match,opts.layout,e.code,true,e.ctrlKey)
+  return
+ }
  if(e.ctrlKey||e.metaKey||e.altKey)return
  if(e.code==='F3'){
   e.preventDefault()
@@ -892,7 +936,10 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Tab'&&state==='life'||!modal&&state!=='create'&&['Space','Enter','ArrowDown','ArrowUp'].includes(e.code)||['work','drill'].includes(modal)&&e.code==='Space')e.preventDefault()
  if(!e.repeat)key(e.code,true)
 })
-document.addEventListener('keyup',e=>key(e.code,false))
+document.addEventListener('keyup',e=>{
+ if(state==='match'&&!modal&&!busy)return keyboard(match,opts.layout,e.code,false)
+ key(e.code,false)
+})
 let drag=null,stick=null
 const held=new Map()
 document.addEventListener('pointerdown',e=>{

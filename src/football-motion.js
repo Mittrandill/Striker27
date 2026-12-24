@@ -147,7 +147,7 @@ export function footballPose(o,p,m,ball){
  const set=ready?p.setWeight*(1-min(1,speed/6)):0
  const slide=kind==='slide',stretch=kind==='standing'||kind==='steal'
  const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'
- const pass=kind==='pass'||kind==='through'||kind==='loft'
+ const pass=kind==='pass'||kind==='through'||kind==='loft'||kind==='touch'
  const parry=kind==='parry'||kind==='punch'
  const low=kind==='scoop'||kind==='smother',bend=low?(holding?weight:arc):kind==='distribute'?t:0
  const w=slide?min(1,t*6.7,(1-t)*3.3):0
@@ -257,7 +257,12 @@ export function footballPose(o,p,m,ball){
    }
    reach(k*.7,-.81,-.25,k*.33,-.41,.34,arc*.7)
   }else if(feint){
-   if(k===m.feint)leg(k*.54,-.79,.87,k*.37,-.93,.34,feint)
+   if(k===m.feint){
+    if(m.skillKind==='roll'||m.skillKind==='drag')touchFoot(o,k,m.ball.x,.23,m.ball.z,feint)
+    else if(m.skillKind==='fake'||m.skillKind==='heel')leg(k*.22,-.84,.48,k*.2,-.64,-1,feint)
+    else if(m.skillKind==='step')leg(k*(.22+.66*feint),-.72,.94,k*.44,-.83,.53,feint)
+    else leg(k*.54,-.79,.87,k*.37,-.93,.34,feint)
+   }
    reach(k*.9,-.5,-.34,k*.34,-.42,.47,feint)
   }else if(jockey){
    const shuffle=sin(m.clock*13+p.j)*min(1,speed*.55)

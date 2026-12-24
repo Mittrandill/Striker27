@@ -82,23 +82,42 @@ Araba, kahve ve bagaj akışlarını sınamak için yerel sunucu açıkken `npm 
 | Kare hızı ve çözünürlük göstergesi | F3 |
 | Duraklat, pencereyi kapat | Esc |
 | Ev düzeni | B, zemine tıklama veya oklar, R ile döndürme |
-| Maçta kısa pas ver veya iste | J veya X |
-| Ara pas, havadan pas veya kanattan orta | U, O |
-| Topu yakın tut, rakibe karşı vücudunu kullan | E basılı |
-| Şut çek | Boşluk veya K ile basılı tut, sonra bırak |
-| Plase, yerden sert şut, aşırtma | Şutla birlikte Q, Z, V |
-| Gelişine vuruş, kafa veya vole | Top gelmeden Boşluk |
-| Topu kap | Topsuzken Boşluk veya K |
-| Kayarak müdahale | F |
-| Çalım, sprint, yayın kamerası | L, Shift, C |
 
-**Diziliş** • Maç günü ekranında 4-3-3 ile kanatları kullan, 4-2-3-1 ile merkezde iki ön libero tut veya 4-4-2 ile ceza sahasına iki forvet gönder. Yeşil nokta senin mevkini, turuncu noktalar rakibin dizilişini gösterir. Hızlı maç ve kariyer seçimleri ayrı kaydedilir.
+### Maç klavyesi
+
+Maç günü ya da maç içinde **Esc → Taktikler** ile WASD ve Ok tuşları arasında geçiş yapabilirsin. Hareket için okları seçersen önce S ile pas vermeyi, D ile şut çekmeyi dene. Savunmada S ile pres yapabilir, D ile topu kapabilirsin. Klavye düzeni iki maç modunda da hatırlanır. Mahalle ve araç tuşları değişmez.
+
+| Hareket | WASD · Türkçe Q | Ok tuşları |
+| --- | --- | --- |
+| Hareket | W A S D | ↑ ← ↓ → |
+| Pas ver veya iste / Pres yap | L | S |
+| Şut, kafa, vole / Ayakta müdahale | Ş | D |
+| Orta veya havadan pas / Kayarak müdahale | K | A |
+| Ara pas / Kaleciyi çıkar | O | W |
+| Sprint | P | E |
+| Topu koru / Rakibi karşıla | . | C |
+| Yakın kontrol | Ç | X |
+| Koşu başlat / Yakına çağır | I / Ö | Q / Z |
+| İkinci oyuncuyla baskı | Ö basılı | Z basılı |
+| Plase / Sert pas | Ö + Ş / Ö + L | Z + D / Z + S |
+| Aşırtma / Güçlü şut | I + Ş / J + Ş | Q + D / F + D |
+| Topu kaldır | - | " işaretinin olduğu tuş |
+| Çalım | Sağ Shift + oklar | Sol Shift + oklar |
+| Kamera | U | R |
+
+Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül, virgül, nokta ve eğik çizgi tuşlarının yerindedir. Oyun, tarayıcı destekliyorsa tuşların üzerindeki simgeleri okur.
+
+**Şut** • Güç için şut tuşunu basılı tutup bırak. Vuruş adımı sırasında tekrar şuta dokunursan top yerden sert gider. Aynı sırada pasa dokunursan şutu iptal edip rakibi yanıltırsın. Top sana gelirken şutla kafa ya da vole vurabilirsin.
+
+**Çalım** • Seçili düzene uygun Shift tuşunu basılı tut. Oyuncunun baktığı yöne göre yan oka dokunarak vücut çalımı at, basılı tutarak topu tabanla yana kaydır. İleri ve ardından yana basarak makas, ileri ve ardından geriye basarak topuktan topuğa hareketi yap. Geri okuyla topu çek. Ctrl ile bir oka basarak topu boşluğa doğru açabilirsin.
+
+**Taktikler** • Diziliş ve oyun planı maç içinde değiştirilebilir. Dengeli, Önde pres veya Kontra seç. 4-3-3, 4-2-3-1, 4-4-2, 3-5-2, 3-4-3, 4-1-4-1, 4-3-1-2 ve 5-3-2 arasından bir diziliş seçebilirsin. Yeşil nokta senin görevini, turuncu noktalar rakipleri gösterir. Diziliş değişse de aynı futbolcuyu yönetirsin. Hızlı maç ve kariyer taktikleri ayrı kaydedilir.
 
 **Saha efektleri** • Ayarlar’da saha efektlerini ve tribünü ayrı ayrı ayarlayabilirsin. Pas, şut, sekme ve kaleci temaslarının seviyesi hareketin şiddetine ve uzaklığına göre değişir. Tribün sesi başlangıçta kapalıdır.
 
-**Pas ve ilk kontrol** • Yerden pas gelirken yön tuşunu basılı tutabilirsin. Oyuncun topun yoluna doğru adımını ayarlar. Sert paslarda E ile ilk dokunuşa hazırlan. Topu aldıktan sonra E ile yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Yağış topun sekmesini ve çimdeki hızını değiştirir.
+**Pas ve ilk kontrol** • Yerden pas gelirken yön tuşunu basılı tutabilirsin. Oyuncun topun yoluna doğru adımını ayarlar. Sert paslarda yakın kontrolü basılı tut. Topu aldıktan sonra top koruma tuşuyla yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Yağış topun sekmesini ve çimdeki hızını değiştirir.
 
-**Kaleciyle karşı karşıya** • Önünde savunmacı kalmadığında kaleci açıyı kapatmak için öne çıkar. Topu fazla açarsan üzerine hamle yapar. Kaleci açıldığında V ve Boşluk ile aşırtma dene veya yana yönelip L ile çalım at. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.
+**Kaleciyle karşı karşıya** • Önünde savunmacı kalmadığında kaleci açıyı kapatmak için öne çıkar. Topu fazla açarsan üzerine hamle yapar. Kaleci açıldığında aşırtma dene veya topu yana kaydır. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.
 
 **Tekrarlanabilir maç testi** • `node tests/match-lab.mjs 6 0 --compare` aynı altı karşılaşmayı 30, 60 ve 120 FPS’de oynatır. Her saniye 22 oyuncunun ve topun konumunu, hızını ve oyuncuların hareketlerini karşılaştırır. Maç sonunda skoru, oyuncu puanını ve iki takımın istatistiklerini denetler. İkinci sayı ilk maçın numarasıdır. Belirli bir maçı tek başına denemek için ilk sayıyı 1 yap.
 
