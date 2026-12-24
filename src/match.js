@@ -387,15 +387,17 @@ export class Match{
   // which team was constructed first.
   const nearby=this.contenders
   nearby.length=0
+  const aerialOrder=b.y>=.53
   for(const p of this.players){
    if(p.stun||p.challenge||p===this.last&&this.block>-.23||p===this.rebound&&this.block>0)continue
    p.ballGap=dist(p,b)
-   p.ballClosing=p.ballGap>.001?((b.x-p.x)*(p.vx-b.vx)+(b.z-p.z)*(p.vz-b.vz))/p.ballGap:0
+   if(aerialOrder)p.ballClosing=p.ballGap>.001?
+    ((b.x-p.x)*(p.vx-b.vx)+(b.z-p.z)*(p.vz-b.vz))/p.ballGap:0
    if(p.ballGap<=5.8)nearby.push(p)
   }
   if(nearby.length>1)nearby.sort((a,c)=>{
    const gap=a.ballGap-c.ballGap
-   if(b.y<.53||abs(gap)>.025)return gap
+   if(!aerialOrder||abs(gap)>.025)return gap
    const closing=c.ballClosing-a.ballClosing
    if(abs(closing)>.05)return closing
    // An exact aerial tie belongs to the goal-side player. This removes the

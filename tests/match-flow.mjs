@@ -142,6 +142,7 @@ for(const hz of [30,60,120]){
  m.update(1/120)
  assert.equal(m.owner,m.players[17])
  assert.equal(m.owner.action.kind,'control')
+ assert.equal(Object.hasOwn(m.players[17],'ballClosing'),false,'ground contests skip aerial ordering work')
 }
 {
  const m=play(),p=m.players[17]
