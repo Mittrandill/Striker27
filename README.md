@@ -117,7 +117,9 @@ Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül,
 
 **Taktikler** • Diziliş ve oyun planı maç içinde değiştirilebilir. Dengeli, Önde pres veya Kontra seç. 4-3-3, 4-2-3-1, 4-4-2, 3-5-2, 3-4-3, 4-1-4-1, 4-3-1-2 ve 5-3-2 arasından bir diziliş seçebilirsin. Yeşil nokta senin görevini, turuncu noktalar rakipleri gösterir. Diziliş değişse de aynı futbolcuyu yönetirsin. Hızlı maç ve kariyer taktikleri ayrı kaydedilir.
 
-**Saha efektleri** • Ayarlar’da saha efektlerini ve tribünü ayrı ayrı ayarlayabilirsin. Pas, şut, sekme ve kaleci temaslarının seviyesi hareketin şiddetine ve uzaklığına göre değişir. Gol, kurtarış ve az farkla kaçan şutlar kısa tribün tepkileriyle duyulur. Sürekli bir uğultu çalmaz. Tribün tepkilerinin başlangıç seviyesi %30. Daha önce seçtiğin seviye, sıfır dahil, korunur. Üç ses efekti ElevenLabs ile üretildi ve oyuna gömüldü. Oynarken ses servisine bağlantı gerekmez.
+**Maç sesleri** • Seyircileri başlama vuruşundan itibaren duyarsın. Hücum kaleye yaklaştıkça tribünün sesi yükselir. Golde, kurtarışta ve az farkla kaçan şutlarda farklı tepkiler duyulur. Ayarlar’da **Tribün ortamı** (%50), **Gol ve pozisyon tepkileri** (%30) ve **Saha efektleri** (%78) ayrı ayrı ayarlanır. Önceki tribün ayarın gol ve pozisyon tepkileri için korunur. Tribünü tamamen kapatmak için ilk iki ayarı da sıfıra getir.
+
+Pas, şut, sekme ve kaleci temaslarının sesi topun hızına, mesafeye ve kameranın yönüne göre değişir. [Maç kayıtları](art/stadium/README.md) oyuna gömülüdür ve çevrimdışı çalışır.
 
 **Pas ve ilk kontrol** • Yerden pas gelirken yön tuşunu basılı tutabilirsin. Oyuncun topun yoluna doğru adımını ayarlar. Sert paslarda yakın kontrolü basılı tut. Topu aldıktan sonra top koruma tuşuyla yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Yağış topun sekmesini ve çimdeki hızını değiştirir.
 
@@ -196,7 +198,7 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm install` geliştirme bağımlılıklarını kurar. `npm run build` oyun kodunu `striker.web.js` dosyasına, çevrimdışı JPEG dokularını `striker.textures-*.js` paketlerine yazar. `index.html` dosyasını doğrudan açtığında `striker.js` önce doku paketlerini, ardından oyun kodunu yükler. `npm start` ile çalıştırıldığında tarayıcı JPEG dosyalarını gerektiğinde `maps/` dizininden alır. GLB modelleri iki kullanımda da oyun koduna gömülüdür.
 - `npm test` 17 karakter iskeletinde beş hızı, ayak basışını ve inişi, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
 - Playwright için Chromium kuruluysa sunucu çalışırken `npm run browser` ile tarayıcı akışlarını test edebilirsin. Test, konumlar arasında hızla geçmek için ayrı tarayıcı profilindeki kayıt koordinatlarını değiştirir. Kafeye giriş ve sipariş akışını gerçek tuş olaylarıyla oynar.
-- `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün ses ayarını, gol ve kurtarış tepkilerini, seslerin ardından sessizliğe dönülmesini sınar.
+- `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün sesinin sürekliliğini, hücum ve gol tepkilerini, duraklatmayı ve ayrı ses ayarlarını sınar.
 - `npm run browser -- --quality` oyun içi ayarlar menüsünden üç grafik seçeneği arasında geçiş yapar. Her geçişte kayıtlı ayarı ve WebGL durumunu kontrol eder.
 - `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
 - `npm run browser -- --routes` eski kayıtların taşınmasını, 29 hedefe rota bulmayı, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.

@@ -2,82 +2,79 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 export async function matchBrowser(page,pic){
- // Run the real mixer offline so the test can't make noise on the user's device.
- const peak=await page.evaluate(async code=>{
+ // Render the actual samples off-device, through the game compressor.
+ const files=Object.fromEntries(['terrace','supporters','pressure','save','close','gasp','roar','away','field'].map(name=>
+  [name,'data:audio/mpeg;base64,'+readFileSync('art/stadium/'+name+'.mp3').toString('base64')]))
+ const mixLevels=await page.evaluate(async ({code,files})=>{
+  const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,44100*3,44100)}
+   constructor(){super(2,hz*64,hz)}
    async resume(){}
   }
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
   const mix=await import(url)
   URL.revokeObjectURL(url)
-  mix.listen({sound:true,music:100,rain:100,crowd:0})
+  const opts={sound:true,music:100,rain:100,crowd:0}
+  mix.listen(opts)
+  const {ctx}=mix
+  // Kickoff may arrive before decoding finishes, even with reactions disabled.
   mix.music('match');mix.windNoise(1,1);mix.sound('thunder')
-  mix.sound('goal');mix.sound('attack')
-  const rendered=await mix.ctx.startRendering()
-  return [0,1].map(i=>rendered.getChannelData(i).slice(44100).reduce((n,v)=>Math.max(n,Math.abs(v)),0))
- },readFileSync('src/audio.js','utf8'))
- assert.deepEqual(peak,[0,0])
- const reactions=await page.evaluate(async ({code,files})=>{
-  window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,44100*13,44100)}
-   async resume(){}
-  }
-  const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
-  const mix=await import(url)
-  URL.revokeObjectURL(url)
-  const opts={sound:true,music:0,crowd:30}
-  mix.listen(opts);mix.music('match')
-  const {ctx}=mix
   await mix.loadStands(files)
-  const times=[.45,3.55,6.65,10.15]
-  const events=['save','nearMiss','goal','goal']
-  const waits=times.map(t=>ctx.suspend(t))
+  const play=(dir,z)=>mix.updateStadium({owner:{dir},ball:{x:0,z}})
+  const contact=(kind,force=1,pan=0,range=0)=>mix.sound('kick',{kind,force,pan,range})
+  const muted={...opts,ambience:0}
+  const events=[
+   [3,()=>play(-1,-43)],[6,()=>play(1,-45)],
+   [10,()=>{mix.listen({...opts,crowd:30});mix.sound('save')}],
+   [14,()=>mix.sound('nearMiss')],[14.3,()=>mix.sound('goal')],
+   [42,()=>mix.music('break')],[44,()=>mix.music('match')],
+   [46,()=>mix.listen({...opts,sound:false})],[48,()=>mix.listen(muted)],
+   [49,()=>{mix.sound('attack');mix.sound('goal');play(1,46)}],
+   [51,()=>contact('pass',.54)],[52,()=>contact('shot')],[53,()=>contact('shot',1,-.72)],
+   [54,()=>contact('shot',1,0,28)],[55,()=>mix.listen({...muted,pitchVolume:0})],
+   [56,()=>contact('shot')],[57,()=>mix.listen({...muted,crowd:30})],
+   [58,()=>mix.sound('save')],[60.5,()=>mix.sound('nearMiss')],[61,()=>mix.sound('goal',{away:true})]
+  ]
+  const waits=events.map(([t])=>ctx.suspend(t))
   const rendering=ctx.startRendering()
-  for(let i=0;i<times.length;i++){
-   await waits[i]
-   if(i===3)mix.listen({...opts,crowd:0})
-   mix.sound(events[i])
+  for(const [i,[,act]] of events.entries()){
+   await waits[i];act()
    await OfflineAudioContext.prototype.resume.call(ctx)
   }
-  const b=await rendering
-  return times.map(t=>[0,1].map(i=>{
-   const peak=(start,end)=>b.getChannelData(i).slice(start*44100,end*44100).reduce((a,c)=>Math.max(a,Math.abs(c)),0)
-   return [peak(t,t+2.5),peak(t+2.67,t+2.8)]
-  }))
- },{code:readFileSync('src/audio.js','utf8'),files:Object.fromEntries(['goal','applause','miss'].map(name=>
-  [name,'data:audio/mpeg;base64,'+readFileSync('art/stands/'+name+'.mp3').toString('base64')]))})
- for(let i=0;i<4;i++)for(const [peak,tail] of reactions[i]){
-  assert.ok(i===3?peak<.00001:peak>.002&&peak<.33)
-  assert.ok(tail<.00001,'crowd should return to silence')
+  const rendered=await rendering
+  return [0,1].map(i=>{
+   const data=rendered.getChannelData(i)
+   const rms=(a,b)=>Math.sqrt(data.subarray(a*hz,b*hz).reduce((n,x)=>n+x*x,0)/((b-a)*hz))
+   const peak=(a,b)=>data.subarray(a*hz,b*hz).reduce((n,x)=>Math.max(n,Math.abs(x)),0)
+   return {
+    calm:rms(1,3),box:rms(4,6),goal:rms(15,17),
+    // Cover both recording boundaries and the gaps between goal reactions.
+    floor:Math.min(...Array.from({length:164},(_,i)=>rms(1+i/4,1.25+i/4))),
+    paused:peak(43,44),resume:rms(45,46),masterOff:peak(47,48),fansOff:peak(49,51),
+    contacts:[51,52,53,54,56].map(t=>peak(t,t+.3)),
+    save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),max:peak(0,64)
+   }
+  })
+ },{code:readFileSync('src/audio.js','utf8'),files})
+ for(const m of mixLevels){
+  assert.ok(m.floor>.008&&m.calm>.015&&m.resume>.015,'continuous crowd through loops and resume')
+  assert.ok(m.box>m.calm*1.15&&m.goal>m.box*1.2,'crowd should build under pressure and peak at a goal')
+  assert.ok(m.paused<.00001&&m.masterOff<.00001&&m.fansOff<.00001)
+  assert.ok(m.max<.92&&m.save>.005&&m.miss>.005&&m.away>.005)
+  const [pass,shot,,far,off]=m.contacts
+  assert.ok(shot>pass&&pass>.003&&shot>far&&off<.00001)
  }
- console.log('Save, miss, goal, muted peaks',reactions.map(c=>c[0][0].toFixed(4)))
- const levels=await page.evaluate(async code=>{
-  const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
-  const mix=await import(url)
-  URL.revokeObjectURL(url)
-  const opts={sound:true,music:0,rain:0,pitchVolume:78}
-  mix.listen(opts);mix.music('match')
-  const {ctx}=mix
-  const moments=[.35,.8,1.25,1.7,2.15,2.6]
-  const waiting=moments.map(t=>ctx.suspend(t))
-  const render=ctx.startRendering()
-  for(let i=0;i<waiting.length;i++){
-   await waiting[i]
-   if(i===4)mix.listen({...opts,pitchVolume:0})
-   else mix.sound('kick',{kind:i===0?'pass':'shot',force:i===0?.54:1,pan:i===2?-.72:0,range:i===3?28:0})
-   await OfflineAudioContext.prototype.resume.call(ctx)
+ assert.ok(mixLevels[0].contacts[2]>mixLevels[1].contacts[2]*2)
+ console.log('Crowd RMS, calm / attack / goal',mixLevels.map(m=>[m.calm,m.box,m.goal].map(x=>x.toFixed(4))))
+ // Also check the shipped bundle actually starts both recordings, only once.
+ await page.addInitScript(()=>{
+  window.fanLoops=0
+  const start=AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start=function(...args){
+   if(this.loop&&this.buffer?.numberOfChannels===2&&this.buffer.duration>20)window.fanLoops++
+   return start.apply(this,args)
   }
-  const rendered=await render
-  return moments.map(t=>[0,1].map(i=>{
-   const data=rendered.getChannelData(i).slice(Math.floor((t-.01)*44100),Math.floor((t+.24)*44100))
-   return data.reduce((v,x)=>Math.max(v,Math.abs(x)),0)
-  }))
- },readFileSync('src/audio.js','utf8'))
- const [pass,shot,left,far,,muted]=levels
- assert.ok(shot[0]>pass[0]&&pass[0]>.003&&shot[0]>far[0]&&left[0]>left[1]*2)
- assert.ok(Math.max(...levels.flat())<.92&&muted[0]<.00001)
- console.log('Contact peaks',levels.map(pair=>pair.map(v=>v.toFixed(4))))
+ })
  await page.goto('http://127.0.0.1:5277/')
  await page.evaluate(()=>localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false})))
  await page.reload()
@@ -102,6 +99,7 @@ export async function matchBrowser(page,pic){
  await page.setViewportSize({width:1080,height:675})
  await click('startmatch')
  await page.waitForSelector('#score')
+ await page.waitForFunction(()=>window.fanLoops===2)
  assert.ok((await page.locator('#keys').innerText()).includes('Oklar'))
  await page.keyboard.press('s')
  await page.waitForSelector('#kickoff',{state:'hidden'})
@@ -123,6 +121,10 @@ export async function matchBrowser(page,pic){
  assert.ok((await page.locator('#pitchKeys').innerText()).includes('Sağ Shift'))
  await page.keyboard.press('Escape')
  await click('options')
+ assert.equal(await page.evaluate(()=>window.fanLoops),2)
+ assert.equal(await page.locator('#stadiumVolume').inputValue(),'50')
+ await page.locator('#stadiumVolume').fill('64')
+ assert.equal(await page.locator('output[for=stadiumVolume]').innerText(),'%64')
  const slider=page.locator('#crowdVolume')
  assert.equal(await slider.inputValue(),'30')
  assert.equal(await page.locator('#pitchVolume').inputValue(),'78')
@@ -130,5 +132,6 @@ export async function matchBrowser(page,pic){
  await slider.fill('18');await click('saveopts')
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).crowd),18)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).pitchVolume),52)
- console.log('Stadium bed silent in stereo, match controls, broadcast view and crowd volume saved')
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).ambience),64)
+ console.log('Continuous crowd, match controls, camera and independent audio settings passed')
 }

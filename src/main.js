@@ -14,10 +14,8 @@ import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
-import {sound,listen,music,engineSound,loadStands} from './audio.js'
-import goalRoar from '../art/stands/goal.mp3'
-import applause from '../art/stands/applause.mp3'
-import gasp from '../art/stands/miss.mp3'
+import {sound,listen,music,engineSound,loadStands,updateStadium} from './audio.js'
+import matchClips from './match-clips.js'
 import {espresso,held as handItem,hold,itemName,sip,transfer,capacity} from './belongings.js'
 import {bins} from './coffee.js'
 import {cars} from './car-specs.js'
@@ -574,12 +572,14 @@ function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
 function startmatch(){
- loadStands({goal:goalRoar,applause,miss:gasp})
+ const ready=loadStands(matchClips)
  if(!quick){sim.skip(c);save()}
  transition(()=>{
   world=null;change('match')
   setup(opts.quality);match=new Match(profile,gameEvent,opts.seconds,quick)
-  field=new Field(match);pane.innerHTML=ui.matchHUD();updateScore();sound('whistle')
+  field=new Field(match);pane.innerHTML=ui.matchHUD();updateScore()
+  music('match')
+  ready?.then(()=>{if(state==='match'&&!modal&&match.awaiting)sound('whistle')})
  })
 }
 function gameEvent(type,data){
@@ -665,6 +665,9 @@ function dismiss(){
  close()
  if(pausedFrom){pausedFrom=false;pause()}
 }
+overlay.addEventListener('input',e=>{
+ if(e.target.matches('.volume input'))e.target.nextElementSibling.value='%'+e.target.value
+})
 function action(key){
  if(!key||busy)return
  if(state==='life'&&!modal&&world?.auto?.busy)return
@@ -780,6 +783,7 @@ function action(key){
    const old=opts.quality
    Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,rain:+$('#rainVolume').value,crowd:+$('#crowdVolume').value,sound:$('#sound').checked})
    opts.pitchVolume=+$('#pitchVolume').value
+   opts.ambience=+$('#stadiumVolume').value
    write('options',opts);listen(opts)
    dismiss()
    if(state==='menu')renderHome()
@@ -1027,6 +1031,7 @@ function tick(ms){
  }
  if(state==='match'&&!busy&&!modal){
    match.update(dt)
+   updateStadium(match)
    field.move(dt);updateScore()
  }
  if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)

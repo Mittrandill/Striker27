@@ -213,15 +213,20 @@ export function controls(layout,keys,match=false){
  '<h3>Araba ve eşyalar</h3>'+[['Bin / in · Arkadan bagajı aç / kapat','E'],['Gaz / geri · Direksiyon','W S · A D'],['Fren · Sürücü kamerası','Boşluk · V'],['Yakıt, bakım ve yol yardımı','Y'],['İt / çek · Bırak','P, W / S · E'],['Sol / sağ sinyal · Dörtlü','Q R · X'],['Silecek · Far · Korna','J · L · C'],['Bagajdaki eşyalar · Bardak bırak','G'],['Yudumla · Bardağı al veya çöpe at','F · E']].map(v=>row(...v)).join('')+
  back()
 }
+function volume(id,label,value){
+ return '<div class="volume"><label for="'+id+'">'+label+'</label>'+
+  '<input type="range" id="'+id+'" min="0" max="100" value="'+value+'">'+
+  '<output for="'+id+'">%'+value+'</output></div>'
+}
 export function settings(o){
  return title('Oyun tercihleri','Ayarlar')+
  '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
- '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
- '<label>Yağmur sesi<input type="range" id="rainVolume" min="0" max="100" value="'+(o.rain??60)+'"></label>'+
- '<label>Saha efektleri<input type="range" id="pitchVolume" min="0" max="100" value="'+(o.pitchVolume??78)+'"></label>'+
- '<label>Tribün tepkileri<input type="range" id="crowdVolume" min="0" max="100" value="'+(o.crowd??30)+'"></label>'+
+ '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label>'+
+ volume('music','Müzik',o.music)+volume('rainVolume','Yağmur sesi',o.rain??60)+
+ volume('pitchVolume','Saha efektleri',o.pitchVolume??78)+volume('stadiumVolume','Tribün ortamı',o.ambience??50)+
+ volume('crowdVolume','Gol ve pozisyon tepkileri',o.crowd??30)+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
  '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+
