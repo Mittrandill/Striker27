@@ -3,7 +3,7 @@ import {Match} from '../src/match.js'
 import {makePlayer} from '../src/career.js'
 import {pitchConditions,deflect,netContact} from '../src/ball-physics.js'
 import {flight} from '../src/football.js'
-import {drive,separate,receive} from '../src/footwork.js'
+import {drive,separate,receive,shield} from '../src/footwork.js'
 import {aerial} from '../src/duels.js'
 import {keeperPlan} from '../src/keeper.js'
 
@@ -124,8 +124,16 @@ for(const ownGoal of [false,true]){
  assert.ok(moving.vz<runner.vz,'first touch stays ahead of the runner')
  assert.ok(Math.abs(moving.vz-runner.vz)<1,'relative pass pace is cushioned')
  const m=play()
+ const rear=m.players[18],front=m.players[19]
+ for(const p of m.players)if(p.side)p.stun=1
+ Object.assign(m.me,{face:Math.PI})
+ Object.assign(rear,{x:m.me.x,z:m.me.z+.72,stun:0})
+ Object.assign(front,{x:m.me.x,z:m.me.z-.34,stun:0})
+ assert.equal(shield(m,m.me),rear,'shield the rear challenge, not the open side')
+ rear.stun=1
+ assert.equal(shield(m,m.me),null,'front challenger remains free to play the ball')
  m.key('KeyW',true);m.key('KeyE',true)
- Object.assign(m.players[18],{x:.5,z:m.me.z+.67})
+ Object.assign(rear,{x:.5,z:m.me.z+.67,stun:0})
  m.update(.1)
  assert.ok(m.me.protect&&m.owner===m.me)
  m.key('KeyE',false);m.update(.01)

@@ -26,15 +26,16 @@ export function drive(p,dx,dz,speed,dt,grip,hero){
 // A player can put a shoulder between the challenger and the ball, but a
 // defender arriving from the open side can still play it.
 export function shield(m,p){
- let marker=null,best=2.35
+ if(p.action?.kind==='prepare')return null
+ let marker=null,best=p===m.me?2.35:1.49
+ const rear=p===m.me?-.1:-.24
  for(const q of m.players){
   if(q.side===p.side||q.stun||!q.j)continue
+  const behind=(q.x-p.x)*sin(p.face)+(q.z-p.z)*cos(p.face)
+  if(behind>rear)continue
   const gap=hypot(p.x-q.x,p.z-q.z)
   if(gap<best){marker=q;best=gap}
  }
- if(!marker)return null
- const behind=(marker.x-p.x)*sin(p.face)+(marker.z-p.z)*cos(p.face)
- if(p!==m.me&&(behind>-.24||best>1.49||p.action?.kind==='prepare'))return null
  return marker
 }
 
