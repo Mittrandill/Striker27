@@ -110,7 +110,12 @@ export function keeperPlan(m,p){
   if(dist<2.7&&b.y>1.65&&!p.action)m.act(p,'leap',.59)
  }else if(close&&(!m.owner||m.owner.side!==p.side)){
   p.keeper='rush'
-  x=clamp(b.x*.78,-5.8,5.8);z=dir*(-52.5+clamp(depth-.8,1,6.48));pace=6.38
+  // Lead a live rebound instead of stepping back toward the centre while
+  // the loose ball is already travelling across the six-yard box.
+  const lead=!m.owner&&m.rebound?clamp(dist/8,.12,.32):0
+  const ballX=b.x+b.vx*lead,ballDepth=52.5+(b.z+b.vz*lead)*dir
+  x=clamp(ballX*(lead?.94:.78),-5.8,5.8)
+  z=dir*(-52.5+clamp(ballDepth-.8,1,6.48));pace=6.38
   if(dist<2.26&&b.y<.8&&!p.action)m.act(p,'smother',.56)
  }
  return {x,z,pace}

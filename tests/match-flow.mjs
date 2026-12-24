@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {Match} from '../src/match.js'
 import {createCareer} from '../src/career.js'
 import {challenge,press} from '../src/duels.js'
-import {keeperContact} from '../src/keeper.js'
+import {keeperContact,keeperPlan} from '../src/keeper.js'
 import {support} from '../src/team-play.js'
 
 function play(){
@@ -88,6 +88,16 @@ for(const side of [0,1])for(const low of [true,false]){
  assert.equal(m.result.score[0],1)
  m.update(1)
  assert.equal(g.save,null)
+}
+{
+ const m=play(),g=m.players[11]
+ Object.assign(g,{x:0,z:-50})
+ Object.assign(m.ball,{x:2,y:.3,z:-47,vx:6,vz:3})
+ m.owner=null;m.last=m.players[10];m.rebound=g
+ const plan=keeperPlan(m,g)
+ assert.equal(g.keeper,'rush')
+ assert.ok(plan.x>m.ball.x,'keeper leads a lateral rebound')
+ assert.ok(plan.z>m.ball.z,'keeper meets a rebound moving into the box')
 }
 
 for(const hz of [30,60,120]){
