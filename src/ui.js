@@ -1,4 +1,5 @@
 import {authorized} from './club-access.js'
+import {systems,selectedSystem,clubSystem,roleSlot} from './formations.js'
 import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
@@ -123,12 +124,30 @@ export function editor(c,sel){
  '<h3>Depo · '+c.bag.length+'</h3>'+(types.map(([k,[n]])=>btn('place:'+k,'+ '+n,'link')).join('')||'<p>Form Ev, Filiz Çiçek ve Tribün Spor’dan aldıkların burada görünür.</p>')+
  '<p>Eşyayı seç, zemine tıkla veya ok tuşlarıyla taşı. R ile döndür.</p>'+btn('done','Düzenlemeyi bitir','primary')+'</div>'
 }
+export function gamePlan(c){
+ const index=selectedSystem(c),own=systems[index],away=systems[clubSystem(opponent(c))]
+ const tabs=systems.map((s,i)=>'<button type="button" data-act="formation:'+i+'" aria-pressed="'+(index===i)+'">'+s.name+'</button>').join('')
+ const dots=(system,side)=>system.spots.map(([x,z],i)=>{
+  const you=!side&&i===roleSlot(c.role)
+  const px=50+(side?1:-1)*(5.3+.82*z)
+  return '<circle cx="'+px+'" cy="'+(23+(side?-1:1)*x*.75)+'" r="'+(you?1.86:1.39)+'" fill="'+(you?'var(--lime)':side?'#ff876f':'#67d8ff')+'"/>'
+ }).join('')
+ return '<div class="planHead"><b>Diziliş</b><span>'+clubs[opponent(c)][1]+'  ·  '+away.name+'</span></div>'+
+  '<div class="planTabs" role="group" aria-label="Takım dizilişi">'+tabs+'</div>'+
+  '<svg class="planField" viewBox="0 0 100 46" aria-label="Takımımız '+own.name+', rakip '+away.name+'" role="img">'+
+  '<g stroke="#a9dcce75" stroke-width=".32" fill="none"><rect x="1" y="1" width="98" height="44"/>'+
+  '<path d="M50 1v44M1 10h14v26H1M1 17h5v12H1M99 10H85v26h14M99 17h-5v12h5"/><circle cx="50" cy="23" r="7"/></g>'+
+  '<g stroke="#06232b" stroke-width=".48">'+dots(own,0)+dots(away,1)+'</g></svg>'+
+  '<div class="planHead"><b>'+own.title+'</b><span class="yourSlot">● '+roles[c.role][0]+'</span></div><small>'+own.hint+'</small>'
+}
 export function lineup(c,quick){
  const atKickoff=skip({...c})
  return title(quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta','Maç günü')+
- fixture(c)+(quick?box('switch','Rakibi değiştir','11’e 11  ·  '+roles[c.role][0]):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ '<div class="lineupGrid"><div>'+fixture(c)+(quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ '<details class="matchKeys"><summary>Maç kontrolleri</summary>'+
  '<p>WASD ile yönel, E ile topu koru. J kısa pas, U ara pas, O havadan pas veya orta. Şut için Boşluk tuşunu basılı tutup bırak. Şut sırasında Q ile plase, Z ile yerden sert vuruş, V ile aşırtma yap. Gelen topa Boşluk ile kafa veya vole vur. Savunmada Boşluk ile ayakta, F ile kayarak müdahale et.</p>'+
- (!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
+ '</details>'+(!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
+ '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
  btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link'))
 }
 export function matchHUD(){
@@ -174,6 +193,7 @@ export function settings(o){
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label><label>Müzik<input type="range" id="music" value="'+o.music+'"></label>'+
  '<label>Yağmur sesi<input type="range" id="rainVolume" min="0" max="100" value="'+(o.rain??60)+'"></label>'+
+ '<label>Saha efektleri<input type="range" id="pitchVolume" min="0" max="100" value="'+(o.pitchVolume??78)+'"></label>'+
  '<label>Tribün sesi<input type="range" id="crowdVolume" min="0" max="100" value="'+(o.crowd??0)+'"></label>'+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+

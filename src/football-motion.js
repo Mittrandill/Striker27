@@ -144,6 +144,7 @@ export function footballPose(o,p,m,ball){
   tilt(o.head,0,sin(yaw)*(speed>4?.28:.52),0)
  }
  const ready=!p.j&&p.keeper!=='idle'&&!holding&&m.dead?.taker!==p
+ const set=ready?p.setWeight*(1-min(1,speed/6)):0
  const slide=kind==='slide',stretch=kind==='standing'||kind==='steal'
  const cross=kind==='cross'||kind==='corner',strike=cross||kind==='freeKick'||kind==='goalKick'
  const pass=kind==='pass'||kind==='through'||kind==='loft'
@@ -207,8 +208,9 @@ export function footballPose(o,p,m,ball){
   tilt(b.Spine1,.17*arc,0,0)
  }else if(!p.j&&m.dead?.taker!==p){
   if(shuffle)tilt(b.Spine1,0,0,-.047*lateral)
-  actor.position.y-=(ready?.085:0)+bend*.42
-  tilt(b.Spine1,(ready?.23:.03)+bend*.41,0,0)
+  actor.position.y-=(ready?.065:0)+set*.082+bend*.42
+  tilt(b.Spine1,(ready?.18:.03)+set*.16+bend*.48,0,0)
+  tilt(o.head,-set*.15-bend*.15,0,0)
  }
  for(const s of sides){
   const left=s==='L',k=left?1:-1
@@ -300,20 +302,26 @@ export function footballPose(o,p,m,ball){
    if(speed<1.6)leg(k*.34,-1,left?.67:.24,k*.21,-1,-.54)
   }else if(!p.j){
    if(holding){
-    const h=m.ball.y
-    aimPoint.set(k*.115,h,.37+.15*bend)
-    o.reach(arm,fore,palm,k,o.root.localToWorld(aimPoint),1,.025,.24,.63)
+    aimPoint.set(m.ball.x+k*p.dir*.115,m.ball.y,m.ball.z-.045*p.dir)
+    o.reach(arm,fore,palm,k,aimPoint,1,.025,.24,.63)
    }else if(kind==='leap'||parry){
     reach(k*(parry?.69:.22),parry?(a.height??2)-1.03:.96,.74,k*.08,parry?.14:.97,.6)
    }else if(kind==='roll')reach(k*.27,-.63,1,k*.15,-.35,1)
    else if(p.keeper==='rush'){
     const spread=clamp((8-hypot(p.x-m.ball.x,p.z-m.ball.z))/5,0,1)
     reach(k*(.67+.62*spread),-.88+.5*spread,.29,k*.54,-.46-bend,.66+.42*bend)
-   }else if(ready)reach(k*.59,-1,.22,k*.19,-.3,.88)
+    if(bend>.02){
+     aimPoint.set(k*.21,.18,.63)
+     o.reach(arm,fore,palm,k,o.root.localToWorld(aimPoint),bend,.02,.24,.63)
+    }
+   }else if(ready)reach(k*(.55+.3*set),-1,.22,k*.19,-.35+.29*set,.88)
    if(shuffle){
     const step=max(0,sway*k)
     leg(k*.33+sway*.27,-1,.43+.34*step,k*.21+sway*.29,-1,-.39-.23*step)
-   }else if((ready||bend)&&speed<2.1)leg(k*.31,-.97,.42+bend*1.3,k*.18,-1,-.39-bend*.95)
+   }else if((ready||bend)&&speed<2.1){
+    const width=.21+.117*set+.048*bend
+    o.plantFoot(k,k*width,.099,k*.063,.08,min(1,(2.1-speed)*1.8))
+   }
   }
  }
  if(carrying&&!feint&&!m.charge&&(!kind||trap)&&m.ball.y<.68){

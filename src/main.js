@@ -571,7 +571,7 @@ function gameEvent(type,data){
    sound('goal')
    $('#matchInfo').textContent=data?'Rakip gol':'GOOOL!'
    clearTimeout(goalTimer);goalTimer=setTimeout(()=>{if($('#matchInfo'))$('#matchInfo').textContent=''},2300)
- }else sound(type)
+ }else sound(type,data)
 }
 function endMatch(data){
  clearTimeout(toastTimer);clearTimeout(goalTimer);$('#toast').className=''
@@ -722,13 +722,22 @@ function action(key){
   case 'create':return create()
   case 'resume':return enterWorld()
   case 'home':return renderHome()
-  case 'quick':quick=true;profile=sim.makePlayer();return show('lineup',ui.lineup(profile,true),'close','tunnel')
+  case 'quick':quick=true;profile=sim.makePlayer();profile.formation=opts.formation;return show('lineup',ui.lineup(profile,true),'close','tunnel')
+  case 'formation':{
+   if(modal!=='lineup')return
+   profile.formation=i
+   if(quick){opts.formation=i;write('options',opts)}else save()
+   $('#gamePlan').innerHTML=ui.gamePlan(profile)
+   $('#gamePlan [aria-pressed="true"]').focus({preventScroll:true})
+   return
+  }
   case 'switch':profile.round=(profile.round+1)%7;return show('lineup',ui.lineup(profile,true),'close','tunnel')
   case 'controls':pausedFrom=modal==='pause';return show('controls',ui.controls())
   case 'options':pausedFrom=modal==='pause';return show('options',ui.settings(opts))
   case 'saveopts':{
    const old=opts.quality
    Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,rain:+$('#rainVolume').value,crowd:+$('#crowdVolume').value,sound:$('#sound').checked})
+   opts.pitchVolume=+$('#pitchVolume').value
    write('options',opts);listen(opts)
    dismiss()
    if(state==='menu')renderHome()

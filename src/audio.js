@@ -1,5 +1,7 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stands,crowdLevel=0,lastReaction=-10,musicLevel=0
+let pitchBus
+const lastContact=new Map()
 function gain(to,v){
  const g=ctx.createGain();g.connect(to);g.gain.value=v;return g
 }
@@ -9,6 +11,7 @@ export function listen(opts){
   ctx=new AudioContext()
   const limiter=ctx.createDynamicsCompressor();limiter.connect(ctx.destination)
   bus=gain(limiter,.66);bg=gain(bus,.27);amb=gain(bus,0);stands=gain(bus,0)
+  pitchBus=gain(bus,((opts.pitchVolume??78)/100)**1.5)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -30,6 +33,7 @@ export function listen(opts){
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
  crowdLevel=(opts.crowd??0)/100
+ pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180
  stands.gain.setTargetAtTime(mode==='match'?crowdLevel:0,ctx.currentTime,.05)
  bg.gain.setTargetAtTime(mode==='match'||mode==='break'?0:musicLevel,ctx.currentTime,.12)
@@ -132,7 +136,59 @@ export function engineSound(d,cabin=false){
  set(m.road.pitch,320+speed*530)
  set(m.road.level,speed*(.071+.003*Math.abs(d.lateral)),.15)
 }
-export function sound(k){
+// Mix the existing pitch effects at the point of contact. The source is
+// mono until after EQ. The stereo pan follows the active camera's right axis.
+//                         gain, bass shelf, low-pass, minimum interval
+const pitchMix={
+ shot:[1.72,4,5200,.06],pass:[1.05,1,3500,.065],cross:[1.24,1,4200,.065],
+ header:[1.22,3,1380,.08],touch:[1.21,-1,2700,.15],control:[1.47,1,1950,.11],
+ bounce:[1.54,3,1300,.13],glove:[1.13,1,3150,.11],block:[1.02,0,3800,.09],
+ post:[1.04,-1,4300,.12],slide:[.77,-2,2450,.2],net:[.68,-3,3300,.27],
+ whistle:[.88,0,3350,.17]
+}
+function pitchOutput(k,contact,t){
+ const kind=contact?.kind||k,mix=pitchMix[kind]
+ if(!mix)return bus
+ const [level,bass,cutoff,interval]=mix
+ const range=contact?.range??0,force=contact?.force??1
+ if(t-(lastContact.get(kind)??-1)<interval||range>28&&kind==='touch')return null
+ lastContact.set(kind,t)
+ const pan=ctx.createStereoPanner()
+ pan.pan.value=contact?.pan??0
+ pan.connect(pitchBus)
+ const volume=level*(.36+.64*force)/(1+range*.028)
+ // Two quiet early reflections of the same impact. No feedback loop.
+ if(kind==='shot'||kind==='post'||kind==='cross'){
+  for(const offset of [-1,1]){
+   const tap=ctx.createDelay(.17),reflection=ctx.createStereoPanner()
+   tap.delayTime.value=.085+offset*(.017+.014*pan.pan.value)
+   reflection.pan.value=offset*.57
+   pan.connect(tap);tap.connect(reflection)
+   reflection.connect(gain(pitchBus,offset<0?.115:.073))
+  }
+ }
+ const low=ctx.createBiquadFilter()
+ low.type='lowpass';low.Q.value=-2
+ low.frequency.value=cutoff*(.68+.32*force)/(1+range*.012)
+ low.connect(gain(pan,volume))
+ // Bring out just the leading edge of boot and glove contacts, leaving
+ // the low part of the impact to decay naturally after the first few ms.
+ let input=low
+ if(k==='kick'&&kind!=='header'||kind==='glove'||kind==='control'){
+  const edge=ctx.createBiquadFilter()
+  edge.type='highshelf';edge.frequency.value=kind==='glove'?540:670
+  const lift=kind==='shot'?10:kind==='glove'?8:5
+  edge.gain.setValueAtTime(lift*(.65+.35*force),t)
+  edge.gain.linearRampToValueAtTime(0,t+.045)
+  edge.connect(low);input=edge
+ }
+ if(!bass)return input
+ const body=ctx.createBiquadFilter()
+ body.type='lowshelf';body.frequency.value=190;body.gain.value=bass
+ body.connect(input)
+ return body
+}
+export function sound(k,contact){
  if(!ctx)return
  if((mode==='match'||mode==='break')&&k==='thunder')return
  const t=ctx.currentTime
@@ -144,13 +200,15 @@ export function sound(k){
  if(k==='pump'){tone(560,.038,.092,t,610);tone(800,.032,.11,t+.1)}
  if(k==='gear'){tone(102,.054,.098,t,56,'triangle');hiss(370,.072,.102,t)}
  if(k==='ignition'){hiss(366,.078,.37,t);tone(49,.12,.54,t,112,'triangle',bus,.19)}
- if(k==='wipe')hiss(660,.048,.27,t)
  if(k==='crash'){hiss(320,.64,.29,t);hiss(3500,.23,.37,t+.026);tone(105,.32,.29,t,28,'triangle')}
  if(k==='sip')hiss(1450,.13,.44,t)
- if(k==='kick'){tone(176,.145,.18,t,65);hiss(850,.13,.08,t)}
- if(k==='touch'){tone(139,.026,.06,t,68);hiss(620,.023,.038,t)}
- if(k==='post'){tone(726,.059,.31,t,692);tone(1135,.019,.16,t);hiss(460,.08,.09,t)}
- if(k==='block'){tone(104,.093,.12,t,65);hiss(520,.096,.07,t)}
+ const out=contact||k==='whistle'?pitchOutput(k,contact,t):bus
+ if(!out)return
+ if(k==='wipe')hiss(660,.048,.27,t,out)
+ if(k==='kick'){tone(176,.145,.18,t,65,'sine',out);hiss(850,.13,.08,t,out)}
+ if(k==='touch'){tone(139,.026,.06,t,68,'sine',out);hiss(620,.023,.038,t,out)}
+ if(k==='post'){tone(726,.059,.31,t,692,'sine',out);tone(1135,.019,.16,t,1135,'sine',out);hiss(460,.08,.09,t,out)}
+ if(k==='block'){tone(104,.093,.12,t,65,'sine',out);hiss(520,.096,.07,t,out)}
  if(k==='splash'){hiss(378,.44,.56,t);hiss(2450,.32,.79,t+.051);tone(112,.087,.27,t,48)}
  if(k==='stroke'){hiss(1120,.16,.38,t);hiss(388,.23,.31,t+.034)}
  if(k==='thunder'){hiss(126,.87,2.7,t);hiss(59,1.6,2.49,t+.24);tone(71,.18,2.24,t,26)}
@@ -171,7 +229,7 @@ export function sound(k){
  if(k==='hit'){tone(660,.12,.2,t);tone(880,.08,.25,t+.08)}
  if(k==='go'){tone(540,.082,.15,t,321);tone(845,.065,.24,t+.046)}
  if(k==='hover')tone(472,.053,.063,t,399)
- if(k==='whistle'){for(const f of [1800,1885])tone(f,.012,.27,t,f*1.03,'sine',bus,.022)}
+ if(k==='whistle'){for(const f of [1800,1885])tone(f,.012,.27,t,f*1.03,'sine',out,.022)}
  // Reuse the goal effect for short reactions, never as a continuous bed.
  if(k==='goal'||k==='nearMiss'||k==='attack'){
   if(!crowdLevel||k!=='goal'&&t-lastReaction<3.6)return

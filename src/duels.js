@@ -44,12 +44,13 @@ export function challenge(m,p,slide,lead=0){
  p.recover=m.clock+(slide?1.39:.64)
  if(p===m.me)m.stamina=max(0,m.stamina-(slide?4:1))
  m.act(p,slide?'slide':'standing',slide?.91:.41)
+ if(slide)m.impact('wipe','slide',speed/6,p)
 }
 
 export function contest(m,p,dt){
  const {slide,start,face,power,target}=p.challenge,t=m.clock-start
  const duration=slide?.91:.41
- const speed=power*max(0,1-t/(slide?.67:.23))
+ const speed=power*max(0,1-t/(slide?.67/m.pitch.traction:.23))
  const x=sin(face),z=cos(face)
  p.vx=x*speed;p.vz=z*speed;p.face=face
  p.x=clamp(p.x+p.vx*dt,-33.72,33.72);p.z=clamp(p.z+p.vz*dt,-52.08,52.08)
@@ -77,6 +78,7 @@ export function contest(m,p,dt){
    p.stun=.56
   }else{
    p.challenge=null
+   m.impact('touch','control',.95)
    m.take(p);m.block=.58;m.act(p,'steal',.38)
   }
   if(p===m.me){m.result.note+=.24;m.notify('info','Topu kazandın')}

@@ -177,4 +177,32 @@ for(const braced of [true,false]){
   assert.ok(m.ball.vz< -3&&!m.owner)
  }
 }
-console.log('Match physics: shots, wind, turf, deflections, net, shoulder contact, braking, first touches, headers, near post and lobs passed')
+{
+ const sliding={...ball(),vz:10,rollSpeed:7},rolling={...ball(),vz:10,rollSpeed:10}
+ for(const b of [rolling,sliding])flight(b,.4)
+ assert.ok(rolling.z>sliding.z&&sliding.vz>0)
+ assert.ok(Math.abs(sliding.rollSpeed-sliding.vz)<1e-6)
+ for(let i=0;i<720;i++)flight(sliding,1/120)
+ assert.equal(sliding.vz,0)
+ assert.equal(sliding.rollSpeed,0)
+ const a={...player(),x:-.27,vx:3,vz:5},b={...player(),x:.27,vx:-3,vz:-5,side:1}
+ separate(a,b)
+ assert.ok(a.vz<5&&b.vz> -5&&a.vz>b.vz)
+ assert.ok(Math.abs(a.vz+b.vz)<1e-6,'equal masses preserve total momentum')
+ b.keeper='hold'
+ separate(a,b)
+ assert.ok(b.x-a.x>.93)
+}
+{
+ const contacts=[]
+ const m=new Match(makePlayer(),(key,data)=>{if(data?.kind)contacts.push([key,data])},90,true,()=>.5)
+ m.awaiting=false;m.hold=0
+ Object.assign(m.ball,{x:7,z:-13})
+ m.give(m.me,8,-40,15,3,'pass')
+ const [key,info]=contacts[0]
+ assert.ok(key==='kick'&&info.kind==='pass'&&info.pan>0&&info.range>10)
+ for(const p of m.players)p.stun=2
+ m.update(.75)
+ assert.equal(contacts.filter(([,c])=>c.kind==='bounce').length,1,'predictive flight must stay silent')
+}
+console.log('Match physics: roll, slip, live contacts, momentum, weather, net, first touches and keeper movement passed')

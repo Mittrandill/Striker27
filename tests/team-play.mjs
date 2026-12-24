@@ -4,6 +4,7 @@ import {makePlayer} from '../src/career.js'
 import {distance} from '../src/football.js'
 import {shape,defend} from '../src/defence.js'
 import {attackPlan,support,groundPass} from '../src/team-play.js'
+import {systems,selectedSystem,roleSlot} from '../src/formations.js'
 
 function play(role=0){
  const m=new Match(makePlayer('Deniz',role),()=>{},125,true)
@@ -111,4 +112,27 @@ for(const side of [0,1]){
  assert.equal(q.action.target,m.players[21])
  assert.ok(!m.offside?.includes(q.action.target))
 }
-console.log('Team play: straight runs across three roles, feint, cover, marking, transition, through pass, give-and-go and cross passed')
+assert.equal(selectedSystem({formation:99}),0)
+for(const formation of [0,1,2])for(const role of [0,1,2]){
+ const c=makePlayer('Deniz',role)
+ c.formation=formation
+ const m=new Match(c,()=>{},125,true)
+ assert.equal(m.me.j,roleSlot(role))
+ for(const p of m.players){
+  assert.deepEqual([p.ax,p.az],systems[m.formations[p.side]].spots[p.j])
+ }
+ m.reset(1)
+ m.owner=null
+ Object.assign(m.ball,{x:20,z:-24})
+ const forward=support(m,m.players[10],46),partner=support(m,m.players[7],46)
+ const pivot=support(m,m.players[6],46)
+ if(formation===2){
+  assert.ok(forward.x*partner.x<0&&partner.z< -36)
+  const wing=defend(m,m.players[8],{},5)
+  const middle=defend(m,m.players[6],{},5)
+  assert.equal(wing.z,middle.z)
+ }else assert.ok(forward.z<partner.z)
+ if(formation===1)assert.ok(pivot.z>= -19)
+ else assert.ok(pivot.z< -18)
+}
+console.log('Team play: three formations, recovery runs, cover, marking, transition, through pass, give-and-go and cross passed')

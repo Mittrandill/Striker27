@@ -42,27 +42,32 @@ export function shield(m,p){
 function weight(p,other,nx,nz){
  const planted=1-min(1,hypot(p.vx,p.vz)/7)
  const protect=p.protect===other&&nx*sin(p.face)+nz*cos(p.face)>.1
- return (1+.24*planted+(protect?.58:0))*(p.stun?.74:1)
+ return (1+.24*planted+(protect?.58:0)+(p.keeper==='hold'?.82:0))*(p.stun?.74:1)
 }
 
 export function separate(a,b){
  if(a.save||b.save||a.challenge?.slide||b.challenge?.slide)return
  const dx=a.x-b.x,dz=a.z-b.z
- if(abs(dx)>=.7||abs(dz)>=.7)return
+ if(abs(dx)>=.94||abs(dz)>=.94)return
+ // Include the keeper's arms and the ball when shielding a clean catch.
+ const clearance=a.keeper==='hold'||b.keeper==='hold'?.94:.7
  const d=hypot(dx,dz)
- if(d>=.7)return
+ if(d>=clearance)return
  const nx=d>.001?dx/d:1,nz=d>.001?dz/d:0
  const wa=weight(a,b,nx,nz),wb=weight(b,a,-nx,-nz)
- const share=wb/(wa+wb),gap=.7-d
+ const share=wb/(wa+wb),gap=clearance-d
  a.x+=nx*gap*share;a.z+=nz*gap*share
  b.x-=nx*gap*(1-share);b.z-=nz*gap*(1-share)
  const closing=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz
  if(closing<=0)return
- // Remove only inward velocity. Tangential momentum lets players run
- // shoulder to shoulder without sticking together or bouncing apart.
+ // Limit lateral friction to a fraction of the normal impulse. Glancing
+ // challenges scrub less speed than square shoulder-to-shoulder contact.
  const impulse=closing*(closing>3?1.065:1)
- a.vx+=nx*impulse*share;a.vz+=nz*impulse*share
- b.vx-=nx*impulse*(1-share);b.vz-=nz*impulse*(1-share)
+ const slide=(b.vx-a.vx)*nz-(b.vz-a.vz)*nx
+ const friction=clamp(slide,-.14*impulse,.14*impulse)
+ const x=nx*impulse+nz*friction,z=nz*impulse-nx*friction
+ a.vx+=x*share;a.vz+=z*share
+ b.vx-=x*(1-share);b.vz-=z*(1-share)
  if(a.side===b.side||closing<1.48)return
  const impact=min(1,closing/7)
  a.bump=impact*share*(nx*cos(a.face)-nz*sin(a.face))

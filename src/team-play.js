@@ -19,7 +19,8 @@ export function meetPass(m,p,input){
  const checking=run<0?min(1.28,eta*2.2)*run:run*.54
  // When the ball comes from behind, stay moving in the same direction
  // at a speed the pass can overtake. Don't pivot back towards the passer.
- const stride=max(0,run)*min(5.1,speed*.53)
+ const overrun=max(0,along-target)
+ const stride=max(0,run)*min(5.1/(1+overrun*1.35),speed*.53)
  const ahead=max(0,target+checking,stride>0?along+stride/5.6:0)
  const point=t.mode==='through'?ahead:clamp(ahead,max(0,along-1.8),max(0,along+4.8))
  const side=input?(input.x*uz-input.z*ux)*min(1.1,eta*eta):0
@@ -41,7 +42,10 @@ export function groundPass(p,q,through,origin=p){
   length=hypot(x-origin.x,z-origin.z)
   const base=clamp(6.55+length*.48,8.6,22)
   const resistance=(1.85+.13*base)*roll
-  pace=max(base,Math.sqrt(25+2*length*resistance))+(through?1.05:0)
+  // The launch has 79% of pure rolling speed. On a long pass the
+  // remaining slip consumes up to 6% of the ball's forward speed.
+  const transfer=1-.06*min(1,length/28)
+  pace=(max(base,Math.sqrt(25+2*length*resistance))+(through?1.05:0))/transfer
   if(i===2)break
   const arrival=2*length/(pace+Math.sqrt(max(1,pace*pace-2*length*resistance)))
   const lead=min(1.45,arrival*.81)
@@ -232,9 +236,22 @@ export function support(m,p,defenceLine){
  const b=m.ball,dir=p.dir,depth=b.z*dir
  const flank=-sign(p.ax)*dir,wide=abs(b.x)>12
  const near=flank*b.x>0
+ const pair=p.system===2,pivots=p.system===1
  let x=-p.ax*dir+b.x*.21,z
  let burst=false
- if(p.j>=8){
+ if(pair&&(p.j===7||p.j===10)){
+  // Separate the two forwards. The ball-side forward checks short until
+  // a winger gets into crossing range, then attacks the near post.
+  const lane=p.j===7?dir:-dir
+  const check=b.x*lane>0
+  x=lane*(wide&&depth>20?4.3:6.8)+b.x*.12
+  z=min(check?46:44,depth+(check&&!wide?5:14))
+  burst=wide||!check
+ }else if(pair&&p.j>=8){
+  x=flank*(near?25:15)+b.x*.1
+  z=min(39,depth+(near?4:1.5))
+  burst=near
+ }else if(p.j>=8){
   if(p.j===10){
    x=clamp(b.x*.29,-6,6)
    z=min(46,depth+14);burst=true
@@ -246,13 +263,14 @@ export function support(m,p,defenceLine){
    z=min(45,depth+(near?8.5:13));burst=!near||depth>12
   }
  }else if(p.j===7){
-  x=(b.x>0?-1:1)*6.1+b.x*.18
-  z=min(37,depth+(wide?3.4:7.8))
+  x=(b.x>0?-1:1)*(pivots?3.8:6.1)+b.x*.18
+  z=min(pivots?41:37,depth+(wide?3.4:7.8))
  }else if(p.j===5||p.j===6){
-  x=flank*11+b.x*.27;z=depth+(near&&!wide?1.8:near?-5:-8)
+  x=flank*(pivots?7.4:11)+b.x*.27
+  z=pivots?min(near?25:17,depth-(near?5.2:11)):depth+(near&&!wide?1.8:near?-5:-8)
  }else{
   const full=abs(p.ax)>15
-  const overlap=full&&near&&wide&&depth>1&&m.owner?.j>=5
+  const overlap=full&&near&&wide&&depth>(pair?19:1)&&m.owner?.j>=5
   x=full?flank*(overlap?28:21)+b.x*.1:x
   z=overlap?min(39,depth+7):min(21,depth-(full?14:23))
   burst=overlap
@@ -268,7 +286,7 @@ export function support(m,p,defenceLine){
    p.shift=findSpace(m,p,x,z,limit)
    p.scanOwner=m.owner;p.scan=m.clock+.32
   }
-  x+=p.shift
+  x+=p.shift*(pair||pivots&&p.j<=6?.52:1)
  }
  z=min(z,limit)
  return {x:clamp(x,-30,30),z:dir*clamp(z,-46,47),burst:burst&&(giveAndGo||depth>10||m.owner?.vz*dir>1.2)}

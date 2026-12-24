@@ -39,6 +39,7 @@ export function deflect(b,p,hand){
  if(hand&&z*dir<speed*.12)z=dir*speed*.12
  const cap=min(1,speed*(hand?.63:.8)/max(.01,hypot(x,z)))
  b.vx=x*cap;b.vz=z*cap
+ b.rollSpeed=hypot(b.vx,b.vz)*.23
  b.vy=clamp(-b.vy*.26+abs(toward)*(hand?.093:.052),.4,4.6)
  b.spin=clamp(b.spin*.35+(nx*vz-nz*vx)*.017,-.51,.51)
  b.dip=0
@@ -53,6 +54,7 @@ export function netContact(m,dt){
  const back=1.91-b.y*.056,roof=2.32-depth*.108
  function hit(panel,speed){
   if(speed<.65)return
+  b.rollSpeed=0
   m.netImpact={panel,x:b.x,y:b.y,z:b.z,side:s,time:m.clock,force:clamp(speed/24,.13,1)}
  }
  if(depth>back&&b.vz*s>0){

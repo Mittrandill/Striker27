@@ -54,8 +54,10 @@ function assign(m,plan,q){
  for(let i=start+1;i<start+11;i++)m.players[i].mark=null
  for(const r of runners){
   let best=17,marker
-  for(let i=start+1;i<=start+7;i++){
+  const pair=m.players[start].system===2
+  for(let i=start+1;i<=start+(pair?9:7);i++){
    const p=m.players[i]
+   if(pair&&p.j===7)continue
    if(p.mark||p===press||p===cover||!available(m,p))continue
    const lane=abs(-p.ax*p.dir-r.x)
    const cost=distance(p,r)+lane*.29+(p.j<=4&&r.z*dir<depth-4?7:0)
@@ -133,18 +135,26 @@ export function defend(m,p,plan,pace){
  // Keep compact vertical gaps and a ceiling on how deep the line drops.
  // The far fullback tucks in; midfield protects the passing lanes.
  const flank=-sign(p.ax)*p.dir,near=flank*b.x>0
- const line=clamp(18+depth*.54,-8,40)
+ const pair=p.system===2,pivots=p.system===1
+ const line=clamp((pivots?20:18)+depth*.54,-8,40)
  let x,z
  if(p.j<=4){
   const full=abs(p.ax)>15
   x=flank*(full?(near?19:14):5.9)+b.x*(full?.27:.24)
   z=line-(full?1.6:0)
+ }else if(pair){
+  const striker=p.j===7||p.j===10
+  x=striker?(p.j===7?p.dir:-p.dir)*6+b.x*.31:flank*(p.j>=8?18:6.2)+b.x*.25
+  z=line-(striker?23:9)
+ }else if(pivots&&p.j<=6){
+  x=flank*6.3+b.x*.24
+  z=line-(near?8:6.5)
  }else if(p.j<=7){
   x=flank*9.6+b.x*(p.j===7?.48:.34)
   z=line-(p.j===7?13:8.7)
  }else{
   x=flank*17+b.x*.29
-  z=line-(p.j===10?26:18)
+  z=line-(p.j===10?26:pivots?13:18)
  }
  if(q&&p.mark){
   const r=p.mark

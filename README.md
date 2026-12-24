@@ -92,6 +92,10 @@ Araba, kahve ve bagaj akışlarını sınamak için yerel sunucu açıkken `npm 
 | Kayarak müdahale | F |
 | Çalım, sprint, yayın kamerası | L, Shift, C |
 
+**Diziliş** • Maç günü ekranında 4-3-3 ile kanatları kullan, 4-2-3-1 ile merkezde iki ön libero tut veya 4-4-2 ile ceza sahasına iki forvet gönder. Yeşil nokta senin mevkini, turuncu noktalar rakibin dizilişini gösterir. Hızlı maç ve kariyer seçimleri ayrı kaydedilir.
+
+**Saha efektleri** • Ayarlar’da saha efektlerini ve tribünü ayrı ayrı ayarlayabilirsin. Pas, şut, sekme ve kaleci temaslarının seviyesi hareketin şiddetine ve uzaklığına göre değişir. Tribün sesi başlangıçta kapalıdır.
+
 **Pas ve ilk kontrol** • Yerden pas gelirken yön tuşunu basılı tutabilirsin. Oyuncun topun yoluna doğru adımını ayarlar. Sert paslarda E ile ilk dokunuşa hazırlan. Topu aldıktan sonra E ile yavaşlayıp topu rakipten uzak ayağında tut. Rakip açık taraftan yaklaşırsa yine topu alabilir. Yağış topun sekmesini ve çimdeki hızını değiştirir.
 
 **Kaleciyle karşı karşıya** • Önünde savunmacı kalmadığında kaleci açıyı kapatmak için öne çıkar. Topu fazla açarsan üzerine hamle yapar. Kaleci açıldığında V ve Boşluk ile aşırtma dene veya yana yönelip L ile çalım at. Maç sonunda takım istatistiklerini iki sütunda karşılaştırabilirsin.

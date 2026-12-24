@@ -216,8 +216,8 @@ export class Field{
   })
   this.marker.position.set(f.x,2.21+.044*sin(m.clock*4),f.z)
   const speed=hypot(b.vx,b.vz)
-  const roll=b.y<.17?8.1:b.dip<0?-1.4:b.dip>0?1.13+b.dip*.32:-.56
   if(speed>.08){
+   const roll=clamp((b.rollSpeed??speed)/speed,-1.5,1.5)/.12
    const axis=this.rollAxis.set(b.vz*roll,b.spin*21,-b.vx*roll)
    const angle=axis.length()*dt
    this.ball.quaternion.premultiply(this.rotationStep.setFromAxisAngle(axis.normalize(),angle))

@@ -32,6 +32,7 @@ function input(m,roll,n){
 
 function play(seed,hz){
  const c=makePlayer('Deniz',seed%3,seed%8)
+ c.formation=Math.floor(seed/3)%3
  c.climate={sky:seed%7,season:seed%4}
  const roll=random(15317+seed*31)
  const m=new Match(c,()=>{},90,true,random(773+seed*19))
@@ -46,7 +47,7 @@ function play(seed,hz){
   assert.ok(m.players.every(p=>Number.isFinite(p.x+p.z+p.face+p.vx+p.vz)&&Math.abs(p.x)<37&&Math.abs(p.z)<56),'invalid player')
   assert.ok(!m.owner||!m.shot,'shot in possession')
   if(process.argv.includes('--compare')&&ticks%10===9){
-   samples.push([b.x,b.y,b.z,b.vx,b.vy,b.vz,b.spin,m.stamina,m.players.indexOf(m.owner),
+   samples.push([b.x,b.y,b.z,b.vx,b.vy,b.vz,b.spin,b.rollSpeed,m.stamina,m.players.indexOf(m.owner),
     ...m.players.flatMap(p=>[p.x,p.z,p.vx,p.vz,p.face,p.action?.kind])])
   }
  }

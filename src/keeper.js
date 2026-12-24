@@ -21,10 +21,12 @@ function commit(m,p,t){
  const angle=jump?0:clamp(Math.acos(clamp((height-hip)/1.19,-1,1)),.73,1.51)
  const reach=jump?0:Math.sin(angle)*1.03
  const push=contact-.065
- const travel=jump?0:clamp(width-reach,.12,push*(4.64+clamp(side*p.vx,-2,1)*.54))
+ const grip=m.pitch.traction
+ const travel=jump?0:clamp(width-reach,.12,push*(4.64+clamp(side*p.vx,-2,1)*.54)*Math.sqrt(grip))
  const land=contact+(jump?.31:.18+.24*lift)
  const duration=land+(jump?.23:.69)
  p.save={origin:p.x,line:p.z,start:m.clock,side,contact,land,duration,hip,angle,travel,
+  slide:min(.56,travel*.46)/grip,
   target:jump?dx:side*clamp(width-travel,.51,reach+.04),height:clamp(height,.16,2.58)}
  p.keeper='saving'
  m.act(p,jump?'leap':height<.97?'diveLow':'diveHigh',duration)
@@ -43,7 +45,7 @@ export function advanceSave(m,p,dt){
  const tuck=smooth((t-contact-.035)/(land-contact+.1))
  const push=clamp((t-.053)/(contact-.053),0,1)
  const slide=clamp((t-contact)/(land+.13-contact),0,1)
- const distance=s.travel*push*push*(1.72-.72*push)+min(.56,s.travel*.46)*slide*(2-slide)
+ const distance=s.travel*push*push*(1.72-.72*push)+s.slide*slide*(2-slide)
  const x=s.origin+side*distance,z=s.line+p.dir*(side?.16:.055)*extend
  p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.x=x;p.z=z
  p.face=p.dir===1?0:Math.PI
@@ -58,7 +60,7 @@ export function advanceSave(m,p,dt){
  s.handZ=.37+.09*extend-.13*settle+.04*rise
  if(t>=duration){
   p.save=null;p.vx=p.vz=0
-  if(m.owner===p){p.age=0;p.catchHeight=1.15}
+  if(m.owner===p){p.age=0;p.catchHeight=1.15;p.gather=null}
   else p.keeper='ready'
  }
 }
@@ -161,9 +163,11 @@ export function keeperPlan(m,p){
 
 export function catchBall(m,p){
  const height=m.ball.y
+ p.gather={x:clamp(m.ball.x-p.x,-.62,.62),forward:clamp((m.ball.z-p.z)*p.dir,.23,.75)}
+ m.impact('block','glove',hypot(m.ball.vx,m.ball.vz,m.ball.vy)/23)
  m.take(p)
  p.keeper='hold'
- p.catchHeight=clamp(height,.33,1.95)
+ p.catchHeight=clamp(height,.18,1.99)
  p.face=p.dir<0?Math.PI:0
  if(!p.save)m.act(p,height>1.74?'highCatch':height<.71?'scoop':'catch',.46)
  m.notify('nearMiss')
@@ -177,9 +181,12 @@ export function holdBall(m,p){
   b.vx=b.vz=b.vy=0
   return
  }
- const u=clamp(p.age/.44,0,1),roll=clamp((p.age-.63)/.45,0,1)
- b.x=p.x;b.z=p.z+p.dir*(.38+.17*roll)
- b.y=p.catchHeight+(1.18-p.catchHeight)*u*u*(3-2*u)-.64*roll
+ // Draw the ball in from the actual glove contact. A low scoop needs
+ // more time to straighten up than a catch at chest height.
+ const take=smooth(p.age/(p.catchHeight<.72?.52:.36)),roll=smooth((p.age-.63)/.45)
+ b.x=p.x+(p.gather?.x??0)*(1-take)
+ b.z=p.z+p.dir*(mix(p.gather?.forward??.38,.38,take)+.17*roll)
+ b.y=mix(p.catchHeight,1.18,take)-.64*roll
  b.vx=b.vz=b.vy=0
 }
 

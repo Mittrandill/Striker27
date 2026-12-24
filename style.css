@@ -154,6 +154,28 @@ header{position:absolute;inset:3.2% 2.45% auto;gap:10px}
 .contact{margin-bottom:16px}
 .badge{display:inline-grid;place-items:center;flex:none;font:800 17px Barlow;letter-spacing:.015em;width:46px;height:52px;clip-path:polygon(50% 0,98% 14%,94% 76%,50% 100%,6% 76%,2% 14%);color:var(--trim);background:linear-gradient(45deg,transparent 44%,#ffffff1f 44% 57%,transparent 57%),var(--club);border-top:6px solid var(--trim);border-bottom:6px solid var(--trim)}
 .fixture{padding:22px 14px;background:#28445255;border-radius:9px;margin-bottom:12px}
+.panel:has(.lineupGrid){width:min(94vw,764px)}
+.lineupGrid{display:grid;grid-template-columns:1fr 1.12fr;gap:26px}
+.lineupGrid .fixture{min-height:145px}
+.matchKeys{margin-top:16px;color:var(--pale);font-size:13px}
+.matchKeys summary{cursor:pointer;font-weight:650}
+.matchKeys p{font-size:13px;margin:8px 0}
+.planHead,.planTabs{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.planHead{font-size:14px;margin-bottom:7px}
+.planHead span{font-weight:650;font-size:12px;color:#ff9986}
+.planHead .yourSlot{color:var(--lime)}
+.planTabs button{flex:1;border:1px solid var(--line);border-radius:6px;font-size:14px;font-weight:750;justify-content:center;padding:9px 0}
+.planTabs button:hover{border-color:var(--lime)}
+.planTabs button[aria-pressed=true]{color:#07131f;background:var(--lime)}
+#gamePlan .planField{display:block;width:100%;height:auto;background:repeating-linear-gradient(90deg,#123e38 0 10%,#103733 10% 20%);border-radius:6px;margin:12px 0}
+#gamePlan small{font-size:12px;min-height:37px}
+@media(max-width:675px){
+ .lineupGrid{grid-template-columns:1fr;gap:15px}
+ .lineupGrid .fixture{min-height:76px;padding:8px;margin:0}
+ .lineupGrid .fixture>div{gap:4px;font-size:12px}
+ .lineupGrid .sub{min-height:34px;padding:6px}
+ .matchKeys{margin-top:10px}
+}
 .matchStats{font-variant-numeric:tabular-nums;margin:0 0 10px}
 .matchStats>div{display:grid;align-items:center;grid-template-columns:1fr 2.8fr 1fr;padding:5px 9px;font-size:13px;border-bottom:1px solid #d3e5ff17}
 .matchStats span{text-align:center;color:#cbdce2;font-size:12px}

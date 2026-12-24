@@ -68,6 +68,7 @@ export function carry(b,p,dt,skill,feint,close=false){
   b.vx+=fx*stride*6.4;b.vz+=fz*stride*6.4
  }
  b.x+=b.vx*dt;b.z+=b.vz*dt
+ b.rollSpeed=hypot(b.vx,b.vz)
  if(b.y>.26){
   b.vy-=dt*9.81;b.y=max(radius,b.y+b.vy*dt)
  }else{
@@ -85,6 +86,7 @@ function rebound(b,dx,dy,dz){
  const out=(radius+iron+.002)/d-1
  b.x+=dx*out;b.y+=dy*out;b.z+=dz*out
  b.vx-=1.73*impulse*dx;b.vy-=1.73*impulse*dy;b.vz-=1.73*impulse*dz
+ b.rollSpeed=hypot(b.vx,b.vz)*.24
  b.spin*=.48
  return true
 }
@@ -92,13 +94,29 @@ function rebound(b,dx,dy,dz){
 // Subdivide fast shots so the centre can't jump over a post in a frame.
 export function flight(b,dt,inNet=false){
  const pitch=b.pitch
+ b.bounceSpeed=0
  const count=max(1,Math.ceil(hypot(b.vx,b.vy,b.vz)*dt/.09))
  const step=dt/count
  let frame=false
  for(let i=0;i<count;i++){
   const ground=b.y<=radius+.001&&abs(b.vy)<.3
   const speed=hypot(b.vx,b.vz)
-  const drag=ground?max(0,1-step*(.16+1.85/max(speed,.001))*(pitch?.roll??1)):exp(-step*(.036+.004*speed))
+  // Surface speed at the bottom of the ball (radius times spin). At
+  // contact, friction trades sliding momentum for rotation. Once matched,
+  // resistance slows both together and the ball comes to a complete rest.
+  let drag
+  if(ground){
+   const slip=speed-(b.rollSpeed??speed)
+   const grip=step*2.85*(pitch?.traction??1)
+   const friction=clamp(slip/3.5,-grip,grip)
+   const dragLoss=step*(1.85+speed*.16)*(pitch?.roll??1)
+   const after=max(0,speed-friction-dragLoss)
+   drag=speed>.0001?after/speed:0
+   b.rollSpeed=after>.01&&speed>.0001?after-(slip-friction*3.5):0
+  }else{
+   drag=exp(-step*(.036+.004*speed))
+   b.rollSpeed=(b.rollSpeed??speed*.4)*exp(-step*.32)
+  }
   const angle=b.spin*step*(ground?.24:1),u=b.vx,v=b.vz
   b.vx=(u*cos(angle)-v*sin(angle))*drag
   b.vz=(u*sin(angle)+v*cos(angle))*drag
@@ -113,7 +131,10 @@ export function flight(b,dt,inNet=false){
   if(b.y<radius){
    b.y=radius
    if(b.vy<-.84){
-    const skid=pitch?.skid??.93
+    b.bounceSpeed=max(b.bounceSpeed,-b.vy)
+    const sliding=speed-b.rollSpeed
+    const skid=clamp((pitch?.skid??.93)-clamp(sliding*.003,-.02,.06),.7,.995)
+    b.rollSpeed+=sliding*clamp(-b.vy*.084,.23,.72)
     b.vy=-b.vy*.49*(pitch?.bounce??1)
     b.vx*=skid;b.vz*=skid;b.spin*=.64
    }
