@@ -114,9 +114,10 @@ export function foulStep(m,dt){
 }
 
 export function crossTarget(m,p){
+ const limit=max(0,m.ball.z*p.dir,line(m.players,p.dir))+.04
  let best,score=-Infinity
  for(const q of m.players){
-  if(q===p||q.side!==p.side||!q.j||q.stun)continue
+  if(q===p||q.side!==p.side||!q.j||q.stun||q.z*p.dir>limit)continue
   const rank=q.z*p.dir-abs(q.x)*.84+(q.j===10?3:0)
   if(rank>score){score=rank;best=q}
  }

@@ -103,9 +103,11 @@ for(const side of [0,1]){
  Object.assign(m.ball,{x:19,z:40.4})
  for(const p of m.players)if(p.side&&p!==q)p.stun=1
  Object.assign(m.players[21],{x:1,z:42,stun:0})
- Object.assign(m.players[3],{x:10,z:41})
+ Object.assign(m.players[20],{x:0,z:46,stun:0})
+ Object.assign(m.players[3],{x:10,z:43})
  attackPlan(m,q,47)
  assert.equal(q.action.mode,'cross')
  assert.equal(q.action.target,m.players[21])
+ assert.ok(!m.offside?.includes(q.action.target))
 }
 console.log('Team play: straight runs across three roles, feint, cover, marking, transition, through pass, give-and-go and cross passed')
