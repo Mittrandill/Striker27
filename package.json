@@ -1,7 +1,7 @@
 {
  "name":"striker-27","version":"1.0.0","private":true,
  "type":"module",
- "scripts":{"start":"node server.cjs","dev":"node server.cjs","test":"node tests/sim.mjs && node tests/football.mjs && node tests/set-pieces.mjs && node tests/match-flow.mjs && node tests/replay.mjs && node tests/box-play.mjs && node tests/match-physics.mjs && node tests/match-control.mjs && node tests/match-input.mjs && node tests/team-play.mjs && node tests/locomotion.mjs && node tests/starter-home.mjs && node tests/neighbourhood.mjs && node tests/waves.mjs && node tests/snow.mjs && node tests/access-beach.mjs && node tests/driving.mjs","build":"node build.cjs","browser":"node tests/browser.mjs","test:matches":"node tests/match-lab.mjs"},
+ "scripts":{"start":"node server.cjs","dev":"node server.cjs","test":"node tests/sim.mjs && node tests/football.mjs && node tests/set-pieces.mjs && node tests/match-flow.mjs && node tests/replay.mjs && node tests/box-play.mjs && node tests/match-physics.mjs && node tests/match-control.mjs && node tests/match-input.mjs && node tests/pass-power.mjs && node tests/match-duels.mjs && node tests/team-play.mjs && node tests/locomotion.mjs && node tests/starter-home.mjs && node tests/neighbourhood.mjs && node tests/waves.mjs && node tests/snow.mjs && node tests/access-beach.mjs && node tests/driving.mjs","build":"node build.cjs","browser":"node tests/browser.mjs","test:matches":"node tests/match-lab.mjs"},
  "dependencies":{"three":"0.170.0"},
  "devDependencies":{"esbuild":"0.25.12","playwright":"1.61.1"}
 }

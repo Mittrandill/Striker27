@@ -181,11 +181,18 @@ export function defend(m,p,plan,pace){
   // Get across the run first, then step through the exposed ball. Braking
   // takes place before contact, not while chasing a moving target from behind.
   const lead=clamp((gap-.6)/12+abs(p.x-b.x)*.039,.035,1.04)
-  const approach=clamp((gap-1.25)/3,0,1)
-  const x=b.x+q.vx*lead-clamp(b.x*.034,-.44,.44)*approach
-  const z=b.z+q.vz*lead+dir*approach*.67
+  const step=clamp((gap-1.25)/3,0,1)
+  const x=b.x+q.vx*lead-clamp(b.x*.034,-.44,.44)*step
+  const z=b.z+q.vz*lead+dir*step*.67
   const delay=approach===COUNTER&&depth< -9&&gap>9
-  return {x,z:delay?z+dir*4:z,pace:delay?pace:pace+1.73,watch:gap<3.6&&ahead>-.25}
+  // When a winger closes the ball down, protect the cut inside. With
+  // the ball tucked away jockey for one step instead of diving past him.
+  const show=abs(b.x)>9&&ahead>-.4&&depth<39
+  const loose=distance(q,b)>.56||q.action?.kind==='prepare'
+  const contain=gap<4.2&&ahead>.7&&q.vz*dir<2.2&&!loose&&q.age<.61&&approach!==PRESS&&depth<31
+  const inside=show?clamp(gap-1.15,0,1)*sign(b.x)*.38:0
+  return {x:x-inside,z:z+dir*(delay?4:contain?.98:0),
+   pace:delay?pace:contain?4.25:pace+1.73,watch:gap<4.1&&ahead>-.25}
  }
  if(q&&plan.screen===p){
   if(plan.outletMark){

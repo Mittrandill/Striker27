@@ -47,17 +47,27 @@ export function carry(b,p,dt,skill,feint,close=false){
  const pace=min(1,speed*1.9)*(1.5+run*.86+(close?.48:0))
  const old=p.stride
  p.stride+=dt*pace
- const touch=Math.floor(old)!==Math.floor(p.stride)
- const phase=p.stride%1,foot=Math.floor(p.stride)%2?-1:1
+ // Each half cycle is a real footfall. Stay on the dribbling foot until
+ // a cut or an opponent on that shoulder calls for the other boot.
+ const step=Math.floor(p.stride*2)
+ const landed=step!==Math.floor(old*2)
+ const outside=(p.bank||0)-(p.brace||0)
+ const down=step%2?-1:1
+ if(landed&&abs(outside)>.34&&down*outside>0)p.dribbleFoot=down
+ const foot=p.dribbleFoot||-1
+ const touch=landed&&down===foot
+ const phase=(p.stride+(foot<0?.5:0))%1
  const fx=sin(p.face),fz=cos(p.face)
  const marker=p.protect
  const shield=marker?clamp((p.x-marker.x)*fz-(p.z-marker.z)*fx,-1,1):0
  const cradle=p.trap?max(0,1-p.age/(p.trap+.08)):0
- const side=(.098+.19*cradle)*foot*cos(phase*Math.PI)+feint*.36+shield*.21
+ // The outside boot moves the ball away from the loaded shoulder.
+ const brace=p.brace||0
+ const side=(.096+.033*cos(phase*Math.PI*2)+.16*cradle)*foot+feint*.36+shield*.21-brace*(close||marker?.23:.105)
  const alignment=(fx*p.vx+fz*p.vz)/max(.2,speed)
  const turning=clamp(1-alignment,0,1)*run
  const stride=run*(.235+.22*(1-skill))*(1-turning)*(close?.42:1)
- const lead=(close?.35:.405)+stride*(.27+.73*sin(phase*Math.PI))-.11*turning
+ const lead=(close?.35:.405)+stride*(.27+.73*sin(phase*Math.PI))-.11*turning+(p.unsteady||0)*(close?.09:.32)
  const dx=p.x+fx*lead+fz*side-b.x,dz=p.z+fz*lead-fx*side-b.z
  const settle=p.trap?clamp(p.age/p.trap,.15,1):1
  const pull=1-exp(-dt*(10+skill*7+turning*10+(close?4:0))*settle)

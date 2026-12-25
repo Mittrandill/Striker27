@@ -5,7 +5,7 @@ const {abs,min,max,hypot,sign}=Math
 
 // Choose a point in the runner's stride. Let him peel away from a close
 // marker, but keep the target reachable for a stationary or turning player.
-function run(m,p,q){
+export function crossPoint(m,p,q){
  const b=m.ball,d=p.dir,range=hypot(b.x-q.x,b.z-q.z)
  const time=clamp(range/19,.86,1.94)
  const lead=clamp(time*.41,.24,.71)
@@ -27,16 +27,10 @@ function run(m,p,q){
  return target
 }
 
-// Solve against live drag and wind at kick time. Keep the apex and the
-// descending contact separate so the receiver can attack a curling ball.
-export function cross(m,p,q){
- const b=m.ball,t=run(m,p,q),d=p.dir,corner=m.restart==='corner'
- const distance=hypot(t.x-b.x,t.z-b.z)
- const driven=!corner&&distance<17&&b.z*d>41
- const duration=clamp(distance/(driven?20:18.6),driven?.66:1.02,2.12)
- t.duration=duration
- const height=driven?.96:corner?1.99:1.82
- const spin=sign(b.x)*d*(b.z*d>44?.24:-.27)
+// Fit a descending contact to the live flight model, including wind.
+// Only run this at release. Aiming never bends a ball after it is struck.
+function deliver(m,p,q,t,height,spin){
+ const b=m.ball,duration=t.duration
  const lift=4.905*duration+(height-b.y)/duration
  let vx=(t.x-b.x)/duration,vz=(t.z-b.z)/duration
  for(let i=0;i<2;i++){
@@ -45,9 +39,39 @@ export function cross(m,p,q){
   vx+=(t.x-probe.x)/duration
   vz+=(t.z-probe.z)/duration
  }
- m.give(p,b.x+vx,b.z+vz,hypot(vx,vz),lift,'cross')
+ m.give(p,b.x+vx,b.z+vz,hypot(vx,vz),lift,t.mode)
  b.spin=spin
  m.receiver=q;m.target=t
+}
+
+export function lobPoint(m,q,power=.31){
+ const b=m.ball
+ const t={mode:'loft',x:q.x,z:q.z}
+ for(let i=0;i<3;i++){
+  const distance=hypot(t.x-b.x,t.z-b.z)
+  t.duration=clamp(.67+distance*.034,1.06,2.23)/(1+(power-.31)*.32)
+  t.duration=max(t.duration,distance/26)
+  if(i===2)break
+  const lead=min(.96,t.duration*(.48+power*.19))
+  t.x=clamp(q.x+lead*q.vx,-32.6,32.6)
+  t.z=clamp(q.z+lead*q.vz,-50.5,50.5)
+ }
+ return t
+}
+
+export function lob(m,p,q,power=.31){
+ deliver(m,p,q,lobPoint(m,q,power),.52,0)
+}
+
+export function cross(m,p,q,power=.31){
+ const b=m.ball,t=crossPoint(m,p,q),d=p.dir,corner=m.restart==='corner'
+ const distance=hypot(t.x-b.x,t.z-b.z)
+ const driven=!corner&&distance<17&&b.z*d>41
+ const duration=clamp(distance/(driven?20:18.6),driven?.66:1.02,2.12)/(1+(power-.31)*.23)
+ t.duration=duration
+ const height=driven?.96:corner?1.99:1.82
+ const spin=sign(b.x)*d*(b.z*d>44?.24:-.27)
+ deliver(m,p,q,t,height,spin)
  if(driven)return
  // A keeper owns only the part of the arc he could actually reach.
  // Forecast one descent per cross, never per player or render frame.

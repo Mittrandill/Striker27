@@ -107,6 +107,14 @@ Maç günü ya da maç içinde **Esc → Taktikler** ile WASD ve Ok tuşları ar
 
 Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül, virgül, nokta ve eğik çizgi tuşlarının yerindedir. Oyun, tarayıcı destekliyorsa tuşların üzerindeki simgeleri okur.
 
+**Pas gücü** • Hafif bir pas için kısa pas, ara pas veya orta tuşuna dokun. Daha sert oynamak için basılı tut ve bırak. Ayaklarının çevresinde dolan mavi halka gücü gösterir. **Ayarlar → Pas gücü dolum süresi** menüsünden 0,4, 0,6 veya 0,9 saniyeyi seçebilirsin. Başlangıç ayarı 0,6 saniyedir.
+
+**Pas yönü** • Mavi ok takım arkadaşına, beyaz ok boşluğa atacağın pası gösterir. Hedef oyuncunun altında ve radarda bir halka belirir. Yön vermeden kısa pası basılı tutarsan ilk seçilen oyuncu pas alabilecek durumda kaldığı sürece hedef değişmez. Yön verdiğinde aynı taraftaki iki oyuncudan uzaktakini seçmek için tuşu daha uzun tutabilirsin.
+
+**Tek pas ve verkaç** • Top sana gelirken yön verip pas tuşuna basarsan ilk dokunuşta oynarsın. Verkaç için pası verdikten sonra boşluğa koşup top arkadaşına ulaşmadan pas iste. Önün kapanırsa takım arkadaşın topu kontrol edebilir. Kendi kalene yakınken kaleciyi hedefleyerek kısa pas verirsen kaleci topu ayağıyla karşılar.
+
+**İkili mücadele** • Topu korurken rakiple topun arasına gir. Açık taraftan ayakta müdahale edersen topu ayağına çekebilirsin. Topa ayağının ucuyla yetişirsen top sekeceği için ikinci hamleye hazırlan. Kayarken yönünü son anda değiştiremezsin. Rakibin ayağına geç girersen faul yapabilirsin.
+
 **Şut** • Güç için şut tuşunu basılı tutup bırak. Vuruş adımı sırasında tekrar şuta dokunursan top yerden sert gider. Aynı sırada pasa dokunursan şutu iptal edip rakibi yanıltırsın. Top sana gelirken şutla kafa ya da vole vurabilirsin.
 
 **Orta** • Kanatta orta tuşunu kullan. Yakın mesafede son çizgiden yapılan ortalar daha alçak gelir. Uzaktan yapılan ortalar ve kornerler havalanıp falso alır. Koşunu topun ineceği yere doğru yap. Kaleci yetişebileceği ortalara çıkıp topu tutar veya rakiplerle sıkışırsa yumruklar.
@@ -146,6 +154,8 @@ Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki b
 **Kalecinin topu tutması** • Ceza yayı çevresinden sağa veya sola yön vermeden hafif bir şut çek. Kaleci gövdesine gelen topu kontrol edebilirse iki koluyla sarıp öne kapanır. Takımı öndeyken, özellikle son dakikalarda, kalkmadan önce biraz daha bekler. Sert, köşeye giden veya önünde seken topları çelebilir. Pas yollarına ve takım arkadaşlarının boşluğuna göre topu yerden yuvarlar, elle uzağa atar ya da degaj yapar. Bunlar için ek tuş gerekmez.
 
 **Tekrarlanabilir maç testi** • `node tests/match-lab.mjs 6 0 --compare` aynı altı karşılaşmayı 30, 60 ve 120 FPS’de oynatır. Her saniye 22 oyuncunun ve topun konumunu, hızını ve oyuncuların hareketlerini karşılaştırır. Maç sonunda skoru, oyuncu puanını ve iki takımın istatistiklerini denetler. İkinci sayı ilk maçın numarasıdır. Belirli bir maçı tek başına denemek için ilk sayıyı 1 yap.
+
+`node tests/match-lab.mjs 6 0 --compare --power` aynı denemeyi iki klavye düzeni ve üç dolum süresine dağıtır. Farklı sürelerde basılı tutulan pas tuşu bırakıldığında topun gösterilen hedefe gönderildiğini denetler. Savunma araya girebilir.
 
 **Hareket** • Serbest dolaşımda normal yürüyüş hızı saniyede 1,68 metre, tam koşu hızı 5,16 metre. Yürürken ağırlık topuktan parmak ucuna aktarılır. Koşarken adım uzunluğu, kol salınımı ve gövde eğimi değişir. Boşluk tuşu, durduğun yerde veya hızını koruyarak sıçramanı sağlar. Kalkış ve iniş dahil hareket yaklaşık 0,94 saniye sürer. Spor yapan mahalle sakinleri de koşar, parkta ısınan koşucu dönüşte sıçrar.
 

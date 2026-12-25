@@ -11,6 +11,21 @@ const mix=(a,b,f)=>a+(b-a)*f
 // the live ball. Once a foot leaves the turf the keeper cannot retarget.
 function commit(m,p,t){
  const shot={...m.ball},dir=p.dir
+ // Close to the striker there isn't time for a full dive. Drop the
+ // inside knee and spread one boot towards a low shot from the set step.
+ if(t<.17&&m.shot&&52.5+p.z*dir>3.4){
+  const probe={...shot}
+  flight(probe,t)
+  const dx=probe.x-p.x
+  if(probe.y<1.02&&abs(dx)>.33&&abs(dx)<1.11&&probe.vz*dir<0){
+   const duration=.71
+   p.save={split:true,side:sign(dx),start:m.clock,origin:p.x,line:p.z,
+    contact:clamp(t+.014,.145,.219),duration,roll:0}
+   p.keeper='saving'
+   m.act(p,'spreadSave',duration)
+   return
+  }
+ }
  const contact=clamp(t*1.022,.19,.36)
  flight(shot,contact)
  const dx=shot.x-p.x,width=abs(dx),height=shot.y
@@ -36,10 +51,28 @@ function commit(m,p,t){
  m.act(p,jump?'leap':height<.97?'diveLow':'diveHigh',duration)
 }
 
+function spread(m,p,dt,s,t){
+ const rise=smooth((t-.315)/(s.duration-.315))
+ const extend=smooth(t/s.contact)*(1-rise)
+ s.extend=extend;s.rise=rise
+ s.y=.819-.348*extend
+ s.bootX=s.side*(.19+.554*extend)
+ s.bootY=.109+.064*extend;s.bootZ=.084+.194*extend
+ s.handX=s.side*(.33+.36*extend)
+ s.handY=1.06-.44*extend;s.handZ=.31+.117*extend
+ const x=s.origin+s.side*.103*extend,z=s.line+p.dir*.119*extend
+ p.vx=(x-p.x)/dt;p.vz=(z-p.z)/dt;p.x=x;p.z=z
+ p.face=p.dir===1?0:Math.PI
+ if(t>=s.duration){
+  p.save=null;p.keeper='ready';p.vx=p.vz=0
+ }
+}
+
 // The collision envelope, held ball and skeleton all sample this one path.
 // x,z are the pelvis projection. The hands extend independently of the hip.
 export function advanceSave(m,p,dt){
  const s=p.save,t=m.clock-s.start
+ if(s.split)return spread(m,p,dt,s,t)
  const {contact,land,duration,side}=s
  const load=smooth(t/.083)*(1-smooth((t-.083)/.11))
  const extend=smooth((t-.044)/(contact-.044))
@@ -77,6 +110,7 @@ export function advanceSave(m,p,dt){
 // relative velocity at the gloves, lateral stretch and a late bounce.
 export function canCatch(m,p){
  const b=m.ball,s=p.save
+ if(s?.split)return false
  const speed=hypot(b.vx-p.vx*.65,b.vz-p.vz*.45,b.vy)
  const spread=abs(b.x-p.x)
  const stretch=s?clamp(spread/.97,0,1):clamp((spread-.1)/.49,0,1)
@@ -162,12 +196,16 @@ function closeAngle(m,p,depth,dist){
  const commit=dist<1.94||exposed&&dist<3.28
  const current=52.5+p.z*dir
  const advance=clamp(depth*.48+1.32,3,10.2)
- const stand=clamp(max(current,min(advance,depth-2.05)),.7,10.2)
+ // Read a planted striking foot. Shorten the final step so the keeper
+ // can push laterally without running through the shot.
+ const strike=q.action?.mode==='shot'||q===m.me&&m.charge>.14
+ if(strike&&!commit)p.setUntil=m.clock+.43
+ const stand=strike?current:clamp(max(current,min(advance,depth-2.05)),.7,10.2)
  const line=commit?clamp(depth-.38,.55,10.9):stand
  const x=commit?b.x:nextX*min(.97,line/nextDepth)
  p.keeper='rush'
  if(commit&&b.y<.75&&!p.action)m.act(p,'smother',.54)
- return {x:clamp(x,-9.6,9.6),z:dir*(line-52.5),pace:commit?6.55:5.65}
+ return {x:clamp(x,-9.6,9.6),z:dir*(line-52.5),pace:commit?6.55:strike?2.17:5.65}
 }
 
 export function keeperPlan(m,p){
@@ -186,16 +224,23 @@ export function keeperPlan(m,p){
  let z=dir*mix(-51.2+danger*2.17,-51.71,wide),pace=4.45
  if(m.owner===p){
   if(p.keeper==='hold')return distribute(m,p)||{x:p.x,z:p.z,pace:0}
-  if(p.age>.67){
+  const rushed=p.keeper==='feet'&&m.players.some(q=>q.side!==p.side&&!q.stun&&distance(q,p)<5.4)
+  if(p.age>(rushed?.32:.67)){
    let target=null,best=-Infinity
    for(const q of m.players){
-    if(q.side!==p.side||!q.j||distance(q,p)>46)continue
-    const score=-laneRisk(m.players,p,q)*24-distance(p,q)*.24+(q.z-p.z)*dir*.17
+    if(q.side!==p.side||!q.j||q.stun||q.challenge||distance(q,p)>46)continue
+    const risk=laneRisk(m.players,p,q)
+    const called=q===m.me&&m.request?.player===p&&m.request.until>m.clock&&risk<.43
+    const score=-risk*24-distance(p,q)*.24+(q.z-p.z)*dir*.17+(called?8:0)
     if(score>best){best=score;target=q}
    }
-   m.pass(p,target||m.players[p.side*11+2],'short')
+   m.pass(p,target||m.players[p.side*11+2],rushed&&best< -12?'loft':'short')
   }
   return {x:p.x,z:p.z,pace:0}
+ }
+ if(m.receiver===p&&m.last?.side===p.side){
+  p.keeper='feet'
+  return {x:m.target.x,z:m.target.z,pace:4.62}
  }
  const runner=m.owner
  if(!p.side&&runner?.side===1&&m.keys.through&&depth>0&&depth<29){
@@ -230,7 +275,8 @@ export function keeperPlan(m,p){
   const t=(p.z+p.dir*.56-b.z)/b.vz
   const lateral=b.x+t*b.vx-.5*b.spin*b.vz*t*t
   z=p.z
-  if(m.flightTime<.19+(m.shot&&!isolated(m,p,depth)?.056:0)){
+  const set=p.setUntil>=m.clock&&hypot(p.vx,p.vz)<2.6
+  if(m.flightTime<(set?.156:.19)+(m.shot&&!isolated(m,p,depth)?.056:0)){
    x=p.x;pace=0
   }else if(p.z*dir> -51.5&&(t<0||b.y+b.vy*t-4.905*t*t>2.52)){
    // Get back under a lob while it is still in flight. Diving commits
@@ -346,6 +392,13 @@ export function keeperContact(p,b){
  if(p.save){
   const s=p.save
   if(hypot(dx-s.handX,b.y-s.handY,forward-s.handZ)<.285)return true
+  if(s.split){
+   // Distance to the actual extended leg, from hip to instep.
+   const x=s.bootX,y=s.bootY-s.y,z=s.bootZ
+   const t=clamp((dx*x+(b.y-s.y)*y+forward*z)/(x*x+y*y+z*z),0,1)
+   if(hypot(dx-t*x,b.y-s.y-t*y,forward-t*z)<.222)return true
+   if(hypot(dx+(.19+.12*s.extend)*s.side,b.y-.25,forward-.14)<.24)return true
+  }
   // A shot can also strike the torso between the hip and shoulder.
   const x=s.side*Math.sin(s.roll),y=Math.cos(s.roll)
   const u=clamp(x*dx+y*(b.y-s.y),0,.61)

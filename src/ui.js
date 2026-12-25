@@ -1,7 +1,7 @@
 import {authorized} from './club-access.js'
 import {shotTotals} from './shots.js'
 import {systems,selectedSystem,clubSystem,roleSlot,positionName,approaches,selectedApproach} from './formations.js'
-import {keyNames} from './match-input.js'
+import {keyNames,passTimes} from './match-input.js'
 import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
@@ -156,7 +156,8 @@ export function approach(c){
 export function pitchKeys(layout=0,k=keyNames(layout),compact=false){
  const tabs=['WASD','Ok tuşları'].map((name,i)=>'<button data-act="layout:'+i+'" aria-pressed="'+(layout===i)+'">'+name+'</button>').join('')
  const table=rows=>rows.map(v=>row(...v)).join('')
- const basics=table([['Pas / Pres',k.pass],['Şut / Top kap',k.shoot],['Orta / Kay',k.loft],['Ara pas / Kaleciyi çıkar',k.through],['Sprint',k.run]])
+ const basics=table([['Pas / Pres',k.pass],['Şut / Top kap',k.shoot],['Orta / Kay',k.loft],['Ara pas / Kaleciyi çıkar',k.through],['Sprint',k.run]])+
+  '<p>Hafif pas için dokun, güç vermek için basılı tutup bırak. Mavi ok seçilen takım arkadaşına, beyaz ok boşluğa yönelir. Top sana gelirken pas verirsen tekte oynarsın.</p>'
  const extras=table([['Topu koru / Rakibi karşıla',k.shield],['Yakın kontrol',k.slow],['Koşu başlat / Yakına çağır',k.chip+' / '+k.finesse],
   ['İkinci oyuncuyla pres',k.finesse],['Sert pas',k.finesse+' + '+k.pass],['Plase',k.finesse+' + '+k.shoot],['Aşırtma',k.chip+' + '+k.shoot],
   ['Güçlü şut',k.power+' + '+k.shoot],['Yerden sert şut',k.shoot+' → '+k.shoot],['Şut iptali',k.shoot+' → '+k.pass],
@@ -179,13 +180,13 @@ export function matchHUD(m){
  const home=clubs[m.c.club],away=clubs[m.foe]
  const team=c=>'<span style="border-color:'+c[2]+'">'+c[0]+'</span>'
  return '<div id="sequence" hidden><strong></strong><div id="fixtureBar">'+team(home)+'<b>VS</b>'+team(away)+'</div>'+btn('skipFilm','Geç <kbd>Boşluk</kbd>','glass')+'</div>'+
- '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
+ '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Hareket et veya pas ver · Güç için basılı tut</div>'+btn('pause',icon('pause'),'glass pause')+
  '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+touch(true)
 }
 export function matchTips(k,phase){
- const defending=phase==='defend',ask=phase==='off'
+ const defending=phase==='defend',ask=phase==='off',incoming=phase==='receive'
  const pairs=defending?[[k.pass,'Pres'],[k.shoot,'Top kap'],[k.loft,'Kay'],[k.through,'Kaleciyi çıkar']]:
-  [[k.pass,ask?'Pas iste':'Pas'],[k.shoot,ask?'Tek vuruş':'Şut'],[k.loft,ask?'Orta iste':'Orta'],[k.through,'Ara pas']]
+  [[k.pass,ask?'Pas iste':incoming?'Tek pas':'Pas'],[k.shoot,ask||incoming?'Tek vuruş':'Şut'],[k.loft,ask?'Orta iste':'Orta'],[k.through,'Ara pas']]
  return '<strong>'+k.move+'　·　'+k.run+' Sprint</strong>'+pairs.map(([key,hint])=>'<div><kbd>'+key+'</kbd>'+hint+'</div>').join('')+'<small>Esc　Taktikler ve tuşlar</small>'
 }
 function scorer(g){
@@ -269,6 +270,7 @@ export function settings(o){
  '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
+ '<label>Pas gücü dolum süresi<select id="passSeconds">'+passTimes.map((t,i)=>'<option value="'+t+'" '+(t===(o.passSeconds??.6)?'selected':'')+'>'+['Hızlı','Normal','Yavaş'][i]+' · '+String(t).replace('.',',')+' sn</option>').join('')+'</select></label>'+
  '<label>Maç öncesi seremoni<input type="checkbox" id="ceremony" '+(o.ceremony===false?'':'checked')+'></label>'+
  '<label>Otomatik gol tekrarı<input type="checkbox" id="replays" '+(o.replays===false?'':'checked')+'></label>'+
  '<label>Maç sonu özeti<input type="checkbox" id="highlights" '+(o.highlights===false?'':'checked')+'></label>'+

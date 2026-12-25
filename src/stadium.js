@@ -160,6 +160,12 @@ export class Field{
   this.officials=m.officials.map(makeOfficial)
   this.receiver=fieldRing('#86edff',.52,.567)
   this.power=fieldRing('#bdfb47',.64,.715)
+  // The receiving player can be outside the close camera. Keep a small
+  // chevron on the power ring pointing into the selected passing lane.
+  const tip=new T.Shape()
+  tip.moveTo(.78,-.185);tip.lineTo(1.16,0);tip.lineTo(.78,.185);tip.lineTo(.87,0);tip.closePath()
+  this.passArrow=new T.Mesh(new T.ShapeGeometry(tip),flat('#86edff'))
+  this.power.add(this.passArrow)
   this.ball=ball(scene,0,.135,0,.125)
   this.rollAxis=V();this.rotationStep=new T.Quaternion()
   this.shadow=blob(scene,0,.027,0,.72,.62,.83)
@@ -197,12 +203,21 @@ export class Field{
    u.tension.value+=(crowd.tension-u.tension.value)*(1-Math.exp(-dt*4.6))
   })
   for(const react of this.arena.nets)react(m)
-  this.receiver.visible=!!m.receiver&&!m.receiver.side&&m.celebrate<=0
-  if(this.receiver.visible)this.receiver.position.set(m.receiver.x,.045,m.receiver.z)
-  this.power.visible=m.charge>0
+  const guide=m.passGuide
+  const target=this.highlight=m.receiver||guide?.q
+  this.receiver.visible=!!target&&!target.side&&m.celebrate<=0
+  if(this.receiver.visible)this.receiver.position.set(target.x,.045,target.z)
+  const power=m.charge||m.passPower
+  this.power.visible=power>0
   if(this.power.visible){
    this.power.position.set(f.x,.048,f.z)
-   this.power.geometry.setDrawRange(0,6*Math.ceil(m.charge*72))
+   this.power.material=flat(m.passLoad?'#86edff':'#bdfb47')
+   this.power.geometry.setDrawRange(0,6*Math.ceil(power*72))
+   this.passArrow.visible=!!guide
+   if(guide){
+    this.passArrow.rotation.z=Math.atan2(-guide.z,guide.x)
+    this.passArrow.material=flat(guide.q?'#86edff':'#ffffff')
+   }
   }
   this.marker.visible=m.celebrate<=0&&(!m.awaiting||!!m.cam)
   this.ball.position.set(b.x,b.y+.023,b.z)
@@ -219,8 +234,9 @@ export class Field{
     }
     if(o.motion){
      o.motion.windup=p===f?m.charge:0
+     o.motion.strikeFoot=p.dribbleFoot||-1
      o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0
-     o.motion.control=p===m.owner&&hypot(p.vx,p.vz)>1?p.stride:null
+     o.motion.footPhase=p.j&&p===m.owner&&hypot(p.vx,p.vz)>1.35&&!m.dead?p.stride+.963:null
     }
     const pace=p.save||p.cradle||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
     if(!p.j){

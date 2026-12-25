@@ -1,5 +1,6 @@
 import {distance} from './football.js'
-import {measureShot} from './shots.js'
+import {measureShot,traceShot} from './shots.js'
+import {deflect} from './ball-physics.js'
 
 const {abs,hypot,min,sign}=Math
 
@@ -11,6 +12,24 @@ export function looseShot(m,contact){
  if(contact)m.lastTouch=contact
  m.block=contact?(contact.j ? .2 : .29):0
  m.receiver=null;m.shot=false
+}
+
+// A boot, body block and keeper parry have the same scoring and rebound
+// rules. A committed tackle must finish even if the ball strikes the leg.
+export function blockShot(m,p,contact=p){
+ const b=m.ball,keeper=!p.j,velocity=hypot(b.vx,b.vz)
+ traceShot(m,keeper?'save':'block')
+ looseShot(m,p)
+ deflect(b,contact,keeper)
+ if(p.challenge)p.challenge.hit=true
+ else if(!p.save){
+  const side=(b.x-p.x)*Math.cos(p.face)-(b.z-p.z)*Math.sin(p.face)
+  m.act(p,keeper?'parry':'block',.43,{height:b.y,foot:side>0?1:-1,x:b.x,z:b.z})
+ }
+ m.impact('block',keeper&&!(p.save?.split&&b.y<.43)?'glove':'block',velocity/27)
+ if(keeper)m.notify('save',p.side)
+ else m.notify('nearMiss')
+ m.notify('info',keeper?'Kaleci çeldi':'Savunmadan döndü')
 }
 
 // Prefer the wing with no opponent waiting on the edge of the area.

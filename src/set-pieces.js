@@ -1,6 +1,7 @@
 import {clamp} from './data.js'
 import {distance as dist,laneRisk,passTarget} from './football.js'
 import {signal} from './officials.js'
+import {resetContact} from './footwork.js'
 
 const {sin,cos,hypot,sign,abs,min,max,atan2}=Math
 export const restarts={corner:'Korner',goalKick:'Kale vuruşu',throw:'Taç',freeKick:'Serbest vuruş',penalty:'Penaltı',offside:'Ofsayt'}
@@ -26,7 +27,7 @@ export function setPiece(m,kind,side,x,z,victim){
  const wall=[]
  for(const p of m.players){
   p.action=p.challenge=p.save=p.protect=p.mark=p.scanOwner=null
-  p.trap=p.bump=p.bank=p.brake=0
+  resetContact(p);p.recover=0
   p.vx=p.vz=p.stun=p.kick=0
   if(!p.j){p.keeper='ready';p.delivery=p.gather=p.cradle=p.air=null}
  }
@@ -67,14 +68,14 @@ export function setPiece(m,kind,side,x,z,victim){
  if(!m.foul)signal(m,kind,side,x,z)
 }
 
-export function choose(m,mode,power=.6){
+export function choose(m,mode,power=.6,aim=m.input()){
  const d=m.dead
  if(!d||d.run!=null)return
  if(d.kind==='throw')mode='throw'
  if(d.kind==='corner'&&(mode==='shot'||mode==='loft'))mode='cross'
  if(d.kind==='offside'&&mode==='shot')mode='short'
  if(d.kind==='penalty')mode='shot'
- d.choice={mode,power,aim:m.input(),placed:d.taker===m.me&&m.keys.finesse,style:d.taker===m.me?m.shotStyle():'normal'}
+ d.choice={mode,power,aim,placed:d.taker===m.me&&m.keys.finesse,style:d.taker===m.me?m.shotStyle():'normal'}
  m.charge=0
 }
 
@@ -112,7 +113,10 @@ export function restartStep(m,dt){
   m.charge+=dt*1.09
   if(m.charge>=1)choose(m,'shot',1)
  }
- if(d.run==null&&d.age>=.59&&(d.choice||d.age>(p===m.me?4.7:1.37)))startRun(m,d)
+ if(d.run==null&&d.age>=.59&&(d.choice||d.age>(p===m.me?4.7:1.37))){
+  if(m.passLoad)m.finishPass()
+  startRun(m,d)
+ }
  if(d.run==null)return
  d.run+=dt
  const u=min(1,d.run/d.duration),{mode,power,aim,placed}=d.choice
@@ -131,7 +135,7 @@ export function restartStep(m,dt){
    m.act(p,'freeKick',.56)
    for(const q of d.wall)m.act(q,'wallJump',.66)
   }
- }else m.pass(p,d.target,mode)
+ }else m.pass(p,d.target,mode,p===m.me?power:undefined,aim,d.choice.placed)
  if(d.kind==='corner')m.act(p,'corner',.59)
  if(d.kind==='goalKick')m.act(p,'goalKick',.53)
  m.block=.28

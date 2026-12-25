@@ -173,6 +173,12 @@ export function person(parent,config){
   const move=blend*(1-sit)
   const old=phase
   if(!jump||jump.air>=1)phase+=stride.rate*dt
+  if(motion.footPhase!=null){
+   const offset=motion.footPhase-phase
+   // Lock toe contact to the ball without snapping out of a receiving step.
+   phase+=(offset-Math.round(offset))*(1-Math.exp(-dt*19))
+   if(phase<0)phase++
+  }
   const footstep=Math.floor(old*2)!==Math.floor(phase*2)
   phase%=1
   walk.time=((phase+contact)%1)*walk.getClip().duration
@@ -180,7 +186,7 @@ export function person(parent,config){
   idle.setEffectiveWeight((1-sit-move)*(1-chat));talk.setEffectiveWeight((1-sit-move)*chat)
   mixer.update(dt)
   for(const [b,q] of rest)q.copy(b.quaternion)
-  if(!rest.size)for(const b of [...sides.flat(),bones.LToe0,bones.RToe0,bones.Spine1,head])if(b)rest.set(b,b.quaternion.clone())
+  if(!rest.size)for(const b of [...sides.flat(),bones.LToe0,bones.RToe0,bones.Pelvis,bones.Spine1,head])if(b)rest.set(b,b.quaternion.clone())
   const cycle=(clock+serial*.693)%4.18
   for(const [b,y] of blink)b.position.y=y-.006*max(0,1-Math.abs(cycle-.13)/.083)
   actor.position.x=actor.position.y=0
@@ -205,11 +211,11 @@ export function person(parent,config){
   for(let i=0;i<2;i++){
    const [thigh,calf,foot,arm,fore,palm]=sides[i],s=i?-1:1
    if(motion.windup){
-    const load=min(1,motion.windup*2.7)
-    aim(thigh,calf,s*.13,-1,i?-.32:.27,load)
-    aim(calf,foot,s*.08,i?-.42:-1,i?-1:-.17,load)
-    aim(arm,fore,s*(i?.44:.93),i?-.81:-.65,i?.46:-.57,load)
-    aim(fore,palm,s*.26,-.66,i?.84:-.51,load)
+    const load=min(1,motion.windup*2.7),strike=s===motion.strikeFoot
+    aim(thigh,calf,s*.13,-1,strike?-.32:.27,load)
+    aim(calf,foot,s*.08,strike?-.42:-1,strike?-1:-.17,load)
+    aim(arm,fore,s*(strike?.44:.93),strike?-.81:-.65,strike?.46:-.57,load)
+    aim(fore,palm,s*.26,-.66,strike?.84:-.51,load)
    }else if(kick>0){
     // Plant the left leg, swing through contact and recover into the run.
     const weight=min(1,kick*3.7),swing=sin(PI*max(0,1-kick)**.63)
@@ -222,9 +228,6 @@ export function person(parent,config){
      aim(calf,foot,.05,-1,-.22,weight)
     }
     aim(arm,fore,s*.83,-.51,i?-.64:.51,weight)
-   }else if(motion.control!=null&&Math.floor(motion.control)%2===i){
-    const tap=max(0,1-(motion.control%1)*4)
-    aim(calf,foot,s*.08,-1,.4,tap*.58)
    }
    if(motion.target&&i===(motion.arm??1)){
     reach(arm,fore,palm,s,motion.target,motion.weight??1)
@@ -272,6 +275,7 @@ export function person(parent,config){
  root.add(hand)
  animate(0)
  return {root,head,body,hand,animate,actor,motion,bones,aim,reach,tilt:gait.tilt,plantFoot:gait.plantFoot,
+  jointInRoot:gait.point,
   trackJoint(b){if(!rest.has(b))rest.set(b,b.quaternion.clone())},
   get support(){return phase<.5?1:-1}}
 }

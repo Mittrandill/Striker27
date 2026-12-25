@@ -10,7 +10,7 @@ import {townMap,addresses} from './townmap.js'
 import {World,plans,visits} from './world.js'
 import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
-import {keyNames,keyboard,releaseInput} from './match-input.js'
+import {keyNames,keyboard,releaseInput,passTimes} from './match-input.js'
 import {Field} from './stadium.js'
 import {Highlights} from './highlights.js'
 import {ShotMap} from './shot-map.js'
@@ -32,6 +32,7 @@ function read(k,d){try{return JSON.parse(localStorage.getItem('s27.'+k))??d}catc
 function write(k,d){try{localStorage.setItem('s27.'+k,JSON.stringify(d))}catch{toast('Kayıt yapılamadı. Tarayıcı depolamasını kontrol et.')}}
 const opts={quality:1,seconds:150,sound:true,music:52,...read('options',{})}
 opts.layout=opts.layout===1?1:0
+if(!passTimes.includes(opts.passSeconds))opts.passSeconds=.6
 let keymap,legends=keyNames(opts.layout)
 async function readLegends(){
  try{
@@ -583,6 +584,7 @@ function startmatch(){
  transition(()=>{
   world=null;change('match')
   setup(opts.quality);match=new Match(profile,gameEvent,opts.seconds,quick)
+  match.passSeconds=opts.passSeconds
   commentator=new Commentator(match,comment)
   field=new Field(match);pane.innerHTML=ui.matchHUD(match);updateScore()
   music('match')
@@ -647,7 +649,7 @@ function updateScore(){
  const m=match,r=m.result,b=m.ball,g=$('#radar').getContext('2d')
  $('#keys').hidden=g.canvas.hidden=$('#player').hidden=m.celebrate>0
  $('#goalBanner').hidden=m.celebrate<=0
- const phase=(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
+ const phase=m.receiver===m.me?'receive':(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
  if(m.tips!==phase){
   m.tips=phase
   $('#keys').innerHTML=ui.matchTips(legends,phase)
@@ -672,7 +674,8 @@ function updateScore(){
  }
  const txt='<div class="scoreboard"><span>'+clubs[profile.club][1]+'</span><b>'+r.score.join(' – ')+'</b><span>'+clubs[m.foe][1]+'</span><small>'+Math.floor(m.minute).toString().padStart(2,0)+':'+String(Math.floor(m.minute%1*60)).padStart(2,'0')+'</small></div>'
  if($('#score').innerHTML!==txt)$('#score').innerHTML=txt
- $('#player').innerHTML='<strong>'+Math.min(10,r.note).toFixed(1)+'</strong>'+profile.num+' · '+profile.name.split(' ').at(-1)+ui.meter(m.stamina)+(m.charge?ui.meter(m.charge*100,'#fe912d'):'')
+ const power=m.charge||m.passPower
+ $('#player').innerHTML='<strong>'+Math.min(10,r.note).toFixed(1)+'</strong>'+profile.num+' · '+profile.name.split(' ').at(-1)+ui.meter(m.stamina)+(power?ui.meter(power*100,m.passLoad?'#86edff':'#fe912d'):'')
  g.setTransform(2,0,0,2,0,0)
  g.clearRect(0,0,200,140);g.strokeStyle='#ffffff85';g.lineWidth=1
  g.strokeRect(3,6,194,128);g.beginPath();g.moveTo(100,6);g.lineTo(100,134);g.stroke()
@@ -686,8 +689,8 @@ function updateScore(){
   g.fillStyle=p===b?'#fff':p===m.me?'#bcff30':p.side?'#ff8462':'#61dfff'
   g.strokeStyle='#081321'
   g.beginPath();g.arc(x,y,p===m.me?5:p===b?2.9:3.7,0,7);g.fill();g.stroke()
-  if(p===m.receiver||p===m.owner){
-   g.strokeStyle=p===m.receiver?'#80eaff':'#fff'
+  if(p===field.highlight||p===m.owner){
+   g.strokeStyle=p===field.highlight?'#80eaff':'#fff'
    g.beginPath();g.arc(x,y,6.4,0,7);g.stroke()
   }
  }
@@ -844,6 +847,8 @@ function action(key){
   case 'saveopts':{
    const old=opts.quality
    Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,rain:+$('#rainVolume').value,crowd:+$('#crowdVolume').value,sound:$('#sound').checked})
+   opts.passSeconds=+$('#passSeconds').value
+   if(match)match.passSeconds=opts.passSeconds
    opts.pitchVolume=+$('#pitchVolume').value
    opts.ambience=+$('#stadiumVolume').value
    opts.commentary=+$('#commentary').value
@@ -961,7 +966,7 @@ function key(k,down){
   if((k==='Space'||k==='KeyK')&&world.court.game.shoot(down))sound('kick')
   return
  }
- if(!down){keys[k]=false;if(match&&!modal)match.key(k,false);return}
+ if(!down){keys[k]=false;if(match&&!modal)match.key(k,false,true);return}
  if(busy)return
  if(k==='Escape')return dismiss()
  if(state==='editor'){
@@ -1001,7 +1006,7 @@ function key(k,down){
   if(k==='KeyB')return edit()
   keys[k]=true
  }
- if(state==='match')match.key(k,true)
+ if(state==='match')match.key(k,true,true)
 }
 document.addEventListener('keydown',e=>{
  if(review&&!e.altKey&&!e.metaKey&&!e.ctrlKey){

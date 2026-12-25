@@ -1,3 +1,5 @@
+export const passTimes=[.4,.6,.9]
+
 // The browser supplies physical codes. Keep the two hand positions separate:
 // D is movement in one layout and a shot in the other.
 export const layouts=[
@@ -31,7 +33,7 @@ export const buttons={
 }
 
 export function releaseInput(m){
- m.keys={};m.charge=0;m.queued=m.pendingShot=m.gesture=m.modifier=null
+ m.keys={};m.charge=0;m.queued=m.request=m.passLoad=m.pendingShot=m.gesture=m.modifier=null
  m.pressed=new Map()
 }
 
