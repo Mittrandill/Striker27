@@ -109,6 +109,8 @@ export async function drive(page,pic){
   use('trunk');action('cargo');action('cargo:take:0');action('cargo:take:0');action('close')
   check(c.hand===7&&c.sips===1&&c.bag[0]==='ball'&&!p.cargo.length,'unload')
   action('consume')
+  check(c.sips===1&&w.pose==='drink','second sip in progress')
+  window.inspectTown().updateLife(1.28)
   check(c.sips===0&&c.hand===7,'empty')
   w.pose=''
   go(-2.94,2.67)

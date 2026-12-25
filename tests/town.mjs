@@ -9,7 +9,7 @@ export async function checkTown(page,pic){
  const tour=process.argv.includes('--tour')
  // Supply the test runner with the game's normal input/update functions in an isolated build.
  const {outputFiles}=await build({
-  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw})',resolveDir:process.cwd()+'/src'},
+  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw,key,modal,workout,updateLife})',resolveDir:process.cwd()+'/src'},
   bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary','.mp3':'dataurl'},minify:true,
   plugins:[{name:'http-textures',setup(b){
    b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify('maps/'+path.replaceAll('\\','/').split('/maps/').pop()),loader:'json'}))
@@ -19,6 +19,10 @@ export async function checkTown(page,pic){
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--training')){
+  const {training}=await import('./training-browser.mjs')
+  return training(page,pic)
+ }
  if(process.argv.includes('--cabins')){
   const {cabins}=await import('./cabins.mjs')
   return cabins(page,pic)
@@ -340,7 +344,7 @@ export async function checkTown(page,pic){
  await page.locator('[data-act="resume"]').click()
  await page.waitForSelector('#where')
  const results=await page.evaluate(async()=>{
-  const {world:w,c,destinations,interaction,setHUD,consume,renderer,scene}=window.inspectTown()
+  const {world:w,c,destinations,interaction,setHUD,consume,renderer,scene,updateLife,key}=window.inspectTown()
   const result={moved:[c.z,c.positions[5][1],w.location()],paths:[],errors:[]}
   const move=(x,z,time=510)=>{
    Object.assign(c,{x,z,date:time})
@@ -361,9 +365,15 @@ export async function checkTown(page,pic){
   assert(move(-18.03,-39)==='stretch','stretching mat')
   const energy=c.energy
   interaction()
+  assert(c.energy===energy&&c.date===510&&w.pose==='stretch','no credit for starting a set')
+  for(let rep=0;rep<4;rep++){
+   key('Space',true);updateLife(2.1);key('Space',false);updateLife(1.02)
+  }
+  assert(c.energy===energy,'cooldown still pending')
+  updateLife(.72)
   const minutes=c.date
   interaction()
-  assert(c.energy>energy&&minutes===520&&c.date===minutes&&w.pose==='stretch','daily stretching')
+  assert(c.energy>energy&&minutes===520&&c.date===minutes&&!w.pose,'daily stretching')
   w.pose=''
   const cars=[...w.streets.parked,...w.streets.traffic.map(v=>v.model)]
   await Promise.all(cars.map(car=>car.userData.ready))
@@ -411,7 +421,7 @@ export async function checkTown(page,pic){
    }
   }
   // Follow the same direction hints with the normal walking update, without setting the player position.
-  for(const id of ['club','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
+  for(const id of ['club','slalom','rondo','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
    const [,,x,z]=destinations.find(a=>a[0]===id)
    for(let j=0;j<1400&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
     if(w.spot()?.id==='reader'&&x< -64)interaction()
@@ -447,16 +457,20 @@ export async function checkTown(page,pic){
   interaction()
   assert(c.hand===9&&c.cash===cash-35,'purchase')
   const hunger=c.food
-  consume();assert(c.hand==null&&c.food>hunger,'apple')
+  consume();assert(c.hand===9&&c.food===hunger,'food requires finishing the animation')
+  updateLife(1.52);assert(c.hand==null&&c.food>hunger,'apple')
   assert(move(14,-16,1260)!=='juice','closing')
   assert(move(14,-16,420)==='juice','opening')
-  interaction();assert(c.hand===8,'lemonade');consume()
+  interaction();assert(c.hand===8,'lemonade');consume();updateLife(1.52)
   c.water=20
   assert(move(0,-17.72)==='spring','spring')
-  interaction();assert(Math.abs(c.water-(20-4*2/60+28))<1e-6,'drink')
+  interaction();assert(c.water===20,'no instant drink')
+  updateLife(1.52);assert(Math.abs(c.water-(20-4*2/60+28))<1e-6,'drink')
   assert(move(-5,-16.2)==='cat','cat')
   const mood=c.mood
-  interaction();interaction();assert(c.mood===mood+6,'one daily reward')
+  interaction();interaction();assert(c.mood===mood&&w.pose==='pet','crouch and pet first')
+  updateLife(3.96);interaction()
+  assert(c.mood===mood+6&&!w.pose,'one daily reward')
   assert(move(-11.65,-34.52)==='bike','training')
   assert(move(14,-35)==='store','furniture shop')
   assert(move(28,-3.34)==='stadium','stadium')
@@ -472,8 +486,15 @@ export async function checkTown(page,pic){
   assert(c.hand==null&&budget===c.cash&&document.querySelector('#prompt').textContent.includes('kapalı'),'closed bakery')
   shop('bakery');interaction()
   assert(c.hand===10&&c.cash===budget-45,'açma')
-  consume()
+  consume();updateLife(1.52)
   shop('books');interaction()
+  const puzzle=inspectTown().workout
+  if(!puzzle?.issue)throw Error('Book did not open after '+JSON.stringify(result.errors))
+  assert(c.readIssue==null&&c.cash===budget-45,'read the play before paying')
+  const answer=puzzle.open
+  key('Digit'+(1+(answer+1)%3),true);updateLife(1.58)
+  assert(!puzzle.reps&&answer===puzzle.open&&c.cash===budget-45,'retry the same page without a charge')
+  key('Digit'+(1+answer),true);updateLife(1.58)
   assert(c.cash===budget-125&&c.readIssue!=null,'daily issue')
   shop('florist');shop('sports')
   assert(c.bag.at(-1)==='ball'&&c.bag.at(-2)==='plant'&&c.cash===budget-1455,'home delivery')
@@ -485,8 +506,10 @@ export async function checkTown(page,pic){
   const before=c.date
   interaction()
   w.update(.04,{},1)
-  assert(w.onSwing&&w.pose==='sit'&&c.date===before+35,'garden rest')
+  assert(w.onSwing&&w.pose==='sit'&&c.date===before,'garden rest')
   assert(Math.abs(w.town.swing.rotation.x)>.001,'swing motion')
+  updateLife(3.7)
+  assert(!w.onSwing&&c.date===before+35,'garden rest completed')
   return result
  })
  console.log(JSON.stringify(results).slice(0,900))

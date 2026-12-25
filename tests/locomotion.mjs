@@ -1,4 +1,7 @@
-import {HeadView,setCamera} from '../src/head-view.js'
+import {HeadView,setCamera,headScreen} from '../src/head-view.js'
+import {trainingMotion,axle,finishingMotion,passingMotion} from '../src/training-motion.js'
+import {Rondo} from '../src/rondo.js'
+import {Finishing,radius} from '../src/drill.js'
 import {animateFootballer} from '../src/football-motion.js'
 import {makePlayer} from '../src/career.js'
 import {Match} from '../src/match.js'
@@ -37,6 +40,14 @@ for(const id of rigs){
   closed=Math.max(closed,travel[2]-travel[0])
  }
  assert.ok(closed>.012&&closed<.017,id+' full blink')
+ const jaw=q.bones.MJaw.quaternion.clone()
+ let speech=0
+ for(let i=0;i<75;i++){
+  q.animate(1/30,0,0,'talk',5+i/30)
+  speech=Math.max(speech,jaw.angleTo(q.bones.MJaw.quaternion))
+ }
+ assert.ok(speech>.045&&speech<.109,id+' speaks briefly when greeting')
+ assert.ok(jaw.angleTo(q.bones.MJaw.quaternion)<.002,id+' relaxes while listening')
  const knee=at(q,'L_Calf').distanceTo(at(q,'L_Foot'))
  for(const speed of [1.16,1.68,2.37,3.76,5.5,6.9,7.8]){
   const dt=1/60
@@ -267,6 +278,95 @@ for(const hz of [30,60,120])for(const role of [0,1,2]){
  assert.ok(p.jockey<.01&&p.vz<-4&&Math.cos(o.root.rotation.y)<-.96,'accelerate after pivot')
 }
 
+// Check solved hand/foot contacts through an entire cycle. The avatar
+// does not face the global axes and may stand far from the scene origin.
+{
+ const o=person(new T.Group(),{look:'striker',serial:0})
+ o.root.position.set(-14,0,-34);o.root.rotation.y=1.82
+ const bar=new T.Group()
+ const joint=k=>o.jointInRoot(o.bones[k]).clone()
+ for(const kind of ['stretch','lift','bike'])for(let i=0;i<=120;i++){
+  o.animate(1/60)
+  const angle=i*Math.PI/60
+  trainingMotion(o,{kind,age:i/60,reps:0,effort:.5-.5*Math.cos(angle),angle,rpm:72},bar)
+  for(const s of [1,-1]){
+   const p=s>0?'L':'R'
+   const ankle=joint(p+'Foot')
+   if(kind==='bike'){
+    const crank=new T.Vector3(s*.151,axle.y+axle.r*s*Math.cos(angle)+.114,axle.z+axle.r*s*Math.sin(angle)-.115)
+    assert.ok(ankle.distanceTo(crank)<.009,'foot follows the pedal')
+   }else assert.ok(Math.abs(ankle.y-.105)<.002&&Math.abs(ankle.z)<.01,'flat planted foot')
+   if(kind==='lift'){
+    const knee=joint(p+'Calf'),toe=joint(p+'Toe0')
+    assert.ok(Math.abs(ankle.x-.185*s)<.002&&toe.y<.009&&toe.y>0,'fixed heel and toe')
+    assert.ok(bar.position.z>.018&&bar.position.z<.073,'load over midfoot')
+    if(i===60)assert.ok(s*knee.x>=s*ankle.x&&Math.abs(knee.x-toe.x)<.025,'knees track toes in the squat')
+   }
+   const wrist=o.jointInRoot(o.bones[p+'Hand'])
+   if(kind!=='stretch'){
+    const grip=kind==='bike'?new T.Vector3(s*.234,1.212,.645):bar.position.clone().setX(s*.365)
+    assert.ok(Math.abs(wrist.distanceTo(grip)-.082)<.004,'hand on '+kind)
+   }else if(i===60&&s===-1)assert.ok(wrist.y>1.85&&wrist.x>0,'reach across head')
+  }
+ }
+ for(const reps of [2,3])for(let i=0;i<=120;i++){
+  const leg=reps===2?'L':'R',stand=reps===2?'R':'L'
+  o.animate(1/60)
+  trainingMotion(o,{kind:'stretch',reps,effort:i/120})
+  assert.ok(joint(leg+'Toe0').y>=0,'raised boot never sinks through the mat')
+  assert.ok(Math.abs(joint(stand+'Foot').y-.105)<.003,'balance on the other ankle')
+  if(i===120)assert.ok(joint(leg+'Finger21').distanceTo(joint(leg+'Foot'))<.064,'fingers reach the ankle')
+ }
+ for(const dir of [-1,0,1]){
+  const shot=new Finishing(65),spot={x:-120,z:-16.5}
+  shot.shoot(true);shot.step(.55,dir)
+  finishingMotion(o,shot,spot,.01)
+  const charged=o.root.position.clone()
+  shot.shoot(false)
+  finishingMotion(o,shot,spot,.01)
+  assert.ok(o.root.position.distanceTo(charged)<1e-6,'no backwards jump on release')
+  shot.step(shot.windup,0)
+  finishingMotion(o,shot,spot,.01)
+  const distance=o.root.localToWorld(joint('RToe0')).distanceTo(new T.Vector3(spot.x,radius+.008,spot.z))
+  assert.ok(Math.abs(distance-radius)<.028,'ball leaves the boot at contact')
+ }
+}
+
+// Passing left and right must keep the resting ball visible. A short
+// interception should not cut the kicker's follow-through in half.
+for(const side of [-1,1]){
+ const g=new Rondo(54),spot={x:-134,z:-44}
+ const o=person(new T.Group(),{look:'striker',serial:0})
+ const tee=new T.Vector3(spot.x,.119,spot.z)
+ const toe=o.bones[side<0?'LToe0':'RToe0']
+ const foot=new T.Vector3(),last=new T.Vector3()
+ const mesh=[]
+ o.actor.traverse(x=>{if(x.isSkinnedMesh&&x.material.name.endsWith('_body'))mesh.push(x)})
+ g.select(side)
+ for(let i=0;i<220;i++){
+  if(i===31)g.input(true)
+  if(i===51)g.input(false)
+  const phase=g.phase
+  g.step(1/60)
+  passingMotion(o,g,null,spot,1/60,i===0)
+  toe.getWorldPosition(foot)
+  if(i)assert.ok(foot.distanceTo(last)<.17,'continuous support, turn and follow-through')
+  last.copy(foot)
+  if(i===30){
+   o.root.updateMatrixWorld()
+   for(const [height,range] of [[4.82,5.64],[4.82,6.74],[14.27,15.5]]){
+    const camera=new T.Vector3(spot.x,height,spot.z+range)
+    const aim=tee.clone().sub(camera)
+    const ray=new T.Raycaster(camera,aim.clone().normalize(),.03,aim.length()-radius)
+    assert.equal(ray.intersectObjects(mesh,false).length,0,'passing foot hides the ball')
+   }
+  }
+  if(phase==='plant'&&g.phase==='out'||phase==='back'&&g.phase==='ready')
+   assert.ok(Math.abs(foot.distanceTo(tee)-radius)<.04,'inside of boot reaches ball')
+ }
+ assert.equal(g.tries,1)
+}
+
 // The player's actual head and hands drive the close camera. Quantify
 // clipping through a live sprint, then check that leaving restores the rig.
 for(const ratio of [390/844,16/9,844/390]){
@@ -280,6 +380,9 @@ for(const ratio of [390/844,16/9,844/390]){
  const ball={position:new T.Vector3()}
  let edge=0,arms=0,frames=0
  const projected=new T.Vector3()
+ const jersey=[],sight=new T.Raycaster()
+ o.actor.traverse(x=>{if(x.isSkinnedMesh&&x.material.name.endsWith('_body'))jersey.push(x)})
+ assert.ok(jersey.length)
  for(let i=0;i<180;i++){
   if(i===25)m.keys.up=m.keys.run=true
   m.update(1/60)
@@ -288,15 +391,25 @@ for(const ratio of [390/844,16/9,844/390]){
   animateFootballer(o,p,m,ball,null,1/60,!i)
   eyes.update(field,1/60,!i)
   cam.updateMatrixWorld()
-  const f=Math.tan(cam.fov*Math.PI/360)
-  const size=.125/(-projected.copy(ball.position).applyMatrix4(cam.matrixWorldInverse).z*f)
-  projected.copy(ball.position).project(cam)
-  edge=Math.max(edge,Math.abs(projected.y)+size*1.6,(Math.abs(projected.x)+size/cam.aspect))
+  // Screen bounds cannot tell whether a knee covers a perfectly framed
+  // ball. The line of sight in world space is independent of aspect.
+  if(ratio===16/9&&m.owner===p){
+   o.root.updateMatrixWorld()
+   sight.near=cam.near
+   sight.far=projected.subVectors(ball.position,cam.position).length()-radius
+   sight.set(cam.position,projected.normalize())
+   assert.equal(sight.intersectObjects(jersey,false).length,0,'blocked running touch on frame '+i)
+  }
+  for(const axis of ['x','y','z'])for(const d of [-.115,.115]){
+   projected.copy(ball.position);projected[axis]+=d
+   headScreen(cam,projected,projected)
+   edge=Math.max(edge,Math.abs(2*projected.y-1),Math.abs(2*projected.x-1))
+  }
   if(i<60)continue
   frames++
   if(['LHand','RHand'].some(k=>{
-   const pt=o.bones[k].getWorldPosition(projected).project(cam)
-   return pt.z>0&&pt.z<1&&Math.abs(pt.x)<1&&Math.abs(pt.y)<1
+   const pt=headScreen(cam,o.bones[k].getWorldPosition(projected),projected)
+   return pt.z>0&&pt.x>0&&pt.x<1&&pt.y>0&&pt.y<1
   }))arms++
  }
  if(process.argv.includes('--trace'))console.log('camera',ratio,edge,arms,frames)

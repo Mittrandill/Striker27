@@ -47,6 +47,9 @@ try{
  }else if(process.argv.includes('--match-play')){
   const {matchBrowser}=await import('./match-browser.mjs')
   await matchBrowser(page,pic)
+ }else if(process.argv.includes('--match-timing')){
+  const {matchTiming}=await import('./match-timing.mjs')
+  await matchTiming(page)
  }else if(process.argv.includes('--garden')){
   // Exercise the shipped build from disk, with no development server or network.
   await page.setViewportSize({width:840,height:560})
@@ -109,7 +112,7 @@ try{
  }else if(process.argv.includes('--badge')){
   // Load an actual pre-card career in the shipped build, then use only
   // the same keyboard events and persisted state available to players.
-  const legacy={...makePlayer(),x:-62.18,z:-54,yaw:-Math.PI/2,place:'street',townVersion:1}
+  const legacy={...makePlayer(),date:1090,x:-62.18,z:-54,yaw:-Math.PI/2,place:'street',townVersion:1}
   delete legacy.clubCard
   await page.goto('http://127.0.0.1:5277/')
   await page.evaluate(c=>{
@@ -130,7 +133,10 @@ try{
   await key('Escape')
   const entered=await read()
   assert.ok(entered.x< -64&&entered.clubCard.holder===entered.name)
-  console.log('Legacy save, phone card, E scan, walking through gate and autosave passed')
+  assert.deepEqual(entered.training.excused,['gym'],'short notice when upgrading the save')
+  assert.equal(entered.training.deduction,0)
+  assert.equal(entered.training.absences,0)
+  console.log('Legacy save, training exemption, phone card, E scan, walking through gate and autosave passed')
  }else if(process.argv.includes('--quality')){
   await page.setViewportSize({width:820,height:560})
   await page.goto('http://127.0.0.1:5277/')
@@ -263,7 +269,9 @@ try{
  await key('e');await act('buy:6')
  const cur=await read()
  assert.equal(cur.hand,6)
- await key('f');assert.ok((await read()).food>cur.food)
+ await key('f')
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.career')).hand==null)
+ assert.ok((await read()).food>cur.food)
  await key('Tab');await act('social');await act('friend:0');await act('reply:0:1')
  assert.ok((await read()).bonds[0]>25)
  await pic('chat')
@@ -272,8 +280,11 @@ try{
  await key('e');await act('meet:4:1')
  assert.equal((await read()).outing.i,4)
  await walk('a',()=>document.querySelector('#prompt').textContent.includes('Kafede'))
+ const meal=await read()
  await key('e')
- assert.ok((await read()).bonds[4]>15)
+ assert.equal((await read()).bonds[4],meal.bonds[4],'no reward at the start of the meal')
+ await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('s27.career')).outing,null,{timeout:16000})
+ assert.ok((await read()).bonds[4]>meal.bonds[4])
  await go(0,19.72,Math.PI)
  await pic('harbour',1800)
  await key('Tab');await act('story');await act('find:1')
@@ -297,7 +308,24 @@ try{
  await key('e')
  await pic('gym',900)
  for(let j=0;j<5;j++)await key('Space')
- assert.ok((await read()).water<water-17)
+ assert.ok(await page.locator('#setCount').isVisible())
+ await page.evaluate(()=>{
+  let down=false
+  function spin(){
+   const panel=document.querySelector('.setGuide')
+   if(!panel)return
+   const phase=panel.querySelector('.setCue b').textContent
+   const on=phase==='Hızlan'||phase==='Tempoyu koru'&&down
+   if(on!==down){
+    document.activeElement.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:'Space',bubbles:true}))
+    down=on
+   }
+   requestAnimationFrame(spin)
+  }
+  spin()
+ })
+ await page.locator('#setCount').waitFor({state:'hidden',timeout:55000})
+ assert.ok((await read()).water<water-12)
  await go(14,-35)
  await key('e');await act('furn:bike');await key('Escape')
  assert.ok((await read()).bag.includes('bike'))

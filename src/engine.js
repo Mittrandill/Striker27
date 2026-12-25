@@ -1,6 +1,7 @@
 import {bakeDetail,applyDetailShader,implicitFinish} from './detail.js'
 import {renderScale} from './texels.js'
 import {person} from './people.js'
+import {detailAtCamera,releaseDetail} from './human-detail.js'
 import {bindWalker} from './crowd.js'
 import {FrameBudget} from './frame-budget.js'
 import * as T from 'three'
@@ -46,6 +47,7 @@ export function draw(ms,adaptive=true){
   }
  }
  renderScale(scale)
+ detailAtCamera(scene,cam,quality)
  if(quality)scene.userData.water?.draw(renderer,cam,quality,scale,ms)
  optics.draw(renderer,scene,cam,scale)
 }
@@ -64,6 +66,7 @@ export function setup(q=1){
  if(optics&&optics.q!==q){optics.dispose();optics=null}
  if(!optics)optics=q?new Optics(renderer,q):new Scaler()
  if(scene){
+   releaseDetail(scene)
    scene.userData.cleanup?.()
    scene.userData.water?.dispose()
    const done=new Set()

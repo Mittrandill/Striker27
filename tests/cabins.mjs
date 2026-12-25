@@ -107,6 +107,7 @@ export async function cabins(page,pic){
    tip.applyQuaternion(cup.quaternion).add(cup.position)
    const lip=root.worldToLocal(bones.MBottomLip.getWorldPosition(root.position.clone()))
    check(tip.distanceTo(lip)<.015,'lower lip '+id)
+   window.inspectTown().updateLife(id===7?1.28:1.52)
    w.pose='';c.hand=null;frame()
    check(!item.o.visible&&!w.grasp.inside,'release '+id)
   }

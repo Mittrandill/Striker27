@@ -2,9 +2,14 @@ import {loadPeople} from './people.js'
 import {roster,portraitCard} from './roster.js'
 import {roleSlot} from './formations.js'
 import {forecast} from './climate.js'
-import {visitShop} from './shops.js'
+import {visitShop,dailyIssue,readingError} from './shops.js'
 import * as ui from './ui.js'
 import * as sim from './career.js'
+import {blocks,nextSession,nextBlock,prepareSchedule,routeTo,takesAttendance,trustCost,fine,restConflict} from './training.js'
+import {GymSet} from './gym-set.js'
+import {Juggling,Tactics} from './technique.js'
+import {mount} from './gym.js'
+import {recover} from './recovery.js'
 import * as story from './story.js'
 import {ride} from './transit.js'
 import {seconds} from './open-water.js'
@@ -13,14 +18,15 @@ import {World,plans,visits} from './world.js'
 import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
 import {keyNames,keyboard,releaseInput,passTimes} from './match-input.js'
-import {setCamera,lookAround} from './head-view.js'
+import {setCamera,lookAround,faceBall} from './head-view.js'
+import {updateHeadHUD} from './head-hud.js'
 import {Field} from './stadium.js'
 import {Highlights} from './highlights.js'
 import {ShotMap} from './shot-map.js'
 import {ceremony} from './ceremony.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
-import {sound,listen,music,engineSound,loadStands,updateStadium,comment,stopComment} from './audio.js'
+import {sound,listen,music,engineSound,loadStands,loadField,practiceSound,updateStadium,comment,stopComment} from './audio.js'
 import {Commentator} from './commentary.js'
 import matchClips from './match-clips.js'
 import {fanReaction} from './atmosphere.js'
@@ -49,10 +55,15 @@ readLegends()
 window.addEventListener('focus',readLegends)
 let c=read('career',null),state='menu',modal='',pausedFrom=false,keys={},world,match,field,quick=false,profile
 let current=0,started=false,busy=false,clock=0,toastTimer,lastUI=0,saved=0,workout,selected=0,navigation,poseTime=0,modeBefore='',contact=-1
+let finishPose,knownAbsences=0
 const save=()=>{if(c)write('career',c)}
 function toast(msg){
  $('#toast').textContent=msg;$('#toast').className='on';clearTimeout(toastTimer)
  toastTimer=setTimeout(()=>$('#toast').className='',2900)
+}
+function clearToast(){
+ clearTimeout(toastTimer)
+ $('#toast').className=''
 }
 function release(){
  keys={}
@@ -63,12 +74,14 @@ function close(){
  modal='';release()
 }
 function show(k,v,prev='close',photo=''){
+ if(k==='trainingPlan'||k==='restWarning')clearToast()
  release();modal=k;overlay.hidden=false
  overlay.className=photo?'photo':''
  overlay.style.backgroundImage=photo?'linear-gradient(#02091169,#02091199),url(art/'+photo+'.png)':''
  overlay.innerHTML=page(v,prev)
 }
 function change(mode,bg=''){
+ view.style.filter=''
  state=mode;close();pane.innerHTML=''
  art.hidden=!bg;view.hidden=!!bg;rain.hidden=mode!=='menu'
  art.className=mode==='menu'?'main':''
@@ -110,6 +123,9 @@ function transition(callback){
 function enterWorld(first=false){
  transition(()=>{
   match=null;field=null;quick=false;pausedFrom=false;poseTime=0
+  finishPose=workout=null
+  if(c.training?.fixture!==c.next){prepareSchedule(c);save()}
+  knownAbsences=c.training.absences
   change('life');setup(opts.quality);world=new World(c)
   pane.innerHTML=ui.hud(c);setHUD()
   if(first){navigation=null;toast('Kiremit Sokak 3 · E ile kapıdan çık, B ile evini düzenle.')}
@@ -124,13 +140,20 @@ function renderChanged(node,html){
 }
 function setHUD(){
  if(!world||state!=='life')return
+ const session=nextSession(c),block=nextBlock(c,session)
+ if(c.training.absences>knownAbsences){
+  const n=c.training.absences-knownAbsences
+  knownAbsences=c.training.absences
+  toast('Devamsızlık · Güven −'+n*trustCost+' · Maç ücretinden −'+cash(n*fine(c)))
+  save()
+ }
  $('#where').textContent=world.location()+(c.riding?' · '+Math.round(world.rideSpeed*3.6)+' km/sa':'')
  const auto=world.auto
  if(auto?.message){toast(auto.message);auto.message=''}
  if(auto?.saveNeeded){save();auto.saveNeeded=false}
  const station=auto?.station
  if(station?.question&&!modal&&!busy){
-  clearTimeout(toastTimer);$('#toast').className=''
+  clearToast()
   const question=station.question
   station.question=null
   if(question==='fuel')speakTo('attendant')
@@ -159,7 +182,7 @@ function setHUD(){
  $('#date').textContent='Gün '+(sim.day(c)+1)+'　'+time(c.date)
  $('#cash').textContent=cash(c.cash)
  renderChanged($('.needs'),ui.status(c))
- const s=world.spot()
+ const s=finishPose?null:world.spot()
  if(!world.home&&navigation&&Math.hypot(c.x-navigation.x,c.z-navigation.z)<1.9)navigation=null
  if(navigation?.id==='cycle'&&c.riding)navigation=null
  if(navigation?.id==='car'&&c.driving)navigation=null
@@ -170,7 +193,9 @@ function setHUD(){
  const trial=world.trial?.active?world.trial:null
  const ride=world.cycleTrial?.active?world.cycleTrial:null
  const exit=trial?.target||(world.swimming.active?world.swimming.ladder():null)
- const final=exit||ride?.target||plans[c.outing?.k]||navigation||{name:'Boğaz Arena',x:28,z:-4}
+ if(navigation?.block&&(c.training.done.includes(navigation.block)||c.training.missed.includes(blocks[navigation.block].venue)||!session))navigation=null
+ const today=block&&session.open<=c.date?routeTo(block):null
+ const final=exit||ride?.target||plans[c.outing?.k]||navigation||today||{name:'Boğaz Arena',x:28,z:-4}
  const goal=world.access?.target(c,final)||final
  const route=world.home?null:exit||ride?.next?[[c.x,c.z],[goal.x,goal.z]]:world.paths.route(c.x,c.z,goal)
  const dist=route?.reduce((total,[x,z],i)=>i?total+Math.hypot(x-route[i-1][0],z-route[i-1][1]):0,0)
@@ -193,6 +218,10 @@ function setHUD(){
   const record=c.seaBest?'Rekor '+seconds(c.seaBest):'Bebek Plajı'
   heading=aim+'<small>'+time+' · '+record+'</small>'
  }else heading=aim+'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):'Maç vakti · Oyuncu girişine git')+'</small>'
+ if(block&&!ride&&!trial&&!c.driving&&!auto?.manual){
+  const urgent=session.close-c.date<120
+  heading+=btn('trainingPlan',icon('bolt')+ui.sessionLine(c),urgent?'nextSet late':'nextSet','Antrenman programı')
+ }
  renderChanged(mission,heading)
  const group=world.destination(s)
  const key=(s?.id||'')+(group?'group':'')
@@ -204,14 +233,14 @@ function setHUD(){
  }
  const coffee=c.hand===espresso
  const cargo=s?.id==='trunk'&&c.car.open
- const useItem=c.hand==null?'':coffee&&!handItem(c).sips?btn('findBin','Boş bardak · Çöp kutusunu bul'):
+ const useItem=finishPose||c.hand==null?'':coffee&&!handItem(c).sips?btn('findBin','Boş bardak · Çöp kutusunu bul'):
   btn('consume','<kbd>F</kbd>'+itemName(handItem(c))+(coffee?' · İç':''))
  const near=auto?.nearby&&!auto.busy&&!c.riding&&!c.swim&&c.hand==null
  const motor=near&&!cargo&&!auto.manual?btn('vehicleMenu','<kbd>Y</kbd>'+(atPump(c.car)?'Benzin al':atShop(c.car)?'Servis':'Araç durumu'))+
    (!c.driving&&!c.car.open?btn('push','<kbd>P</kbd>İt / çek'):''):''
  renderChanged($('#bag'),c.riding?btn('cycleTrial','<kbd>T</kbd>'+(ride?'Parkurdan ayrıl':'Bisiklet parkuru')):
   motor+useItem+(cargo?btn('cargo','<kbd>G</kbd>Bagaj · '+c.car.cargo.length+'/'+capacity):
-   coffee?btn('putCup','<kbd>G</kbd>Bırak'):''))
+   coffee&&!finishPose?btn('putCup','<kbd>G</kbd>Bırak'):''))
  if(c.driving)dashboard()
  else $('#dash')?.remove()
 }
@@ -331,7 +360,8 @@ function go(place){
  save();enterWorld()
 }
 function map(){
- show('map',townMap(world,c,plans[c.outing?.k]||navigation))
+ const s=nextSession(c)
+ show('map',townMap(world,c,plans[c.outing?.k]||navigation||(s&&s.open<=c.date?routeTo(nextBlock(c,s)):null)))
 }
 function friend(i){
  contact=i
@@ -350,23 +380,28 @@ function log(){
  show('log',title('Hesap hareketleri','Günlük')+'<p>'+cash(c.cash)+' bakiye  ·  '+cash(c.salary)+' maç başı</p>'+
   c.news.map(m=>'<p class="chat">'+m+'</p>').join('')+c.career.map(h=>'<p>'+h.season+'. sezon · '+clubs[h.club][0]+' · '+h.rank+'. sırada · '+h.goals+' gol</p>').join('')+ui.back('phone'))
 }
-function interaction(){
- if(world.pose==='sit')return
+function interaction(acceptRisk=false){
+ if(world.pose==='sit'||finishPose||modal)return
  const s=world.spot()
  if(!s)return toast(c.swim?'Çıkmak için kıyıya yüz veya merdivene yaklaş.':'Bir kişiye, tezgâha veya eşyaya yaklaş.')
  if(world.destination(s)){
    const {i,k}=c.outing,friend=world.companion
    if(Math.hypot(friend.x-c.x,friend.z-c.z)>3.4)return toast(contacts[i][0]+' yolda. Biraz bekle.')
-   toast(sim.meet(c,i,k))
-   if(!sim.available(c,'meet'+i)){
-    world.goodbye()
-    if(k===1)world.ate=3
-    world.pose=k===1?'eat':k===3?'lift':''
-    poseTime=2.4;sound('hit')
-   }
-   save();setHUD();return
+   if(k===3)return training(s.id,s,i)
+   if(c.hand!=null)return toast('Buluşma için önce elini boşalt.')
+   if(c.cash<sim.meetTypes[k][1])return toast('Bakiyen yetersiz.')
+   if(sim.before(c)<sim.meetTypes[k][2])return toast('Maç saati yaklaştı. Başka zaman plan yapın.')
+   if(k===0)seatAt(s)
+   friend.pose='talk'
+   return perform(k===1?'eat':'sit',3.67,k===1?3:null,()=>{
+    friend.pose=''
+    const msg=sim.meet(c,i,k)
+    if(!sim.available(c,'meet'+i))world.goodbye()
+    return msg
+   })
  }
  if(s.merchant){
+  if(s.id==='books')return training('study',s)
   const message=visitShop(c,s.merchant)
   save();setHUD();return toast(message)
  }
@@ -416,94 +451,198 @@ function interaction(){
   }
   case 'fruit':case 'juice':return action(id==='fruit'?'buy:9':'buy:8')
   case 'spring':{
-   const error=sim.pay(c,0,2)
-   if(error)return toast(error)
-   sim.update(c,{water:28});world.ate=0;world.pose='drink';poseTime=1.74
-   save();setHUD();return toast((c.x>118?'İğde Çeşmesi':c.z< -68?'Avlu çeşmesi':'Çınar Çeşmesi')+' · Su +28')
+   if(c.hand!=null)return toast('Önce elini boşalt.')
+   if(sim.before(c)<2)return toast('Maç vakti geldi.')
+   return perform('drink',1.52,0,()=>{
+    sim.advance(c,2);sim.update(c,{water:28})
+    return (c.x>118?'İğde Çeşmesi':c.z< -68?'Avlu çeşmesi':'Çınar Çeşmesi')+' · Su +28'
+   })
   }
   case 'cat':{
    const today=sim.day(c)
    if(c.catDay===today)return toast('Tarçın güneşli bir köşeye kıvrıldı.')
-   c.catDay=today;sim.update(c,{mood:6});world.town.greet=clock+3.2
-   save();setHUD();return toast('Tarçın kuyruğunu kaldırıp mırladı. Moral +6')
+   if(c.hand!=null)return toast('Tarçın’ı sevmek için önce elini boşalt.')
+   const duration=3.96
+   world.recovery={...recover(world,id,s),duration}
+   return perform('pet',duration,null,()=>{
+    c.catDay=today;sim.update(c,{mood:6})
+    return 'Tarçın kuyruğunu kaldırıp mırladı. Moral +6'
+   })
   }
   case 'enter':return go('home')
   case 'exit':return go('street')
   case 'cafe':case 'food':return show('food',ui.menuFood(id==='food'))
   case 'store':return show('store',ui.shop())
-  case 'drill':return practice()
+  case 'drill':case 'slalom':case 'rondo':return practice(id)
   case 'stadium':quick=false;profile=c;return lineup()
-  case 'stretch':{
-   if(!sim.available(c,'stretch'))return toast('Bugünkü esneme çalışman tamamlandı.')
-   const error=sim.pay(c,0,10)
-   if(error)return toast(error)
-   c.dates.stretch=sim.day(c)
-   sim.update(c,{energy:5,mood:3})
-   world.pose='stretch';poseTime=3.1
-   save();setHUD();return toast('Esneme · Enerji +5 · Moral +3')
-  }
   case 'locker':case 'parkseat':case 'bench':case 'swing':
    if(!sim.before(c))return toast('Maç vakti.')
-   c.x=s.x;c.z=s.z;world.player.root.rotation.y=0
-   world.onSwing=id==='swing'
-   world.yaw=world.onSwing?-.24:Math.PI
-   world.pose='sit';poseTime=3.7
-   sim.advance(c,35);sim.update(c,{mood:7,energy:14})
-   save();setHUD();return toast((id==='bench'?'Sahil':id==='swing'?'Bahçe':id==='locker'?'Pulse':'Park')+' molası · Enerji +14 · Moral +7')
+   if(!acceptRisk&&restConflict(c,35))return show('restWarning',ui.restWarning(c,35))
+   seatAt(s)
+   return perform('sit',3.7,null,()=>{
+    sim.advance(c,35);sim.update(c,{mood:7,energy:14})
+    return (id==='bench'?'Sahil':id==='swing'?'Bahçe':id==='locker'?'Pulse':'Park')+' molası · Enerji +14 · Moral +7'
+   })
   case 'rest':id='rest';break
-  case 'lift':case 'bike':return training(id)
+  case 'stretch':case 'lift':case 'bike':case 'study':case 'touch':return training(id,s)
   case 'trophy':return show('record',title('Başarılar','Kupalarım')+'<p>'+c.trophies+' şampiyonluk · '+c.goals+' gol · '+c.assists+' asist</p>'+ui.back())
   case 'light':c.lamps=!c.lamps;save();return enterWorld()
  }
- const desc={rest:'1 saat dinlen',sleep:'8 saat uyu',watch:'Maç izle',study:'Taktik çalış',games:'Konsol oyna',brew:'Kahve yap',touch:'Top sektir'}
- if(desc[id]){
-  toast(sim.rest(c,id));save();setHUD()
-  if(world.home&&c.guest<0&&world.walkers.length)enterWorld()
+ const duration={rest:3.63,sleep:4.45,watch:4.18,games:4.31,brew:1.52}[id]
+ if(duration){
+  const minutes=sim.restDuration(c,id)
+  if(!minutes||sim.before(c)<minutes)return toast('Maç saati yaklaştı. Stadyuma git.')
+  const brew=id==='brew'
+  if(brew&&c.hand!=null)return toast('Kahve için önce elini boşalt.')
+  if(!acceptRisk&&restConflict(c,minutes))return show('restWarning',ui.restWarning(c,minutes))
+  if(!brew&&world.home)world.recovery={...recover(world,id,s),duration}
+  const pose=brew?'drink':world.recovery?.seated?'sit':'relax'
+  return perform(pose,duration,brew?espresso:null,()=>{
+   const msg=sim.rest(c,id)
+   if(world.home&&c.guest<0&&world.walkers.length)enterWorld()
+   return msg
+  })
  }
 }
-function practice(){
- if(c.hand!=null)return toast('Antrenman için önce elini boşalt.')
- if(Math.min(c.food,c.water,c.energy)<18)return toast('İdman için önce dinlen ve beslen.')
- if(sim.before(c)<70)return toast('Maç yaklaştı. Stadyuma git.')
- world.court.start();release();pane.hidden=true;modal='drill'
- overlay.hidden=false;overlay.className='drill'
+function practice(kind){
+ const error=sim.trainingError(c,kind,'club')
+ if(error)return toast(error)
+ clearToast()
+ const race=kind==='slalom',pass=kind==='rondo'
+ loadField(matchClips.field)
+ world.court.start(kind);release();pane.hidden=true;modal='drill'
+ overlay.hidden=false;overlay.className=pass?'drill rondo':'drill'
+ const hint=race?'W ile topu sür. A / D ile yeşil kapıya yönel.':pass?'A / D ile boş oyuncuyu seç. Boşluk ile güç ver, bırakınca pas at.':'A / D ile nişan al. Boşluk ile güç ver, bırakınca vur.'
+ const mode=takesAttendance(c,kind,'club')?'Takım idmanı':'Serbest çalışma'
  overlay.innerHTML=btn('close',icon('close'),'glass pause','Çık')+
-  '<div class="training glass"><div class="cap">Kulüp sahası · Bitiricilik</div><strong id="tries"></strong><div class="meter"><i></i></div><small>A / D ile nişan al. Boşluk ile güç ver, bırakınca vur.</small></div>'+
-  '<div id="matchInfo"></div><div class="shoot"><button data-key="KeyA">←</button><button data-key="KeyD">→</button><button data-key="Space">Şut</button></div>'
+  '<div class="training glass"><div class="cap">'+mode+' · '+blocks[kind].name+'</div><strong id="tries"></strong><div class="meter"><i></i></div><small>'+hint+'</small></div>'+
+  '<div id="matchInfo"></div><div class="shoot"><button data-key="KeyA">←</button><button data-key="KeyD">→</button><button data-key="Space">'+(race?'Top sür':pass?'Pas':'Şut')+'</button></div>'
+ if(pass){
+  const [left,right]=world.court.passing.squad
+  const [a,b]=$('.shoot').children
+  a.textContent='← '+left.number;b.textContent=right.number+' →'
+  a.setAttribute('aria-label',left.name);b.setAttribute('aria-label',right.name)
+ }
 }
 function updatePractice(dt){
- const p=world.court,g=p.game
- const event=p.update(dt,+!!(keys.KeyD||keys.ArrowRight)-+!!(keys.KeyA||keys.ArrowLeft))
- if(event)sound(event==='Gol!'?'goal':'hit')
- $('#tries').textContent=g.tries+' / 5 vuruş　·　'+g.goals+' gol'
- $('#matchInfo').textContent=g.message
+ const p=world.court,g=p.game,race=p.kind==='slalom',pass=p.kind==='rondo'
+ const side=g.side,net=g.net
+ const event=p.update(dt,+!!(keys.KeyD||keys.ArrowRight)-+!!(keys.KeyA||keys.ArrowLeft),keys.Space||keys.KeyW||keys.ArrowUp)
+ if(p.kick){practiceSound('shot',.35+.65*g.power);p.kick=false}
+ if(race&&side!==g.side)practiceSound('touch',.45+.5*g.speed/5.65,g.side*.14)
+ if(!net&&g.net)practiceSound('net',.77,g.z*.12)
+ if(event==='Kurtarış!')practiceSound('glove',.79,g.keeper*.17)
+ if(event==='Dışarı!'&&g.vx<0)practiceSound('post',.7,g.z*.1)
+ if(pass){
+  for(const cue of g.sounds)practiceSound(...cue)
+  g.sounds.length=0
+  const row=$('#tries'),[a,b,button]=$('.shoot').children
+  const message=g.message||(g.tries-g.completed)+' top kaybı'
+  row.textContent=g.completed+' / '+blocks.rondo.goal+' pas　·　'+message
+  row.classList.toggle('intercepted',!!g.message&&g.phase!=='finish'&&g.receiver===g.marker)
+  a.classList.toggle('chosen',g.side<0)
+  b.classList.toggle('chosen',g.side>0)
+  const label=g.phase==='ready'?(g.hold?'Bırak':'Pas'):'Bekle'
+  if(button.textContent!==label)button.textContent=label
+  button.parentElement.classList.toggle('waiting',g.phase!=='ready')
+ }else{
+  $('#tries').textContent=race?g.tries+' / 6 kapı　·　'+g.elapsed.toFixed(1)+' sn':g.tries+' / 5 vuruş　·　'+g.goals+' gol'
+  $('#matchInfo').textContent=race?(g.blocked?(g.x<g.target.x?'Sağa yönel →':'← Sola yönel'):''):g.message
+ }
  const bar=$('.training .meter i')
- bar.style.width=g.power*100+'%';bar.style.background=g.power>.81?'#ff8253':'var(--lime)'
+ bar.style.width=(race?g.tries/6:g.power)*100+'%';bar.style.background=!pass&&g.power>.81?'#ff8253':'var(--lime)'
  if(g.done){
-   const result=sim.exercise(c,1,g.goals)
-   toast(story.challenge(c,g.goals)||result);dismiss();save();setHUD()
+   const result=sim.completeTraining(c,p.kind,'club',p.kind==='drill'?g.goals:g.score)
+   const storyResult=p.kind==='drill'&&story.challenge(c,g.goals)
+   dismiss();save();setHUD();toast(storyResult||result)
  }
 }
-function training(kind){
- if(c.hand!=null)return toast('Antrenman için önce elini boşalt.')
- if(Math.min(c.water,c.energy,c.food)<18)return toast('İdman için en az 18 enerji, su ve tokluk gerekir.')
- if(sim.before(c)<70)return toast('Maç vakti geldi. Stadyuma git.')
- const k=kind==='bike'?0:4
- workout={hits:0,n:0,k,t:0,pos:0}
- show('work',title('Antrenman · 70 dk',k?'Ağırlık':'Kardiyo')+'<p>Çubuk yeşil alandayken Boşluk tuşuna bas. 3 isabet ile '+skills[k]+' +1 kazan.</p><div class="reps"><i></i><b></b></div><strong id="reps">0 / 5</strong>'+btn('rep','Tekrar yap','primary'))
- const s=world.spot()
- world.station={x:s.x,z:s.z,angle:world.home?c.home[+s.id.split(':')[1]][3]*PI*.5:0}
- world.pose=k?'lift':'pedal';poseTime=0;world.jump=0
- overlay.className='exercise'
+function training(kind,spot,partner){
+ const book=spot.merchant?.id==='books'
+ const venue=book?'shop':world.home?'home':world.court.inside(c.x,c.z)?'club':'gym'
+ const error=book?readingError(c,spot.merchant):sim.trainingError(c,kind,venue)
+ if(error)return toast(error)
+ clearToast()
+ release()
+ workout=kind==='touch'?new Juggling():kind==='study'?new Tactics(sim.day(c)+c.num):new GymSet(kind)
+ if(kind==='touch')loadField(matchClips.field)
+ if(book){
+  practiceSound('page')
+  workout.goal=1
+  workout.issue=dailyIssue(c)
+  workout.merchant=spot.merchant
+ }
+ workout.venue=venue;workout.partner=partner
+ world.station=mount(world,spot,workout)
+ world.pose=kind==='bike'?'pedal':kind
+ poseTime=world.jump=0
+ pane.hidden=true;modal='work'
+ overlay.className='exercise';overlay.hidden=false
+ overlay.innerHTML=ui.workout(workout,c,venue)
+ updateSet(0)
 }
-function rep(){
- if(modal!=='work')return
- let w=workout
- if(Math.abs(w.pos-.5)<.135){w.hits++;sound('hit')}
- w.n++;w.t=.03
- if(w.n>=5){
-  toast(sim.exercise(c,w.k,w.hits));world.pose='';world.station=null;close();save();setHUD()
- }else $('#reps').textContent=w.n+' / 5  ·  '+w.hits+' isabet'
+function updateSet(dt){
+ const w=workout
+ const returning=w.phase==='return'&&w.time===0&&w.valid,turn=w.angle
+ if(w.step(dt)&&w.kind==='touch')practiceSound('control',.73,w.side*.13)
+ if(returning)practiceSound(w.kind)
+ if(w.kind==='bike'&&w.rpm>20&&Math.floor(turn/PI)!==Math.floor(w.angle/PI))practiceSound('pedal',w.rpm/100)
+ const bike=w.kind==='bike',touch=w.kind==='touch',study=w.kind==='study',cue=$('.setCue')
+ const good=bike?w.rpm>=w.zone[0]&&w.rpm<=w.zone[1]:touch?w.playable:study?w.phase==='pass'&&w.hit:w.onTime||w.phase==='return'&&w.clean
+ cue.firstChild.textContent=w.cue
+ cue.lastChild.textContent=study?'':touch?w.drops+' kayıp':bike?Math.round(w.rpm)+' / '+w.zone.join('–')+' dev/dk':
+   w.phase==='load'?(w.releaseNow?(w.onTime?'Şimdi':'Süre aşıldı'):(Math.ceil((w.releaseAt-w.time)*10)/10).toFixed(1)+' sn'):w.stretch?'Nefes al':w.hits+' iyi tekrar'
+ cue.classList.toggle('good',good)
+ $('#setCount').textContent=w.reps+' / '+w.goal
+ for(const [i,el] of document.querySelectorAll('.setSteps i').entries()){
+  el.style.setProperty('--done',100*(i<w.reps?1:i===w.reps&&!study&&!touch?w.progress:0)+'%')
+ }
+ if(study){
+  for(const [i,el] of document.querySelectorAll('.laneChoice button').entries())el.classList.toggle('active',i===w.chosen)
+ }else{
+  const band=$('.effort i'),label=$('.setGuide button span')
+  const instruction=touch?(w.pressed?'Bırak':'Dokun'):w.button
+  if(label.textContent!==instruction)label.textContent=instruction
+  // Leave a little room after the green timing window, so a player can
+  // see the difference between a clean release and holding too long.
+  const [start,end]=bike?w.zone:touch?[0,w.playable?.714:0]:[w.releaseAt,w.releaseBy]
+  const scale=bike?110:touch?1:w.barDuration
+  const ratio=bike?w.rpm/scale:touch?w.progress:w.phase==='load'?Math.min(1,w.time/scale):
+   w.phase==='return'?w.stopAt*Math.max(0,1-w.time/w.recover):0
+  band.style.left=100*start/scale+'%';band.style.width=100*(end-start)/scale+'%'
+  $('.effort b').style.left=ratio*100+'%'
+ }
+ if(w.done){
+  const result=w.issue?visitShop(c,w.merchant):sim.completeTraining(c,w.kind,w.venue,w.score)
+  if(w.partner!=null){
+   sim.meet(c,w.partner,3,true)
+   world.goodbye()
+  }
+  dismiss();save();setHUD();toast(result)
+ }
+}
+function seatAt(s){
+ c.x=s.x;c.z=s.z;world.player.root.rotation.y=0
+ world.onSwing=s.id==='swing'
+ world.yaw=world.onSwing?-.24:Math.PI
+}
+function perform(pose,duration,item,complete){
+ if(finishPose)return
+ world.ate=item;world.pose=pose;poseTime=duration;finishPose=complete
+ if(pose==='drink')sound('sip')
+ setHUD()
+}
+function finishAction(){
+ if(world.pose==='sit'&&!world.recovery)c.z+=world.onSwing?1.033:.77
+ if(world.recovery){
+  world.recovery=null
+  $('#view').style.filter=''
+ }
+ world.onSwing=false
+ world.pose=''
+ const done=finishPose
+ finishPose=null
+ if(done){const message=done();save();toast(message);setHUD()}
 }
 function useCup(s){
  if(world.pose==='drink')return toast('Önce yudumunu bitir.')
@@ -511,19 +650,20 @@ function useCup(s){
  if(msg){sound('hit');save();setHUD();toast(msg)}
 }
 function consume(){
- if(c.driving||c.riding)return
+ if(c.driving||c.riding||finishPose||modal)return
  if(c.hand==null)return toast('Önce mutfaktan veya kafeden bir şey al.')
  if(c.hand===espresso){
-  if(world.pose==='drink')return
-  if(!sip(c))return action('findBin')
-  world.ate=espresso;world.pose='drink';poseTime=1.28
-  sound('sip');save();setHUD()
-  return toast(c.sips?'Espresso · Bir yudum kaldı.':'Kahven bitti. Bardağı bir çöp kutusuna atabilirsin.')
+  if(!handItem(c).sips)return action('findBin')
+  return perform('drink',1.28,espresso,()=>{
+   sip(c)
+   return c.sips?'Espresso · Bir yudum kaldı.':'Kahven bitti. Bardağı bir çöp kutusuna atabilirsin.'
+  })
  }
- world.ate=c.hand
  const [name,,,d]=food[c.hand]
- world.pose=[0,4,7,8].includes(c.hand)?'drink':'eat';poseTime=1.52
- sim.update(c,d);c.hand=null;toast(name+' · '+sim.delta(d));sound('hit');save();setHUD()
+ perform([0,4,7,8].includes(c.hand)?'drink':'eat',1.52,c.hand,()=>{
+  sim.update(c,d);hold(c,null)
+  return name+' · '+sim.delta(d)
+ })
 }
 function edit(refresh=true){
  if(!world.home)return toast('Dekorasyon için evine gir.')
@@ -653,7 +793,7 @@ function gameEvent(type,data){
 }
 function endMatch(data){
  field?.pov?.leave()
- clearTimeout(toastTimer);$('#toast').className=''
+ clearToast()
  if(!quick)story.gamePhoto(c,data)
  const r=quick?{...data,foe:sim.opponent(profile)}:sim.settle(c,data)
  if(!quick)save()
@@ -673,6 +813,7 @@ function updateScore(){
   m.hudCamera=m.cam
  }
  g.canvas.classList.toggle('overhead',m.cam===2)
+ updateHeadHUD(field,$('#headHUD'))
  $('#keys').hidden=g.canvas.hidden=$('#player').hidden=m.celebrate>0
  $('#goalBanner').hidden=m.celebrate<=0
  const phase=m.receiver===m.me?'receive':(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
@@ -701,7 +842,7 @@ function updateScore(){
  }
  const txt='<div class="scoreboard"><span>'+clubs[profile.club][1]+'</span><b>'+r.score.join(' – ')+'</b><span>'+clubs[m.foe][1]+'</span><small>'+Math.floor(m.minute).toString().padStart(2,0)+':'+String(Math.floor(m.minute%1*60)).padStart(2,'0')+'</small></div>'
  if($('#score').innerHTML!==txt)$('#score').innerHTML=txt
- const power=m.charge||m.passPower
+ const power=!field.pov.active&&(m.charge||m.passPower)
  $('#player').innerHTML='<strong>'+Math.min(10,r.note).toFixed(1)+'</strong>'+profile.num+' · '+profile.name.split(' ').at(-1)+ui.meter(m.stamina)+(power?ui.meter(power*100,m.passLoad?'#86edff':'#fe912d'):'')
  g.setTransform(2,0,0,2,0,0)
  g.clearRect(0,0,200,140);g.strokeStyle='#ffffff85';g.lineWidth=1
@@ -709,7 +850,8 @@ function updateScore(){
  if(m.cam===2){
   const x=100-m.me.z*1.84,y=70+m.me.x*1.87,a=Math.PI-m.viewYaw
   g.save();g.beginPath();g.rect(3,6,194,128);g.clip()
-  g.fillStyle='#c9ff633e';g.beginPath();g.moveTo(x,y);g.arc(x,y,36,a-.91,a+.91);g.fill();g.restore()
+  const angle=Math.atan(cam.aspect*.686)
+  g.fillStyle='#c9ff633e';g.beginPath();g.moveTo(x,y);g.arc(x,y,36,a-angle,a+angle);g.fill();g.restore()
  }
  g.beginPath();g.arc(100,70,17,0,7);g.stroke()
  for(const x of [3,197]){
@@ -742,8 +884,12 @@ function dismiss(){
  if(modal==='result'||modal==='offers')return
  if(state==='editor')return enterWorld()
  if(modal==='drill'){world.court.end();pane.hidden=false}
+ if(modal==='work'){
+  if(world.station.item)world.station.item.visible=true
+  workout=null;pane.hidden=false
+ }
  if(!modal){if(state==='create')renderHome();else pause();return}
- if(world){world.pose='';world.station=null}
+ if(world&&!finishPose){world.pose='';world.station=null}
  close()
  if(pausedFrom){pausedFrom=false;pause()}
 }
@@ -754,6 +900,7 @@ function action(key){
  if(!key||busy)return
  if(state==='life'&&!modal&&world?.auto?.busy)return
  const [id,n,o]=key.split(':'),i=+n
+ if(state==='life'&&!modal&&finishPose&&id!=='pause')return
  if(review)return id==='film'&&filmControl(n)
  if(id==='shots'&&!shotMap){
   const saved=modal==='league'
@@ -770,6 +917,7 @@ function action(key){
   return
  }
  if(id==='skipFilm')return skipFilm()
+ if(id==='faceBall'&&state==='match'&&!modal&&field.intro==null&&!field.replay.playing)return faceBall(match)
  const on=started
  started=true;listen(opts)
  if(!['rep','sound','vehicle'].includes(id))sound('go')
@@ -920,6 +1068,21 @@ function action(key){
   case 'map':return map()
   case 'court':return action('target:court')
   case 'phone':return phone()
+  case 'trainingPlan':return show('trainingPlan',ui.trainingPlan(c))
+  case 'restAnyway':
+   if(modal!=='restWarning')return
+   close();return interaction(true)
+  case 'passLane':if(workout?.kind==='study')workout.choose(i);return
+  case 'routeTraining':{
+   if(!blocks[n]||c.outing)return toast('Önce yürüyüşünü tamamla.')
+   navigation=routeTo(n);close();setHUD();return
+  }
+  case 'camp':{
+   const text=sim.recoverToSession(c)
+   if(!text)return
+   if(nextSession(c)?.open===c.date)navigation=routeTo(nextBlock(c))
+   close();save();setHUD();toast(text);return
+  }
   case 'story':return chapter()
   case 'chapter':{
    if(world.spot()?.id!=='friend:'+i)return
@@ -986,7 +1149,6 @@ function action(key){
    if(error)return toast(error)
    c.bag.push(n);toast(catalog[n][0]+' evine teslim edildi. Evde B ile yerleştir.');save();setHUD();return
   }
-  case 'rep':return rep()
   case 'startmatch':return startmatch()
   case 'simulate':sim.skip(c);return endMatch(sim.simulate(c))
   case 'finish':return quick?renderHome():c.offers?contracts():enterWorld()
@@ -995,15 +1157,31 @@ function action(key){
   case 'sign':toast(sim.sign(c,i));save();return enterWorld()
  }
 }
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el)action(el.dataset.act);else if(e.target===overlay&&modal!=='edit')dismiss()})
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]')
+ if(el)action(el.dataset.act)
+ else if(e.target===overlay&&!['edit','drill','work'].includes(modal))dismiss()
+})
 document.addEventListener('pointerover',e=>{
  const el=e.target.closest('.menuItem')
  if(el&&!modal)highlight([...document.querySelectorAll('.menuItem')].indexOf(el),true)
 })
 function key(k,down){
+ if(modal==='work'&&workout.kind==='study'&&down&&workout.phase==='read'){
+  if(k==='KeyA'||k==='ArrowLeft')workout.chosen=(workout.chosen+2)%3
+  if(k==='KeyD'||k==='ArrowRight')workout.chosen=(workout.chosen+1)%3
+  if(/^Digit[1-3]$/.test(k))workout.choose(+k.at(-1)-1)
+ }
+ if(modal==='work'&&k==='Space')return workout.input(down)
  if(modal==='drill'&&k!=='Escape'){
   keys[k]=down
-  if((k==='Space'||k==='KeyK')&&world.court.game.shoot(down))sound('kick')
+  const {kind,game}=world.court
+  if(kind==='drill'&&(k==='Space'||k==='KeyK'))game.shoot(down)
+  if(kind==='rondo'){
+   if(down&&(k==='KeyA'||k==='ArrowLeft'))game.select(-1)
+   if(down&&(k==='KeyD'||k==='ArrowRight'))game.select(1)
+   if(k==='Space'||k==='KeyJ')game.input(down)
+  }
   return
  }
  if(!down){keys[k]=false;if(match&&!modal)match.key(k,false,true);return}
@@ -1016,7 +1194,6 @@ function key(k,down){
    return
  }
  if(modal){
-  if(modal==='work'&&k==='Space')rep()
   if(modal==='phone'&&k==='Tab'||modal==='map'&&k==='KeyM'||modal==='weather'&&k==='KeyH')close()
   return
  }
@@ -1028,6 +1205,7 @@ function key(k,down){
  }
  if(state==='life'){
   if(world.auto?.busy)return
+  if(finishPose&&!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return
   if(k==='Tab')return phone()
   if(k==='KeyM')return map()
   if(k==='KeyY'&&world.auto)return action('vehicleMenu')
@@ -1118,11 +1296,25 @@ function pointerUp(e){
  }
  if(drag?.id===e.pointerId)drag=null
  const el=held.get(e.pointerId)
- if(el){key(el.dataset.key,false);held.delete(e.pointerId);el.classList.remove('down')}
+ if(el){
+  if(e.type==='pointercancel'&&modal==='work'&&el.dataset.key==='Space')workout.input(false,true)
+  else if(e.type==='pointercancel'&&modal==='drill'&&el.dataset.key==='Space'){
+   keys.Space=false
+   const g=world.court.game
+   if(g.hold){g.hold=false;g.power=0}
+  }
+  else key(el.dataset.key,false)
+  held.delete(e.pointerId);el.classList.remove('down')
+ }
 }
 document.addEventListener('pointerup',pointerUp);document.addEventListener('pointercancel',pointerUp)
 window.addEventListener('resize',()=>{if(review)review.dirty=true})
-window.addEventListener('blur',()=>{release();if(review){review.paused=true;review.dirty=true}else if(!modal)pause()})
+window.addEventListener('blur',()=>{
+ release()
+ if(modal==='work')workout.input(false,true)
+ if(modal==='drill'&&world.court.game.hold){world.court.game.hold=false;world.court.game.power=0}
+ if(review){review.paused=true;review.dirty=true}else if(!modal)pause()
+})
 window.addEventListener('pagehide',()=>{if(['life','editor'].includes(state))save()})
 document.addEventListener('visibilitychange',()=>{if(started)listen(opts);if(document.hidden){save();pause()}})
 function rainDraw(){
@@ -1137,6 +1329,29 @@ function rainDraw(){
  }
 }
 let prev=0
+function updateLife(dt){
+ if(modal==='drill')return updatePractice(dt)
+ if(modal==='work')updateSet(dt)
+ else if(modal)return
+ else{
+  const was=c.guest
+  if(!world.auto?.station.active&&!finishPose)sim.advance(c,dt*1.1)
+  if(was!==c.guest&&world.home)enterWorld()
+  if(clock-saved>6){save();saved=clock}
+  if(clock-lastUI>.116){setHUD();lastUI=clock}
+ }
+ const frames=Math.max(1,Math.ceil(dt/.045))
+ if(world.recovery){
+  const a=world.recovery
+  a.progress=clamp(1-(poseTime-dt)/a.duration,0,1)
+  if(a.sleeping)view.style.filter='brightness('+clamp((Math.abs(a.progress-.65)-.12)*5,.02,1)+')'
+ }
+ for(let i=0;i<frames;i++)world.update(dt/frames,keys,clock)
+ if(poseTime>0){
+  poseTime-=dt
+  if(poseTime<=1e-7)finishAction()
+ }
+}
 function tick(ms){
  const dt=Math.min(.14,(ms-prev)/1000);prev=ms;clock+=dt
  engineSound(state==='life'&&c.driving&&!modal&&!busy&&!world.auto?.busy&&!failure(c.car)?world.auto.drive:null,world?.pov)
@@ -1146,30 +1361,7 @@ function tick(ms){
   else music(modal?'break':'match')
  }else music(state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
  if(state==='menu'){rainDraw()}
- if(modal==='drill')updatePractice(dt)
- if(state==='life'&&!busy&&(!modal||modal==='work')){
-   if(modal==='work'){
-    workout.t+=dt;workout.pos=(1-Math.cos(workout.t*4.21))*.5
-    $('.reps b').style.left=workout.pos*100+'%'
-   }else{
-    const was=c.guest
-    if(!world.auto?.station.active)sim.advance(c,dt*1.1)
-    if(was!==c.guest&&world.home)enterWorld()
-    if(clock-saved>6){save();saved=clock}
-    if(clock-lastUI>.116){setHUD();lastUI=clock}
-    if(poseTime>0){
-      poseTime-=dt
-      if(poseTime<=0){
-       if(world.pose==='sit')c.z+=world.onSwing?1.033:.77
-       world.onSwing=false
-       world.pose=''
-      }
-    }
-
-   }
-   const frames=Math.max(1,Math.ceil(dt/.045))
-   for(let i=0;i<frames;i++)world.update(dt/frames,keys,clock)
- }
+ if(state==='life'&&!busy)updateLife(dt)
  if(state==='match'&&!busy&&!modal){
    const replay=field.replay
    if(field.intro!=null){

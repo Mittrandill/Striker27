@@ -48,9 +48,29 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 1. **Yeni Kariyer** seç. Adını, mevkini, forma numaranı, görünüşünü ve ilk kulübünü belirle.
 2. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Kıyı Kafe’yi işaretle. Kıyı Kahve’nin açık kapısından **W** ile gir. Tezgâha yaklaşınca **E** ile sipariş ver. Ürün eline gelir. **F** ile ye veya iç. Harcama sipariş verirken, besin etkisi tüketirken gerçekleşir.
 3. **Tab** ile telefonu aç. **Yamuk Kale** hikâyesini seçip Defne’nin konumunu işaretle. Sahile yürü, Defne’nin yanında **E** ile konuş. Fotoğrafın öyküsünü Emir’le devam ettir.
-4. Salonda bisiklete veya haltere yaklaş. **E** ile başla. İbre yeşildeyken **Boşluk** ile beş tekrar yap. Bebek Spor Kulübü sahasında güney kalesinin önündeki topa yaklaş, **E** ile çalışmaya başla. **A / D** ile nişan al, **Boşluk** ile güç ver ve bırak. En az üç isabet ilgili yeteneğe bir puan ekler.
+4. **Tab → Antrenman programı** ekranında ilk çalışmayı seç. Yol tarifi seni Pulse Spor Salonu’na götürür. Minderde dört esneme hareketi, ardından halterle beş squat yap. İkinci gün kulüp sahasında çalışacaksın.
 5. Mobilya almak için Form Ev’e girip teşhir alanının ortasına yürü. İlk evin Kiremit Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riva 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
 6. Boğaz Arena’nın girişinden içeri yürü. Turnikelerde **E** ile maç ekranını aç. Önceki günlerdeki hazırlığın, teknik direktörün güveni ve ilişkin ilk 11 kararını etkiler. Maç gününe erken gelirsen kalan süreyi kampta geçirirsin.
+
+## Antrenman programı
+
+Her maçtan önce iki zorunlu seans var. **Tab** ile programı açabilir veya ekrandaki çalışmaya dokunabilirsin. Her iki çalışmayı da belirtilen tesiste, o seansın bitiş saatine kadar tamamla. Sıralarını sen seçebilirsin. Seti yarıda bırakırsan tekrar başlarsın. Tamamladığın çalışmaları oyun kaydeder.
+
+| Zaman | Yer | Yapılacak çalışma |
+| --- | --- | --- |
+| Maçtan iki gün önce, 08.00–19.00 | Pulse Spor Salonu | Esneme (10 dk) ve squat veya bisiklet (45 dk). Kuvvet ve bisiklet haftaları dönüşümlü. |
+| Maçtan bir gün önce, 09.00–18.00 | Kulüp sahası | Dönüşümlü olarak slalom veya üçe bir pas (25 dk), ardından kaleciye karşı beş şut (35 dk). |
+
+İstasyona yaklaş ve **E** ile başla. Kulübün ana kapısında önce kartını **E** ile okut.
+
+- **Esneme ve squat** sırasında **Boşluk** tuşunu basılı tut. Gösterge yeşil bölgeye girince tuşu bırak. Erken bırakırsan tekrar sayılmaz, geç bırakırsan form puanı düşer. Hareket başlangıç pozuna dönünce tamamlanır.
+- **Bisiklette** hızlanmak için **Boşluk** tuşuna basılı tut, yavaşlamak için bırak. Üç aralıkta devir göstergesini yeşilde tut ve aralarda nefeslen.
+- **Slalomda** **W** veya **Boşluk** ile topu sür, **A / D** ile yön ver. Kapıyı kaçırırsan yana kayarak toparlayabilirsin.
+- **Üçe bir pasta** turunculu savunmacıyı izle. **A / D** veya forma numarasıyla boş arkadaşını seç. **Boşluk** tuşuyla güç verip bırak. Geri gelen topu kontrol ettikten sonra tekrar pas ver. Beş başarılı pasla set biter. Top kayıpları puanını düşürür.
+- **Bitiricilikte** **A / D** ile nişan al, **Boşluk** ile güç verip bırak. Katılım için beş şutu tamamlaman yeterli. Beş üzerinden en az üç puan aldığın beceri çalışmalarında ilgili özelliğin günde bir kez gelişebilir.
+- **Ek çalışmalar** için evde top sektirirken top alçalınca **Boşluk** tuşuna dokun. Altı dokunuşu tamamla. Evde veya kulübün taktik odasında tabletteki açık pas yolunu **1 / 2 / 3** ile seçip üç pası yerine ulaştır. Bu çalışmalar ve evde yaptığın spor bireysel gelişime katkı sağlar.
+
+Her tam seans hoca güvenini 2 puan artırır. Kaçırdığın her seans için güvenin 5 puan düşer ve sıradaki maç ücretinden %5 kesilir. Uyku veya doğrudan maça geçiş de takvimi ilerletir. Programdaki **İdmana kadar dinlen** seçeneği sıradaki seansın açılışına kadar zaman geçirir. Tesise kendin gidersin. Önceki sürümden taşınan kayıtlarda süresi geçmiş veya kapanmasına iki saatten az kalmış seanslar için ilk açılışta muafiyet verilir.
 
 ## Kontroller
 
@@ -136,7 +156,7 @@ Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül,
 | V dönüşü | Geri → ileri |
 | Şut aldatması | Şut hazırlığında kısa pas tuşuna dokun |
 
-**Kafa kamerası** • WASD düzeninde **U**, ok düzeninde **R**, telefonda **C** ile oyuncu takibi, tribün ve kafa kamerası arasında geçiş yap. Bakmak için sahayı sürükle. Tuşlar baktığın yöne göre çalışır. Top rakipteyken durup beklersen bakışın yeniden topa döner. **Ayarlar → Maç kamerası** ile maçın hangi açıdan açılacağını seçebilirsin.
+**Kafa kamerası** • WASD düzeninde **U**, ok düzeninde **R**, telefonda **C** ile oyuncu takibi, tribün ve kafa kamerası arasında geçiş yap. Bakmak için sahayı sürükle. Tuşlar baktığın yöne göre çalışır. Top görüş alanından çıktığında mesafe okuna dokunarak topa dön. Pas veya şut gücünü topun üzerindeki çubuktan okuyabilirsin. Pas vereceğin oyuncu görüş alanının dışındaysa ekran kenarındaki forma numarası ve ok yönünü gösterir. Başlangıç açısını **Ayarlar → Maç kamerası** üzerinden seçebilirsin.
 
 **Kadrolar ve özellikler** • Maçtan önce diziliş ekranından veya oyun duraklatıldığında **Taktikler** üzerinden aç. İki takımdan birini seçip oyuncuya dokun. Kartta güçlü ayak, boy, kilo, oyun tarzı ve özellikler yer alır. Bu ligde genel reyting 99 üzerinden 55–65 aralığındadır. Futbolcunun uzman olduğu özellikler 65’i aşabilir. Kariyerindeki gelişim puanları korunur. Koşu hızı, pas, şut, top kontrolü, savunma ve kaleci kararları bu özelliklere göre değişir.
 
@@ -209,7 +229,7 @@ Kıyı Kahve’nin iki yanından Çınar Meydanı’na çıkabilirsin. Meydanın
 | Dükkân | Saat | İçeride yapabileceklerin |
 | --- | --- | --- |
 | Köşe Fırını | 06.00–19.00 | ₺45’e peynirli açma al. F ile yiyince tokluk, enerji ve moral kazanırsın. |
-| Limon Kitabevi | 08.00–22.00 | ₺80’e günün taktik dergisini oku. Günde bir kez 18 XP ve 4 moral kazanırsın. |
+| Limon Kitabevi | 08.00–22.00 | Dergideki açık pas yolunu seç. Çözünce ₺80 öder, 18 XP ve 4 moral kazanırsın. Her gün yeni bir soru var. |
 | Filiz Çiçek | 08.00–20.00 | ₺430’a deve tabanı al. |
 | Tribün Spor | 08.00–21.00 | ₺900’e imzalı top al. |
 | Peron Kahvecisi | 05.00–22.00 | ₺80’e çift espresso al. |
@@ -241,12 +261,14 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 ## Geliştirme
 
 - `npm install` geliştirme bağımlılıklarını kurar. `npm run build` oyun kodunu `striker.web.js` dosyasına, çevrimdışı JPEG dokularını `striker.textures-*.js` paketlerine yazar. `index.html` dosyasını doğrudan açtığında `striker.js` önce doku paketlerini, ardından oyun kodunu yükler. `npm start` ile çalıştırıldığında tarayıcı JPEG dosyalarını gerektiğinde `maps/` dizininden alır. GLB modelleri iki kullanımda da oyun koduna gömülüdür.
-- `npm test` 17 karakter iskeletinde beş hızı, ayak basışını ve inişi, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
+- `npm test` 17 karakter iskeletinde yedi hızı, ayak basışını ve inişi, yüz hareketlerini, topun görüş alanını, salon hareketlerini, idman takvimini, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
 - Playwright için Chromium kuruluysa sunucu çalışırken `npm run browser` ile tarayıcı akışlarını test edebilirsin. Test, konumlar arasında hızla geçmek için ayrı tarayıcı profilindeki kayıt koordinatlarını değiştirir. Kafeye giriş ve sipariş akışını gerçek tuş olaylarıyla oynar.
 - `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün sesinin sürekliliğini ve yönünü, penaltı öncesini, gol tepkilerini, son düdüğü, duraklatmayı ve ayrı ses ayarlarını sınar.
+- `npm run browser -- --match-timing --gpu` normal takip ve kafa kamerasıyla aynı santra koşusunu yapar. Dört saniyelik durağan ve hareketli kesitlerde gerçek çizim çözünürlüğünü, ortalama FPS ve kare sürelerini gösterir. Ses ve uyarlanabilir çözünürlük kapalıdır. Varsayılan 1080p pencere ve Yüksek ayarını `--720p`, `--fast` veya `--ultra` ile değiştirebilirsin.
 - `npm run browser -- --quality` oyun içi ayarlar menüsünden üç grafik seçeneği arasında geçiş yapar. Her geçişte kayıtlı ayarı ve WebGL durumunu kontrol eder.
 - `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
-- `npm run browser -- --routes` eski kayıtların taşınmasını, 29 hedefe rota bulmayı, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.
+- `npm run browser -- --routes` eski kayıtların taşınmasını, şehir içi rotaları, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.
+- `npm run browser -- --routes --training` programı, erken bırakmayı, dokunmatik kontrolleri, kayıt yüklemeyi, kulüp girişini, salonu, slalomu, şutları, taktik çalışmasını, devamsızlık uyarısını ve maç sonu kesintilerini sınar.
 - `npm run browser -- --routes --journey --high` bisikleti, gar aktarmasını, kart kontrolünü, yan çitleri, kumsaldaki hareketi, kulüp etkileşimlerini, altı havuzu, merdiveni, kumsaldan yüzmeyi, ayak izlerini, kurumayı, şamandıra turunu ve rekor kaydını dener.
 - `npm run browser -- --routes --snow` kışın görüşü, adımları, bisiklet ve otomobil izlerini, freni ve erimeyi kontrol eder. `--fast` veya `--ultra` ekleyerek diğer kalite seviyelerinde de çalışır.
 - `npm run browser -- --routes --bench --timing --gpu --high` 1920 × 1080 tarayıcı penceresinde beş sabit açıdan, kumda yürürken ve denizde yüzerken kare hızını ve gerçek çizim çözünürlüğünü ölçer. Uyarlanabilir çözünürlük bu ölçümde kapalıdır. Tipide yürürken ve bisiklet sürerken ölçüm almak için `--winter` ekle. Kurulu Chromium’un yolunu belirtmek için `CHROMIUM_PATH` kullanabilirsin.

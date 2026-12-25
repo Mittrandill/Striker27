@@ -5,7 +5,8 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {teamKit,gloveWeights} from './team-kit.js'
-import {appearance,dress,portrait,hairMesh} from './identity.js'
+import {appearance,dress,portrait,hairMesh,faceControls} from './identity.js'
+import {athleticBuild,registerDetail} from './human-detail.js'
 import striker from '../models/people/Sports_Male_02.glb'
 import keeper from '../models/people/Sports_Male_03.glb'
 import red from '../models/people/Male_Adult_06.glb'
@@ -29,7 +30,7 @@ import male from '../models/people/motion-male.glb'
 // One immutable glTF per person and one clip library per skeleton.
 const files={striker,keeper,red,tee,coat,grey,denim,track,chef,suit,courier,rose,blue,sage,pink,jacket,trainer}
 const women=new Set(['chef','rose','blue','sage','pink','jacket','trainer'])
-const guests=['tee','blue','coat','grey','pink','trainer']
+const guests=['tee','blue','coat','grey','pink','track']
 const passers=['jacket','track','red','sage','denim','pink','trainer','courier','tee','rose','grey','coat','blue','suit']
 export function localCasting(id,friend,serial){
  return friend?guests[id]:passers[serial%passers.length]
@@ -101,20 +102,30 @@ export function person(parent,config){
  root.add(actor,body);parent.add(root)
  body.position.y=.96
  const female=women.has(id),library=clips.get(female?'f':'m')
- const bones={},faceParts=[]
+ const bones={},faceParts=[],costume=[]
  actor.traverse(o=>{
   if(o.isBone)bones[o.name.replace(/^Bip01[ _]/,'').replaceAll('_','')]=o
   if(o.isSkinnedMesh)o.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.44)
   if(o.isSkinnedMesh&&!o.material.name.endsWith('_body'))faceParts.push(o)
   else if(o.isMesh&&!look){
+   if(o.isSkinnedMesh&&o.material.name==='m301_body')athleticBuild(o,identity,config)
    if(config.gloves&&o.isSkinnedMesh&&o.material.name.endsWith('_body'))gloveWeights(o)
    o.material=preserveDetail(teamKit(o.material,{...config,skin:identity.skin}))
   }
+  if(o.isSkinnedMesh&&o.material.name.endsWith('_body'))costume.push(o)
  })
  const head=bones.Head
- for(const part of faceParts)portrait(part,head,bones,identity,!!look)
+ if(identity.cut)for(let i=faceParts.length-1;i>=0;i--){
+  if(!faceParts[i].material.name.endsWith('opacity'))continue
+  faceParts[i].removeFromParent()
+  faceParts.splice(i,1)
+ }
+ const heat={value:0}
+ for(const part of faceParts)portrait(part,head,bones,identity,!!look,heat)
+ const expression=bones.MJaw?faceControls(bones):null
  const haircut=hairMesh(head,identity)
  if(haircut)faceParts.push(haircut)
+ registerDetail(parent,root,[...costume,...faceParts],config.portrait)
  const sides=['L','R'].map(s=>['Thigh','Calf','Foot','UpperArm','Forearm','Hand'].map(b=>bones[s+b]))
  const mixer=new T.AnimationMixer(actor)
  const idle=mixer.clipAction(!config.onPitch&&serial%3===2?library.idle_look_around:library.idle).play()
@@ -126,7 +137,7 @@ export function person(parent,config){
   .map((b,i)=>[b,b.position.x,i<2?-.0127:.0036])
  const eyes=[bones.LEye,bones.REye].filter(Boolean).map(b=>[b,b.quaternion.clone()])
  const eyeTurn=new T.Euler()
- let glance=0,dip=0
+ let glance=0,dip=0,greeting=0
  let blend=0,sit=0,chat=0,phase=(serial*.381966)%1,racing=0,pace=0,cadence=1
  let yaw=root.rotation.y,turn=0,wasJump=false,wasAir=false,lead=1,airSpeed=0
  const contact=female?.319:.773
@@ -185,6 +196,7 @@ export function person(parent,config){
   racing+=(stride.run-racing)*response
   sit=motion.seated??(sit+((pose==='sit'?1:0)-sit)*response)
   chat+=((pose==='talk'?1:0)-chat)*response
+  greeting=pose==='talk'?greeting+dt:0
   blend+=(min(1,active/.65)-blend)*response
   const move=blend*(1-sit)
   const old=phase
@@ -215,14 +227,30 @@ export function person(parent,config){
   // Both eyes use the same small rotation relative to their own sockets.
   // The captured idle clip scans to the sides even while tracking a ball.
   const responseEyes=1-Math.exp(-dt*26)
-  const focus=motion.glance??(pose==='talk'?.013:config.onPitch?.018:.048)*Math.tanh(6*sin(time*1.41))
+  const lookShift=.017*Math.tanh(7*sin(time*2.61+sin(time*.63)))
+  const focus=(motion.glance??(pose==='talk'?.013:config.onPitch?.018:.048)*Math.tanh(6*sin(time*1.41)))+lookShift
   glance+=(focus-glance)*responseEyes
   dip+=((motion.dip??.011*sin(time*1.8))-dip)*responseEyes
   delta.setFromEuler(eyeTurn.set(glance,0,dip,'XZY'))
   for(const [b,rest] of eyes)b.quaternion.copy(rest).premultiply(delta)
-  const relax=.00098+.00051*identity.brow+.005*max(0,dip)
+  // Effort rises fast, while flushed skin and perspiration take longer
+  // to subside. The same value drives the face material in every camera.
+  const exertion=min(1,max(motion.load||0,pace/7.4))
+  const intensity=min(1,exertion*.79+(motion.fatigue||0)*.77)
+  heat.value+=(intensity-heat.value)*(1-Math.exp(-dt*(intensity>heat.value?.59:.083)))
+  const relax=.00274+.00061*identity.brow+.006*max(0,dip)+.00054*exertion
   for(const [b,x,travel] of blink){
-   b.position.x=x+travel*lid*lid*(3-2*lid)-(travel<0?relax:-.00042)*(1-lid)
+   b.position.x=x+travel*lid*lid*(3-2*lid)-(travel<0?relax:-.00068)*(1-lid)
+  }
+  if(expression&&!config.onPitch){
+   const strain=Math.max(.42*heat.value,exertion)
+   const breath=.42+.18*sin(time*4.28)
+   // A brief greeting with two bursts of syllables, then a listening
+   // expression. Don't leave the shopkeeper mouthing words indefinitely.
+   const speech=greeting<1.9?chat*max(0,sin(greeting*3.38)**2-.09):0
+   const vowels=.34+.29*sin(greeting*21+sin(greeting*7.5))
+   const smile=pose==='pet'?.49:chat*(.21+.21*speech)+.34*(motion.encourage||0)
+   expression(smile,strain,0,max(strain*breath,speech*vowels))
   }
   actor.position.set(0,0,0)
   const walkWeight=move*(1-racing)*(1-(jump?.weight||0))
@@ -281,11 +309,6 @@ export function person(parent,config){
     aim(fore,palm,-s*.06,-.12,1)
    }else if(pose==='ride'){
     aim(arm,fore,s*.17,-.72,.635);aim(fore,palm,-s*.08,-.49,.85)
-   }else if(pose==='stretch'){
-    const t=sin(clock*2)*.16
-    if(i===0)bones.Spine1.rotateZ(t)
-    aim(arm,fore,s*.27+t,1,.16)
-    aim(fore,palm,-s*.34+t,1,.03)
    }else if(pose==='dive'){
     aim(arm,fore,s*.19,.91,.46)
     aim(fore,palm,-s*.03,.92,.35)
@@ -293,12 +316,6 @@ export function person(parent,config){
     aim(calf,foot,s*.15,-.84,-.58)
    }else if(pose==='cheer'){
     aim(arm,fore,s*.51,1,.07);aim(fore,palm,s*.21,1,.21+.15*sin(clock*9))
-   }else if(pose==='lift'||pose==='pedal'){
-    const pedal=pose==='pedal',a=clock*6+i*PI,h=Math.abs(sin(clock*3))
-    actor.position.y=pedal?.105:-.306*h
-    const u=pedal?1.12+.45*sin(a):1.03*h,v=pedal?-.56+.54*cos(a):-1.013*h
-    aim(thigh,calf,.095*s,-cos(u),sin(u));aim(calf,foot,0,-cos(v),sin(v))
-    aim(arm,fore,s*.16,-.49,.77);aim(fore,palm,s*.22,pedal?-.37:1,.41)
    }
   }
   if(!look){
@@ -314,7 +331,7 @@ export function person(parent,config){
  }
  root.add(hand)
  animate(0)
- return {root,head,body,hand,animate,actor,motion,bones,aim,reach,faceParts,identity,tilt:gait.tilt,plantFoot:gait.plantFoot,
+ return {root,head,body,hand,animate,actor,motion,bones,aim,reach,faceParts,identity,faceControls:expression,tilt:gait.tilt,plantFoot:gait.plantFoot,
   jointInRoot:gait.point,wrist:gait.wrist,finishMotion:gait.finishMotion,
   trackJoint(b){if(!rest.has(b))rest.set(b,b.quaternion.clone())},
   get support(){return phase<.5?1:-1}}

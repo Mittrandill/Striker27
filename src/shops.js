@@ -1,5 +1,5 @@
 import {catalog,food} from './data.js'
-import {day,update,pay,gain,record} from './career.js'
+import {day,update,pay,gain,record,before} from './career.js'
 
 // Frontage centres, facing the pedestrian streets or the clock plaza.
 // Local -Z leads from the open doorway to the counter.
@@ -21,6 +21,23 @@ export function localPoint(shop,x,z){
  return [shop.x+x*b+z*a,shop.z+z*b-x*a]
 }
 export const shopStops=merchants.map(s=>[s.id,s.name,...localPoint(s,0,-1.64)])
+const topics=[
+ ['Ön alan baskısı',['Rakip seni kapatırken','arkasında boşluk bırakır.','Önce omzunun üzerinden','bak, sonra pası çıkar.']],
+ ['Verkaç ve koşu yolları',['Pası verdikten sonra','savunmacının kör tarafına','koş. İlk dokunuşu dönüş','pasının yönüne yap.']],
+ ['Dar alanda ilk kontrol',['Top gelirken vücudunu','boş alana doğru çevir.','İlk dokunuşun sana pas','verecek açı kazandırsın.']],
+ ['Ters kanada oyun kurma',['Savunma bir tarafa doğru','kaydığında uzak kanada','bak. Arkadaşının önüne','oyna, hızını kesmesin.']]
+]
+export function dailyIssue(c){
+ const n=day(c),[title,lines]=topics[n%topics.length]
+ return {n,title,lines}
+}
+export function readingError(c,shop){
+ if(!trading(shop,c.date))return shop.name+' kapalı · '+opening(shop)
+ if(c.hand!=null)return 'Dergiyi almak için önce elini boşalt.'
+ if(c.readIssue===day(c))return 'Bugünkü sayıyı okudun. Yarın yeni sayı gelecek.'
+ if(c.cash<80)return 'Bakiyen yetersiz.'
+ if(before(c)<20)return 'Maç saati yaklaştı. Stadyuma git.'
+}
 export function indoors(x,z){
  return merchants.find(o=>{
   const dx=x-o.x,dz=z-o.z,a=Math.sin(o.angle),b=Math.cos(o.angle)
@@ -48,13 +65,12 @@ export function visitShop(c,s){
   record(c,s.name+' · '+name+' · −₺'+price)
   return name+' eve teslim edildi. B ile yerleştir.'
  }
- if(c.readIssue===day(c))return 'Bugünkü sayıyı okudun. Yarın yeni sayı gelecek.'
- const error=pay(c,80,20)
+ const error=readingError(c,s)
  if(error)return error
+ pay(c,80,20)
  c.readIssue=day(c)
  gain(c,18);update(c,{mood:4})
- const topics=['Ön alan baskısı','Verkaç ve koşu yolları','Dar alanda ilk kontrol','Ters kanada oyun kurma']
- const title=topics[c.readIssue%topics.length]
+ const {title}=dailyIssue(c)
  record(c,'Limon Kitabevi · '+title+' · −₺80')
  return title+' · +18 XP · Moral +4'
 }

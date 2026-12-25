@@ -1,5 +1,5 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
-let stadiumBus,stands,terraces,pitchBus,musicLevel=0,crowdReady
+let stadiumBus,stands,terraces,pitchBus,practiceBus,musicLevel=0,crowdReady,fieldReady
 let voiceBus,analysisBus,duck,voice,voiceLevel=0,analysisLevel=0
 const speaking=new Set()
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
@@ -7,19 +7,25 @@ let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing
 const inStadium=zone=>zone==='match'||zone==='break'||zone==='result'||zone==='summary'
 const whistles=new Set()
 
+async function decodeClip(name,src){
+ try{
+  const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0))
+  // Keep the long mono speech bank at its native rate. A device
+  // running at 48 or 96 kHz needn't hold multiple copies of every word.
+  const decoder=name==='spiker'&&typeof OfflineAudioContext==='function'?new OfflineAudioContext(1,1,24000):ctx
+  clips[name]=await decoder.decodeAudioData(bytes.buffer)
+  if(mode==='match')startFans()
+ }catch(e){console.warn('Stadyum sesi yüklenemedi',name,e)}
+}
+// Share the existing contact bank without decoding the crowd or the
+// commentators just because a player has walked into the practice area.
+export function loadField(src){
+ if(ctx&&src)return fieldReady??=decodeClip('field',src)
+}
 export function loadStands(sources){
  if(!ctx)return
  // Decode the embedded recordings once. A missing effect mustn't silence the fans.
- return crowdReady??=Promise.all(Object.entries(sources).map(async ([name,src])=>{
-  try{
-   const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0))
-   // Keep the long mono speech bank at its native rate. A device
-   // running at 48 or 96 kHz needn't hold multiple copies of every word.
-   const decoder=name==='spiker'&&typeof OfflineAudioContext==='function'?new OfflineAudioContext(1,1,24000):ctx
-   clips[name]=await decoder.decodeAudioData(bytes.buffer)
-   if(mode==='match')startFans()
-  }catch(e){console.warn('Stadyum sesi yüklenemedi',name,e)}
- }))
+ return crowdReady??=Promise.all(Object.entries(sources).map(([name,src])=>name==='field'?loadField(src):decodeClip(name,src)))
 }
 
 function startFans(){
@@ -169,6 +175,7 @@ export function listen(opts){
   stadiumBus=gain(bus,0);duck=gain(stadiumBus,1)
   stands=gain(duck,0);terraces=gain(duck,0);voiceBus=gain(bus,0);analysisBus=gain(bus,0)
   pitchBus=gain(stadiumBus,((opts.pitchVolume??78)/100)**1.5)
+  practiceBus=gain(bus,0)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const data=noise.getChannelData(0)
   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -196,6 +203,7 @@ export function listen(opts){
  if(!(voice?.analysis?analysisLevel:voiceLevel)||document.hidden)stopComment()
  terraces.gain.setTargetAtTime((opts.ambience??50)/100,ctx.currentTime,.08)
  pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
+ practiceBus.gain.setTargetAtTime(.82*((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180
  stands.gain.setTargetAtTime((opts.crowd??30)/100,ctx.currentTime,.05)
  bg.gain.setTargetAtTime(inStadium(mode)?0:musicLevel,ctx.currentTime,.12)
@@ -233,10 +241,10 @@ function tone(f,v,d,t,end=f,type='sine',out=bus,attack=.005){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+d+attack)
  o.connect(g);o.start(t);o.stop(t+d+attack+.05)
 }
-function hiss(f,v,d,t,out=bus){
+function hiss(f,v,d,t,out=bus,attack=.004){
  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),g=gain(out,0)
  src.buffer=noise;filter.frequency.value=f;filter.type='bandpass';filter.Q.value=1.5
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  src.connect(filter);filter.connect(g);src.start(t,Math.random());src.stop(t+d)
 }
 let lastAir=-1
@@ -320,8 +328,8 @@ function finalWhistle(t){
   source.start(t+delay,slot*.72,.72)
  }
 }
-function playPitch(kind,contact,t){
- if(mode!=='match'||!clips.field||!pitchMix[kind])return
+function playPitch(kind,contact,t,out=pitchBus){
+ if((out===pitchBus&&mode!=='match')||!clips.field||!pitchMix[kind])return
  const [first,count,level,cutoff,interval]=pitchMix[kind]
  const range=contact?.range??0,force=contact?.force??1
  if(t-(lastContact.get(kind)??-1)<interval||range>28&&kind==='touch')return
@@ -334,9 +342,32 @@ function playPitch(kind,contact,t){
  low.type='lowpass';low.Q.value=-2
  low.frequency.value=cutoff*(.71+.29*force)/(1+range*.014)
  const volume=level*(.32+.68*force)/(1+range*.036)
- source.connect(low);low.connect(gain(pan,volume));pan.connect(pitchBus)
+ source.connect(low);low.connect(gain(pan,volume));pan.connect(out)
  const slot=first+variant(first,count)
  source.start(t,slot*.72,slot===18?.72:.68)
+}
+export function practiceSound(kind,force=1,pan=0){
+ if(!ctx||document.hidden||inStadium(mode))return
+ const t=ctx.currentTime,out=practiceBus
+ if(pitchMix[kind])return playPitch(kind,{force,pan},t,out)
+ const scale=.91+Math.random()*.18
+ if(kind==='lift'||kind==='stretch'){
+  // A soft, slow attack on the out-breath, followed by the cuff
+  // shifting against the collar when the bar changes direction.
+  hiss(620*scale,.058,.55,t,out,.092)
+  hiss(1370*scale,.023,.38,t+.06,out,.047)
+  if(kind==='lift'){
+   tone(183*scale,.028,.13,t,96,'triangle',out)
+   hiss(1260*scale,.051,.138,t+.021,out)
+   tone(576*scale,.01,.17,t+.027,564*scale,'sine',out)
+  }
+ }else if(kind==='pedal'){
+  hiss(324*scale,.049*force,.22,t,out,.046)
+  hiss(1450*scale,.014*force,.1,t+.047,out)
+ }else if(kind==='page'){
+  hiss(1200,.052,.31,t,out,.045)
+  hiss(2390,.024,.18,t+.09,out,.025)
+ }
 }
 export function sound(k,contact){
  if(!ctx)return

@@ -167,7 +167,7 @@ export class Field{
   this.humans=m.players.map((p,i)=>{
    const c=m.c,a=clubs[p.side?m.foe:c.club],me=p===m.me
    const shirt=p.j?a[2]:p.side?'#ffb617':'#ed4094',trim=p.j?a[3]:navyColor()
-   return human(scene,{onPitch:true,hero:me,gloves:!p.j,shirt,trim,serial:i,identity:p.id,
+   return human(scene,{onPitch:true,hero:me,gloves:!p.j,shirt,trim,serial:i,identity:p.id,club:a[1],pattern:p.side?m.foe:c.club,
     skin:p.skin,hair:p.hair,height:p.height,mass:p.mass,num:p.number,name:p.name.trim().split(' ').at(-1),
     boots:me?'#b3ff40':['#f96339','#dcded8','#373d46','#61c6ef','#edeae4'][p.id%5]})
   })
@@ -225,7 +225,7 @@ export class Field{
   this.receiver.visible=!!target&&!target.side&&m.celebrate<=0
   if(this.receiver.visible)this.receiver.position.set(target.x,.045,target.z)
   const power=m.charge||m.passPower
-  this.power.visible=power>0
+  this.power.visible=!eyes&&power>0
   if(this.power.visible){
    this.power.position.set(f.x,.048,f.z)
    this.power.material=flat(m.passLoad?'#86edff':'#bdfb47')

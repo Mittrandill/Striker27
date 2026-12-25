@@ -1,4 +1,5 @@
 import {issueCard} from './club-access.js'
+import {blocks,venues,prepareSchedule,nextSession,signIn,takesAttendance,overdue,fine,trustCost} from './training.js'
 import {clubs,roles,catalog,food,furniture,contacts,clamp,cash,skills} from './data.js'
 import {starterLot,studio,starterKit} from './starter-layout.js'
 export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>({
@@ -22,6 +23,7 @@ export function homeArrival(c,place){
 export function createCareer(...args){
  const c=makePlayer(...args)
  c.starter=true
+ prepareSchedule(c)
  c.home=structuredClone(starterKit)
  c.news[0]='İlk maaşın hesabında. Kiremit Sokak 3’teki küçük evin anahtarını teslim aldın.'
  return Object.assign(c,homeArrival(c,'home'),{hand:null,townVersion:1})
@@ -47,6 +49,13 @@ export function advance(c,minutes,sleep=false){
  c.date+=m
  update(c,{food:-h*(sleep?1.7:3.1),water:-h*(sleep?2:4),energy:h*(sleep?9:-2.8),mood:-h*(c.food<20||c.water<20?3:.35)})
  if(c.date>=c.until)c.guest=-1
+ if(c.training)for(const s of overdue(c)){
+  c.training.missed.push(s.venue)
+  c.training.absences++
+  c.training.deduction+=fine(c)
+  update(c,{trust:-trustCost})
+  record(c,venues[s.venue]+' · Devamsızlık · Güven −'+trustCost+' · Maç ücretinden −'+cash(fine(c)))
+ }
 }
 export function pay(c,amount,min){
  if(amount>c.cash)return 'Bakiyen yetersiz.'
@@ -60,29 +69,77 @@ export function eat(c,i){
  update(c,d);return n+' · '+delta(d)
 }
 export const delta=d=>Object.entries(d).map(([k,v])=>({water:'Su',energy:'Enerji',food:'Tokluk',mood:'Moral',trust:'Güven',fans:'Taraftar'}[k]||k)+' '+(v>0?'+':'')+v).join('  ·  ')
+const recovery={rest:[60,19,4,0],watch:[70,6,10,7],study:[65,-5,1,24],games:[90,-2,18,6],brew:[15,13,3,0],touch:[40,-9,4,19]}
+export const restDuration=(c,kind)=>kind==='sleep'?Math.min(480,before(c)):recovery[kind]?.[0]
 export function rest(c,kind){
  if(kind==='sleep'){
    if(!before(c))return 'Maç vakti geldi.'
-   advance(c,Math.min(480,before(c)),true);update(c,{mood:6})
+   advance(c,restDuration(c,kind),true);update(c,{mood:6})
    return before(c)?'Uyandın. Su içmeyi unutma.':'Maç vakti geldi.'
  }
- const [m,e,mood,xp]={rest:[60,19,4,0],watch:[70,6,10,7],study:[65,-5,1,24],games:[90,-2,18,6],brew:[15,13,3,0],touch:[40,-9,4,19]}[kind]
+ const [m,e,mood,xp]=recovery[kind]
  const error=pay(c,0,m);if(error)return error
  update(c,{energy:e,mood});gain(c,xp)
  return delta({energy:e,mood})+(xp?'  ·  +'+xp+' XP':'')
 }
-export function exercise(c,k,count){
+export function exercise(c,k,count,minutes=70,label='isabet'){
  const good=ready(c)>=54
- advance(c,70)
- const cost=good?17:27
- update(c,{energy:-cost,water:-18,food:-12,trust:count*1.6,mood:count*2})
- const xp=10+Math.round(count*(good?10:5)*(1+c.bonds[5]/250))
+ advance(c,minutes)
+ const load=minutes/70,cost=Math.round((good?17:27)*load)
+ update(c,{energy:-cost,water:-18*load,food:-12*load,trust:count*1.6*load,mood:count*2*load})
+ const xp=Math.round((10+count*(good?10:5)*(1+c.bonds[5]/250))*load)
  gain(c,xp)
- const plus=count>=3&&c.stats[k]<99
- if(plus)c.stats[k]++
- return record(c,count+'/5 isabet  ·  +'+xp+' XP'+(plus?'  ·  '+skills[k]+' +1':'')+'  ·  Enerji −'+cost)
+ const plus=count>=3&&c.stats[k]<99&&available(c,'trained'+k)
+ if(plus){c.stats[k]++;c.dates['trained'+k]=day(c)}
+ return record(c,count+'/5 '+label+'  ·  +'+xp+' XP'+(plus?'  ·  '+skills[k]+' +1':'')+'  ·  Enerji −'+cost)
 }
 export const available=(c,id)=>c.dates[id]!==day(c)
+export function trainingError(c,id,venue){
+ if(c.hand!=null)return 'Antrenman için önce elini boşalt.'
+ if(before(c)<blocks[id].minutes)return 'Maç saati yaklaştı. Stadyuma git.'
+ if(id==='study')return
+ if(id==='stretch'){
+  if(!available(c,id)&&!takesAttendance(c,id,venue))return 'Bugünkü esneme çalışman tamamlandı.'
+ }else if(Math.min(c.water,c.energy,c.food)<18)return 'İdman için en az 18 enerji, su ve tokluk gerekir.'
+}
+export function completeTraining(c,id,venue,score){
+ const error=trainingError(c,id,venue)
+ if(error)return error
+ if(id==='touch'||id==='study')return record(c,blocks[id].name+' · '+rest(c,id))
+ // Mark the last block before advancing the clock. Finishing on the
+ // deadline counts. The attempt itself lives only in the live scene.
+ const attendance=signIn(c,id,venue,score)
+ const {minutes,name,skill}=blocks[id]
+ let result
+ if(id==='stretch'){
+  const fresh=available(c,id)
+  advance(c,minutes)
+  c.dates.stretch=day(c)
+  if(fresh)update(c,{energy:5,mood:3})
+  result=record(c,name+(fresh?' · Enerji +5 · Moral +3':' · Tamamlandı'))
+ }else{
+  const label={bike:'tempo',lift:'form',slalom:'kontrol',rondo:'pas kalitesi',drill:'gol'}[id]
+  result=exercise(c,skill,clamp(Math.round(score),0,5),minutes,label)
+ }
+ if(attendance==='complete'){
+  update(c,{trust:2})
+  record(c,venues[venue]+' · İdman tamamlandı · Güven +2')
+  return 'İdman tamam · Güven +2 · '+result
+ }
+ return (attendance?'Yoklama 1/2 · ':'')+result
+}
+export function recoverToSession(c){
+ const s=nextSession(c)
+ if(!s||c.date>=s.open)return
+ if(c.driving||c.riding||c.swim||c.outing||c.hand!=null)return 'Önce yürüyüşünü bitir, karada ve ellerin boş olsun.'
+ const minutes=s.open-c.date
+ advance(c,minutes,true)
+ // The club provides water and meals in camp. Short waits are not a
+ // substitute for a night's sleep and cannot be repeated to farm rewards.
+ const recovery=Math.min(1,minutes/480)
+ for(const key of ['water','food'])c[key]+=Math.max(0,74-c[key])*recovery
+ return venues[s.venue]+' · İdman saati geldi.'
+}
 export function chat(c,i,option){
  const step=c.talked[i]
  const story=contacts[i][4][step]
@@ -109,12 +166,12 @@ export const meetTypes=[
  ['Eve davet et',155,40,16,{mood:15,food:22}],
  ['Birlikte idman yap',0,80,12,{mood:6,energy:-18,water:-18,food:-10,trust:3}],
  ['Forma hediye et',650,10,10,{mood:4}]]
-export function meet(c,i,k){
+export function meet(c,i,k,trained=false){
  const [title,price,min,bond,d]=meetTypes[k]
  if(!available(c,'meet'+i))return 'Bugün buluştunuz. Yarın yeni plan yapabilirsin.'
  if(k===2&&c.bonds[i]<30)return 'Davet için 30 yakınlık gerekiyor.'
- if(k===3&&Math.min(c.energy,c.food,c.water)<20)return 'Önce biraz toparlan.'
- const error=pay(c,price,min)
+ if(k===3&&!trained)return 'Birlikte idman için Pulse Spor Salonu’na git.'
+ const error=pay(c,price,trained?0:min)
  if(error)return error
  c.dates['meet'+i]=day(c)
  if(k===2){
@@ -123,9 +180,10 @@ export function meet(c,i,k){
    c.guest=i;c.until=c.date+180
  }
  c.bonds[i]=clamp(c.bonds[i]+bond)
- update(c,d);if(k===3)gain(c,38)
+ const effect=trained?{mood:6,trust:3}:d
+ update(c,effect);if(k===3)gain(c,38)
  c.chats[i].push(['Bugüne ne dersin?',title,['Deniz havası iyi geldi.','Bir dahaki sefere benden!','Salonun çok güzel olmuş.','Beraber daha iyi çalışıyoruz.','İlk maçta bunu giyeceğim.'][k]])
- return record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(d))
+ return record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(effect))
 }
 export function schedule(round){
  const list=[0,1,2,3,4,5,6,7]
@@ -163,7 +221,8 @@ export function simulate(c){
 export function settle(c,result){
  const {score,goals,assists,note}=result,foe=opponent(c)
  const w=score[0]>score[1],lose=score[0]<score[1]
- const income=c.salary+goals*800+assists*480+(w?650:0)+Math.round(c.bonds[4]*5)
+ const deduction=c.training?.deduction||0
+ const income=c.salary-deduction+goals*800+assists*480+(w?650:0)+Math.round(c.bonds[4]*5)
  const fans=Math.round((44+goals*147+assists*110+(w?110:0))*(1+c.bonds[1]/150))
  const xp=Math.floor(note*9+goals*14+assists*10)
  for(const [a,b] of schedule(c.round)){
@@ -178,6 +237,7 @@ export function settle(c,result){
  c.results.unshift({...result,foe,round:c.round})
  c.goals+=goals;c.assists+=assists;c.apps++;c.round++
  c.date=c.next+120;c.next+=4*1440
+ if(c.training)prepareSchedule(c)
  c.cash+=income;c.earned+=income
  update(c,{energy:-34,water:-29,food:-22,mood:w?16:lose?-11:2,trust:Math.round((note-5.9)*4)+(w?4:-1),fans})
  gain(c,xp);c.guest=-1
@@ -190,7 +250,7 @@ export function settle(c,result){
    const options=clubs.map((_,id)=>id).filter(id=>id!==c.club&&clubs[id][4]<=power)
    c.offers=[c.club,...options.reverse().slice(0,3)].map((id,i)=>({id,wage:Math.round(c.salary*(i?1.21:1.09)+c.bonds[4]*4),bonus:i?2500+Math.round(c.bonds[4]*15):1450}))
  }
- return {...result,income,fans,xp,foe}
+ return {...result,income,deduction,fans,xp,foe}
 }
 export function sign(c,i){
  const o=c.offers[i]

@@ -1,8 +1,55 @@
 import {clamp} from './data.js'
+import {blocks} from './training.js'
+
+// Positions are local to the cone course. Positive distance runs north.
+export const gates=Array.from({length:blocks.slalom.goal},(_,i)=>({
+ x:(i%2?-1:1)*(i===5?.85:1.43),distance:(i+1)*4.55,width:2.44-i*.069
+}))
+export class Slalom{
+ constructor(){
+  this.x=this.distance=this.lateral=this.speed=this.elapsed=this.tries=this.errors=0
+  this.side=1;this.touch=0;this.ready=this.done=this.blocked=false
+ }
+ get score(){return Math.max(0,5-this.errors-+(this.elapsed>15)-+(this.elapsed>24))}
+ get target(){return gates[this.tries]}
+ step(dt,steer,advance){
+  if(this.done)return
+  const last=this.tries
+  this.ready||=!!(advance||steer)
+  while(dt>1e-7&&!this.done){
+   const d=Math.min(dt,1/120)
+   dt-=d
+   if(this.ready)this.elapsed+=d
+   const gate=this.target
+   this.lateral+=(steer*4.27-this.lateral)*(1-Math.exp(-d*10))
+   this.x=clamp(this.x+d*this.lateral,-4,4)
+   // Take a fresh touch every few strides, letting the ball roll between
+   // contacts. At a missed gate, cushion it and allow a lateral recovery.
+   this.touch-=d
+   if(advance&&this.touch<=0){
+    this.side*=-1;this.touch=.375
+    this.speed=Math.min(this.speed+2.12,5.65)
+   }
+   this.speed*=Math.exp(-d*(advance?.87:4.8))
+   const off=Math.abs(this.x-gate.x)>gate.width*.5-.18
+   const near=gate.distance-this.distance
+   if(off&&near<1.17)this.speed=Math.min(this.speed,Math.max(0,(near-.47)*7))
+   if(off&&near<.54&&!this.blocked){this.errors++;this.blocked=true}
+   if(!off)this.blocked=false
+   this.distance+=this.speed*d
+   if(this.distance>=gate.distance){
+    this.tries++
+    this.done=this.tries===gates.length
+   }
+  }
+  return this.tries>last
+ }
+}
 
 // Metres, in the shooter's frame. Positive x is towards the goal and positive z is right.
 export const goal={line:11,half:3.66,bar:2.44,depth:2.1,backstop:6.06}
 export const radius=.11
+const windupTime=.19
 export class Finishing {
  constructor(accuracy){
   this.accuracy=accuracy
@@ -10,14 +57,16 @@ export class Finishing {
  }
  reset(){
   this.message='';this.aim=0;this.power=0;this.hold=false;this.flying=false
-  this.x=0;this.y=radius;this.z=0;this.cooldown=0;this.elapsed=0;this.net=null
+  this.x=0;this.y=radius;this.z=0;this.cooldown=0;this.elapsed=0;this.net=null;this.windup=0
  }
  get targetHeight(){return radius+.26+this.power*this.power*2.7}
+ get approach(){return this.flying?1-this.windup/windupTime:0}
+ get angle(){return -Math.atan2(this.aim,goal.line)}
  shoot(down){
   if(this.flying||this.cooldown>0||this.done)return
   if(down){this.hold=true;return}
   if(!this.hold)return
-  this.hold=false;this.flying=true
+  this.hold=false;this.flying=true;this.windup=windupTime
   this.vx=13+this.power*13
   const duration=goal.line/this.vx
   this.vy=(this.targetHeight-radius+4.905*duration*duration)/duration
@@ -65,15 +114,25 @@ export class Finishing {
    }
    return
   }
-  this.keeper=2.06*Math.sin(this.t*2.2+this.tries*.87)
   if(!this.flying){
+   // A short shuffle across the line. Don't reset the keeper's position
+   // abruptly between shots or anticipate the aim before foot contact.
+   const mark=1.38*Math.sin(this.t*1.62)
+   this.keeper+=clamp(mark-this.keeper,-dt*2.18,dt*2.18)
    this.aim=clamp(this.aim+steer*dt*5.8,-4.21,4.21)
    if(this.hold)this.power=Math.min(1,this.power+1.13*dt)
    return
   }
+  if(this.windup>0){
+   const step=Math.min(dt,this.windup)
+   this.windup-=step;dt-=step
+   if(dt<=0)return
+  }
   const d=Math.min(dt,(goal.line-this.x)/this.vx)
   this.elapsed+=d
   this.x+=d*this.vx;this.z+=d*this.vz
+  const reach=2.8*clamp(this.elapsed-.18,0,d)
+  this.keeper+=clamp(clamp(this.z,-2.06,2.06)-this.keeper,-reach,reach)
   this.y+=d*(this.vy-4.905*d);this.vy-=9.81*d
   if(this.x>=goal.line-.001){
    this.tries++;this.cooldown=1.04

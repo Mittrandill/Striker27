@@ -47,7 +47,7 @@ export async function portraitCard(c,index,canvas,getRenderer){
  const scene=new T.Scene()
  const goalkeeper=!slot
  const o=person(scene,{onPitch:true,portrait:true,identity:p.id,serial:0,hero:p.id>=88,
-  skin:p.skin,hair:p.hair,gloves:goalkeeper,num:p.number,
+  skin:p.skin,hair:p.hair,gloves:goalkeeper,num:p.number,club:clubs[team][1],pattern:team,
   shirt:goalkeeper?(index===0?'#ed4094':'#ffb617'):clubs[team][2],trim:goalkeeper?'#07162b':clubs[team][3]})
  if(!o)return
  const renderer=getRenderer(),w=canvas.width,h=canvas.height
@@ -82,7 +82,7 @@ export async function portraitCard(c,index,canvas,getRenderer){
    if(!obj.isMesh)return
    obj.skeleton?.dispose()
    if(!obj.material.map?.userData.keep)obj.material.map?.dispose()
-   if(o.faceParts.includes(obj)||goalkeeper)obj.geometry.dispose()
+   obj.geometry.dispose()
    obj.material.dispose()
   })
  }

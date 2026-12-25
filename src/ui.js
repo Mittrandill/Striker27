@@ -5,6 +5,7 @@ import {keyNames,passTimes} from './match-input.js'
 import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage,dialogue} from './story.js'
+import {blocks,venues,nextSession,nextBlock,sessions,status as sessionStatus,takesAttendance,fine,trustCost,lastStart} from './training.js'
 import {sorted,opponent,day,available,delta,starter,rating,ready,before,duration,meetTypes,skip} from './career.js'
 const paths={
  shirt:'M8 3 2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z',
@@ -70,6 +71,7 @@ export function phone(c){
  return title(c.age+' yaş　/　'+roles[c.role][1],c.name)+row(clubs[c.club][0],rating(c)+' GEN')+
  row('BSK · Sporcu kartı',authorized(c)?'#'+c.num+' · Aktif':'Geçersiz')+
  '<div class="needs inline">'+status(c)+'</div>'+
+ (c.training?box('trainingPlan','Antrenman programı',sessionLine(c),icon('bolt')):'')+
  (c.outing?box('cancelwalk',contacts[c.outing.i][0]+' · '+meetTypes[c.outing.k][0],'Planı iptal et',icon('close')):'')+
  (c.place==='home'?box('decorate','Evi düzenle','Renkler, eşyalar ve depo',icon('home')):'')+
  box('story','Yamuk Kale',stage(c)===5?'Hikâye tamamlandı':chapters[stage(c)][0]+' · '+stage(c)+' / 5',icon('play'))+
@@ -81,6 +83,59 @@ export function phone(c){
  box('log','Günlük ve finans',cash(c.cash),icon('phone'))+
  box('pov','Kamerayı değiştir','Birinci / üçüncü kişi · V',icon('target'))+
  '<p>Sonraki maç　'+clubs[opponent(c)][0]+' · '+duration(before(c))+'</p>'
+}
+const when=(c,s)=>s.open<=c.date?'Son saat '+time(s.close):(Math.floor(s.open/1440)===day(c)?'Bugün':'Gün '+(Math.floor(s.open/1440)+1))+' · '+time(s.open)
+export function sessionLine(c){
+ const s=nextSession(c)
+ if(!s)return c.training.deduction?'Devamsızlık · −'+cash(c.training.deduction):'Maça kadar serbest'
+ if(c.date>lastStart(c,s))return venues[s.venue]+' · Süre yetmiyor'
+ return blocks[nextBlock(c,s)].name+' · '+when(c,s)
+}
+export function restWarning(c,minutes){
+ const s=nextSession(c)
+ return title(venues[s.venue],'İdmanı kaçıracaksın')+
+  '<p>Etkinlik bittiğinde saat '+time(c.date+minutes)+' olacak. Kalan çalışmaları yetiştirmek için en geç '+time(lastStart(c,s))+' saatinde başlaman gerekiyor.</p>'+
+  '<p class="penalty">Hoca güveni −'+trustCost+'　·　Maç ücretinden −'+cash(fine(c))+'</p>'+
+  btn('trainingPlan','Antrenman programını aç','primary')+btn('restAnyway','Yine de devam et','sub')
+}
+export function trainingPlan(c){
+ const t=c.training,next=nextSession(c)
+ let v=title(clubs[c.club][0]+'　/　Hafta '+(c.round+1),'Antrenman programı')
+ v+='<div class="seasonAttendance"><span>Katılım <b>'+t.attended+'</b></span><span>Devamsızlık <b>'+t.absences+'</b></span><span>Kesinti <b>'+cash(t.deduction)+'</b></span></div>'
+ for(const s of sessions(c)){
+  const type=sessionStatus(c,s),live=type==='active'||type==='upcoming'
+  const label={active:'Şimdi',upcoming:'Planlandı',missed:'Kaçırıldı',excused:'Muaf',complete:'Tamamlandı'}[type]
+  v+='<section class="session '+type+'"><div><strong>'+venues[s.venue]+'</strong><b>'+label+'</b></div>'+
+   '<small>Gün '+(1+Math.floor(s.open/1440))+'　'+time(s.open)+' – '+time(s.close)+'</small>'
+  if(live)v+='<small>'+(c.date>lastStart(c,s)?'Seansı tamamlamak için yeterli süre kalmadı.':'Son başlama saati '+time(lastStart(c,s)))+'</small>'
+  for(const id of s.ids){
+   const {minutes,name,task}=blocks[id],done=t.done.includes(id)
+   const r=t.report?.[id]
+   const result=r?'✓ '+time(r.at)+' · '+(id==='stretch'?'4 hareket':id==='drill'?r.score+' gol':r.score+'/5'):'✓ Tamamlandı'
+   v+=live&&!done?box('routeTraining:'+id,name+' · '+minutes+' dk',task+' · Yol tarifi',icon('pin')):
+    '<div class="sessionItem"><span>'+name+'</span><b>'+(done?result:type==='excused'?'Muaf':'Eksik')+'</b></div>'
+  }
+  v+='</section>'
+ }
+ if(next&&next.open>c.date)v+=btn('camp','İdmana kadar dinlen · '+duration(next.open-c.date),'primary')
+ v+='<p>İki çalışmayı da belirtilen tesiste, seans bitmeden tamamla. Katılım hoca güvenini 2 puan artırır. Her eksik seans için güvenin '+trustCost+' puan düşer ve maç ücretinden %5 ('+cash(fine(c))+') kesilir.</p>'
+ return v+back('phone')
+}
+export function workout(w,c,venue){
+ const bike=w.kind==='bike',touch=w.kind==='touch',definition=blocks[w.kind]
+ const club=takesAttendance(c,w.kind,venue)
+ if(w.kind==='study')return btn('close',icon('close'),'glass pause','Çalışmayı bırak')+
+  '<section class="readPlay glass"><div class="cap">'+(w.issue?'Günün sorusu · ₺80':'Taktik çalışması')+'　<b id="setCount"></b></div>'+
+  '<div class="setCue"><b></b><span></span></div><small>Turuncular savunmada. Açık pas yolunu seç.</small>'+
+  '<div class="laneChoice">'+[1,2,3].map(i=>btn('passLane:'+(i-1),i+' · '+['Sol','Orta','Sağ'][i-1])).join('')+'</div></section>'
+ const instruction=touch?'Topu kaldır. Top düşerken her defasında bir kez dokun.':bike?'Basılı tutarak hızlan, bırakarak yavaşla. Yeşil aralıkta kal.':
+  w.stretch?'Esnemek için basılı tut. “Bırak” uyarısında başlangıç pozuna dön.':'Çömelmek için basılı tut. “Bırak” uyarısında doğrul.'
+ return btn('close',icon('close'),'glass pause','Antrenmanı bırak')+
+  '<section class="setGuide glass"><div class="cap">'+(club?'Takım idmanı':'Bireysel çalışma')+' · '+definition.minutes+' dk</div>'+
+  '<div class="setTitle"><strong>'+definition.name+'</strong><b id="setCount"></b></div>'+
+  '<div class="setSteps">'+('<i></i>').repeat(w.goal)+'</div><small>'+instruction+'</small>'+
+  '<div class="setCue"><b></b><span></span></div><div class="effort"><i></i><b></b></div>'+
+  '<button data-key="Space"><kbd>Boşluk</kbd><span>'+(touch?'Dokun':w.button)+'</span></button></section>'
 }
 export function profile(c){
  return title(roles[c.role][0]+' · '+rating(c)+' GEN',c.name)+row('Seviye '+c.level,c.xp+' / 100 XP')+meter(c.xp)+row('Gelişim puanı',c.sp)+
@@ -162,19 +217,21 @@ export function pitchKeys(layout=0,k=keyNames(layout),compact=false){
   ['İkinci oyuncuyla pres',k.finesse],['Sert pas',k.finesse+' + '+k.pass],['Plase',k.finesse+' + '+k.shoot],['Aşırtma',k.chip+' + '+k.shoot],
   ['Güçlü şut',k.power+' + '+k.shoot],['Yerden sert şut',k.shoot+' → '+k.shoot],['Şut iptali',k.shoot+' → '+k.pass],
   ['Kafa veya vole','Top gelirken '+k.shoot],['Topu öne aç','Ctrl + ok'],['Topu kaldır',k.flick],['Kamera',k.camera]])+
-  '<p>'+k.camera+' ile takip, tribün ve kafa kamerası arasında geçiş yap. Kafa kamerasında bakmak için sahayı sürükle.</p>'+
+  '<p>'+k.camera+' ile takip, tribün ve kafa kamerası arasında geçiş yap. Kafa kamerasında bakmak için sahayı sürükle. Topu kaybedersen mesafe okuna dokun.</p>'+
   '<h3>Çalımlar</h3><p>'+k.skill+' tuşuna bir kez dokunursan oyuncu pozisyona göre çalım seçer. Hareketi seçmek için tuşu basılı tutup oyuncunun baktığı yöne göre oklara dokun.</p>'+
   table([['Vücut çalımı','Yana dokun'],['Tabanla kaydır','Yana basılı tut'],['Makas','İleri → yan'],['Topuktan topuğa','İleri → geri'],['Geri çek','Geri'],['Rulet','Geri → yan'],['Elastiko','Yan → ileri'],['Çift iç','Yan → ters yan'],['V dönüşü','Geri → ileri']])
  return '<div class="planHead"><b>Maç klavyesi</b></div><div class="planTabs" role="group" aria-label="Maç klavyesi">'+tabs+'</div>'+
   (compact?'<details class="matchKeys"><summary>Pas '+k.pass+'　 Şut '+k.shoot+'　 Sprint '+k.run+'</summary>'+basics+extras+'</details>':basics+extras)
 }
 export function lineup(c,quick,layout,keys,live=false){
- const atKickoff=skip({...c})
+ const atKickoff=quick||live?c:skip(structuredClone(c))
+ const missed=(atKickoff.training?.missed.length||0)-(c.training?.missed.length||0)
  return title(live?'Maç duraklatıldı':quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta',live?'Taktikler':'Maç günü')+
  '<div class="lineupGrid"><div>'+fixture(c)+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
  btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
  (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
+ (!quick&&!live&&atKickoff.training?.deduction?'<p class="penalty">'+(missed?'Şimdi maça geçersen '+missed+' seansı kaçırırsın. Güven −'+missed*trustCost+'. ':'')+'Toplam ücret kesintisi '+cash(atKickoff.training.deduction)+'.</p>'+(missed?btn('trainingPlan','Antrenman programını aç','sub'):''):'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
  (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
 }
@@ -183,7 +240,9 @@ export function matchHUD(m){
  const team=c=>'<span style="border-color:'+c[2]+'">'+c[0]+'</span>'
  return '<div id="sequence" hidden><strong></strong><div id="fixtureBar">'+team(home)+'<b>VS</b>'+team(away)+'</div>'+btn('skipFilm','Geç <kbd>Boşluk</kbd>','glass')+'</div>'+
  '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Hareket et veya pas ver · Güç için basılı tut</div>'+btn('pause',icon('pause'),'glass pause')+
- '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+touch(true)
+ '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+
+ '<div id="headHUD" hidden>'+btn('faceBall','<i></i><span></span>','findBall','Topa dön')+
+ '<i class="farBall"></i><span class="passNumber"></span><i class="headPower"><i></i></i></div>'+touch(true)
 }
 export function matchTips(k,phase){
  const defending=phase==='defend',ask=phase==='off',incoming=phase==='receive'
@@ -246,7 +305,7 @@ export function results(c,r,quick,clips=[]){
  '<div class="resultBody">'+(clips.length?highlights(c,r,clips):'')+'<div>'+
  (allGoals?'':goalList(c,r))+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
- (quick?'':row('Gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
+ (quick?'':(r.deduction?row('Devamsızlık kesintisi','−'+cash(r.deduction)):'')+row('Net gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
  '</div></div>'+btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
 }
 export function contracts(c){

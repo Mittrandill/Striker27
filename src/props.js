@@ -1,5 +1,6 @@
 import {T,group,box,ell,cyl,beam,blob,flat,mat,label,poster,tex,glow,batch,PI,tau,sin,cos,random} from './engine.js'
 import {catalog,colors} from './data.js'
+import {spinBike,weightBench} from './gym-equipment.js'
 import {rug,worktop,breakfastBar,ironCot,compactKitchen} from './interior-details.js'
 const metal='#26292b',wood='#95603d',white='#efe7d7',gold='#b48d4f'
 export {palm as plant} from './foliage.js'
@@ -172,19 +173,8 @@ export function furniture(p,row,c,editing=false){
   if(c.lamps)glow(q,0,1.47,0,1.6,1.54,'#ffb760')
   break
  case 'ball':B(.39,.51,.39,0,.255,0,cc);ball(q,0,.68,0,.168);break
- case 'weights':
-  legs(.34,.196,.43);B(1,.14,.47,0,.48,0,cc,.06)
-  for(const s of [-1,1]){
-   B(.04,1.1,.05,s*.47,.55,-.32,metal)
-   for(let j=0;j<3;j++)cyl(q,.205,.205,.064,s*(.565+.068*j),1.112,-.32,metal,20).rotation.z=PI/2
-  }
-  cyl(q,.021,.021,1.58,0,1.113,-.32,'#9fa1a2').rotation.z=PI/2;break
- case 'bike':
-  for(const s of [-1,1])B(.75,.077,.124,0,.055,s*.52,metal)
-  beam(q,[0,.08,.52],[0,1.21,-.44],.057,cc)
-  beam(q,[0,.1,-.52],[0,.91,.27],.048,metal)
-  B(.28,.1,.34,0,.925,.26,metal);B(.57,.047,.08,0,1.23,-.44,metal)
-  cyl(q,.277,.277,.093,0,.353,-.22,metal,24).rotation.z=PI/2;break
+ case 'weights':weightBench(q,cc);break
+ case 'bike':spinBike(q,cc);break
  }
  batch(q);return q
 }

@@ -1,4 +1,5 @@
 import {homeDestination} from './career.js'
+import {blocks} from './training.js'
 import {swimStops} from './swimming.js'
 import {circuit} from './open-water.js'
 import {course} from './cycle-trial.js'
@@ -17,8 +18,9 @@ import {title,box,icon,back} from './ui.js'
 
 export const destinations=[
  ...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
- ['court','Kulüp · Şut antrenmanı',-120,-16.5],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
- ['igde','İğde Parkı',130,-8]
+ ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
+ ['igde','İğde Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
+ ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z]
 ]
 export function addresses(c){
  return destinations.map(p=>p[0]==='home'?homeDestination(c):p[0]==='cycle'?bikeDestination(c):p[0]==='car'?carDestination(c):p)

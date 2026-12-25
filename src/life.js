@@ -25,13 +25,18 @@ function tabby(t){
   }
  }
  blob(p,0,.015,0,.59,.928,.77);batch(p,true)
- t.world.hotSpot(-5.64,-16.28,'cat','Tarçın’ı sev',1.83)
- return (time,c)=>{
-  const dist=hypot(c.x+5.64,c.z+16.28)
+ t.world.hotSpot(p.position.x,p.position.z,'cat','Tarçın’ı sev',1.83)
+ return (time,dt,c)=>{
+  const dx=c.x-p.position.x,dz=c.z-p.position.z,dist=hypot(dx,dz)
   p.visible=dist<24
-  const pet=time<t.greet
-  head.rotation.y=dist<3?Math.atan2(c.x+5.64,c.z+16.28):sin(time*.82)*.5
-  head.rotation.x=pet?-.35+.24*sin(7*time):dist<3?-.29:.04
+  const pose=t.world.recovery,pet=pose?.id==='cat'
+  const yaw=pet?pose.yaw+PI:Math.atan2(dx,dz)
+  // Turn with the player instead of twisting the neck all the way around.
+  if(pet)p.rotation.y=yaw
+  else if(dist<3)p.rotation.y+=arc(p.rotation.y,yaw)*(1-Math.exp(-dt*5.4))
+  head.rotation.y=pet?.13*sin(14*pose.progress):dist<3?max(-.84,min(.84,arc(p.rotation.y,yaw))):sin(time*.82)*.5
+  head.rotation.x=pet?-.36+.14*sin(27*pose.progress):dist<3?-.29:.04
+  head.position.y=.352+(pet?.015*sin(27*pose.progress):0)
   tail.rotation.z=(pet?.79:.44)*sin(time*(pet?6:1.94))
  }
 }
@@ -101,7 +106,7 @@ export function residents(t){
  })
  const cat=tabby(t),doves=Array.from({length:9},(_,i)=>dove(t,i))
  return (dt,time,c)=>{
-  cat(time,c)
+  cat(time,dt,c)
   for(const bird of doves)bird(time,dt,c)
   for(const [i,v] of people.entries()){
    const {o}=v

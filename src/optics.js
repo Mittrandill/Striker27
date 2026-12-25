@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js'
+import {headProjection} from './head-view.js'
 
 const vertexShader=`
  varying vec2 coords;
@@ -78,13 +79,10 @@ const ambient=space+`
 const resolve=`
  uniform float detail;
  uniform float headLens;
- // A rectilinear lens stretches a ball near the bottom of a wide
- // head view. Keep all four frame edges and straight goalposts, and
- // spend more pixels on the central part of each angular field.
+ ${headProjection}
  vec2 samplePoint(){
    if(headLens==0.)return coords;
-   vec2 p=coords*2.-1.;
-   return .5+.5*p*(1.-headLens)/(1.-headLens*p*p);
+   return headSample(coords*2.-1.,headLens);
  }
  vec3 reconstruct(vec2 uv){
    vec3 c=texture2D(base,uv).rgb;
@@ -153,7 +151,8 @@ function quad(fragmentShader,uniforms,q){
 }
 function resolveLens(u,cam,scale){
  u.headLens.value=cam.userData.headLens||0
- u.detail.value=Math.min(.86,3.5*(1-scale)+.92*u.headLens.value)
+ if(cam.userData.headGate)u.headGate.value.copy(cam.userData.headGate)
+ u.detail.value=Math.min(.86,3.5*(1-scale)+.48*u.headLens.value)
 }
 export class Optics{
  constructor(renderer,q){
@@ -170,7 +169,7 @@ export class Optics{
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
    const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
    this.contact=quad(ambient,view,q)
-   this.lens=quad(composite,{...view,base,headLens:{value:0},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.lens=quad(composite,{...view,base,headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
    this.size=new T.Vector2()
  }
  draw(renderer,scene,cam,scale=1){
@@ -216,7 +215,7 @@ export class Scaler{
       gl_FragColor=vec4(reconstruct(samplePoint()),1.);
       #include <colorspace_fragment>
     }
-  `,{base:{value:this.color.texture},headLens:{value:0},detail:{value:0},px:{value:new T.Vector2()}},0)
+  `,{base:{value:this.color.texture},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},px:{value:new T.Vector2()}},0)
  }
  draw(renderer,scene,cam,scale){
   if(scale===1&&!cam.userData.headLens)return renderer.render(scene,cam)

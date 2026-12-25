@@ -434,36 +434,11 @@ export function footballPose(o,p,m,ball){
  }
 }
 
-// Rocketbox facial controls are in the head's local frame. Its X axis
-// points up and Z points across the face. Always offset the bind pose.
-function faceControls(b){
- const parts=sides.map(side=>{
-  const names=['InnerEyebrow','OuterEyebrow','MouthCorner','Cheek','EyeBlinkBottom']
-  return names.map(name=>{
-   const bone=b[side+name]
-   return {bone,rest:bone.position.clone()}
-  })
- })
- const jaw=b.MJaw.quaternion.clone(),lip=b.MUpperLip.position.x
- return (smile,strain,disbelief,open)=>{
-  b.MJaw.quaternion.copy(jaw)
-  b.MJaw.rotateZ(.135*open)
-  b.MUpperLip.position.x=lip+.0026*open
-  for(const [inner,outer,mouth,cheek,lid] of parts){
-   inner.bone.position.x=inner.rest.x+.0048*disbelief-.003*strain
-   outer.bone.position.x=outer.rest.x+.003*smile-.002*disbelief
-   cheek.bone.position.x=cheek.rest.x+.0035*smile
-   mouth.bone.position.x=mouth.rest.x+.0058*smile-.0038*disbelief
-   mouth.bone.position.z=mouth.rest.z*(1+.11*smile)
-   lid.bone.position.x+=.0019*(smile+strain)
-  }
- }
-}
 
 export function playerReaction(o,p,m,event){
  const b=o.bones
- if(!b?.MJaw)return
- const face=o.faceControls??=faceControls(b)
+ const face=o.faceControls
+ if(!face)return
  const t=m.clock
  const joy=m.celebrate>0&&p.side===m.goalSide
  const lift=m.celebrate>0?clamp((t-m.goalTime-.09)*3.2,0,1):0
@@ -473,8 +448,9 @@ export function playerReaction(o,p,m,event){
  const hurt=m.foul?.victim===p||p.action?.kind==='stumble'
  const strain=clamp(hurt?.98:p.save?.extend||hypot(p.vx,p.vz)/9+m.charge*(p===m.owner?.83:0),0,1)
  const frown=max(regret,joy?0:lift)
- const breathe=.12+.09*sin(t*5+p.j)
- face(smile,strain,frown,max(smile*(.7+.29*sin(t*10)),.46*frown,strain*(.4+breathe)))
+ const breath=.5+.5*sin(t*(3.1+.36*(p.j%4))+p.j)
+ const effort=max(strain,.7*o.motion.fatigue)
+ face(smile,effort,frown,max(smile*(.7+.29*sin(t*10)),.46*frown,effort*(.36+.28*breath)))
  if(p.save||p.cradle||p.action||p===m.owner||m.celebrate)return
  if(regret>0&&hypot(p.vx,p.vz)<3.8){
   o.tilt(o.head,-.24*regret,.17*sin(t*12)*regret,0)
@@ -530,9 +506,10 @@ export function animateFootballer(o,p,m,ball,event,dt,snap=false){
  if(o.motion){
   const dx=b.x-p.x,dz=b.z-p.z,d=hypot(dx,dz)
   o.motion.glance=clamp((dx*cos(p.face)-dz*sin(p.face))*.152/max(.85,d),-.124,.124)
-  o.motion.dip=clamp((1.6-b.y)*.17/max(1.5,d),-.105,.135)
+  o.motion.dip=clamp((1.6-b.y)*.128/max(1.5,d),-.1,.086)
   o.motion.windup=p===m.me?m.charge:0
   o.motion.effort=p.push
+  o.motion.fatigue=p===m.me?clamp(1-(m.stamina??95)/95,0,1):p.fatigue||0
   o.motion.brake=p.brake
   o.motion.strikeFoot=p.dribbleFoot||-1
   o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0

@@ -98,7 +98,7 @@ export function movement(root,actor,bones,aim){
  }
  // Solve the two-link chain with the knee pole pointing forward. Only
  // joint angles change, so the mesh keeps its own femur and shin lengths.
- function plant(l,x,y,z,pitch,weight){
+ function plant(l,x,y,z,pitch,weight,turnout=0){
   const {thigh,shin,foot,toe,a,b,sign}=l
   const h=point(thigh)
   x-=h.x;y-=h.y;z-=h.z
@@ -106,11 +106,22 @@ export function movement(root,actor,bones,aim){
   const along=(a*a-b*b+reach*reach)/(2*reach)
   const bend=sqrt(max(0,a*a-along*along))/max(.001,hypot(y,z))
   const k=along/distance
-  const kx=x*k,ky=y*k+z*bend,kz=z*k-y*bend
+  let kx=x*k,ky=y*k+z*bend,kz=z*k-y*bend
+  if(turnout){
+   // Rotate the knee pole around the hip-to-ankle axis. The pole stays
+   // perpendicular to the leg and the ankle stays on its original target.
+   const side=sign*sin(turnout)*bend/distance,forward=cos(turnout)*bend
+   kx+=(y*y+z*z)*side
+   ky=y*k+z*forward-x*y*side
+   kz=z*k-y*forward-x*z*side
+  }
   aim(thigh,shin,kx,ky,kz,weight)
   const extend=reach/distance
   aim(shin,foot,x*extend-kx,y*extend-ky,z*extend-kz,weight)
-  if(toe)aim(foot,toe,sign*.082,sin(pitch-.625),cos(pitch-.625),weight)
+  if(toe){
+   const a=sign*turnout*.52,f=cos(pitch-.625),out=sign*.082
+   aim(foot,toe,out*cos(a)+f*sin(a),sin(pitch-.625),f*cos(a)-out*sin(a),weight)
+  }
  }
  function arms(l,angle,elbow,weight,out=.145){
   aim(l.arm,l.fore,l.sign*out,-cos(angle),sin(angle),weight)
@@ -276,8 +287,8 @@ export function movement(root,actor,bones,aim){
    plant(l,foot.x,foot.y+.202*depth*lift,foot.z+.065*depth*lift,-.22*lift,1)
   }
  }
- function plantFoot(side,x,y,z,pitch,weight){
-  plant(limbs[side>0?0:1],x,y,z,pitch,weight)
+ function plantFoot(side,x,y,z,pitch,weight,turnout){
+  plant(limbs[side>0?0:1],x,y,z,pitch,weight,turnout)
  }
  // A quick pass, shield or first touch can replace the running pose in
  // one tick. Limit the angular speed of the whole arm as a chain, so a
