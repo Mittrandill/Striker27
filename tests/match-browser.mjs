@@ -3,12 +3,12 @@ import {readFileSync} from 'node:fs'
 
 export async function matchBrowser(page,pic){
  // Render the actual samples off-device, through the game compressor.
- const files=Object.fromEntries(['terrace','supporters','pressure','save','close','gasp','roar','away','field'].map(name=>
+ const files=Object.fromEntries(['terrace','supporters','pressure','save','close','gasp','roar','away','field','spiker'].map(name=>
   [name,'data:audio/mpeg;base64,'+readFileSync('art/stadium/'+name+'.mp3').toString('base64')]))
  const mixLevels=await page.evaluate(async ({code,files})=>{
   const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,hz*79,hz)}
+   constructor(){super(2,hz*87,hz)}
    async resume(){}
   }
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
@@ -38,7 +38,12 @@ export async function matchBrowser(page,pic){
    [58,()=>mix.sound('save')],[60.5,()=>mix.sound('nearMiss')],
    [61,()=>mix.sound('goal',mix.fanReaction({...game,cam:1},'goal',1))],
    [64,()=>mix.sound('goal',mix.fanReaction({...game,cam:1,minute:89},'goal',0))],
-   [68,()=>mix.listen(muted)],[70,()=>mix.music('result')],[71,()=>mix.music('result')]
+   [68,()=>mix.listen(muted)],[70,()=>mix.music('result')],[71,()=>mix.music('result')],
+   [79,()=>{mix.music('menu');mix.listen({...muted,music:0})}],
+   [79.25,()=>{mix.music('match');mix.comment(...mix.lines.shot,2)}],
+   [79.65,()=>mix.comment(...mix.lines.lead,5)],
+   [80.1,()=>{if(mix.comment(...mix.lines.press,1))throw Error('overlapping commentary')}],
+   [83,()=>mix.listen({...muted,commentary:0})],[84,()=>mix.comment(...mix.lines.goal,5)]
   ]
   const waits=events.map(([t])=>ctx.suspend(t))
   const rendering=ctx.startRendering()
@@ -58,16 +63,18 @@ export async function matchBrowser(page,pic){
     paused:peak(43,44),resume:rms(45,46),masterOff:peak(47,48),fansOff:peak(49,51),
     contacts:[51,52,53,54,56].map(t=>peak(t,t+.3)),
     hush:rms(26,28),save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),home:rms(65,67),
-    whistles:[70,70.31,70.72].map(t=>peak(t,t+.28)),end:peak(72,79),max:peak(0,79)
+    whistles:[70,70.31,70.72].map(t=>peak(t,t+.28)),end:peak(72,79),max:peak(0,87),
+    speech:rms(80.25,82),mutedSpeech:peak(84,87)
    }
   })
- },{code:readFileSync('src/audio.js','utf8')+'\n'+readFileSync('src/atmosphere.js','utf8'),files})
+ },{code:['audio','atmosphere','commentary'].map(n=>readFileSync('src/'+n+'.js','utf8')).join('\n'),files})
  for(const m of mixLevels){
   assert.ok(m.floor>.008&&m.calm>.015&&m.resume>.015,'continuous crowd through loops and resume')
   assert.ok(m.box>m.calm*1.15&&m.goal>m.box*1.2,'crowd should build under pressure and peak at a goal')
   assert.ok(m.paused<.00001&&m.masterOff<.00001&&m.fansOff<.00001)
   assert.ok(m.max<.92&&m.save>.005&&m.miss>.005&&m.away>.005)
   assert.ok(m.hush<m.calm*.8&&m.whistles.every(x=>x>.01)&&m.end<.00001)
+  assert.ok(m.speech>.025&&m.mutedSpeech<.00001)
   const [pass,shot,,far,off]=m.contacts
   assert.ok(shot>pass&&pass>.003&&shot>far&&off<.00001)
  }
@@ -106,6 +113,10 @@ export async function matchBrowser(page,pic){
  await pic('match-plan-mobile',230)
  await page.setViewportSize({width:1080,height:675})
  await click('startmatch')
+ await page.waitForSelector('#sequence')
+ await pic('teams-walkout',750)
+ await page.keyboard.press('Space')
+ await page.waitForSelector('#kickoff')
  await page.waitForSelector('#score')
  await page.waitForFunction(()=>window.fanLoops===2)
  assert.ok((await page.locator('#keys').innerText()).includes('Oklar'))
@@ -137,7 +148,15 @@ export async function matchBrowser(page,pic){
  assert.equal(await slider.inputValue(),'30')
  assert.equal(await page.locator('#pitchVolume').inputValue(),'78')
  await page.locator('#pitchVolume').fill('52')
+ assert.equal(await page.locator('#commentary').inputValue(),'62')
+ await page.locator('#commentary').fill('42')
+ await page.locator('#ceremony').uncheck()
+ await page.locator('#replays').uncheck()
  await slider.fill('18');await click('saveopts')
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')))
+ assert.equal(saved.commentary,42)
+ assert.equal(saved.ceremony,false)
+ assert.equal(saved.replays,false)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).crowd),18)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).pitchVolume),52)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).ambience),64)

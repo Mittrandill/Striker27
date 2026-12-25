@@ -12,9 +12,11 @@ import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
 import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
+import {ceremony} from './ceremony.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
-import {sound,listen,music,engineSound,loadStands,updateStadium} from './audio.js'
+import {sound,listen,music,engineSound,loadStands,updateStadium,comment,stopComment} from './audio.js'
+import {Commentator} from './commentary.js'
 import matchClips from './match-clips.js'
 import {fanReaction} from './atmosphere.js'
 import {espresso,held as handItem,hold,itemName,sip,transfer,capacity} from './belongings.js'
@@ -572,18 +574,45 @@ function point(e){
 function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
+let commentator
 function startmatch(){
  const ready=loadStands(matchClips)
  if(!quick){sim.skip(c);save()}
  transition(()=>{
   world=null;change('match')
   setup(opts.quality);match=new Match(profile,gameEvent,opts.seconds,quick)
-  field=new Field(match);pane.innerHTML=ui.matchHUD();updateScore()
+  commentator=new Commentator(match,comment)
+  field=new Field(match);pane.innerHTML=ui.matchHUD(match);updateScore()
   music('match')
-  ready?.then(()=>{if(state==='match'&&!modal&&match.awaiting)sound('whistle')})
+  if(match.start===0&&opts.ceremony!==false){
+   field.intro=0;sequence('Boğaz Arena');ceremony(field,0)
+  }
+  const currentMatch=match
+  ready?.then(()=>{
+   if(state!=='match'||match!==currentMatch||modal||!match.awaiting)return
+   if(field.intro==null)sound('whistle')
+  })
  })
 }
+function sequence(label){
+ release()
+ $('#sequence strong').textContent=label
+ $('#fixtureBar').hidden=field.intro==null
+ $('#sequence').hidden=false
+}
+function skipFilm(){
+ if(state!=='match'||modal)return
+ stopComment()
+ if(field.intro!=null){
+  field.intro=null
+  field.ball.visible=field.shadow.visible=true
+  for(const o of field.humans)o.root.visible=true
+  sound('whistle')
+ }else if(!field.replay.playing)return
+ release();field.resume();$('#sequence').hidden=true;updateScore()
+}
 function gameEvent(type,data){
+ commentator.event(type,data)
  if(type==='end'){
   endMatch(data)
  }else if(type==='info')toast(data)
@@ -676,6 +705,7 @@ function action(key){
  if(!key||busy)return
  if(state==='life'&&!modal&&world?.auto?.busy)return
  const [id,n,o]=key.split(':'),i=+n
+ if(id==='skipFilm')return skipFilm()
  const on=started
  started=true;listen(opts)
  if(!['rep','sound','vehicle'].includes(id))sound('go')
@@ -788,12 +818,18 @@ function action(key){
    Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,rain:+$('#rainVolume').value,crowd:+$('#crowdVolume').value,sound:$('#sound').checked})
    opts.pitchVolume=+$('#pitchVolume').value
    opts.ambience=+$('#stadiumVolume').value
+   opts.commentary=+$('#commentary').value
+   opts.ceremony=$('#ceremony').checked
+   opts.replays=$('#replays').checked
    write('options',opts);listen(opts)
    dismiss()
    if(state==='menu')renderHome()
    else if(old!==opts.quality){
     setup(opts.quality)
-    if(match)field=new Field(match);else world=new World(c)
+    if(match){
+     field=new Field(match)
+     $('#sequence').hidden=true
+    }else world=new World(c)
    }
    return
   }
@@ -932,6 +968,11 @@ function key(k,down){
 }
 document.addEventListener('keydown',e=>{
  if(state==='match'&&!modal&&!busy&&e.code!=='Escape'&&e.code!=='F3'&&!e.altKey&&!e.metaKey){
+  if(field.intro!=null||field.replay.playing){
+   e.preventDefault()
+   if(!e.repeat&&(e.code==='Space'||e.code==='Enter'))skipFilm()
+   return
+  }
   if(e.ctrlKey&&!e.code.startsWith('Arrow'))return
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()
   if(!e.repeat)keyboard(match,opts.layout,e.code,true,e.ctrlKey)
@@ -1034,8 +1075,23 @@ function tick(ms){
    for(let i=0;i<frames;i++)world.update(dt/frames,keys,clock)
  }
  if(state==='match'&&!busy&&!modal){
-   match.update(dt)
-   field.move(dt);updateStadium(field.crowd);updateScore()
+   const replay=field.replay
+   if(field.intro!=null){
+    if(field.intro>.35&&field.intro<1.6&&!commentator.history.has('intro'))commentator.say('intro',2)
+    if(!ceremony(field,dt))skipFilm()
+   }else if(replay.playing){
+    const elapsed=replay.clock-replay.start
+    if(elapsed>.28&&elapsed<.72)commentator.say('replay',2,20)
+    if(!field.playback(dt))skipFilm()
+   }else{
+    match.update(match.celebrate>0&&match.celebrate<1.7?dt*.72:dt)
+    commentator.update()
+    field.move(dt);updateStadium(field.crowd);updateScore()
+    if(replay.goal&&match.celebrate<=0){
+     if(opts.replays===false)replay.clear()
+     else if(replay.begin())sequence('Tekrar  ·  0,55×')
+    }else if(opts.replays!==false)replay.record(match)
+   }
  }
  if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)
  modeBefore=state

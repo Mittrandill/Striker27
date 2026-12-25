@@ -7,5 +7,6 @@ import save from '../art/stadium/save.mp3'
 import close from '../art/stadium/close.mp3'
 import gasp from '../art/stadium/gasp.mp3'
 import field from '../art/stadium/field.mp3'
+import spiker from '../art/stadium/spiker.mp3'
 
-export default {terrace,supporters,pressure,roar,away,save,close,gasp,field}
+export default {terrace,supporters,pressure,roar,away,save,close,gasp,field,spiker}

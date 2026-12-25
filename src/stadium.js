@@ -1,11 +1,12 @@
 import {T,V,cam,scene,light,group,box,cyl,beam,floor,flat,human,canvasMat,poster,blob,batch,PI,sin,cos,hypot,min,max} from './engine.js'
 import {scoreboards,tiers,pitchside,floodlights} from './arena.js'
 import {atmosphere} from './atmosphere.js'
+import {GoalReplay,replayNodes,replayView} from './replay.js'
 import {clubs,clamp} from './data.js'
 import {Weather} from './weather.js'
 import {ball} from './props.js'
 import {pitch,flashlights,terrace} from './pitch.js'
-import {footballPose,makeOfficial,moveOfficial} from './football-motion.js'
+import {footballPose,playerReaction,makeOfficial,moveOfficial} from './football-motion.js'
 const white='#ffffff'
 function markings(){
  return canvasMat(2048,3072,(q,w,h)=>{
@@ -162,7 +163,21 @@ export class Field{
   this.ball=ball(scene,0,.135,0,.125)
   this.rollAxis=V();this.rotationStep=new T.Quaternion()
   this.shadow=blob(scene,0,.027,0,.72,.62,.83)
+  for(const i of [0,11]){
+   const o=this.humans[i]
+   if(o.bones){o.pivot=group(o.root);o.pivot.add(o.actor)}
+  }
   this.aim=V();this.move(0,true)
+  this.replay=new GoalReplay(replayNodes(this))
+ }
+ playback(dt){
+  if(!this.replay.advance(dt))return false
+  replayView(this,cam)
+  return true
+ }
+ resume(){
+  this.replay.restore()
+  this.move(0,true)
  }
  move(dt,snap=false){
   const m=this.m,f=m.me,b=m.ball
@@ -215,6 +230,7 @@ export class Field{
     const pose=m.celebrate>0&&m.celebrant===p&&!o.bones?'cheer':!o.bones&&p.save?'dive':''
     o.animate(dt,pace,p.action?0:p.kick/.38,pose,m.clock)
     footballPose(o,p,m,this.ball)
+    playerReaction(o,p,m,this.reaction)
   })
   this.marker.position.set(f.x,2.21+.044*sin(m.clock*4),f.z)
   const speed=hypot(b.vx,b.vz)
@@ -232,9 +248,11 @@ export class Field{
    pos=V(clamp(b.x+5.2,-8,8),2.94,m.goalSide?44:-44)
    aim=V(b.x,1.23,b.z)
   }else if(m.celebrate>0){
-   const p=m.celebrant,a=p.face+m.goalFlank*(.74-m.celebrate*.68)
-   pos=V(p.x+4.7*sin(a),1.54+y*.08,p.z+4.7*cos(a))
-   aim=V(p.x,1.09,p.z)
+   const p=m.celebrant,q=m.partners[0],near=hypot(p.x-q.x,p.z-q.z)<2.4
+   const radius=(near?3.12:2.38)+y*.16
+   const angle=m.goalFlank*(1.03+m.celebrate*.32)
+   pos=V(p.x+radius*sin(angle),1.37+y*.05,p.z+p.dir*radius*cos(angle))
+   aim=V(p.x+(near?.32*(q.x-p.x):0),1.29,p.z+(near?.32*(q.z-p.z):0))
   }else if(m.dead&&!m.cam){
    const d=m.dead,dir=d.taker.dir,s=Math.sign(d.x)||1
    if(d.kind==='throw'){

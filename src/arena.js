@@ -234,10 +234,20 @@ export function pitchside(side,d,j,m){
  if(j!==1)return
  shelter(side,-11,-d+2.61,clubs[m.c.club])
  shelter(side,11,-d+2.61,clubs[m.foe])
- box(side,5.1,2.91,1.32,0,1.44,-d-.69,dark)
- box(side,5.38,.24,1.64,0,2.96,-d-.69,steel)
+ box(side,5.1,2.91,.14,0,1.44,-d-3.19,dark)
+ box(side,5.38,.24,3.45,0,2.96,-d-1.53,steel)
+ box(side,5.1,.064,4.9,0,.089,-d-.84,navy)
+ const entry=canvasMat(1024,106,(c,w,h)=>{
+  c.fillStyle=navy;c.fillRect(0,0,w,h)
+  c.fillStyle='#effaff';c.font='italic 900 64px Arial';c.textAlign='center'
+  c.fillText('B O Ğ A Z    A R E N A',512,76)
+ })
+ poster(side,5.12,.53,0,2.71,-d+.23,entry)
  for(const s of [-1,1]){
-  box(side,.14,2.97,1.5,s*2.56,1.52,-d-.61,steel)
+  box(side,.18,2.97,3.31,s*2.56,1.52,-d-1.48,steel)
+  box(side,.08,.23,3.21,s*2.42,1.28,-d-1.46,clubs[s===1?m.c.club:m.foe][2])
+  box(side,.048,.05,3.18,s*2.41,.33,-d-1.47,flat('#9fe6ef',1.6))
+  for(let i=0;i<3;i++)box(side,.1,.06,.86,s*1.43,2.77,-d-.61-i,flat('#f7ffff',2))
   box(side,.049,2.47,.14,s*2.33,1.26,-d+.011,flat('#abefff',2))
   box(side,11,.02,.066,s*11,.018,-d+4.18,'#ecefe4')
  }

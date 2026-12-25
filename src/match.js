@@ -75,6 +75,7 @@ export class Match{
  }
  reset(team){
   this.celebrate=0
+  this.partners=null
   this.owner=this.call=null;this.turnover=-Infinity
   this.netImpact=this.tactics=this.foul=this.dead=this.offside=null
   for(const o of this.officials)o.signal=null
@@ -328,6 +329,7 @@ export class Match{
   const lift=chip?clamp(time*5.25+.29+power*.91,4.1,9.3):
    driven?.55+power*1.31:clamp(time*4.94+(power-.33)*2.8+max(0,power-.84)*7,.4,8.7)
   this.give(p,x+spread+p.dir*bend,p.dir*52.5,pace,lift,'shot')
+  this.lastShot={player:p,time:this.clock}
   this.ball.spin=spin
   this.ball.dip=driven?2.9:chip?-.42:placed?.21:.81*power
   this.ball.rollSpeed=pace*(chip?-.24:driven?.48:placed?.09:.23)
@@ -353,6 +355,7 @@ export class Match{
  goalStep(dt){
   this.celebrate-=dt
   const b=this.ball,winner=this.celebrant,elapsed=this.clock-this.goalTime
+  const [first,second]=this.partners
   flight(b,dt,true)
   const before=this.netImpact
   netContact(this,dt)
@@ -363,8 +366,13 @@ export class Match{
    p.bump*=Math.exp(-dt*8)
    const join=p.side===this.goalSide&&p.j&&elapsed>.17+p.j*.009
    if(join&&p===winner){
-    const dx=24*this.goalFlank-p.x,dz=p.dir*43-p.z
-    this.move(p,dx,dz,min(4.35,hypot(dx,dz)*1.6),dt)
+    const dx=this.partyX-p.x,dz=this.partyZ-p.z
+    const meet=elapsed>1.19&&dist(first,p)<3.2
+    this.move(p,dx,dz,min(4.85,hypot(dx,dz)*2.9),dt,meet?first:null)
+   }else if(join&&(p===first||p===second)){
+    const dx=this.partyX+(p===first?.47:-1.15)*this.goalFlank-p.x
+    const dz=this.partyZ+(p===first?-.78:.29)*winner.dir-p.z
+    this.move(p,dx,dz,min(7.5,hypot(dx,dz)*3.8),dt,winner)
    }else if(join&&dist(p,winner)<18){
     const dx=winner.x-p.x,dz=winner.z-p.z
     this.move(p,dx,dz,clamp((hypot(dx,dz)-1.3)*2,0,5.8),dt,winner)
@@ -609,6 +617,12 @@ export class Match{
    this.goalTime=this.clock
    this.celebrant=this.scorer.side===attacking?this.scorer:this.players[11*attacking+10]
    this.goalFlank=sign(this.celebrant.x)||sign(b.x)||1
+   const leader=this.celebrant
+   this.partyX=clamp(leader.x+this.goalFlank*4.3,-30,30)
+   this.partyZ=clamp(leader.z+leader.dir*1.2,-48,48)
+   this.partners=this.players.filter(p=>p.side===attacking&&p.j&&p!==leader)
+    .sort((a,b)=>dist(a,leader)-dist(b,leader)).slice(0,2)
+   this.celebration=(this.result.scoring.length-1)%3
    this.charge=0;this.queued=null
    for(const p of this.players)p.challenge=p.protect=null
    if(this.scorer===this.me&&attacking===0){this.result.goals++;this.result.note+=1.54}

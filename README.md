@@ -121,6 +121,12 @@ Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül,
 
 Pas, şut, sekme ve kaleci temaslarının sesi topun hızına, mesafeye ve kameranın yönüne göre değişir. [Maç kayıtları](art/stadium/README.md) oyuna gömülüdür ve çevrimdışı çalışır.
 
+**Maç yayını** • İlk 11’de başladığında takımlar hakemlerle birlikte tünelden çıkar ve orta sahada dizilir. Seremoniyi ve gol tekrarını **Boşluk**, **Enter** veya ekrandaki **Geç** düğmesiyle atlayabilirsin. Ayarlar’da **Maç öncesi seremoni** ve **Gol tekrarları** ayrı ayrı kapatılabilir.
+
+**Türkçe spiker** • Anlatım, maçtaki pozisyona ve skora göre seçilen 30 kayıtlı replikten oluşur. Ayarlar’daki **Türkçe spiker** başlangıçta %62 düzeyindedir. Sıfıra getirirsen anlatım kapanır ve taraftarların sesini duymaya devam edersin.
+
+**Gol sevinci ve tekrar** • Golcüye yaklaşan arkadaşları sevinç hareketlerine katılır. İki oyuncu birbirine yetişirse çak yapabilirler. Golün hemen öncesi ve topun ağlara girişi iki açıdan 0,55 hızda gösterilir. Görüntü gerçek pozisyondaki oyuncu ve top hareketlerinden alınır. Tekrar sırasında maç saati ve oyun durur.
+
 **Tribünler ve gol anı** • Kornerde ve kaleye yakın serbest vuruşlarda taraftarın sesi yükselir. Penaltı atıcısı topa koşarken tribünler sessizleşir. Yayın kamerasında deplasman taraftarını sağdaki kale arkasından duyarsın. Maçın sonlarına doğru skoru eşitleyen veya takımı öne geçiren gollerde taraftarlar daha uzun süre sevinir. Son düdükten sonra tribün sesi yavaşça azalır.
 
 Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki bantta kulüp, dakika ve forma numarası görünür. Oynadığın maçların sonuç ekranında golleri ve her golden sonraki skoru sırayla görebilirsin. Kendi kalene attığın goller ayrıca belirtilir.

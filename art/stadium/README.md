@@ -1,6 +1,8 @@
 # Maç sesleri
 
-Bu dizindeki sesler [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındaki Freesound kayıtlarından kesildi. Kayıtların ses seviyesi ve frekans dengesi ayarlandı. Tribün sesleri stereo, sahadaki temaslar ise kameraya göre konumlandırılmak üzere mono olarak saklanıyor.
+`spiker.mp3` için oyuna özel 30 Türkçe replik ElevenLabs üzerinden Atakan sesiyle kaydedildi. Repliklerin başlangıç ve bitiş süreleri `src/commentary.js` dosyasındadır. Spiker kaydı aşağıdaki CC0 arşivine dahil değildir.
+
+Tribün ve saha sesleri [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındaki Freesound kayıtlarından kesildi. Kayıtların ses seviyesi ve frekans dengesi ayarlandı. Tribün sesleri stereo, sahadaki temaslar ise kameraya göre konumlandırılmak üzere mono olarak saklanıyor.
 
 | Oyundaki dosya | Kaynak |
 | --- | --- |

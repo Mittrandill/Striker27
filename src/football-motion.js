@@ -108,6 +108,37 @@ function savePose(o,p,holding,ball){
  }
 }
 
+function celebrate(o,p,m){
+ const {bones:b,aim,tilt}=o,t=m.clock-m.goalTime
+ const lift=clamp((t-.14)/.36,0,1),leader=m.celebrant
+ if(p.side!==m.goalSide){
+  tilt(b.Spine1,.16*lift,0,0)
+  tilt(o.head,.33*lift,0,0)
+  return
+ }
+ const main=p===leader,buddy=m.partners[0],mate=main?buddy:leader
+ const gap=hypot(p.x-mate.x,p.z-mate.z)
+ if(!main&&gap>14)return
+ const pump=pulse((t-.61)/.63)+pulse((t-1.43)/.56)
+ const wings=main&&m.celebration===0,fist=main&&m.celebration===1
+ const jump=main&&m.celebration===2?clamp((t-.68)/.47,0,1):0
+ o.actor.position.y+=1.11*jump*(1-jump)
+ tilt(b.Spine1,-.13*lift,0,.065*lift*sin(t*7))
+ tilt(o.head,-.16*lift,.22*lift*sin(t*4),0)
+ for(const side of sides){
+  const k=side==='L'?1:-1
+  const up=wings?.05+.28*pump:fist?(k>0?-.51:1.9*pump):.69+1.06*pump
+  aim(b[side+'UpperArm'],b[side+'Forearm'],k,up,-.22,lift)
+  aim(b[side+'Forearm'],b[side+'Hand'],k*(wings?.91:.29),fist&&k<0?1.6:up,.25,lift)
+ }
+ if((main||p===buddy)&&gap<1.25){
+  const weight=clamp((1.25-gap)*4,0,1)*clamp((t-1.33)*4.3,0,1)
+  const side=main?'R':'L',k=main?-1:1
+  aimPoint.set((p.x+mate.x)*.5,1.76+.14*pulse((t-1.5)/.78),(p.z+mate.z)*.5)
+  o.reach(b[side+'UpperArm'],b[side+'Forearm'],b[side+'Hand'],k,aimPoint,weight,.075,.4,.45,-.5)
+ }
+}
+
 // Overlay on the current stride. The actor's rest transforms are restored
 // by animate() before each frame, including frames after a catch or a fall.
 export function footballPose(o,p,m,ball){
@@ -128,27 +159,7 @@ export function footballPose(o,p,m,ball){
  const holding=m.owner===p&&p.keeper==='hold'&&!m.dead
  if(p.save){savePose(o,p,holding,ball);return}
  if(p.cradle){cradlePose(o,p,m);return}
- if(m.celebrate>0&&!kind){
-  const lift=clamp((m.clock-m.goalTime-.16)/.38,0,1)
-  if(p.side===m.goalSide){
-   const leader=p===m.celebrant
-   if(leader||hypot(p.x-m.celebrant.x,p.z-m.celebrant.z)<12){
-    const pump=pulse((m.clock-m.goalTime-.91)/.78)
-    tilt(b.Spine1,-.14*lift,0,.09*lift*sin(m.clock*7))
-    tilt(o.head,-.1*lift,.29*lift*sin(m.clock*4),0)
-    for(const side of sides){
-     const k=side==='L'?1:-1
-     const height=leader?.14+.81*pump:.49
-     aim(b[side+'UpperArm'],b[side+'Forearm'],k,height,-.29,lift)
-     aim(b[side+'Forearm'],b[side+'Hand'],k*.79,height+pump,.32,lift)
-    }
-   }
-  }else{
-   tilt(b.Spine1,.14*lift,0,0)
-   tilt(o.head,.35*lift,0,0)
-  }
-  return
- }
+ if(m.celebrate>0&&!kind)return celebrate(o,p,m)
  const takeoff=kind==='riseHeader',header=kind==='header'||takeoff
  const jumping=kind==='leap'||kind==='wallJump'
  const preparing=kind==='prepare',trap=kind==='control'
@@ -414,6 +425,68 @@ export function footballPose(o,p,m,ball){
   ball.position.lerp(hand,.5)
   ball.position.y+=throwing?.066:0
   ball.position.x+=sin(p.face)*.05;ball.position.z+=cos(p.face)*.05
+ }
+}
+
+// Rocketbox facial controls are in the head's local frame. Its X axis
+// points up and Z points across the face. Always offset the bind pose.
+function faceControls(b){
+ const parts=sides.map(side=>{
+  const names=['InnerEyebrow','OuterEyebrow','MouthCorner','Cheek','EyeBlinkBottom']
+  return names.map(name=>{
+   const bone=b[side+name]
+   return {bone,rest:bone.position.clone()}
+  })
+ })
+ const jaw=b.MJaw.quaternion.clone(),lip=b.MUpperLip.position.x
+ return (smile,strain,disbelief,open)=>{
+  b.MJaw.quaternion.copy(jaw)
+  b.MJaw.rotateZ(.135*open)
+  b.MUpperLip.position.x=lip+.0026*open
+  for(const [inner,outer,mouth,cheek,lid] of parts){
+   inner.bone.position.x=inner.rest.x+.0048*disbelief-.003*strain
+   outer.bone.position.x=outer.rest.x+.003*smile-.002*disbelief
+   cheek.bone.position.x=cheek.rest.x+.0035*smile
+   mouth.bone.position.x=mouth.rest.x+.0058*smile-.0038*disbelief
+   mouth.bone.position.z=mouth.rest.z*(1+.11*smile)
+   lid.bone.position.x=lid.rest.x+.0019*(smile+strain)
+  }
+ }
+}
+
+export function playerReaction(o,p,m,event){
+ const b=o.bones
+ if(!b?.MJaw)return
+ const face=o.faceControls??=faceControls(b)
+ const t=m.clock
+ const joy=m.celebrate>0&&p.side===m.goalSide
+ const lift=m.celebrate>0?clamp((t-m.goalTime-.09)*3.2,0,1):0
+ const smile=joy?lift*(p===m.celebrant?1:.75):0
+ const failed=event&&event.kind!=='goal'&&event.shooter===p&&!m.second&&!m.celebrate
+ const regret=failed?pulse((t-event.at)/1.48):0
+ const hurt=m.foul?.victim===p||p.action?.kind==='stumble'
+ const strain=clamp(hurt?.98:p.save?.extend||hypot(p.vx,p.vz)/9+m.charge*(p===m.owner?.83:0),0,1)
+ const frown=max(regret,joy?0:lift)
+ const breathe=.12+.09*sin(t*5+p.j)
+ face(smile,strain,frown,max(smile*(.7+.29*sin(t*10)),.46*frown,strain*(.4+breathe)))
+ if(p.save||p.cradle||p.action||p===m.owner||m.celebrate)return
+ if(regret>0&&hypot(p.vx,p.vz)<3.8){
+  o.tilt(o.head,-.24*regret,.17*sin(t*12)*regret,0)
+  for(const side of sides){
+   const k=side==='L'?1:-1
+   b.Head.getWorldPosition(aimPoint)
+   aimPoint.x+=k*.115*cos(p.face)
+   aimPoint.z-=k*.115*sin(p.face)
+   aimPoint.y+=.15
+   o.reach(b[side+'UpperArm'],b[side+'Forearm'],b[side+'Hand'],k,aimPoint,regret,.053,.8,1,-.25)
+  }
+ }else if(m.dead?.kind==='penalty'&&p.j&&m.dead.taker!==p){
+  o.tilt(b.Spine1,.14,0,0)
+  o.tilt(o.head,-.13,0,0)
+ }else if(p.j&&p.fatigue>.56&&hypot(p.vx,p.vz)<1.8){
+  const tired=(p.fatigue-.56)*(.46+.1*sin(t*4))
+  o.tilt(b.Spine1,tired,0,0)
+  o.tilt(o.head,-tired*.67,0,0)
  }
 }
 

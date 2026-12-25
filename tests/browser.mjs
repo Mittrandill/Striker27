@@ -223,13 +223,13 @@ try{
   },{save:makePlayer(),starter:createCareer(),q,places})
   for(const name of requested.length?requested:Object.keys(places)){
    await page.goto(base+'?scene='+name)
-   if(name==='match'){await act('quick');await act('startmatch');await page.waitForSelector('#score')}
+   if(name==='match'){await act('quick');await act('startmatch');await act('skipFilm');await page.waitForSelector('#score')}
    else{await act('resume');await page.waitForSelector('#where')}
    await page.evaluate(async()=>{for(let i=0;i<5;i++)await new Promise(requestAnimationFrame)})
    if(name==='taxi'||name==='kitchen'||name==='studio')await key('v')
    await pic(prefix+name,1300)
    if(name==='match'){
-    await key('j');await page.waitForSelector('#kickoff',{state:'hidden'})
+    await key('w');await page.waitForSelector('#kickoff',{state:'hidden'})
     await page.waitForFunction(()=>!document.querySelector('#score').innerText.includes('00:00'))
     await pic(prefix+'action',400)
    }
@@ -314,10 +314,10 @@ try{
  await act('finish');await page.waitForSelector('#overlay',{state:'hidden'})
  await page.waitForSelector('#fade',{state:'hidden'})
  await page.waitForSelector('#where');await key('Escape');await act('home')
- await act('quick');await act('startmatch');await page.waitForSelector('#score')
+ await act('quick');await act('startmatch');await act('skipFilm');await page.waitForSelector('#score')
  await pic('kickoff',1400);await key('c');await pic('broadcast',1800)
  await page.waitForSelector('#kickoff')
- await key('j');await page.waitForSelector('#kickoff',{state:'hidden'});await page.waitForTimeout(700);await key('Escape')
+ await key('w');await page.waitForSelector('#kickoff',{state:'hidden'});await page.waitForTimeout(700);await key('Escape')
  assert.equal(await page.locator('#overlay h2').innerText().then(s=>s.length>0),true)
  console.log('Main flow passed')
  }

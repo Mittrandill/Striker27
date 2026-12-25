@@ -13,7 +13,8 @@ export function fanReaction(m,kind,team){
  const decisive=goal?diff===0||diff===1:save?diff===0||diff===1:diff===0||diff===-1
  const drama=decisive?late(m):0
  const weight=decisive?1+.19*drama:Math.abs(diff)>1?.77:.92
- return {kind,side,at:m.clock,pan:endPan(m,side),weight,drama}
+ const shooter=m.lastShot&&m.clock-m.lastShot.time<3?m.lastShot.player:null
+ return {kind,side,at:m.clock,pan:endPan(m,side),weight,drama,shooter}
 }
 
 // Shared by the sound mixer, scarves and spectators. All timing uses

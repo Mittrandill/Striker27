@@ -169,8 +169,11 @@ export function lineup(c,quick,layout,keys,live=false){
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
  (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
 }
-export function matchHUD(){
- return '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
+export function matchHUD(m){
+ const home=clubs[m.c.club],away=clubs[m.foe]
+ const team=c=>'<span style="border-color:'+c[2]+'">'+c[0]+'</span>'
+ return '<div id="sequence" hidden><strong></strong><div id="fixtureBar">'+team(home)+'<b>VS</b>'+team(away)+'</div>'+btn('skipFilm','Geç <kbd>Boşluk</kbd>','glass')+'</div>'+
+ '<div id="score"></div><div id="goalBanner" role="status" hidden></div><div id="kickoff" class="glass">Başlamak için hareket et veya pas ver</div>'+btn('pause',icon('pause'),'glass pause')+
  '<div id="player" class="glass"></div><canvas id="radar" width="400" height="280"></canvas><div id="keys" class="glass"></div>'+touch(true)
 }
 export function matchTips(k,phase){
@@ -240,10 +243,13 @@ export function settings(o){
  '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
+ '<label>Maç öncesi seremoni<input type="checkbox" id="ceremony" '+(o.ceremony===false?'':'checked')+'></label>'+
+ '<label>Gol tekrarları<input type="checkbox" id="replays" '+(o.replays===false?'':'checked')+'></label>'+
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label>'+
  volume('music','Müzik',o.music)+volume('rainVolume','Yağmur sesi',o.rain??60)+
  volume('pitchVolume','Saha efektleri',o.pitchVolume??78)+volume('stadiumVolume','Tribün ortamı',o.ambience??50)+
  volume('crowdVolume','Gol ve pozisyon tepkileri',o.crowd??30)+
+ volume('commentary','Türkçe spiker',o.commentary??62)+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
  '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+

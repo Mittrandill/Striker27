@@ -230,6 +230,16 @@ tr :first-child{text-align:left}
 .chosen i{outline:2px solid white;outline-offset:1px}
 .pause{position:absolute;top:3%;right:2.45%;width:47px;height:44px}
 #score{position:absolute;top:3%;left:2.45%}
+#sequence{position:absolute;inset:0;border-block:3vh solid #030911}
+#sequence:not([hidden])~:not(.pause){display:none!important}
+#sequence strong,#sequence button{position:absolute;padding:11px 17px;background:#081321eb;border-radius:5px}
+#sequence strong{top:3%;left:2.45%;font:italic 900 21px Barlow;text-transform:uppercase;border-left:4px solid var(--lime)}
+#sequence button{right:2.45%;bottom:4%;font-weight:700}
+#sequence kbd{font:600 12px Inter;color:var(--lime)}
+#fixtureBar{display:flex;align-items:stretch;position:absolute;bottom:10%;left:50%;transform:translateX(-50%);background:#071427ee;border-radius:6px;overflow:hidden;text-align:center;white-space:nowrap;font:italic 900 clamp(18px,2.2vw,32px) Barlow;text-transform:uppercase}
+#fixtureBar span{padding:12px 0;width:clamp(128px,24vw,312px);border-bottom:5px solid}
+#fixtureBar b{font-size:.78em;display:grid;place-items:center;padding:0 .7em;color:var(--ink);background:var(--lime)}
+@media(max-width:800px){#fixtureBar{bottom:21%}}
 #goalBanner{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);pointer-events:none;width:min(340px,92vw)}
 #goalBanner>div{display:flex;align-items:stretch;color:white;background:#071427f5;border-radius:6px;overflow:hidden;box-shadow:0 5px 20px #0004}
 #goalBanner b{display:grid;place-items:center;min-width:74px;font:italic 900 32px Barlow;background:var(--shirt);color:var(--trim);border-right:4px solid var(--trim)}

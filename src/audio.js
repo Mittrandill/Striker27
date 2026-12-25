@@ -1,5 +1,7 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stadiumBus,stands,terraces,pitchBus,musicLevel=0,crowdReady
+let voiceBus,duck,voice,voiceLevel=0
+const speaking=new Set()
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
 let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing=false
 const inStadium=zone=>zone==='match'||zone==='break'||zone==='result'
@@ -44,6 +46,7 @@ function stadiumMode(zone,t){
   return
  }
  const playing=zone==='match'
+ if(!playing)stopComment()
  stadiumBus.gain.setTargetAtTime(playing?1:0,t,playing?.12:.045)
  if(playing){startFans();return}
  fadeCue(t)
@@ -104,13 +107,47 @@ export function updateStadium(crowd){
 function gain(to,v){
  const g=ctx.createGain();g.connect(to);g.gain.value=v;return g
 }
+export function stopComment(){
+ if(!voice)return
+ const t=ctx.currentTime
+ for(const part of speaking){
+  part.out.gain.setTargetAtTime(0,t,.016)
+  part.source.stop(t+.09)
+ }
+ voice=null
+ duck.gain.cancelScheduledValues(t)
+ duck.gain.setTargetAtTime(1,t,.12)
+}
+// One commentator at a time. A goal can interrupt a shot call. Never
+// queue remarks about a move that has already ended.
+export function comment(start,end,priority){
+ if(!clips.spiker||!voiceLevel||mode!=='match'||document.hidden)return false
+ const t=ctx.currentTime
+ if(voice&&t<voice.until+.31&&priority<5&&(priority<=2||priority<=voice.priority))return false
+ // Let the last syllable finish when a shot immediately turns into a goal.
+ const tail=(voice?.until??0)-t
+ const wait=tail>0&&tail<.48?tail:0
+ if(!wait)stopComment()
+ const source=ctx.createBufferSource(),out=gain(voiceBus,1)
+ source.buffer=clips.spiker;source.connect(out)
+ const at=t+.055+wait,until=at+end-start
+ source.start(at,start,end-start)
+ const part=voice={source,out,priority,until}
+ speaking.add(part)
+ source.onended=()=>speaking.delete(part)
+ duck.gain.cancelScheduledValues(t)
+ duck.gain.setTargetAtTime(1-Math.min(.38,voiceLevel*.58),t,.085)
+ duck.gain.setTargetAtTime(1,until-.06,.24)
+ return true
+}
 export function listen(opts){
  if(!window.AudioContext)return
  if(!ctx){
   ctx=new AudioContext()
   const limiter=ctx.createDynamicsCompressor();limiter.connect(ctx.destination)
   bus=gain(limiter,.66);bg=gain(bus,.27);amb=gain(bus,0)
-  stadiumBus=gain(bus,0);stands=gain(stadiumBus,0);terraces=gain(stadiumBus,0)
+  stadiumBus=gain(bus,0);duck=gain(stadiumBus,1)
+  stands=gain(duck,0);terraces=gain(duck,0);voiceBus=gain(bus,0)
   pitchBus=gain(stadiumBus,((opts.pitchVolume??78)/100)**1.5)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const data=noise.getChannelData(0)
@@ -132,6 +169,9 @@ export function listen(opts){
  }
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
+ voiceLevel=opts.sound?(opts.commentary??62)/100:0
+ voiceBus.gain.setTargetAtTime(voiceLevel,ctx.currentTime,.04)
+ if(!voiceLevel||document.hidden)stopComment()
  terraces.gain.setTargetAtTime((opts.ambience??50)/100,ctx.currentTime,.08)
  pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180
