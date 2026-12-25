@@ -9,12 +9,12 @@ const sides=['L','R']
 
 // Aim the ankle behind the contact patch so the toe meets the leather.
 // Use the actual ball at first touch and the release point on a follow-through.
-function touchFoot(o,foot,x,y,z,amount){
+function touchFoot(o,foot,x,y,z,amount,dribble=0){
  aimPoint.set(x,y,z)
  o.root.worldToLocal(aimPoint)
  const across=clamp(aimPoint.x+foot*.035,-.44,.44)
- const height=clamp(aimPoint.y,.104,.54)
- o.plantFoot(foot,across,height,clamp(aimPoint.z-.205,-.28,.59),.09,amount)
+ const height=clamp(aimPoint.y+.051*dribble,.104,.54)
+ o.plantFoot(foot,across,height,clamp(aimPoint.z-.205-.065*dribble,-.28,.59),.09,amount)
 }
 
 function hipPivot(o,pitch,roll,height,yaw=0){
@@ -213,13 +213,15 @@ export function footballPose(o,p,m,ball){
   tilt(b.Spine1,(.11+.1*open)*cover,.31*side,-.12*side*open)
   tilt(o.head,-.11*cover,.14*side*open,0)
  }
- const forwards=p.vx*sin(p.face)+p.vz*cos(p.face)
- const strafe=outfield&&!kind&&!m.dead&&!p.trick&&p===m.me&&m.cam===2
+ const forwards=p.vx*sin(o.root.rotation.y)+p.vz*cos(o.root.rotation.y)
+ const strafe=outfield&&!kind&&!m.dead&&!p.trick&&p===m.me&&(m.cam===2||p.jockey>.08)
    ?clamp((.94-forwards/max(.1,speed))*2.4,0,1)*clamp(speed*.79,0,1):0
  const jockey=max(strafe,track&&p.jockey>.02?p.jockey*clamp((opponent?8:4)-hypot(p.x-m.ball.x,p.z-m.ball.z),0,1):0)
  if(track){
-  const yaw=Math.atan2(m.ball.x-p.x,m.ball.z-p.z)-p.face
-  tilt(o.head,0,sin(yaw)*(speed>4?.28:.52),0)
+  const yaw=Math.atan2(m.ball.x-p.x,m.ball.z-p.z)-o.root.rotation.y
+  const glance=sin(yaw)
+  if(p===m.me&&speed>2.4)tilt(b.Spine1,0,glance*.115*clamp((speed-2.4)*.72,0,1),0)
+  tilt(o.head,0,glance*(speed>4?.28:.52),0)
  }
  const ready=!outfield&&p.keeper!=='idle'&&!holding&&m.dead?.taker!==p
  const set=ready?p.setWeight*(1-min(1,speed/6)):0
@@ -404,12 +406,15 @@ export function footballPose(o,p,m,ball){
  if(carrying&&p.trick)skillPose(o,p,m)
  if(carrying&&!p.trick&&!m.charge&&(!kind||trap)&&m.ball.y<.68){
   const foot=trap?a.foot:p.dribbleFoot
-  const phase=(p.stride+(foot<0?.5:0))%1
+  const phase=(motion.phase+(foot<0?.5:0))%1
   // Keep a boot ready behind a stationary ball. A shove can impart a
   // sudden velocity while shielding, without actually starting a step.
   const step=clamp((speed-.34)/1.04,0,1)
-  const tap=trap?weight:((1-step)*.55+step*max(0,1-min(phase,1-phase)*7))*(1-.86*cover)
-  if(tap>.01)touchFoot(o,foot,m.ball.x,m.ball.y,m.ball.z,trap?tap:.88*tap)
+  // Only the late swing may reach forward to tap a rolling ball.
+  // Once planted, the boot is supporting the runner, not chasing it.
+  const swing=pulse((phase-.736)/.26)
+  const tap=trap?weight:((1-step)*.55+step*swing*swing*(1-strafe))*(1-.86*cover)
+  if(tap>.01)touchFoot(o,foot,m.ball.x,m.ball.y,m.ball.z,trap?tap:.88*tap,trap?0:step)
  }
  if(track&&p===m.receiver&&!m.owner&&!p.stun)openToPass(o,p,m.ball)
  if(carrying&&p===m.me&&m.passLoad&&!kind&&!p.trick&&!shielding)setForPass(o,p,m.passLoad,m.passPower,speed)
@@ -531,7 +536,7 @@ export function animateFootballer(o,p,m,ball,event,dt,snap=false){
   o.motion.brake=p.brake
   o.motion.strikeFoot=p.dribbleFoot||-1
   o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0
-  o.motion.footPhase=p.j&&p===m.owner&&hypot(p.vx,p.vz)>1.35&&!m.dead?p.stride+.963:null
+  o.motion.footPhase=p.j&&p===m.owner&&hypot(p.vx,p.vz)>2.95&&!m.dead?p.stride+.887:null
  }
  const pace=p.save||p.cradle||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
  if(!p.j){

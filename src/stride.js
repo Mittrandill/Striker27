@@ -40,10 +40,10 @@ const kneeDrive=[0,.022,.102,.125,.119,.105,.06,.018,0]
 const trail=[-.42,-.535,-.421,-.188,.013,.179,.3,.337,.26]
 const push=[0,-.057,-.041,.018,.041,.055,.058,.038,0]
 const pitch=[-.72,-.99,-1.08,-.97,-.78,-.48,-.21,.065,.086]
-function path(keys,i,t,vector=0,scale=0){
+function path(keys,i,t,vector=0,scale=0,enter=0,leave=0){
  const a=keys[i]+(vector?vector[i]*scale:0),b=keys[i+1]+(vector?vector[i+1]*scale:0)
- const c=i>0?keys[i-1]+(vector?vector[i-1]*scale:0):a
- const d=i<7?keys[i+2]+(vector?vector[i+2]*scale:0):b
+ const c=i>0?keys[i-1]+(vector?vector[i-1]*scale:0):enter?b-2*enter:a
+ const d=i<7?keys[i+2]+(vector?vector[i+2]*scale:0):leave?a+2*leave:b
  return arc(c,a,b,d,t)
 }
 
@@ -195,7 +195,12 @@ export function movement(root,actor,bones,aim){
  }
  function running(phase,stride,strength,fast,turn,motion){
   const length=limbs[0].a+limbs[0].b,scale=length/.796
-  const support=min(.389,.68*scale/max(.1,stride)),span=support*stride
+  // During push-off the forefoot stays down and the ankle rolls over
+  // it. Include that part of the shoe in the length of the stance.
+  const shoe=limbs[0].toe?.position.length()||0
+  const rollSpan=shoe*(cos(.625)-cos(1.345))
+  const support=min(.389,(.68*scale+rollSpan)/max(.1,stride))
+  const span=max(.08,support*stride-rollSpan)
   const step=phase%.5,loaded=2*PI*(step-support*.5)
   const compress=.5+.5*cos(2*loaded)
   const a=2*PI*phase,bank=turn*.1
@@ -218,13 +223,16 @@ export function movement(root,actor,bones,aim){
    if(u<support){
     const t=u/support
     const toeOff=curve(.51,1,t),strike=1-curve(0,.19,t)
-    z=span*(.26/.68-t)
     y=.103+.077*toeOff+.007*strike
     roll=.086*strike-.72*toeOff
+    z=span*.26/.68-u*stride+shoe*(cos(.625)-cos(.625+.72*toeOff))
    }else{
     const f=(u-support)/(1-support)*8,i=min(7,Math.floor(f)),t=f-i
-    y=.105+(path(heel,i,t,kneeDrive,fast)-.105)*scale
-    z=path(trail,i,t,push,fast)*span/.68
+    y=.105+(path(heel,i,t,kneeDrive,fast,.151)-.105)*scale
+    // Draw the boot back at ground speed before landing. Ease off
+    // that speed on toe-off while the knee begins its recovery.
+    const tangent=-.68*stride*(1-support)/(8*span)
+    z=path(trail,i,t,push,fast,tangent*.68,tangent)*span/.68
     roll=path(pitch,i,t)
     x+=k*.031*sin(PI*f/8)**2
    }

@@ -186,6 +186,87 @@ for(const hz of [30,60,120])for(const standing of [false,true]){
   if(process.argv.includes('--trace'))console.log(hz,standing?'standing':'running',action,peak.map(n=>+(n*hz).toFixed(2)),+contact.toFixed(3),+turn.toFixed(3))
  }
 }
+// A backwards pass must not turn a continuing sprint into a backwards
+// run. Observe the rendered hips throughout the follow-through, including
+// the old 0.38 s lock, using the normal player-follow camera.
+for(const hz of [30,60,120])for(const scene of ['pass','through','press','turn','rightFoot','leftFoot']){
+ const m=new Match(makePlayer('Deniz',scene==='leftFoot'?1:0,1),()=>{},90,true,()=>.51)
+ const p=m.me,dt=1/hz,checkBoot=scene.endsWith('Foot')
+ const o=person(new T.Group(),{look:'striker',onPitch:true,serial:p.j,height:p.height,mass:p.mass})
+ const ball={position:new T.Vector3()}
+ for(const q of m.players)if(q!==p)Object.assign(q,{x:23,z:24,stun:8})
+ if(scene==='press'){
+  const rival=m.players[14]
+  m.take(rival)
+  Object.assign(rival,{x:.45,z:6})
+  Object.assign(m.ball,{x:.45,z:6.42})
+ }
+ m.key('KeyW',true);m.key('ShiftLeft',true)
+ if(scene==='press')m.key('KeyJ',true)
+ assert.equal(m.cam,0)
+ let backwards=0,frames=0,drift=0,contacts=0,previous
+ if(checkBoot)assert.equal(p.foot,scene==='leftFoot'?1:-1)
+ const ankle=o.bones[p.foot===1?'LFoot':'RFoot']
+ for(let i=0;i<hz*2;i++){
+  if(i===hz){
+   if(scene==='turn'){
+    m.key('KeyW',false);m.key('KeyS',true)
+   }else if(scene==='pass'||scene==='through'){
+    const q=m.players[6]
+    Object.assign(q,{x:scene==='pass'?.77:10,z:10.5})
+    m.pass(p,q,scene==='pass'?'short':'through')
+    assert.ok(m.ball.vz>0&&p.vz<0,'ball actually went behind the runner')
+   }
+  }
+  m.update(dt)
+  animateFootballer(o,p,m,ball,null,dt,!i)
+  const speed=Math.hypot(p.vx,p.vz)
+  if(speed>2.4){
+   const yaw=o.root.rotation.y
+   const forward=p.vx*Math.sin(yaw)+p.vz*Math.cos(yaw)
+   if(forward<speed*.65)backwards++
+   frames++
+  }
+  if(checkBoot&&i>=hz*.68){
+   const boot=ankle.getWorldPosition(new T.Vector3())
+   const ground=.017+.129*o.root.scale.y
+   if(previous&&boot.y<ground&&previous.y<ground){
+    drift+=Math.abs(boot.z-previous.z)*hz
+    contacts++
+   }
+   previous=boot
+  }
+ }
+ if(process.argv.includes('--trace'))console.log('follow',hz,scene,frames,backwards,contacts,drift/Math.max(1,contacts))
+ assert.ok(frames>hz&&backwards===0,scene+' running line at '+hz)
+ if(scene==='turn')assert.ok(p.vz>5&&Math.cos(o.root.rotation.y)>.96,'turn into the new run')
+ if(checkBoot)assert.ok(contacts>=2&&drift/contacts<.8,'boot holds its ground at '+hz)
+}
+
+// Close marking should still allow short backwards steps for all three
+// player profiles. Turn out of that stance before picking up speed.
+for(const hz of [30,60,120])for(const role of [0,1,2]){
+ const m=new Match(makePlayer('Deniz',role,1),()=>{},90,true,()=>.51)
+ const p=m.me,opponent=m.players[14],ball={position:new T.Vector3()}
+ const o=person(new T.Group(),{look:'striker',onPitch:true,serial:p.j,height:p.height,mass:p.mass})
+ for(const q of m.players)if(q!==p)Object.assign(q,{x:20,z:-21,stun:8})
+ m.take(opponent)
+ Object.assign(opponent,{x:0,z:3})
+ Object.assign(m.ball,{x:0,z:3.2})
+ p.face=0
+ m.key('KeyW',true);m.key('KeyE',true)
+ for(let i=0;i<2*hz;i++){
+  if(i===hz)m.key('ShiftLeft',true)
+  m.update(1/hz)
+  animateFootballer(o,p,m,ball,null,1/hz,!i)
+  const yaw=o.root.rotation.y
+  const forward=p.vx*Math.sin(yaw)+p.vz*Math.cos(yaw)
+  if(i===hz-1)assert.ok(p.jockey>.9&&forward<-1&&forward>-2.4,'controlled retreat')
+  if(Math.hypot(p.vx,p.vz)>2.4)assert.ok(forward>0,'turn out of marking before sprinting')
+ }
+ assert.ok(p.jockey<.01&&p.vz<-4&&Math.cos(o.root.rotation.y)<-.96,'accelerate after pivot')
+}
+
 // The player's actual head and hands drive the close camera. Quantify
 // clipping through a live sprint, then check that leaving restores the rig.
 for(const ratio of [390/844,16/9,844/390]){
@@ -225,4 +306,4 @@ for(const ratio of [390/844,16/9,844/390]){
  assert.equal(cam.userData.headLens,0)
  assert.equal(cam.fov,58);assert.equal(cam.near,.05)
 }
-console.log(rigs.length,'rigs · seven speeds · head view, blinks, on-ball transitions, wrist and elbow angles, arm drive, footfalls, landing, crawl and tread passed')
+console.log(rigs.length,'rigs · seven speeds · running direction, planted boots, head view, blinks, on-ball transitions, wrist and elbow angles, arm drive, footfalls, landing, crawl and tread passed')

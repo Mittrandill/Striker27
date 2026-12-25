@@ -127,7 +127,7 @@ export function person(parent,config){
  const eyes=[bones.LEye,bones.REye].filter(Boolean).map(b=>[b,b.quaternion.clone()])
  const eyeTurn=new T.Euler()
  let glance=0,dip=0
- let blend=0,sit=0,chat=0,phase=(serial*.381966)%1,racing=0,pace=0
+ let blend=0,sit=0,chat=0,phase=(serial*.381966)%1,racing=0,pace=0,cadence=1
  let yaw=root.rotation.y,turn=0,wasJump=false,wasAir=false,lead=1,airSpeed=0
  const contact=female?.319:.773
  walk.timeScale=0
@@ -198,7 +198,11 @@ export function person(parent,config){
    phase+=max(-step*.22,min(step*.34,adjust))
   }
   const footstep=Math.floor(old*2)!==Math.floor(phase*2)
+  // A dribble can shorten a stride to meet the next touch. Shorten the
+  // ground-contact arc by the same ratio so the boot stays on its mark.
+  cadence+=((step>0?(phase-old)/step:1)-cadence)*response
   phase%=1
+  motion.phase=phase
   walk.time=((phase+contact)%1)*walk.getClip().duration
   walk.setEffectiveWeight(move);seat.setEffectiveWeight(sit)
   idle.setEffectiveWeight((1-sit-move)*(1-chat));talk.setEffectiveWeight((1-sit-move)*chat)
@@ -224,7 +228,7 @@ export function person(parent,config){
   const walkWeight=move*(1-racing)*(1-(jump?.weight||0))
   if(walkWeight>.005)gait.walking(phase,stride.length,walkWeight,turn,min(1,pace/1.68))
   const strength=move*racing*(1-(jump?.weight||0))
-  if(strength>.001)gait.running(phase,stride.length,strength,stride.sprint,turn,motion)
+  if(strength>.001)gait.running(phase,stride.length*root.scale.y/(root.scale.z*cadence),strength,stride.sprint,turn,motion)
   if(motion.bank||motion.flinch){
    const lean=(motion.bank||0)*.145-(motion.flinch||0)*.28
    gait.tilt(bones.Spine1,.24*Math.abs(lean),-.62*lean,-lean)

@@ -19,6 +19,7 @@ import {followUp,looseShot,punch,blockShot} from './rebound.js'
 import {tacklePose} from './tackle.js'
 import {launchShot,measureShot,traceShot} from './shots.js'
 const {max,min,abs,hypot,sign}=Math
+const maxJockeyPace=3.16
 const teamStats=()=>({possession:0,attempts:0,passes:0,shots:0,saves:0,tackles:0,fouls:0})
 function turn(p,dx,dz,dt,rate=14){
  const diff=Math.atan2(dx,dz)-p.face
@@ -346,6 +347,12 @@ export class Match{
      heading-=p.action.open
     }
    }
+   // Only the pass travels backwards. A runner can open the hips for
+   // contact, but must keep the support stride going down the pitch.
+   if(p===this.me&&moving){
+    const line=Math.atan2(p.vx,p.vz)
+    heading=line+.51*Math.sin(heading-line)
+   }
   }
   p.face=heading;p.kick=.38
   const roll=kind==='loft'||kind==='cross'||kind==='punt'?-.16:kind==='roll'?.96:.79
@@ -506,15 +513,26 @@ export class Match{
    speed=min(speed,4.05+max(0,forward)*3.6+min(0,forward)*.91)
   }
   const fatigue=hero?clamp((25-this.stamina)/25,0,1):p.fatigue
-  drive(p,dx,dz,speed*(1-fatigue*.105),dt,this.pitch.traction*(1-fatigue*.11),hero)
+  let targetSpeed=speed*(1-fatigue*.105)
+  // On leaving a backpedal, finish the pivot on the supporting foot
+  // before accelerating. Keep the requested run for steering below.
+  if(hero&&!headView&&p.jockey>.2&&speed>maxJockeyPace){
+   const along=dx*Math.sin(p.face)+dz*Math.cos(p.face)
+   if(along<.72*hypot(dx,dz))targetSpeed=min(targetSpeed,max(2.2,hypot(p.vx,p.vz)))
+  }
+  drive(p,dx,dz,targetSpeed,dt,this.pitch.traction*(1-fatigue*.11),hero)
+  const pace=hypot(p.vx,p.vz)
+  const free=hero&&!p.trick&&!p.stun&&!this.dead&&!this.foul&&!this.celebrate
+  // Close marking uses short lateral or retreating steps. On a run the
+  // legs follow momentum even if a pass or the ball is behind the player.
+  const run=free&&!headView&&(pace>maxJockeyPace||speed>maxJockeyPace&&(dx||dz)&&pace>.12)
   if(p.j){
-   const pace=hypot(p.vx,p.vz)
-   const facing=look===this.ball&&p!==this.owner&&!this.dead&&!this.celebrate&&!p.stun
+   const facing=look===this.ball&&p!==this.owner&&!run&&!this.dead&&!this.celebrate&&!p.stun
    const ready=facing?clamp((5.32-pace)/1.79,0,1):0
    p.jockey+=(ready-p.jockey)*(1-Math.exp(-dt*14))
    p.shuffle=(p.shuffle+dt*min(2.6,pace/1.35))%1
   }
-  if(p.kick)return
+  if(p.kick&&!run&&!(headView&&pace>1.2))return
   if(headView){
    const x=Math.sin(this.viewYaw),z=Math.cos(this.viewYaw)
    const across=dx*z-dz*x,forward=dx*x+dz*z
@@ -522,8 +540,13 @@ export class Match{
    turn(p,Math.sin(angle),Math.cos(angle),dt,21)
    return
   }
-  if(look){if(dist(p,look)>.045)turn(p,look.x-p.x,look.z-p.z,dt,17)}
-  else if(hypot(p.vx,p.vz)>.43)turn(p,p.vx,p.vz,dt)
+  if(free&&(!look||run)&&(dx||dz)&&pace<1.45){
+   // Start a reversal during the final braking step, before the new
+   // stride has to carry the player's weight in the opposite direction.
+   turn(p,dx,dz,dt,18)
+  }else if(run&&(look||p.kick))turn(p,p.vx,p.vz,dt,17)
+  else if(look){if(dist(p,look)>.045)turn(p,look.x-p.x,look.z-p.z,dt,17)}
+  else if(pace>.43)turn(p,p.vx,p.vz,dt)
  }
  update(dt){
   this.elapsed+=dt
@@ -635,7 +658,17 @@ export class Match{
      }else if(poss?.side&&(this.keys.shield||this.keys.pass)){
       const follow=this.keys.pass&&!this.keys.shield&&!v.x&&!v.z
       const dx=follow?b.x-p.x:v.x,dz=follow?b.z-p.z:v.z
-      this.move(p,dx,dz,follow?min(5.9,hypot(dx,dz)*4):speed*(this.keys.shield?.7:1),dt,b)
+      const gap=dist(p,b)
+      // Jockey at close range. Even the fastest defender needs shorter
+      // steps when moving sideways or backing away from an opponent.
+      const marking=this.keys.shield&&!sprint&&gap<(p.jockey>.5?7:5.5)
+      let pace=follow?min(5.9,gap*4):speed*(this.keys.shield?.7:1)
+      if(marking){
+       const toward=((b.x-p.x)*dx+(b.z-p.z)*dz)/max(.01,gap)
+       pace=min(pace,2.62+.44*toward)
+      }
+      const watch=!this.keys.shield||marking||!dx&&!dz
+      this.move(p,dx,dz,pace,dt,watch?b:null)
       if(follow&&this.block<=0&&this.clock>=p.recover)press(this,p,poss)
      }else if(poss===p&&p.trick){
       driveTrick(this,p,dt,v,speed)
