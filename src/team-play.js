@@ -1,4 +1,5 @@
 import {clamp} from './data.js'
+import {beginTrick} from './tricks.js'
 import {distance} from './football.js'
 import {crossTarget} from './duels.js'
 import {line} from './officials.js'
@@ -207,7 +208,8 @@ function carryPlan(m,p){
   if(abs(tx)>33||abs(tz)>52)continue
   const open=spaceAt(m,p,tx,tz,.42)
   const risk=lane(m,p,tx,tz,9)
-  const score=.47*(1-risk)+.28*min(1,open/6)+.25*run/5.2
+  const preference=p.style==='inside'?.027:p.style==='wide'?-.017:0
+  const score=.47*(1-risk)+.28*min(1,open/6)+.25*run/5.2+preference*(abs(p.x)-abs(tx))
    -(abs(tx)-abs(p.x))*.014+(p.runSide===sign(offset)?.06:0)
   if(score>best){best=score;x=tx;z=tz;side=sign(offset)}
  }
@@ -397,6 +399,7 @@ function decide(m,p,defenceLine){
   shot=.94-.023*(goal-10)-.24*min(1,angle)-.52*block+.12*pressure
   shot-=.049*max(0,goal-17)*(1.33-.5*pressure)
   if(goal<11&&angle<.83)shot+=.23
+  shot+=((p.stats?.shot??60)-60)*.0036+(p.style==='poacher'&&goal<16?.059:0)
  }
  const wide=abs(p.x)>12&&range<22
  const counter=m.approaches[p.side]===COUNTER&&m.clock-m.turnover<3
@@ -433,6 +436,8 @@ function decide(m,p,defenceLine){
    const breakLine=through?(channel?.31:dart?.19:0):0
    const pullBack=wide&&depth>34&&abs(x)<12&&z*dir>=31&&z*dir<depth+1&&open>2.5
    const value=.3+.37*gain+.16*min(1,open/7)+.29*finish+.085*escape
+    +((p.stats?.vision??60)-60)*(through||switchPlay?.0048:.0017)*(1-danger)
+    +(q.style==='target'&&forward>6&&length<22?.041:0)
     +.08*pressure-.53*danger-.13*max(0,(length-19)/17)+inside*.11
     +(q===m.me?.055+m.c.bonds[0]*.001:0)+(through?.062:0)
     +(q===m.passer&&forward>2?.1:0)-(back?.12:0)
@@ -447,11 +452,14 @@ function decide(m,p,defenceLine){
    if(lob>best){best=lob;ally=q;mode='loft'}
   }
  }
- const carry=.29+.49*run.score-.17*pressure-.14*clamp((p.age-1.2)/1.6,0,1)+(gap>5.5&&run.score>.73?.09:0)
+ const flair=p.style==='dribbler'?.079:p.style==='creator'||p.style==='builder'?-.054:0
+ const carry=.29+.49*run.score+flair-.17*pressure-.14*clamp((p.age-1.2)/1.6,0,1)+(gap>5.5&&run.score>.73?.09:0)
  if(shot<.51&&best<.86&&pressure>.32&&(!wide||range>13)){
   const exit=escapePlan(m,p,run)
   if(exit){
-   const duration=exit.shield?.346:.399
+   const flair=p.style==='dribbler'||p.stats.touch>66
+   const trick=exit.shield?(flair?'spin':'drag'):flair?(abs(p.x)>12?'elastic':'step'):p.style==='inside'?'switch':'body'
+   const {duration}=beginTrick(m,p,trick,exit.side)
    p.cut={side:exit.side,shield:exit.shield,start:m.clock,duration}
    return exit
   }
@@ -483,7 +491,7 @@ export function attackPlan(m,p,defenceLine){
  }
  if(p.action?.kind!=='prepare'&&(!p.run||m.clock>=p.think)){
   p.run=decide(m,p,defenceLine)
-  p.think=m.clock+(p.run.shield!=null?p.cut.duration:.108)
+  p.think=m.clock+(p.run.shield!=null?p.cut.duration:.11+(60-(p.stats?.vision??60))*.0017)
  }
  if(p.action?.kind==='prepare'){
   const q=p.action.target||{x:0,z:p.dir*52.5}
@@ -690,7 +698,7 @@ export function support(m,p,defenceLine){
  }else if(owner&&job!=='cb'&&job!=='fb'&&job!=='wb'){
   if(p.scanOwner!==owner||m.clock>=p.scan){
    p.shift=findSpace(m,p,x,z,limit)
-   p.scanOwner=owner;p.scan=m.clock+.32
+   p.scanOwner=owner;p.scan=m.clock+.32+(60-(p.stats?.vision??60))*.0034
   }
   x+=p.shift*(system.pair||job==='dm'||cross?.52:1)
  }

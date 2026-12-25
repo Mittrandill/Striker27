@@ -1,6 +1,8 @@
 # Maç sesleri
 
-`spiker.mp3` için oyuna özel 30 Türkçe replik ElevenLabs üzerinden Atakan sesiyle kaydedildi. Repliklerin başlangıç ve bitiş süreleri `src/commentary.js` dosyasındadır. Spiker kaydı aşağıdaki CC0 arşivine dahil değildir.
+`spiker.mp3` için ElevenLabs ile oyuna özel 182 Türkçe replik üretildi. Spiker Serhan’ın 130, yorumcu Orçun Togan’ın 52 kaydı var. Sesler 24 kHz mono olarak tek dosyada. Bunlar aşağıdaki CC0 arşivinin dışında kalır.
+
+`voices.json` metinleri, sesleri, kayıt kimliklerini ve saniye cinsinden başlangıç ile bitiş zamanlarını içerir. Oyun sadece `src/broadcast-cues.js` içindeki zamanları kullanır. `src/commentary.js` maçın akışına göre replikleri seçer ve karşılıklı konuşmaları yönetir. Oynarken bir ses servisine bağlanmak gerekmez.
 
 Tribün ve saha sesleri [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındaki Freesound kayıtlarından kesildi. Kayıtların ses seviyesi ve frekans dengesi ayarlandı. Tribün sesleri stereo, sahadaki temaslar ise kameraya göre konumlandırılmak üzere mono olarak saklanıyor.
 

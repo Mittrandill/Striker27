@@ -1,0 +1,1291 @@
+{
+ "voices": {
+  "s": {
+   "name": "Serhan",
+   "id": "5RyvChxppAoRnQsfCtIh"
+  },
+  "a": {
+   "name": "Orçun Togan",
+   "id": "c9eIhSvMHBxtYhLX4oBt"
+  }
+ },
+ "provider": "ElevenLabs",
+ "model": "eleven_v4",
+ "sampleRate": 24000,
+ "calls": {
+  "cutGoal": {
+   "speaker": "s",
+   "generation": "DmXoPAGq8eLc6ClbSIF0",
+   "start": 0.08,
+   "end": 3.25,
+   "text": "İçeri çevirdi… vuruş ve GOOOL!"
+  },
+  "earlyBall": {
+   "speaker": "a",
+   "generation": "rT7D7ziemypCJ2GLwzPG",
+   "start": 3.348,
+   "end": 7.708,
+   "text": "O pası bir adım önce istiyordu. Bak, koşusunu hiç bozmadan vurdu."
+  },
+  "intro": {
+   "speaker": "s",
+   "generation": "XkFTeXoS4rx8sN8Iezrs",
+   "start": 7.806,
+   "end": 11.916,
+   "text": "İki takım da sahada. Tribünler hazır… Biz de hazırız!"
+  },
+  "intro2": {
+   "speaker": "s",
+   "generation": "tZi9843ffVgjiCX61Iia",
+   "start": 12.014,
+   "end": 15.854,
+   "text": "Merhaba futbolseverler. Bakalım bugün ilk golü kim bulacak?"
+  },
+  "intro3": {
+   "speaker": "s",
+   "generation": "Ul4xtGkIp0p0UHH6uOaC",
+   "start": 15.952,
+   "end": 20.052,
+   "text": "Futbol dolu bir gün, tribünlerden müthiş bir uğultu geliyor!"
+  },
+  "kick": {
+   "speaker": "s",
+   "generation": "PIqb49eLfU2ETPblAulN",
+   "start": 20.15,
+   "end": 22.53,
+   "text": "Ve düdük geldi, maç başladı!"
+  },
+  "kick2": {
+   "speaker": "s",
+   "generation": "b1B9YHOWINnF78DPskoJ",
+   "start": 22.628,
+   "end": 24.758,
+   "text": "İlk pasla birlikte oyun başladı."
+  },
+  "kick3": {
+   "speaker": "s",
+   "generation": "IKfzyDVv4Ny2Va1cbpWV",
+   "start": 24.856,
+   "end": 27.016,
+   "text": "Santra yapıldı. Hadi bakalım!"
+  },
+  "sub": {
+   "speaker": "s",
+   "generation": "6mU6wTAnqTDT4u5h0SNl",
+   "start": 27.114,
+   "end": 30.474,
+   "text": "Yeni bir oyuncu giriyor. Bakalım oyuna nasıl etki edecek?"
+  },
+  "build": {
+   "speaker": "s",
+   "generation": "KnuLgheQLieSZJxdJPPq",
+   "start": 30.572,
+   "end": 33.272,
+   "text": "Sağlı sollu paslarla çıkmaya çalışıyorlar."
+  },
+  "build2": {
+   "speaker": "s",
+   "generation": "ZWLy2t0932yn9ktsa6dv",
+   "start": 33.37,
+   "end": 35.16,
+   "text": "Şimdi biraz soluklandı oyun."
+  },
+  "build3": {
+   "speaker": "s",
+   "generation": "WOiZX78dzn8vjM3W2Fk5",
+   "start": 35.258,
+   "end": 37.608,
+   "text": "Acele etmiyorlar, pas yapıyorlar."
+  },
+  "probe": {
+   "speaker": "s",
+   "generation": "ppWNajGbs6QdJz5C4S0U",
+   "start": 37.706,
+   "end": 39.936,
+   "text": "Rakip yarı alanda boşluk arıyorlar."
+  },
+  "probe2": {
+   "speaker": "s",
+   "generation": "MX0JWTC2DxkX1mQ2NYFI",
+   "start": 40.034,
+   "end": 41.954,
+   "text": "Bu kez ortadan deniyorlar."
+  },
+  "probe3": {
+   "speaker": "s",
+   "generation": "2QXAq9H24n7fgQc3udR9",
+   "start": 42.052,
+   "end": 44.982,
+   "text": "Bir pas daha… Giderek yaklaşıyorlar."
+  },
+  "sequence": {
+   "speaker": "s",
+   "generation": "jt6i8nFSsy0UcTpyKnXs",
+   "start": 45.08,
+   "end": 46.62,
+   "text": "Tek paslarla geldiler."
+  },
+  "sequence2": {
+   "speaker": "s",
+   "generation": "NJAqhlv8Ce9cqmNY58B7",
+   "start": 46.718,
+   "end": 48.438,
+   "text": "Top ayağında hiç durmuyor."
+  },
+  "switch": {
+   "speaker": "s",
+   "generation": "c4nhHKnd8wctK1qOSnMi",
+   "start": 48.536,
+   "end": 49.866,
+   "text": "Yön değiştirdi oyun."
+  },
+  "switch2": {
+   "speaker": "s",
+   "generation": "OC6fORO2cfkix1bVErbf",
+   "start": 49.964,
+   "end": 51.944,
+   "text": "Öbür kanada uzun bir top."
+  },
+  "right": {
+   "speaker": "s",
+   "generation": "2HcyGQy3us6oghjVsu8i",
+   "start": 52.042,
+   "end": 53.392,
+   "text": "Sağda boşluk var."
+  },
+  "right2": {
+   "speaker": "s",
+   "generation": "K0TE9lEPHlSvmtso1Ool",
+   "start": 53.49,
+   "end": 55.08,
+   "text": "Sağ kanattan getiriyor."
+  },
+  "right3": {
+   "speaker": "s",
+   "generation": "ZkVFaGKtVsoJ7yCop5aO",
+   "start": 55.178,
+   "end": 57.638,
+   "text": "Çizgiye bastı, sağdan gidiyor."
+  },
+  "left": {
+   "speaker": "s",
+   "generation": "tVa1lNDOCZFfs1kG7Www",
+   "start": 57.736,
+   "end": 59.426,
+   "text": "Soldan hareketlendiler."
+  },
+  "left2": {
+   "speaker": "s",
+   "generation": "0itH9drA1AYHa9M95FmD",
+   "start": 59.524,
+   "end": 61.044,
+   "text": "Sol taraf bomboş."
+  },
+  "left3": {
+   "speaker": "s",
+   "generation": "rv5XMhNMgSlR32OvH27U",
+   "start": 61.142,
+   "end": 62.892,
+   "text": "Sol çizgiden ilerliyor."
+  },
+  "press": {
+   "speaker": "s",
+   "generation": "kE2XWGJOSvmPW1m2rkvb",
+   "start": 62.99,
+   "end": 64.41,
+   "text": "Baskı geliyor şimdi."
+  },
+  "press2": {
+   "speaker": "s",
+   "generation": "C5OqDXCLVqxw6bSaf4yC",
+   "start": 64.508,
+   "end": 66.648,
+   "text": "Daha çıkmadan yakalamak istiyorlar."
+  },
+  "press3": {
+   "speaker": "s",
+   "generation": "IM0p70LnaJMnI5dp0Etp",
+   "start": 66.746,
+   "end": 69.186,
+   "text": "Topu aldığı anda iki kişi birden!"
+  },
+  "through": {
+   "speaker": "s",
+   "generation": "VnYqsLz2AMYDOcxtLtZo",
+   "start": 69.284,
+   "end": 70.764,
+   "text": "Savunmanın arasına!"
+  },
+  "through2": {
+   "speaker": "s",
+   "generation": "hh5iJhxVnjFPL4PkF1Dh",
+   "start": 70.862,
+   "end": 72.252,
+   "text": "Koşu yoluna bıraktı!"
+  },
+  "through3": {
+   "speaker": "s",
+   "generation": "lHoUZBbcys7hGqi3RiuT",
+   "start": 72.35,
+   "end": 74.02,
+   "text": "İyi düşündü, araya oynadı."
+  },
+  "cross": {
+   "speaker": "s",
+   "generation": "DW7qBAgKxTEgk75KbSvM",
+   "start": 74.118,
+   "end": 75.218,
+   "text": "Orta geliyor!"
+  },
+  "cross2": {
+   "speaker": "s",
+   "generation": "UWKuXwKEf1Z5oGdgJfB8",
+   "start": 75.316,
+   "end": 76.736,
+   "text": "Ceza alanına doğru!"
+  },
+  "cross3": {
+   "speaker": "s",
+   "generation": "R0TRGhexA5zDmEXASmF0",
+   "start": 76.834,
+   "end": 78.104,
+   "text": "İçeriye kesti!"
+  },
+  "cutback": {
+   "speaker": "s",
+   "generation": "IYDA1Z1FXSqh8AXRodUO",
+   "start": 78.202,
+   "end": 79.852,
+   "text": "Geriden gelene çıkardı!"
+  },
+  "wall": {
+   "speaker": "s",
+   "generation": "I2IQcq3oCrC3c6H3j6Nb",
+   "start": 79.95,
+   "end": 82.56,
+   "text": "Verdi, kaçtı, tekrar aldı!"
+  },
+  "wall2": {
+   "speaker": "s",
+   "generation": "h4ak9CZtVd1cGzz7VHuD",
+   "start": 82.658,
+   "end": 83.838,
+   "text": "Çok iyi bir verkaç!"
+  },
+  "back": {
+   "speaker": "s",
+   "generation": "0Ufpz5vzT2TGcqQjSUyV",
+   "start": 83.936,
+   "end": 85.206,
+   "text": "Kaleciye döndüler."
+  },
+  "back2": {
+   "speaker": "s",
+   "generation": "yiizGk62zFiFc8GhAsgE",
+   "start": 85.304,
+   "end": 87.244,
+   "text": "Kaleci de pas trafiğine katıldı."
+  },
+  "wide": {
+   "speaker": "s",
+   "generation": "ppZ0QxQpqhi7D2Y83ajo",
+   "start": 87.342,
+   "end": 89.022,
+   "text": "Arka direğe de bir koşu var."
+  },
+  "box": {
+   "speaker": "s",
+   "generation": "PCz0IRSnDMPkQmIwMRBm",
+   "start": 89.12,
+   "end": 90.4,
+   "text": "Ceza alanında!"
+  },
+  "box2": {
+   "speaker": "s",
+   "generation": "bF9HgfsRjY1BxtjfgbL6",
+   "start": 90.498,
+   "end": 91.808,
+   "text": "Kaleye çok yakın!"
+  },
+  "box3": {
+   "speaker": "s",
+   "generation": "CWG5M0HIfz46q69K275F",
+   "start": 91.906,
+   "end": 93.386,
+   "text": "Buradan ne çıkar?"
+  },
+  "break": {
+   "speaker": "s",
+   "generation": "6A0DgLNTcI55Uk6GC4nb",
+   "start": 93.484,
+   "end": 95.214,
+   "text": "Kaleciyle karşı karşıya!"
+  },
+  "break2": {
+   "speaker": "s",
+   "generation": "LQSy7yaWdnvhYWSVgx0V",
+   "start": 95.312,
+   "end": 97.572,
+   "text": "Önü bomboş! Kaleci çıkıyor!"
+  },
+  "break3": {
+   "speaker": "s",
+   "generation": "Tw0KrBV1ALXKonYUNk05",
+   "start": 97.67,
+   "end": 99.31,
+   "text": "Son adamı da geride bıraktı!"
+  },
+  "counter": {
+   "speaker": "s",
+   "generation": "avWFAh0rEuNGJKkbc2zQ",
+   "start": 99.408,
+   "end": 101.148,
+   "text": "Şimdi hızlı çıkabilirler!"
+  },
+  "counter2": {
+   "speaker": "s",
+   "generation": "hqxp5vNcL4wSO6kEaPc5",
+   "start": 101.246,
+   "end": 102.786,
+   "text": "Bir anda oyunun yönü değişti."
+  },
+  "intercept": {
+   "speaker": "s",
+   "generation": "YwUIIeG2CEjyS8TbJ5SL",
+   "start": 102.884,
+   "end": 104.674,
+   "text": "Tam zamanında girdi araya."
+  },
+  "intercept2": {
+   "speaker": "s",
+   "generation": "PYKooGnrTwV4Gc4e1HOe",
+   "start": 104.772,
+   "end": 106.712,
+   "text": "Pası okudu, topu kaptı."
+  },
+  "intercept3": {
+   "speaker": "s",
+   "generation": "4crgkaOpKyK9a5rfEqcT",
+   "start": 106.81,
+   "end": 109.18,
+   "text": "O top geçse çok tehlikeli olacaktı!"
+  },
+  "tackle": {
+   "speaker": "s",
+   "generation": "8mgZARloLPGylhBpsh9S",
+   "start": 109.278,
+   "end": 110.978,
+   "text": "Ayağından söktü aldı!"
+  },
+  "tackle2": {
+   "speaker": "s",
+   "generation": "ky4cOobxT76vtj8FJVbq",
+   "start": 111.076,
+   "end": 112.556,
+   "text": "Tertemiz bir müdahale."
+  },
+  "slide": {
+   "speaker": "s",
+   "generation": "N31TGeXgfxTReCg6lx2S",
+   "start": 112.654,
+   "end": 114.064,
+   "text": "Kayarak dokundu topa!"
+  },
+  "slide2": {
+   "speaker": "s",
+   "generation": "iX9q7ntbIkbok9BuG8Iv",
+   "start": 114.162,
+   "end": 115.732,
+   "text": "Son anda ayak koydu!"
+  },
+  "skill": {
+   "speaker": "s",
+   "generation": "PfLtzc8LFxaCaVFHtkIX",
+   "start": 115.83,
+   "end": 117.04,
+   "text": "Ne çalım ama!"
+  },
+  "skill2": {
+   "speaker": "s",
+   "generation": "54UjdKSYzjSh6mqbn72s",
+   "start": 117.138,
+   "end": 119.098,
+   "text": "Oo, çok şık sıyrıldı!"
+  },
+  "skill3": {
+   "speaker": "s",
+   "generation": "30H2P0wjMpV2jh4VNwI1",
+   "start": 119.196,
+   "end": 121.986,
+   "text": "Bir sağa, bir sola… geçti!"
+  },
+  "spin": {
+   "speaker": "s",
+   "generation": "wrH7ikDEEfVFtsCIzYcj",
+   "start": 122.084,
+   "end": 125.134,
+   "text": "Kendi etrafında döndü, rakibinden kurtuldu!"
+  },
+  "heel": {
+   "speaker": "s",
+   "generation": "k5IqJsgptwQJlawgt4Su",
+   "start": 125.232,
+   "end": 126.772,
+   "text": "Topuğuyla oynadı!"
+  },
+  "shield": {
+   "speaker": "s",
+   "generation": "KCfsBa2DXD9nCzgyeue5",
+   "start": 126.87,
+   "end": 129.22,
+   "text": "Vücudunu koydu, saklıyor topu."
+  },
+  "shot": {
+   "speaker": "s",
+   "generation": "MFKnOFnY9VFgMopFFKH8",
+   "start": 129.318,
+   "end": 130.148,
+   "text": "Vurdu!"
+  },
+  "shot2": {
+   "speaker": "s",
+   "generation": "9SXAboB2xtJdvS1BiGmi",
+   "start": 130.246,
+   "end": 131.096,
+   "text": "Şut!"
+  },
+  "shot3": {
+   "speaker": "s",
+   "generation": "RSMb2eXr6aYox74XtkvF",
+   "start": 131.194,
+   "end": 132.034,
+   "text": "Kaleye!"
+  },
+  "power": {
+   "speaker": "s",
+   "generation": "Nhx2HW3AjbrrboTIVlSU",
+   "start": 132.132,
+   "end": 133.462,
+   "text": "Uzaktan deniyor!"
+  },
+  "power2": {
+   "speaker": "s",
+   "generation": "lhZ97ZlUjikdmUb0z5LB",
+   "start": 133.56,
+   "end": 134.92,
+   "text": "Çok sert vurdu!"
+  },
+  "head": {
+   "speaker": "s",
+   "generation": "7mIv2s5z1KH7jCrD8BIK",
+   "start": 135.018,
+   "end": 135.808,
+   "text": "Kafa!"
+  },
+  "volley": {
+   "speaker": "s",
+   "generation": "Ex3RIsrLySPuMgKpa4dL",
+   "start": 135.906,
+   "end": 136.966,
+   "text": "Gelişine!"
+  },
+  "chip": {
+   "speaker": "s",
+   "generation": "nnn8a82Jsp7s0fZ5BTFY",
+   "start": 137.064,
+   "end": 138.044,
+   "text": "Aşırttı!"
+  },
+  "goal": {
+   "speaker": "s",
+   "generation": "mdkWe8PvQmB6TyixY6R6",
+   "start": 138.142,
+   "end": 140.552,
+   "text": "GOOOOOL! Top ağlarda!"
+  },
+  "goal2": {
+   "speaker": "s",
+   "generation": "GrCTDajhiPMUVYJwkind",
+   "start": 140.65,
+   "end": 143.18,
+   "text": "Ve GOOOOOOL! Ne vuruş ama!"
+  },
+  "goal3": {
+   "speaker": "s",
+   "generation": "Jc7jpn7buKcem66YSB7A",
+   "start": 143.278,
+   "end": 145.528,
+   "text": "GOOOOOL! İşte bu!"
+  },
+  "lead": {
+   "speaker": "s",
+   "generation": "Dfmwkb1GTchMNrjPHgWx",
+   "start": 145.626,
+   "end": 147.876,
+   "text": "GOOOOOL! Öne geçiyorlar!"
+  },
+  "lead2": {
+   "speaker": "s",
+   "generation": "qHopGkzqsw933IHby3rP",
+   "start": 147.974,
+   "end": 150.434,
+   "text": "GOOOOL! Denge bozuldu!"
+  },
+  "equal": {
+   "speaker": "s",
+   "generation": "nzo7uhOHnlcX7Ots2goJ",
+   "start": 150.532,
+   "end": 152.842,
+   "text": "GOOOOOL! Eşitlik geldi!"
+  },
+  "equal2": {
+   "speaker": "s",
+   "generation": "DQZ2OWFydunxzx8ISU6c",
+   "start": 152.94,
+   "end": 157.38,
+   "text": "Gol! Gol! GOOOL! Skor yeniden eşit!"
+  },
+  "away": {
+   "speaker": "s",
+   "generation": "p0nC8AE6XpHJRmU0gLRG",
+   "start": 157.478,
+   "end": 160.468,
+   "text": "GOOOOL! Deplasmanda golü buluyorlar!"
+  },
+  "away2": {
+   "speaker": "s",
+   "generation": "G5tS9MmXBoioGEydfIra",
+   "start": 160.566,
+   "end": 163.366,
+   "text": "Top ağlarda! Konuk ekipten bir gol!"
+  },
+  "late": {
+   "speaker": "s",
+   "generation": "R9ie2h4FxfUZxbrqXjzi",
+   "start": 163.464,
+   "end": 166.954,
+   "text": "GOOOOOOL! Son dakikalarda öne geçiyorlar!"
+  },
+  "late2": {
+   "speaker": "s",
+   "generation": "8gUWHPeJHXEN4CKv1WsW",
+   "start": 167.052,
+   "end": 169.902,
+   "text": "Ve GOOOOL! Maçın sonuna bakın!"
+  },
+  "own": {
+   "speaker": "s",
+   "generation": "KVVP1DwEL5GwTXeXp7Yg",
+   "start": 170,
+   "end": 172.9,
+   "text": "Aaa, kendi kalesine! Top ağlarda!"
+  },
+  "headGoal": {
+   "speaker": "s",
+   "generation": "NRaf5PQKbNMLURYhwfuf",
+   "start": 172.998,
+   "end": 175.868,
+   "text": "GOOOOOL! Kafayla gönderdi ağlara!"
+  },
+  "reboundGoal": {
+   "speaker": "s",
+   "generation": "o96uaQyAOA4J2mlZs6sa",
+   "start": 175.966,
+   "end": 178.836,
+   "text": "GOOOOL! Dönen topu tamamladı!"
+  },
+  "chipGoal": {
+   "speaker": "s",
+   "generation": "FwJb1B36cw32mDTNDaeh",
+   "start": 178.934,
+   "end": 181.664,
+   "text": "Ve GOOOOL! Üstünden bırakıverdi!"
+  },
+  "penGoal": {
+   "speaker": "s",
+   "generation": "R0mAgGrZXIflDac6VLtJ",
+   "start": 181.762,
+   "end": 184.642,
+   "text": "GOOOOOL! Penaltıyı gole çeviriyor!"
+  },
+  "brace": {
+   "speaker": "s",
+   "generation": "Zwy0HZ6G6IUtzomMLJhs",
+   "start": 184.74,
+   "end": 187.69,
+   "text": "Bir gol daha! Bugün onu durduramıyorlar!"
+  },
+  "save": {
+   "speaker": "s",
+   "generation": "BB50vLcdcfnsQGqBeQD4",
+   "start": 187.788,
+   "end": 189.028,
+   "text": "Kaleci çıkardı!"
+  },
+  "save2": {
+   "speaker": "s",
+   "generation": "DSg3NDJV3pRgVDJ3hnZh",
+   "start": 189.126,
+   "end": 190.876,
+   "text": "İnanılmaz bir kurtarış!"
+  },
+  "save3": {
+   "speaker": "s",
+   "generation": "bIlYGeq4BqdHXevh2dqz",
+   "start": 190.974,
+   "end": 192.534,
+   "text": "Kaleci izin vermedi!"
+  },
+  "catch": {
+   "speaker": "s",
+   "generation": "E3xS6kWX3Th7RNTItSlN",
+   "start": 192.632,
+   "end": 194.032,
+   "text": "Kaleci topa sahip."
+  },
+  "catch2": {
+   "speaker": "s",
+   "generation": "Pi20GT1y55q8kV8aizmL",
+   "start": 194.13,
+   "end": 195.38,
+   "text": "Kucağında kaldı."
+  },
+  "catch3": {
+   "speaker": "s",
+   "generation": "83U5JInEBMcrmiJDA9XW",
+   "start": 195.478,
+   "end": 197.788,
+   "text": "İki hamleye gerek kalmadı, tuttu."
+  },
+  "parry": {
+   "speaker": "s",
+   "generation": "EuGx9aMi5lntFr0miyF7",
+   "start": 197.886,
+   "end": 199.116,
+   "text": "Çeldi kaleci!"
+  },
+  "parry2": {
+   "speaker": "s",
+   "generation": "PjY516J2271Hhl3YsFYz",
+   "start": 199.214,
+   "end": 201.274,
+   "text": "Kaleciden döndü! Top oyunda!"
+  },
+  "footSave": {
+   "speaker": "s",
+   "generation": "Hz4D9fEG4Nt56ugdkLAi",
+   "start": 201.372,
+   "end": 202.772,
+   "text": "Ayağıyla çıkardı!"
+  },
+  "penSave": {
+   "speaker": "s",
+   "generation": "xGyqPZPBVmtTy7NVmhqT",
+   "start": 202.87,
+   "end": 204.42,
+   "text": "Penaltıyı kurtardı!"
+  },
+  "post": {
+   "speaker": "s",
+   "generation": "DZfApVCAXUlPyn3f3yuX",
+   "start": 204.518,
+   "end": 205.798,
+   "text": "Direkten döndü!"
+  },
+  "post2": {
+   "speaker": "s",
+   "generation": "242gwpugb6YcCt9KfFoc",
+   "start": 205.896,
+   "end": 207.676,
+   "text": "Aaa, direğe çarptı!"
+  },
+  "miss": {
+   "speaker": "s",
+   "generation": "fQXNTpzyj8cmoFJhwnpT",
+   "start": 207.774,
+   "end": 209.424,
+   "text": "Az farkla dışarı!"
+  },
+  "miss2": {
+   "speaker": "s",
+   "generation": "SFiQFTxDkecjIr6FDdfi",
+   "start": 209.522,
+   "end": 211.502,
+   "text": "Dışarı gitti."
+  },
+  "high": {
+   "speaker": "s",
+   "generation": "n0DL74doWOFkXvKI5Z4G",
+   "start": 211.6,
+   "end": 213.01,
+   "text": "Üstten auta!"
+  },
+  "block": {
+   "speaker": "s",
+   "generation": "pclJVaiz8qkq7oWXqe6Z",
+   "start": 213.108,
+   "end": 214.228,
+   "text": "Savunmadan döndü."
+  },
+  "block2": {
+   "speaker": "s",
+   "generation": "1dOG5asaIZXyu7pB9clC",
+   "start": 214.326,
+   "end": 215.936,
+   "text": "Vücudunu siper etti!"
+  },
+  "corner": {
+   "speaker": "s",
+   "generation": "orQirNgmE8xvuHTvagI1",
+   "start": 216.034,
+   "end": 217.484,
+   "text": "Korner kullanacaklar."
+  },
+  "corner2": {
+   "speaker": "s",
+   "generation": "yqplYKY1z1LcQjOWwYjl",
+   "start": 217.582,
+   "end": 218.832,
+   "text": "Top kornere çıktı."
+  },
+  "penalty": {
+   "speaker": "s",
+   "generation": "dXNiFSR0VJ0rgiYj3K5s",
+   "start": 218.93,
+   "end": 221.65,
+   "text": "Penaltı! Hakem beyaz noktayı gösterdi!"
+  },
+  "penalty2": {
+   "speaker": "s",
+   "generation": "v4HajM4DVo8g9e8g3rnp",
+   "start": 221.748,
+   "end": 223.608,
+   "text": "Düdük geldi… penaltı!"
+  },
+  "freeKick": {
+   "speaker": "s",
+   "generation": "gkEpJOW2tKB383U2h0BH",
+   "start": 223.706,
+   "end": 225.776,
+   "text": "Tehlikeli bir yerden serbest vuruş."
+  },
+  "freeKick2": {
+   "speaker": "s",
+   "generation": "P4mPv0fBliOYfdRMjnMR",
+   "start": 225.874,
+   "end": 228.024,
+   "text": "Barajın yerini ayarlıyor şimdi kaleci."
+  },
+  "offside": {
+   "speaker": "s",
+   "generation": "O5RG3ZbE8UbL04y1ZzcI",
+   "start": 228.122,
+   "end": 230.142,
+   "text": "Bayrak havada, ofsayt."
+  },
+  "offside2": {
+   "speaker": "s",
+   "generation": "c9QtfizacHuaxTSs6ACB",
+   "start": 230.24,
+   "end": 232.21,
+   "text": "Koşuya biraz erken başladı."
+  },
+  "foul": {
+   "speaker": "s",
+   "generation": "BsVsP22e3dJUui1OTwsE",
+   "start": 232.308,
+   "end": 234.428,
+   "text": "Geç kaldı. Faul kararı."
+  },
+  "minute": {
+   "speaker": "s",
+   "generation": "qjciTu7kxWpjtZRYSzU5",
+   "start": 234.526,
+   "end": 236.236,
+   "text": "Son dakikalara giriyoruz."
+  },
+  "minute2": {
+   "speaker": "s",
+   "generation": "cmifvNkVF0AbMCcxowQc",
+   "start": 236.334,
+   "end": 237.544,
+   "text": "Zaman daralıyor."
+  },
+  "level": {
+   "speaker": "s",
+   "generation": "FZKkdBbpcw6CIV5UQtii",
+   "start": 237.642,
+   "end": 241.212,
+   "text": "Hâlâ eşitlik var. Bir gol her şeyi değiştirir!"
+  },
+  "level0": {
+   "speaker": "s",
+   "generation": "23QO966n24RMrqexVsqV",
+   "start": 241.31,
+   "end": 243.45,
+   "text": "İki takım da henüz gol bulamadı."
+  },
+  "chase": {
+   "speaker": "s",
+   "generation": "LBiQseEMV8uA80N8lvkr",
+   "start": 243.548,
+   "end": 246.148,
+   "text": "Bir gole ihtiyaçları var, zaman da azalıyor."
+  },
+  "replay": {
+   "speaker": "s",
+   "generation": "MoLgr8QO1w4QQR83c9AE",
+   "start": 246.246,
+   "end": 248.306,
+   "text": "Şimdi bir de bu açıdan izleyelim."
+  },
+  "replay2": {
+   "speaker": "s",
+   "generation": "J71deYuodQIdknE4RLd6",
+   "start": 248.404,
+   "end": 249.834,
+   "text": "O vuruşa bir daha bakalım."
+  },
+  "end": {
+   "speaker": "s",
+   "generation": "rMVLNgxUHndK3sEhSNXF",
+   "start": 249.932,
+   "end": 252.952,
+   "text": "Ve son düdük! Karşılaşma sona erdi."
+  },
+  "endDraw": {
+   "speaker": "s",
+   "generation": "4vBGMl2RHni181M8wqbK",
+   "start": 253.05,
+   "end": 255.86,
+   "text": "Son düdük geldi, puanlar paylaşılıyor."
+  },
+  "endWin": {
+   "speaker": "s",
+   "generation": "ZId6n2Nt82UfPBXcssvF",
+   "start": 255.958,
+   "end": 258.808,
+   "text": "Ve bitti! Üç puan ev sahibinin."
+  },
+  "endAway": {
+   "speaker": "s",
+   "generation": "beovHFJLf9psosF7CrZf",
+   "start": 258.906,
+   "end": 261.866,
+   "text": "Bitti! Konuk ekip üç puanla dönüyor."
+  },
+  "askSpace": {
+   "speaker": "s",
+   "generation": "WJ0lnpfetPNaNCl466Ff",
+   "start": 261.964,
+   "end": 264.024,
+   "text": "Sence nerede boşluk bulabilirler?"
+  },
+  "askPress": {
+   "speaker": "s",
+   "generation": "hvwSprO2kK1rCxoZ3NGm",
+   "start": 264.122,
+   "end": 265.982,
+   "text": "Bu baskıdan nasıl çıkacaklar?"
+  },
+  "askGoal": {
+   "speaker": "s",
+   "generation": "a9bLclWvh3iro5uXwBZB",
+   "start": 266.08,
+   "end": 268.58,
+   "text": "Ne dersin, savunma nerede hata yaptı?"
+  },
+  "askSave": {
+   "speaker": "s",
+   "generation": "kmO8ku9bI3oEeKJM8u1m",
+   "start": 268.678,
+   "end": 270.178,
+   "text": "Nasıl çıkardı o topu?"
+  },
+  "askWide": {
+   "speaker": "s",
+   "generation": "ZQfvRQ9AisdNYGAl1Cs1",
+   "start": 270.276,
+   "end": 273.086,
+   "text": "Dikkatini çekti mi, yine aynı kanattalar."
+  },
+  "askZero": {
+   "speaker": "s",
+   "generation": "dwseuFh9eC1u9dNFddUo",
+   "start": 273.184,
+   "end": 276.344,
+   "text": "İlk golü hâlâ bekliyoruz. Sen nasıl görüyorsun?"
+  },
+  "agree": {
+   "speaker": "s",
+   "generation": "VUrtidqm50FM0HQ4qNGP",
+   "start": 276.442,
+   "end": 278.572,
+   "text": "Evet, tam da dediğin gibi."
+  },
+  "returnPlay": {
+   "speaker": "s",
+   "generation": "JcY5XwXKvpuxnaOoNtBO",
+   "start": 278.67,
+   "end": 280.65,
+   "text": "Bir dakika, şimdi tehlike var!"
+  },
+  "aGoal": {
+   "speaker": "a",
+   "generation": "UpxCtcnBdFdNpGoAmCec",
+   "start": 280.748,
+   "end": 284.348,
+   "text": "Savunmanın arasına bir anlık sızdı. O an yetti zaten."
+  },
+  "aGoal2": {
+   "speaker": "a",
+   "generation": "vFc5tnKf8HujNG5Wb0HO",
+   "start": 284.446,
+   "end": 288.936,
+   "text": "Güzeldi. Kalecinin nerede durduğunu görmüş, köşeyi de çok iyi seçmiş."
+  },
+  "aGoal3": {
+   "speaker": "a",
+   "generation": "zk41fa263b9VtY67OtCn",
+   "start": 289.034,
+   "end": 291.554,
+   "text": "Burada kalecinin yapabileceği pek bir şey yok."
+  },
+  "aAway": {
+   "speaker": "a",
+   "generation": "SmEQsbHVDS9YaxkHmXH4",
+   "start": 291.652,
+   "end": 295.762,
+   "text": "Tribün bir anda sustu. Deplasmanda böyle bir golün değeri büyük."
+  },
+  "aLate": {
+   "speaker": "a",
+   "generation": "VQ8CckNOdfXzNO3okuwG",
+   "start": 295.86,
+   "end": 299.91,
+   "text": "Şu dakikada böyle bir gol… Kulübeye bak, herkes ayakta!"
+  },
+  "aLevel": {
+   "speaker": "a",
+   "generation": "vkM6ALtHXkf1xmXTUEnA",
+   "start": 300.008,
+   "end": 304.268,
+   "text": "Şimdi işler değişti. Öne geçen takım oyunu fazla geride kabul etti."
+  },
+  "aHead": {
+   "speaker": "a",
+   "generation": "wawJ5WleybeBhvcgRvQs",
+   "start": 304.366,
+   "end": 307.826,
+   "text": "Bak, top gelmeden yükseliyor. Zamanlaması müthiş."
+  },
+  "aSecond": {
+   "speaker": "a",
+   "generation": "0dk5ZNPBr1oO5iQJ8JMp",
+   "start": 307.924,
+   "end": 311.664,
+   "text": "Şutu seyretmiyor. Önüne düşebilir diye koşusuna devam ediyor."
+  },
+  "aCut": {
+   "speaker": "a",
+   "generation": "9g6WCRo0zlQfy4NtUdLT",
+   "start": 311.762,
+   "end": 315.962,
+   "text": "Çizgiye kadar indi, kafasını kaldırdı. Arkadaşını çok iyi gördü."
+  },
+  "aPenalty": {
+   "speaker": "a",
+   "generation": "uUqYl7wO2jqnRWIHZxVE",
+   "start": 316.06,
+   "end": 319.9,
+   "text": "Tam bir sinir harbi. Burada kalecinin de sabırlı olması lazım."
+  },
+  "aPenSave": {
+   "speaker": "a",
+   "generation": "rKHRF6jDJqoPIx5rZ0Xf",
+   "start": 319.998,
+   "end": 323.038,
+   "text": "Hiç erken yatmadı. Vuruş anına kadar bekledi!"
+  },
+  "aPost": {
+   "speaker": "a",
+   "generation": "NBBph1U3CseUwuyUiC02",
+   "start": 323.136,
+   "end": 327.316,
+   "text": "Birkaç santim… Kaleci bir dönüp baktı arkasına."
+  },
+  "aSave": {
+   "speaker": "a",
+   "generation": "z0NiphNJ2oCHzC1qSBNX",
+   "start": 327.414,
+   "end": 331.544,
+   "text": "Bak, daha şut çıkmadan bir adım atmış. Mesafeyi öyle kapatıyor."
+  },
+  "aSave2": {
+   "speaker": "a",
+   "generation": "UrIP8VTaqvS9a7k8JdOr",
+   "start": 331.642,
+   "end": 335.082,
+   "text": "Çok zor bir top. Bir de önünde o kadar oyuncu varken!"
+  },
+  "aCatch": {
+   "speaker": "a",
+   "generation": "crmxdojss0ADIHlCEa9e",
+   "start": 335.18,
+   "end": 338.36,
+   "text": "Topu sektirse orada rakip bekliyordu. İyi tuttu."
+  },
+  "aBlock": {
+   "speaker": "a",
+   "generation": "xc75DglgPjCJY7R6Fz28",
+   "start": 338.458,
+   "end": 340.938,
+   "text": "Bence bu müdahale gol kadar değerli."
+  },
+  "aMiss": {
+   "speaker": "a",
+   "generation": "OkbtltRs0MiQ55ymaeFO",
+   "start": 341.036,
+   "end": 344.296,
+   "text": "Gelişi güzeldi, son vuruşu biraz aceleye getirdi."
+  },
+  "aFoot": {
+   "speaker": "a",
+   "generation": "BAtYqwXR5yMnhr2mvU6y",
+   "start": 344.394,
+   "end": 347.734,
+   "text": "Orada eliyle yetişemezdi. Ayağını uzatması çok doğru."
+  },
+  "aSolo": {
+   "speaker": "a",
+   "generation": "uP4BWFm575DCmEl2osSg",
+   "start": 347.832,
+   "end": 350.722,
+   "text": "Kaleci üstüne gelince açı bir anda daraldı."
+  },
+  "aCorner": {
+   "speaker": "a",
+   "generation": "KqXGrNHpwLIJD6rrHQXE",
+   "start": 350.82,
+   "end": 353.54,
+   "text": "Ön direkte bir hareketlenme var. Oraya dikkat."
+  },
+  "aOff": {
+   "speaker": "a",
+   "generation": "dSJHefuTxcRXt7kLH8GU",
+   "start": 353.638,
+   "end": 356.828,
+   "text": "Pası yarım saniye önce çıkarabilse, tek başına kalacak."
+  },
+  "aFoul": {
+   "speaker": "a",
+   "generation": "uBN4vIYZLTAycDP4WlRL",
+   "start": 356.926,
+   "end": 360.266,
+   "text": "Top çoktan gitmişti. Bu karara itiraz etmek zor."
+  },
+  "aFree": {
+   "speaker": "a",
+   "generation": "rjqK6thUONb3Eys2Se1u",
+   "start": 360.364,
+   "end": 362.874,
+   "text": "Bu mesafeden doğrudan kaleyi düşünebilir."
+  },
+  "aWide": {
+   "speaker": "a",
+   "generation": "yumiy9e4TyHDKtZpRAAw",
+   "start": 362.972,
+   "end": 366.842,
+   "text": "Evet, ters taraftaki bek içeri kat edince çizgi boş kalıyor."
+  },
+  "aWide2": {
+   "speaker": "a",
+   "generation": "nAd3LO32FZoHHaUQkqj7",
+   "start": 366.94,
+   "end": 370.22,
+   "text": "Top oradayken arka direğe koşan oyuncuya da bakmak lazım."
+  },
+  "aPress": {
+   "speaker": "a",
+   "generation": "lfPZIfNyAQ3xXfR6H4yd",
+   "start": 370.318,
+   "end": 374.038,
+   "text": "Bence kaleciyi de kullanacaklar. İlk baskıyı öyle kırabilirler."
+  },
+  "aPress2": {
+   "speaker": "a",
+   "generation": "kfhK0fv8eBRfKoZgn3Ud",
+   "start": 374.136,
+   "end": 378.426,
+   "text": "Topa yakın olan çıkıyor, arkadaki pas yolunu kapatıyor. Güzel baskı."
+  },
+  "aSpace": {
+   "speaker": "a",
+   "generation": "ObLvPcGUgbRJD6oHJouM",
+   "start": 378.524,
+   "end": 382.554,
+   "text": "Merkez çok kalabalık. Ben olsam topu biraz daha çabuk kanada taşırım."
+  },
+  "aSpace2": {
+   "speaker": "a",
+   "generation": "vEtzmRSBQEXa4EAq2Q71",
+   "start": 382.652,
+   "end": 386.282,
+   "text": "Şu iki hattın arasına bir oyuncu girse, tek pasla çıkabilirler."
+  },
+  "aSequence": {
+   "speaker": "a",
+   "generation": "tDAXxa94VKC3XxV9FdPV",
+   "start": 386.38,
+   "end": 390.28,
+   "text": "Şuna bak, pası veren yerinde durmuyor. Savunmayı böyle yorarsın."
+  },
+  "aSwitch": {
+   "speaker": "a",
+   "generation": "6o2PiV7kR5Q0AsQeQrYA",
+   "start": 390.378,
+   "end": 394.088,
+   "text": "İşte bu. Rakip bir tarafa yığılınca öbür taraf açılıyor."
+  },
+  "aWall": {
+   "speaker": "a",
+   "generation": "Wjs4xe352ueAGahQI0kC",
+   "start": 394.186,
+   "end": 397.666,
+   "text": "İlk pası verir vermez koştu. Onunla kimse gitmedi."
+  },
+  "aThrough": {
+   "speaker": "a",
+   "generation": "Gj2VDbhiCJa92Ja2E348",
+   "start": 397.764,
+   "end": 401.974,
+   "text": "Asıl güzellik pasın şiddetinde. Koşan oyuncu hiç yavaşlamadı."
+  },
+  "aBreak": {
+   "speaker": "a",
+   "generation": "Dc0GdcyHj4haxq3DvKkY",
+   "start": 402.072,
+   "end": 405.062,
+   "text": "Topu kazandıkları an iki kişi birden ileri fırlıyor."
+  },
+  "aBack": {
+   "speaker": "a",
+   "generation": "YLnlEiuZrRuGAzeYYezp",
+   "start": 405.16,
+   "end": 408.96,
+   "text": "Kaleci de rahat ayağıyla. Bir pas istasyonu daha oluyor böylece."
+  },
+  "aShield": {
+   "speaker": "a",
+   "generation": "cQGmaVQ4iNwHpNdn0pCs",
+   "start": 409.058,
+   "end": 412.258,
+   "text": "Rakibi arkasına aldı. Topa ulaşmak çok zor şimdi."
+  },
+  "aTrick": {
+   "speaker": "a",
+   "generation": "pd8R0ACPfm0PTU7q78J2",
+   "start": 412.356,
+   "end": 416.936,
+   "text": "Topu değil, önce omzunu gösteriyor. Savunmacı da oraya gidiyor."
+  },
+  "aSpin": {
+   "speaker": "a",
+   "generation": "heGEhTTYR4AlgBXy6jiy",
+   "start": 417.034,
+   "end": 420.764,
+   "text": "İki bilek, bir dönüş… bir anda önü açıldı."
+  },
+  "aSteal": {
+   "speaker": "a",
+   "generation": "Jje19Oak1B03KzCfNl2X",
+   "start": 420.862,
+   "end": 423.882,
+   "text": "Top ayağından biraz açılınca müdahale şansını buldu."
+  },
+  "aSlide": {
+   "speaker": "a",
+   "generation": "Q9QHpIeGhQxbvbDX6WAS",
+   "start": 423.98,
+   "end": 426.93,
+   "text": "Bir an geç kalsa faul. Çok iyi zamanlama."
+  },
+  "aZero": {
+   "speaker": "a",
+   "generation": "ArSl4H0nRE1IAB2A8FVF",
+   "start": 427.028,
+   "end": 430.808,
+   "text": "Önde top tutamıyorlar ki. Biraz daha yaklaşmaları lazım birbirlerine."
+  },
+  "aLateLevel": {
+   "speaker": "a",
+   "generation": "Vf6hYaDjLwzivs0m4Bg2",
+   "start": 430.906,
+   "end": 434.726,
+   "text": "İkisi de kazanmak istiyor ama topu kaybettikleri yer çok önemli."
+  },
+  "aAgain": {
+   "speaker": "a",
+   "generation": "7wUcnzx0aGAEamZzZkrI",
+   "start": 434.824,
+   "end": 438.344,
+   "text": "Bu ikinci oldu. Aynı koşuyu bir türlü paylaşamadılar."
+  },
+  "aKeeper": {
+   "speaker": "a",
+   "generation": "yL2v3OucyqKktF6ofAdU",
+   "start": 438.442,
+   "end": 441.582,
+   "text": "Bugün kaleci çok iyi okuyor oyunu. Yine doğru yerde."
+  },
+  "aNoShot": {
+   "speaker": "a",
+   "generation": "IdJKyULfEn7pNALbkpMs",
+   "start": 441.68,
+   "end": 445.61,
+   "text": "Topa sahip olmak güzel de, kaleyi biraz daha sık yoklamak lazım."
+  },
+  "aWeather": {
+   "speaker": "a",
+   "generation": "X5TOqIP68k3qhd5NoxHE",
+   "start": 445.708,
+   "end": 449.638,
+   "text": "Zemin kaygan. Yerden gelen her top kaleci için tehlike."
+  },
+  "aSnow": {
+   "speaker": "a",
+   "generation": "kWvLMOY58XObR4yAD9dn",
+   "start": 449.736,
+   "end": 453.446,
+   "text": "Top karda yavaşlıyor. Pasın şiddetini ayarlamak kolay değil."
+  },
+  "aFinish": {
+   "speaker": "a",
+   "generation": "EOja63cF8gN7PuNgw72Q",
+   "start": 453.544,
+   "end": 457.124,
+   "text": "İşte bu! O kadar dar açıdan oraya nasıl gönderdi!"
+  },
+  "aChip": {
+   "speaker": "a",
+   "generation": "ez1t972osAlaqLqderQT",
+   "start": 457.222,
+   "end": 460.352,
+   "text": "Kalecinin çıktığını görünce ne kadar sakin kaldı."
+  },
+  "aReplay": {
+   "speaker": "a",
+   "generation": "at7RajpjThoBfCOl2wJi",
+   "start": 460.45,
+   "end": 463.94,
+   "text": "Şu ilk dokunuşa bakar mısın? Kendine bir anda alan açıyor."
+  },
+  "aEqual": {
+   "speaker": "a",
+   "generation": "NuStA3v6kRPslADlckxu",
+   "start": 464.038,
+   "end": 467.978,
+   "text": "Şimdi maç yeniden başladı. Psikolojik üstünlük de onlara geçti."
+  }
+ }
+}

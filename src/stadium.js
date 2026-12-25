@@ -6,7 +6,8 @@ import {clubs,clamp} from './data.js'
 import {Weather} from './weather.js'
 import {ball} from './props.js'
 import {pitch,flashlights,terrace} from './pitch.js'
-import {footballPose,playerReaction,makeOfficial,moveOfficial} from './football-motion.js'
+import {animateFootballer,moveOfficial} from './football-motion.js'
+import {HeadView} from './head-view.js'
 const white='#ffffff'
 function markings(){
  return canvasMat(2048,3072,(q,w,h)=>{
@@ -147,6 +148,17 @@ function fieldRing(color,inner,outer){
  scene.add(ring)
  return ring
 }
+function makeOfficial(o,i){
+ const actor=human(scene,{official:true,serial:i+22,skin:i%3,hair:1,shirt:'#48ecd5',trim:'#132327'})
+ if(o.edge){
+  const pole=actor.flag=group(actor.root)
+  box(pole,.021,.66,.021,0,.28,0,'#1f2831')
+  for(let x=0;x<2;x++)for(let y=0;y<2;y++)
+   box(pole,.164,.141,.009,.085+x*.163,.385+y*.14,0,flat(x===y?'#ff520d':'#ffff28'))
+ }
+ return actor
+}
+
 export class Field{
  constructor(m){
   this.arena=stadium(m);this.weather=new Weather(m.c,false,true);this.m=m;this.marker=group()
@@ -155,7 +167,9 @@ export class Field{
   this.humans=m.players.map((p,i)=>{
    const c=m.c,a=clubs[p.side?m.foe:c.club],me=p===m.me
    const shirt=p.j?a[2]:p.side?'#ffb617':'#ed4094',trim=p.j?a[3]:navyColor()
-   return human(scene,{onPitch:true,gloves:!p.j,shirt,trim,serial:i,skin:me?c.skin:(i*7)%4,hair:me?c.hair:i%4,num:p.number,name:me?c.name.split(' ').at(-1):'',boots:i%3===0?'#f96339':me?'#b3ff40':'#dddddf'})
+   return human(scene,{onPitch:true,hero:me,gloves:!p.j,shirt,trim,serial:i,identity:p.id,
+    skin:p.skin,hair:p.hair,height:p.height,mass:p.mass,num:p.number,name:p.name.trim().split(' ').at(-1),
+    boots:me?'#b3ff40':['#f96339','#dcded8','#373d46','#61c6ef','#edeae4'][p.id%5]})
   })
   this.officials=m.officials.map(makeOfficial)
   this.receiver=fieldRing('#86edff',.52,.567)
@@ -169,14 +183,15 @@ export class Field{
   this.ball=ball(scene,0,.135,0,.125)
   this.rollAxis=V();this.rotationStep=new T.Quaternion()
   this.shadow=blob(scene,0,.027,0,.72,.62,.83)
-  for(const i of [0,11]){
-   const o=this.humans[i]
+  for(const o of this.humans){
    if(o.bones){o.pivot=group(o.root);o.pivot.add(o.actor)}
   }
+  this.pov=new HeadView(this,cam)
   this.aim=V();this.move(0,true)
   this.replay=new GoalReplay(replayNodes(this))
  }
  playback(dt){
+  this.pov.leave()
   if(!this.replay.advance(dt))return false
   replayView(this,cam)
   return true
@@ -187,9 +202,11 @@ export class Field{
  }
  move(dt,snap=false){
   const m=this.m,f=m.me,b=m.ball
+  const eyes=m.cam===2&&!m.over&&m.celebrate<=0
+  if(!eyes&&this.pov.leave())snap=true
   this.weather.update(m.c,dt)
   if(this.arena.turf){
-   this.arena.turf.visible=!m.cam
+   this.arena.turf.visible=m.cam!==1
    this.arena.turf.material.uniforms.center.value.set(f.x,f.z)
   }
   this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
@@ -222,32 +239,7 @@ export class Field{
   this.marker.visible=m.celebrate<=0&&(!m.awaiting||!!m.cam)
   this.ball.position.set(b.x,b.y+.023,b.z)
   m.officials.forEach((o,i)=>moveOfficial(this.officials[i],o,m,dt))
-  m.players.forEach((p,i)=>{
-    const o=this.humans[i]
-    o.root.position.set(p.x,.017,p.z)
-    const yaw=p.face-o.root.rotation.y
-    const snapTurn=snap||p.save||p.keeper==='hold'||m.dead||m.hold>0
-    o.root.rotation.y=snapTurn?p.face:o.root.rotation.y+Math.atan2(sin(yaw),cos(yaw))*(1-Math.exp(-dt*(p.kick||p.challenge?32:24)))
-    if(o.pivot){
-     o.pivot.position.set(0,0,0)
-     o.pivot.rotation.set(0,0,0)
-    }
-    if(o.motion){
-     o.motion.windup=p===f?m.charge:0
-     o.motion.strikeFoot=p.dribbleFoot||-1
-     o.motion.lean=o.motion.windup?.16*m.charge:p.kick?.14*sin(p.kick*PI/.38):0
-     o.motion.footPhase=p.j&&p===m.owner&&hypot(p.vx,p.vz)>1.35&&!m.dead?p.stride+.963:null
-    }
-    const pace=p.save||p.cradle||p.challenge?0:p.action?.kind==='runUp'?3.8:hypot(p.vx,p.vz)
-    if(!p.j){
-     o.shade.scale.x=1+Math.sin(p.save?.roll||0)*.66
-     o.shade.scale.y=1+(p.cradle?.down??0)*1.3
-    }
-    const pose=m.celebrate>0&&m.celebrant===p&&!o.bones?'cheer':!o.bones&&p.save?'dive':''
-    o.animate(dt,pace,p.action?0:p.kick/.38,pose,m.clock)
-    footballPose(o,p,m,this.ball)
-    playerReaction(o,p,m,this.reaction)
-  })
+  m.players.forEach((p,i)=>animateFootballer(this.humans[i],p,m,this.ball,this.reaction,dt,snap))
   this.marker.position.set(f.x,2.21+.044*sin(m.clock*4),f.z)
   const speed=hypot(b.vx,b.vz)
   if(speed>.08){
@@ -258,6 +250,7 @@ export class Field{
   }
   this.shadow.position.set(this.ball.position.x,.032,this.ball.position.z)
   this.shadow.material.opacity=.83/(1+.62*this.ball.position.y)
+  if(eyes)return this.pov.update(this,dt,snap)
   const y=cam.aspect<1?8:0,dist=hypot(b.x-f.x,b.z-f.z)
   let pos,aim
   if(m.celebrate>1.82){
@@ -281,7 +274,7 @@ export class Field{
     pos=V(d.x+dir*1.03,3.16+y*.38,d.z-dir*7.4)
     aim=V(d.x*.73,1.25,d.z+dir*5.1)
    }
-  }else if(m.cam){
+  }else if(m.cam===1){
    const lead=clamp(b.vz*.26,-5,5)
    const focus=clamp(b.z+lead,-44,44)
    pos=V(clamp(b.x*.61,-14,12)+30+y,18+y+min(3,b.y*.6),focus*.9)

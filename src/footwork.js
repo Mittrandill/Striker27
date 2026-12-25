@@ -10,8 +10,9 @@ export function drive(p,dx,dz,speed,dt,grip,hero){
  const fx=v>.25?p.vx/v:sin(p.face),fz=v>.25?p.vz/v:cos(p.face)
  const along=ax*fx+az*fz,across=ax*fz-az*fx
  const sprint=clamp((v-3)/5,0,1)
- const limit=along<0?18:hero?11.6:10.85
- const lateral=(hero?15:14)-3.2*sprint
+ const burst=((p.stats?.pace??60)-60)*.058-( (p.mass??76)-76)*.033
+ const limit=along<0?18+burst*.66:(hero?11.6:10.85)+burst
+ const lateral=(hero?15:14)-3.2*sprint+((p.stats?.touch??60)-60)*.06
  const demand=hypot(along/limit,across/lateral)
  const scale=min(1,dt*grip*(1-.42*(p.unsteady||0))/max(1e-6,demand))
  p.vx+=ax*scale;p.vz+=az*scale
@@ -62,7 +63,8 @@ function weight(p,other,nx,nz){
  const support=protect?.68:(p.jockey||0)*.26
  const fatigue=p.fatigue||0
  const base=p.job==='cb'?.1:p.job==='dm'||p.job==='st'?.05:0
- return (1+base+.24*planted+support+(p.keeper==='hold'?.82:0))
+ const leverage=((p.mass??76)-76)*.008+((p.stats?.strength??60)-60)*.007
+ return (1+leverage+base+.24*planted+support+(p.keeper==='hold'?.82:0))
   *(p.stun?.74:1)*(1-.17*fatigue-.31*(p.unsteady||0))
 }
 
@@ -161,14 +163,16 @@ export function headerJump(p,b,clock){
  if(miss>1.03)return
  const strike=max(.025,closest-Math.sqrt(max(0,.16-miss*miss)/v2))
  const y=b.y+b.vy*strike-4.905*strike*strike
- if(y<1.42||y>2.51)return
- const rise=clamp(y-1.71,.02,.59)
+ const head=1.71+((p.height??180)-180)*.009
+ const spring=((p.stats?.jump??60)-60)*.004
+ if(y<1.42||y>head+.8+spring)return
+ const rise=clamp(y-head,.02,.59+spring)
  const fall=Math.sqrt(rise/4.905)
  // The planting step uses any spare time before take-off. A late
  // arrival can still contest a low ball, but not reach the highest one.
  const load=max(0,strike-fall)
  const up=min(fall,max(.145,strike-load))
- const lift=min(rise,up*2.05)
+ const lift=min(rise,up*(2.05+spring))
  const rear=p.vx*cos(p.face)-p.vz*sin(p.face)>0?1:-1
  return {start:clock,load,up,lift,fall:Math.sqrt(lift/4.905),height:y,rear}
 }

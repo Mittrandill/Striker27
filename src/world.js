@@ -12,6 +12,9 @@ import {CycleTrial} from './cycle-trial.js'
 import {cycleMarkers} from './cycle-markers.js'
 import {glassPane} from './surfaces.js'
 import {jumpAt,jumpDuration} from './stride.js'
+import {walkerMotion,groundStep,passPeople,pedestrian} from './pedestrians.js'
+import {footballer} from './squad.js'
+import {roleSlot} from './formations.js'
 import {sound} from './audio.js'
 import {townVisibility} from './visibility.js'
 import {fitOut,entrance} from './shop-rooms.js'
@@ -69,7 +72,8 @@ export class World{
   if(this.home)this.apartment()
   else this.block()
   batch(this.static)
-  this.player=human(scene,{street:true,skin:c.skin,hair:c.hair,shirt:'#16263d',trim:'#bcfb3d',name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
+  const player=footballer(c.club,roleSlot(c.role),c)
+  this.player=human(scene,{street:true,hero:true,identity:player.id,skin:c.skin,hair:c.hair,shirt:'#16263d',trim:'#bcfb3d',name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
   this.player.root.rotation.y=PI-this.yaw
   if(this.access)this.card=pass(this.player.hand,c)
   this.grasp=new Grasp(this.player)
@@ -98,7 +102,7 @@ export class World{
  hotSpot(x,z,id,name,r=1.6){this.hot.push({x,z,id,name,r})}
  npc(x,z,i,angle=0,interact=true,look=null){
   const serial=this.walkers.length
-  const q=human(scene,{serial,look:look||localCasting(i,interact,serial),shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
+  const q=human(scene,{serial,identity:interact?320+i:200+serial,look:look||localCasting(i,interact,serial),shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
   q.root.position.set(x,0,z);q.root.rotation.y=angle
   const o={q,x,z,i,friend:interact}
   if(interact){
@@ -129,16 +133,24 @@ export class World{
   const c=this.c,o=this.companion,t=this.trail
   const tail=t.at(-1)
   if(!tail||hypot(c.x-tail.x,c.z-tail.z)>.32)t.push({x:c.x,z:c.z})
-  let left=dt*(t.length>9?6.1:3.45),speed=0
-  while(t.length&&left>0){
+  const motion=o.motion??=walkerMotion()
+  const gap=hypot(o.x-c.x,o.z-c.z)
+  const lead=t[0]||c
+  const desired=min(6.1,max(0,(t.length-4)*.69,(gap-1.01)*2.5))
+  // Build momentum only along the walked trail. The companion follows
+  // corners and doorways even when the player is already out of sight.
+  let left=dt*groundStep(motion,lead.x-o.x,lead.z-o.z,desired,dt),speed=0
+  while(t.length){
    const p=t[0],dx=p.x-o.x,dz=p.z-o.z,d=hypot(dx,dz)
-   if(t.length<6&&hypot(o.x-c.x,o.z-c.z)<1.21)break
+   if(t.length<6&&hypot(o.x-c.x,o.z-c.z)<1.15)break
    if(d<.01){t.shift();continue}
+   if(left<=0)break
    const step=min(d,left)
    o.x+=dx*step/d;o.z+=dz*step/d;left-=step;speed+=step/dt
    if(step>=d)t.shift()
   }
   const a=t[0]||c
+  if(!speed)motion.vx=motion.vz=0
   o.q.root.rotation.y+=arc(o.q.root.rotation.y,Math.atan2(a.x-o.x,a.z-o.z))*min(1,dt*10)
   o.q.root.position.set(o.x,0,o.z)
   c.positions[o.i]=[o.x,o.z,o.q.root.rotation.y]
@@ -490,10 +502,28 @@ export class World{
   const resistance=!grip?1:cycling?grip.bike:sprint?grip.run:grip.walk
   const braking=cycling&&keys.Space
   const requested=dist&&!braking&&this.pose!=='sit'?target*resistance:0
-  this.pace=cycling?roll(this.pace||0,requested,grip,dt,braking):
+  const walking=!cycling&&!swim&&!c.driving&&!this.auto?.manual&&!this.auto?.busy&&!this.editing&&!this.pose
+  if(!walking||!this.pace||this.lastGround&&hypot(c.x-this.lastGround.x,c.z-this.lastGround.z)>.18)this.stepState=null
+  if(walking){
+   const s=this.stepState??=walkerMotion()
+   const dx=sx*cos(this.yaw)+sz*sin(this.yaw),dz=sx*sin(this.yaw)-sz*cos(this.yaw)
+   const air=jumpAt(this.jump)?.air
+   this.pace=groundStep(s,dx,dz,requested,dt,loose,air>0&&air<1,air===0)
+   if(this.pace>.01){
+    const angle=Math.atan2(s.vx,s.vz)
+    root.rotation.y+=arc(root.rotation.y,angle)*(1-Math.exp(-dt*(this.pace>3?12:19)))
+    const next=passPeople(this,c.x,c.z,s.vx*dt,s.vz*dt)
+    if(this.can(next.x,c.z))c.x=next.x
+    else s.vx=0
+    if(this.can(c.x,next.z))c.z=next.z
+    else s.vz=0
+    if(dt>0){s.vx=(c.x-x0)/dt;s.vz=(c.z-z0)/dt}
+   }
+   this.lastGround={x:c.x,z:c.z}
+  }else this.pace=cycling?roll(this.pace||0,requested,grip,dt,braking):
    requested||swim?ease(this.pace||0,requested,swim?3.4:14-6*loose,dt):0
   const speed=this.pace
-  if((dist||(swim||cycling)&&speed>.015)&&!this.editing&&this.pose!=='sit'){
+  if(!walking&&(dist||(swim||cycling)&&speed>.015)&&!this.editing&&this.pose!=='sit'){
    const targetHeading=dist?this.yaw+Math.atan2(sx,sz):PI-root.rotation.y
    const steering=cycling?6-2.1*(grip?.slick||0):swim?8:13
    root.rotation.y+=arc(root.rotation.y,PI-targetHeading)*min(1,dt*steering)
@@ -565,6 +595,11 @@ export class World{
   this.grasp.view(holding||steering)
   if(holding)root.rotation.y=PI-this.yaw
   this.grasp.approach(this,dt)
+  if(avatar.motion){
+   avatar.motion.effort=this.stepState?.effort||0
+   avatar.motion.brake=this.stepState?.brake||0
+   avatar.motion.bank=this.stepState?.bank||0
+  }
   const step=avatar.animate(dt,manual?abs(this.auto.drive.speed):actual,0,manual?'push':swim?'swim':cycling?'ride':jump?'jump':this.pose,
     swim?this.swimming.stroke*PI*2:cycling?this.bicycle.phase:clock,jump,soft?loose*.39:loose,this.swimming.drive,scan)
   this.sand?.animate(dt,this.weather.climate.age,atmosphere,root.rotation.y,step,actual,snow,avatar.support)
@@ -584,18 +619,15 @@ export class World{
    const drift=this.snow?.active?this.snow.depth(o.x,o.z):0
    const stroll=1.14*(1-1.46*drift)
    if(o.dir){
-    o.x+=o.dir*dt*stroll
     // Keep a passing pedestrian clear of the parked coupé's door sweep.
     o.lane??=o.z
     const car=this.auto.p,dx=abs(o.x-car.x),dz=o.lane-car.z
     const clearance=this.auto.stopped?max(0,2.76-abs(dz)):0
     const z=o.lane+(dz<0?-1:1)*clearance*min(1,max(0,(5.2-dx)/2.65))
-    const side=clamp((z-o.z)*5,-.97,.97)
-    if(!this.paths.hits(o.x,o.z+side*dt))o.z+=side*dt
+    const side=clamp((z-o.z)*2,-.91,.91)
+    const turn=this.paths.hits(o.x,o.z+side*dt)?0:side
+    pedestrian(this,o,o.dir*Math.sqrt(1-turn*turn),turn,stroll,dt)
     if(abs(o.x)>(o.z>10?31:35))o.dir=-Math.sign(o.x)
-    o.q.root.position.x=o.x
-    o.q.root.position.z=o.z
-    o.q.root.rotation.y+=arc(o.q.root.rotation.y,Math.atan2(o.dir*stroll,side))*min(1,dt*9)
    }
    const d2=(o.x-c.x)**2+(o.z-c.z)**2
    const far=o.closed||d2>(o.friend?900:529)
@@ -611,7 +643,17 @@ export class World{
    // mixer for distant background characters runs at a lower rate.
    o.elapsed=(o.elapsed||0)+dt
    if(this.companion!==o&&d2>144&&o.elapsed<(d2>324?1/18:1/28))continue
-   const stride=this.companion===o?this.walkTogether(dt):o.dir?stroll:o.pace||0
+   const stride=this.companion===o?this.walkTogether(dt):o.pace||0
+   if(o.q.motion){
+    const angle=o.q.root.rotation.y
+    const look=(c.x-o.x)*cos(angle)-(c.z-o.z)*sin(angle)
+    o.q.motion.glance=d2<8.41&&!o.serving?clamp(look*.14,-.118,.118):null
+    o.q.motion.effort=o.motion?.effort||0
+    o.q.motion.brake=o.motion?.brake||0
+    o.q.motion.bank=o.motion?.bank||0
+    o.q.motion.flinch=o.flinch||0
+    if(o.flinch)o.flinch*=Math.exp(-o.elapsed*6)
+   }
    const hop=jumpAt(o.jump)
    if(o.jump!=null){
     o.q.root.position.y=(hop?.height||0)+drift*.23

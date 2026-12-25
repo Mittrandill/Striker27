@@ -121,7 +121,24 @@ Türkçe Q klavyede Ş, Ö, Ç ve nokta, İngilizce klavyedeki noktalı virgül,
 
 **Dönen top** • Kaleciden, savunmadan veya direkten seken top yaklaşırken şut tuşuna dokun. Hücumda gelişine vurur, savunmada tehlikeyi uzaklaştırırsın. Pas tuşuyla tek pas da verebilirsin. Yön vermezsen oyuncun yakındaki topa doğru kısa bir adım atar. İlk şut sırasında ofsayttaysan dönen topa müdahale ettiğinde hakem oyunu durdurur.
 
-**Çalım** • Seçili düzene uygun Shift tuşunu basılı tut. Oyuncunun baktığı yöne göre yan oka dokunarak vücut çalımı at, basılı tutarak topu tabanla yana kaydır. İleri ve ardından yana basarak makas, ileri ve ardından geriye basarak topuktan topuğa hareketi yap. Geri okuyla topu çek. Ctrl ile bir oka basarak topu boşluğa doğru açabilirsin.
+**Çalım** • Top sendeyken WASD düzeninde **Sağ Shift**, ok düzeninde **Sol Shift** tuşuna bir kez dokun. Oyuncun rakibin konumuna, boş alana ve hızına göre hareket seçer. Telefonda **Çalım** düğmesi aynı işi yapar. Hareketi kendin seçmek için Shift’i basılı tutup yön oklarını sırayla kullan. Yönler oyuncunun baktığı tarafa göredir. **Ctrl + ok** topu boşluğa açar.
+
+| Hareket | Yön sırası |
+| --- | --- |
+| Vücut çalımı | Yana dokun |
+| Tabanla kaydırma | Yana basılı tut |
+| Makas | İleri → yan |
+| Topuktan topuğa | İleri → geri |
+| Geri çekme | Geri |
+| Rulet | Geri → yan |
+| Elastiko | Yan → ileri |
+| Çift iç | Yan → ters yan |
+| V dönüşü | Geri → ileri |
+| Şut aldatması | Şut hazırlığında kısa pas tuşuna dokun |
+
+**Kafa kamerası** • WASD düzeninde **U**, ok düzeninde **R**, telefonda **C** ile oyuncu takibi, tribün ve kafa kamerası arasında geçiş yap. Bakmak için sahayı sürükle. Tuşlar baktığın yöne göre çalışır. Top rakipteyken durup beklersen bakışın yeniden topa döner. **Ayarlar → Maç kamerası** ile maçın hangi açıdan açılacağını seçebilirsin.
+
+**Kadrolar ve özellikler** • Maçtan önce diziliş ekranından veya oyun duraklatıldığında **Taktikler** üzerinden aç. İki takımdan birini seçip oyuncuya dokun. Kartta güçlü ayak, boy, kilo, oyun tarzı ve özellikler yer alır. Bu ligde genel reyting 99 üzerinden 55–65 aralığındadır. Futbolcunun uzman olduğu özellikler 65’i aşabilir. Kariyerindeki gelişim puanları korunur. Koşu hızı, pas, şut, top kontrolü, savunma ve kaleci kararları bu özelliklere göre değişir.
 
 **Taktikler** • Diziliş ve oyun planı maç içinde değiştirilebilir. Dengeli, Önde pres veya Kontra seç. 4-3-3, 4-2-3-1, 4-4-2, 3-5-2, 3-4-3, 4-1-4-1, 4-3-1-2 ve 5-3-2 arasından bir diziliş seçebilirsin. Yeşil nokta senin görevini, turuncu noktalar rakipleri gösterir. Diziliş değişse de aynı futbolcuyu yönetirsin. Hızlı maç ve kariyer taktikleri ayrı kaydedilir.
 
@@ -131,7 +148,7 @@ Pas, şut, sekme ve kaleci temaslarının sesi topun hızına, mesafeye ve kamer
 
 **Maç yayını** • İlk 11’de başladığında takımlar hakemlerle birlikte tünelden çıkar ve orta sahada dizilir. Seremoniyi ve gol tekrarını **Boşluk**, **Enter** veya ekrandaki **Geç** düğmesiyle atlayabilirsin. Ayarlar’da **Maç öncesi seremoni**, **Otomatik gol tekrarı** ve **Maç sonu özeti** ayrı ayrı kapatılabilir.
 
-**Türkçe spiker** • Anlatım, maçtaki pozisyona ve skora göre seçilen 30 kayıtlı replikten oluşur. Ayarlar’daki **Türkçe spiker** başlangıçta %62 düzeyindedir. Sıfıra getirirsen anlatım kapanır ve taraftarların sesini duymaya devam edersin.
+**Spiker ve yorumcu** • Serhan pozisyonu anlatır, Orçun oyunu yorumlar. Topun yönü, baskı, şut türü, skor ve dakika 182 kayıtlı replik arasından hangilerinin çalınacağını belirler. Top el değiştirince bekleyen taktik yorum iptal edilir. Yeni bir şut veya gol anlatıma öncelik verir. Ayarlar’da **Spiker · Serhan** başlangıçta %62, **Yorumcu · Orçun** %58 düzeyindedir. İkisini ve tribünleri birbirinden bağımsız olarak kısıp açabilirsin.
 
 **Gol sevinci ve tekrar** • Golcüye yaklaşan arkadaşları sevinç hareketlerine katılır. İki oyuncu birbirine yetişirse çak yapabilirler. Golün hemen öncesi ve topun ağlara girişi iki açıdan 0,55 hızda gösterilir. Görüntü gerçek pozisyondaki oyuncu ve top hareketlerinden alınır. Tekrar sırasında maç saati ve oyun durur.
 

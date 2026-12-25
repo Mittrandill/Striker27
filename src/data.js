@@ -1,17 +1,17 @@
 export const clubs=[
- ['Boğaziçi FK','BOĞ','#132c52','#bcfb3d',69,'İstanbul'],
- ['İzmir Yıldız','İZM','#cf223e','#ffffff',72,'İzmir'],
- ['Ankara Atlas','ATL','#f4f5fa','#23305c',75,'Ankara'],
- ['Akdeniz SK','AKD','#29adce','#fcffff',73,'Antalya'],
- ['Sarıova','SAR','#fec531','#132633',79,'Adana'],
- ['Kuzeyspor','KZY','#863798','#f6cce5',77,'Trabzon'],
- ['Bursa Çınar','BUR','#078958','#ffffff',81,'Bursa'],
- ['Galata 1907','GLT','#ec5225','#181728',84,'İstanbul']
+ ['Boğaziçi FK','BOĞ','#132c52','#bcfb3d',58,'İstanbul'],
+ ['İzmir Yıldız','İZM','#cf223e','#ffffff',59,'İzmir'],
+ ['Ankara Atlas','ATL','#f4f5fa','#23305c',60,'Ankara'],
+ ['Akdeniz SK','AKD','#29adce','#fcffff',59,'Antalya'],
+ ['Sarıova','SAR','#fec531','#132633',61,'Adana'],
+ ['Kuzeyspor','KZY','#863798','#f6cce5',60,'Trabzon'],
+ ['Bursa Çınar','BUR','#078958','#ffffff',62,'Bursa'],
+ ['Galata 1907','GLT','#ec5225','#181728',63,'İstanbul']
 ]
 export const roles=[
- ['Santrfor','ST',[74,76,61,65,67],'Ceza sahasında son dokunuşu sen yap.'],
- ['Sol kanat','SLK',[81,65,67,71,61],'Çizgide hızlan, içe kat et ve fırsat yarat.'],
- ['Oyun kurucu','MOO',[68,65,78,73,62],'İki hat arasına sız, kilit pası sen ver.']
+ ['Santrfor','ST',[65,69,54,62,60],'Ceza sahasında son dokunuşu sen yap.'],
+ ['Sol kanat','SLK',[73,56,60,66,55],'Çizgide hızlan, içe kat et ve fırsat yarat.'],
+ ['Oyun kurucu','MOO',[58,56,70,68,58],'İki hat arasına sız, kilit pası sen ver.']
 ]
 export const skills=['Hız','Şut','Pas','Teknik','Dayanıklılık']
 export const needs={food:'Tokluk',water:'Su',energy:'Enerji',mood:'Moral'}

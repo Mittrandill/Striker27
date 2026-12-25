@@ -1,6 +1,6 @@
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stadiumBus,stands,terraces,pitchBus,musicLevel=0,crowdReady
-let voiceBus,duck,voice,voiceLevel=0
+let voiceBus,analysisBus,duck,voice,voiceLevel=0,analysisLevel=0
 const speaking=new Set()
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
 let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing=false
@@ -13,7 +13,10 @@ export function loadStands(sources){
  return crowdReady??=Promise.all(Object.entries(sources).map(async ([name,src])=>{
   try{
    const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0))
-   clips[name]=await ctx.decodeAudioData(bytes.buffer)
+   // Keep the long mono speech bank at its native rate. A device
+   // running at 48 or 96 kHz needn't hold multiple copies of every word.
+   const decoder=name==='spiker'&&typeof OfflineAudioContext==='function'?new OfflineAudioContext(1,1,24000):ctx
+   clips[name]=await decoder.decodeAudioData(bytes.buffer)
    if(mode==='match')startFans()
   }catch(e){console.warn('Stadyum sesi yüklenemedi',name,e)}
  }))
@@ -134,25 +137,26 @@ export function stopComment(){
  duck.gain.cancelScheduledValues(t)
  duck.gain.setTargetAtTime(1,t,.12)
 }
-// One commentator at a time. A goal can interrupt a shot call. Never
-// queue remarks about a move that has already ended.
-export function comment(start,end,priority){
- if(!clips.spiker||!voiceLevel||mode!=='match'||document.hidden)return false
+// Immediate play can interrupt analysis. Let the last syllable finish
+// for a rapid exchange without playing two voices over each other.
+export function comment(start,end,priority,analysis=false){
+ const level=analysis?analysisLevel:voiceLevel
+ if(!clips.spiker||!level||mode!=='match'||document.hidden)return false
  const t=ctx.currentTime
- if(voice&&t<voice.until+.31&&priority<5&&(priority<=2||priority<=voice.priority))return false
- // Let the last syllable finish when a shot immediately turns into a goal.
+ if(voice&&t<voice.until+.16&&priority<5&&
+    (analysis||priority<=voice.priority||priority<3&&!voice.analysis))return false
  const tail=(voice?.until??0)-t
- const wait=tail>0&&tail<.48?tail:0
+ const wait=tail>0&&tail<.32?tail:0
  if(!wait)stopComment()
- const source=ctx.createBufferSource(),out=gain(voiceBus,1)
+ const source=ctx.createBufferSource(),out=gain(analysis?analysisBus:voiceBus,1)
  source.buffer=clips.spiker;source.connect(out)
  const at=t+.055+wait,until=at+end-start
  source.start(at,start,end-start)
- const part=voice={source,out,priority,until}
+ const part=voice={source,out,priority,until,analysis}
  speaking.add(part)
- source.onended=()=>speaking.delete(part)
+ source.onended=()=>{speaking.delete(part);source.disconnect();out.disconnect()}
  duck.gain.cancelScheduledValues(t)
- duck.gain.setTargetAtTime(1-Math.min(.38,voiceLevel*.58),t,.085)
+ duck.gain.setTargetAtTime(1-Math.min(.34,level*.51),t,.085)
  duck.gain.setTargetAtTime(1,until-.06,.24)
  return true
 }
@@ -163,7 +167,7 @@ export function listen(opts){
   const limiter=ctx.createDynamicsCompressor();limiter.connect(ctx.destination)
   bus=gain(limiter,.66);bg=gain(bus,.27);amb=gain(bus,0)
   stadiumBus=gain(bus,0);duck=gain(stadiumBus,1)
-  stands=gain(duck,0);terraces=gain(duck,0);voiceBus=gain(bus,0)
+  stands=gain(duck,0);terraces=gain(duck,0);voiceBus=gain(bus,0);analysisBus=gain(bus,0)
   pitchBus=gain(stadiumBus,((opts.pitchVolume??78)/100)**1.5)
   noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
   const data=noise.getChannelData(0)
@@ -186,8 +190,10 @@ export function listen(opts){
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
  voiceLevel=opts.sound?(opts.commentary??62)/100:0
+ analysisLevel=opts.sound?(opts.analyst??58)/100:0
  voiceBus.gain.setTargetAtTime(voiceLevel,ctx.currentTime,.04)
- if(!voiceLevel||document.hidden)stopComment()
+ analysisBus.gain.setTargetAtTime(analysisLevel,ctx.currentTime,.04)
+ if(!(voice?.analysis?analysisLevel:voiceLevel)||document.hidden)stopComment()
  terraces.gain.setTargetAtTime((opts.ambience??50)/100,ctx.currentTime,.08)
  pitchBus.gain.setTargetAtTime(((opts.pitchVolume??78)/100)**1.5,ctx.currentTime,.025)
  musicLevel=opts.music/180

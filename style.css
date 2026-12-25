@@ -165,6 +165,46 @@ header{position:absolute;inset:3.2% 2.45% auto;gap:10px}
 .panel:has(.lineupGrid){width:min(94vw,764px)}
 .lineupGrid{display:grid;grid-template-columns:1fr 1.12fr;gap:26px}
 .lineupGrid .fixture{min-height:102px;padding:12px}
+.lineupGrid .openSquad{margin-top:8px;min-height:38px;font-size:13px;padding:8px;background:#c0f65310;color:var(--lime)}
+.openSquad svg:last-child{margin-left:auto}
+.panel:has(.rosterGrid){width:min(94vw,836px);max-height:96dvh;padding:24px}
+.panel:has(.rosterGrid) h2{font-size:34px;margin:4px 0 16px}
+.rosterGrid{display:grid;grid-template-columns:1.04fr 1fr;gap:24px;margin:14px 0;font-variant-numeric:tabular-nums}
+.rosterList{display:grid;gap:2px;align-content:start}
+.rosterList button{display:grid;grid-template-columns:24px 1fr auto 30px;gap:6px;font-size:13px;text-align:left;width:100%;min-height:35px;padding:5px;border-bottom:1px solid var(--line);border-radius:5px}
+.rosterList button:hover{background:#ffffff0c}
+.rosterList i,.rosterList b{text-align:center;font-weight:600;font-style:normal}
+.rosterList i,.rosterList small{color:#adbfce;font-size:11px}
+.rosterList em{font-size:10px;font-style:normal;color:var(--lime)}
+.rosterList button[aria-pressed=true]{color:var(--lime);background:#baff4814;box-shadow:inset 2px 0 var(--lime)}
+.rosterList b{font-size:15px}
+.scoutTop{position:relative;display:flex;align-items:center;min-height:148px;overflow:hidden;border-radius:9px;background:linear-gradient(108deg,#32435389,#091827e6 70%),var(--club)}
+.scoutTop canvas{width:132px;align-self:flex-end;background:radial-gradient(ellipse at 45% 68%,#cad7f64d,transparent 69%);mask-image:linear-gradient(90deg,#000 83%,transparent)}
+.scoutTop div{padding:9px 9px 9px 3px}
+.scoutTop strong{display:block;color:var(--lime);font:800 38px/1 Barlow}
+.scoutTop i{font:600 13px Inter;color:#c0d3db}
+.scoutTop h3{margin:5px 0;line-height:1.08;font-size:22px;overflow-wrap:anywhere}
+.scoutTop small{font-size:12px;color:#d6e4ea}
+.build{display:flex;justify-content:space-evenly;border-block:1px solid var(--line);padding:7px 0;font-size:12px;margin:8px 0;color:#d6e2fc}
+.ratingBar{display:grid;grid-template-columns:105px 1fr 24px;gap:9px;align-items:center;font-size:12px;padding:3px 0}
+.ratingBar b{text-align:right}
+.ratingBar meter{width:100%;height:6px;border-radius:8px;overflow:hidden;appearance:none;border:none;background:#fff2;--v:#67cbe7}
+.ratingBar meter.best{--v:var(--lime)}
+.ratingBar meter::-webkit-meter-bar{background:transparent;border:none;height:6px}
+.ratingBar meter::-webkit-meter-optimum-value{background:var(--v);border-radius:7px}
+.ratingBar meter::-moz-meter-bar{background:var(--v)}
+@media(max-width:690px){
+ .panel:has(.rosterGrid){padding:16px}
+ .panel:has(.rosterGrid) h2{font-size:28px;margin-bottom:10px}
+ .rosterGrid{grid-template-columns:1fr;gap:14px}
+ .scout{grid-row:1}
+ .scoutTop{min-height:115px}
+ .scoutTop canvas{width:107px}
+ .scoutTop strong{font-size:30px}
+ .scoutTop h3{font-size:18px}
+ .ratingBar{padding:2px 0}
+ .rosterList button{grid-template-columns:20px 1fr auto 23px;font-size:12px}
+}
 .lineupGrid #pitchKeys,#approach{margin-top:13px}
 #gamePlan .planTabs{display:grid;grid-template-columns:repeat(4,1fr)}
 #approach small{margin-top:7px;font-size:12px;min-height:34px}
@@ -471,7 +511,17 @@ tr :first-child{text-align:left}
 @media(max-width:900px){#overlay.exercise{align-items:end;padding-bottom:2%}.exercise .panel{max-height:62vh}}
 #app:has(#overlay.exercise) #prompt,#app:has(#overlay.exercise) #help{display:none}
 #kickoff{position:absolute;top:14%;left:50%;transform:translateX(-50%);padding:13px 18px;font-weight:680;font-size:14px;text-align:center;border-bottom:2px solid var(--lime)}
+#radar.overhead{top:calc(3% + 54px);right:2.45%;bottom:auto;left:auto;transform:none;width:clamp(97px,13vw,174px);background:#06152e88;border:1px solid #ffffff82;border-radius:4px;pointer-events:none}
 @media(max-width:640px){#kickoff{top:22%;width:max-content;max-width:87%;font-size:12px}}
+#kickoff:has(~#radar.overhead){top:39%}
+@media(max-width:540px){
+ #player:has(~#radar.overhead){top:calc(3% + 50px);bottom:auto;font-size:12px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:540px){
+ #radar.overhead~#touch .actions{max-width:100px;gap:6px}
+ #radar.overhead~#touch .actions button{width:46px;height:46px;font-size:12px}
+ #radar.overhead~#touch [data-key="KeyC"]{position:fixed;top:calc(3% + 110px);left:3%}
+}
 .panel:has(.map){width:min(95vw,650px);padding:24px}
 .map{isolation:isolate;overflow:hidden;background:#213746;aspect-ratio:300/197;height:auto;width:min(100%,630px);margin:12px auto;border:1px solid #ffffff1f}
 .panel:has(.map){width:min(96vw,690px)}

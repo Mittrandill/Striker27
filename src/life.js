@@ -1,4 +1,5 @@
 import {jumpDuration} from './stride.js'
+import {followPath} from './pedestrians.js'
 import {T,group,box,ell,cyl,beam,blob,batch,finish,PI,hypot,cos,sin,random,min,max,arc} from './engine.js'
 
 function tabby(t){
@@ -103,27 +104,13 @@ export function residents(t){
   cat(time,c)
   for(const bird of doves)bird(time,dt,c)
   for(const [i,v] of people.entries()){
-   const {q,o,path}=v
+   const {o}=v
    const hour=c.date/60%24
    o.closed=(hour<6||hour>=22)&&i!==2&&i!==5
    if(o.closed)continue
-   const [x,z,rest=0]=path[v.j],dx=x-o.x,dz=z-o.z,d=hypot(dx,dz)
    if(o.jump>0)o.jump=max(0,o.jump-dt)
-   if(v.rest>0){o.pace=0;v.rest-=dt;continue}
-   if(d<.097){
-    // A single warm-up jump at the runner's turnaround in the park.
-    if(o.warmup&&rest>jumpDuration)o.jump=jumpDuration
-    v.j=(v.j+1)%path.length;v.rest=rest
-    if(rest)o.pace=0
-    continue
-   }
    const depth=t.world.snow?.depth(o.x,o.z)||0
-   const pace=hypot(o.x-c.x,o.z-c.z)<.73?0:v.rate*(1-1.68*depth)
-   const step=min(d,pace*dt)
-   o.pace=dt>0?step/dt:0
-   o.x+=dx/d*step;o.z+=dz/d*step
-   q.root.position.set(o.x,0,o.z)
-   q.root.rotation.y+=arc(q.root.rotation.y,Math.atan2(dx,dz))*min(1,dt*6)
+   if(followPath(t.world,v,dt,v.rate*(1-1.68*depth))&&o.warmup&&v.rest>jumpDuration)o.jump=jumpDuration
   }
  }
 }

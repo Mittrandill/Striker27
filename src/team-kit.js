@@ -2,9 +2,9 @@ import * as T from 'three'
 
 // UV islands of the two Rocketbox football kits (480-unit reference atlas).
 // The original normal map still supplies folds, seams and shoe detail.
-function print(original,{name='',num=10,shirt='#142338',trim='#bcfb3d',street=false,official=false}){
+function print(original,{name='',num=10,shirt='#142338',trim='#bcfb3d',street=false,official=false,hero=false}){
  const c=document.createElement('canvas'),g=c.getContext('2d')
- const size=name?2048:768
+ const size=hero||street&&name?2048:768
  c.width=c.height=size
  g.scale(size/480,size/480)
  g.drawImage(original.image,0,0,480,480)

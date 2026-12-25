@@ -2,6 +2,7 @@ import {Vector3} from 'three'
 import {clamp} from './data.js'
 import {easeInOut as smooth,tacklePose} from './tackle.js'
 import {trappingStep,trappingFoot,headerHeight} from './footwork.js'
+import {trickAt} from './tricks.js'
 
 const {PI,sin,cos,min,max,abs,hypot,sign}=Math
 const pulse=t=>sin(PI*clamp(t,0,1))
@@ -24,6 +25,23 @@ export function aboveTurf(o,low=false){
 function arm(o,s,k,x,y,z,ex,ey,ez,w){
  const b=o.bones,u=b[s+'UpperArm'],f=b[s+'Forearm']
  o.aim(u,f,k*x,y,z,w);o.aim(f,b[s+'Hand'],k*ex,ey,ez,w)
+ o.wrist(k,k*ex,ey,ez,w,.23,.37)
+}
+
+// The support-side shoulder opens on the backswing. As the hip comes
+// through the ball the other arm folds in to decelerate the trunk.
+export function strikeBalance(o,foot,t,power,w){
+ const through=smooth(-.23,.61,t),twist=through*2-1
+ for(const name of sides){
+  const k=name==='L'?1:-1
+  const pushing=k===foot
+  const front=pushing?twist:-twist
+  const open=pushing?.22+.42*through:1-.69*through
+  const lift=open*(.32+.33*power)
+  const drive=(.57+.2*power)*front
+  arm(o,name,k,.28+lift,-.91+.92*lift,.03+drive,
+   -.11+.45*open,-.66+.39*lift+.14*front,.31+.54*drive,w)
+ }
 }
 
 function braceHand(o,s,k,z,w){
@@ -177,7 +195,8 @@ export function readySteps(o,p,weight){
   const along=clamp(z*1.12/max(1,v)*stride,-.28,.28)
   const width=.216+.034*min(1,abs(x))
   o.plantFoot(k,k*width+across,.104+.099*swing,k*.046+along,.05-.17*swing,weight)
-  arm(o,s,k,.79,-.94,.11-k*x*.087,.31,-.59,.68,weight)
+  const balance=.36*sin(2*PI*u)*amount
+  arm(o,s,k,.43+.18*abs(x)/max(1,v),-.97,.084-k*x*.061+balance,.06,-.53+balance,.78,weight)
  }
 }
 
@@ -211,14 +230,27 @@ export function cushionPose(o,k,w){
  }
 }
 
+// A running kick can be played with the other heel still recovering
+// behind the hips. Finish that arc before loading the support leg.
+export function supportTime(o,a,speed){
+ if(o.lastPass!==a){
+  const ankle=o.jointInRoot(o.bones[a.foot===1?'RFoot':'LFoot'])
+  o.landing=.027+.086*clamp((ankle.y-.11)*2.22,0,1)+.014*min(1,speed/4)
+  o.lastPass=a
+ }
+ return o.landing
+}
+
 // Pin the support boot during a ground pass. A backheel flicks the
 // striking ankle back under the hips. An inside-foot pass opens it out
 // and follows the outgoing ball across the body.
 export function passStep(o,p,a,t,w){
  const k=a.foot,heel=a.heel,open=a.open||0
  const swing=pulse(t*1.33),speed=hypot(p.vx,p.vz)
- const planted=clamp(.075-speed*t*a.duration,-.3,.075)
  const swingFoot=k===1?'L':'R'
+ const seconds=t*a.duration,landing=supportTime(o,a,speed)
+ const land=smooth(0,landing,seconds)
+ const planted=clamp(.065-speed*(seconds-landing*.7),-.3,.16)
  hand.set(a.x,a.height,a.z)
  o.root.worldToLocal(hand)
  const startX=clamp(hand.x+(heel?0:k*.025),-.44,.44)
@@ -227,17 +259,15 @@ export function passStep(o,p,a,t,w){
  const along=heel?-.47:.34+.23*cos(open)
  const weight=smooth(0,.31,t)
  const height=.12+.22*swing+(1-weight)*max(0,hand.y-.12)
- hips(o,.794+.061*swing,w)
- o.tilt(o.bones.Spine1,(heel?.266:.127)*swing,(.31*open-k*.34)*swing,-k*.164*w)
- o.tilt(o.head,-.14*swing,.32*open*w,0)
- o.plantFoot(-k,-k*(heel?.213:.179),.104,planted,.063,w)
+ const turn=w*smooth(0,.072,seconds)
+ hips(o,.794+.061*swing,w*(.27+.73*land))
+ o.tilt(o.bones.Spine1,(heel?.266:.127)*swing,(.31*open-k*.34)*swing,-k*.164*turn)
+ o.tilt(o.head,-.14*swing,.32*open*turn,0)
+ o.plantFoot(-k,-k*(heel?.213:.179),.104,planted,.063,w*land)
  o.plantFoot(k,startX+(across-startX)*weight,height,startZ+(along-startZ)*weight,heel?-.57*swing:.19,w)
  const b=o.bones
  if(!heel)o.aim(b[swingFoot+'Foot'],b[swingFoot+'Toe0'],k*.58+open*.31,-.5+.45*swing,1,w)
- for(const name of sides){
-  const side=name==='L'?1:-1
-  arm(o,name,side,.79,-.56,k*side*(swing-.42),.37,-.39,.57,w)
- }
+ strikeBalance(o,heel?-k:k,t,.23,w)
 }
 
 // A held pass is still cancellable. Show the intended side with a glance
@@ -253,12 +283,82 @@ export function setForPass(o,p,load,power,speed){
  o.tilt(o.head,-.086*w,(.39*gaze-.104*foot)*w,0)
  if(step>0){
   o.plantFoot(-foot,-foot*.16,.105,.073,.088,w*step)
-  o.plantFoot(foot,foot*.18,.135,-.076*power,.063,w*step)
+  o.plantFoot(foot,foot*.18,.135,.103-.041*power,.063,w*step)
  }
  for(const name of sides){
   const k=name==='L'?1:-1
   arm(o,name,k,.64,-.77,.31*k*foot,.33,-.39,.44,w*(.5+.39*step))
  }
+}
+
+// The planted foot carries the weight while the working ankle meets the
+// moving ball. Rotate the pivot only after solving in the player's frame.
+export function skillPose(o,p,m){
+ const v=trickAt(p,m.clock)
+ if(!v)return
+ const {kind,t,k,lean,blend:w,yaw,boot,pass,lift}=v
+ const spin=kind==='spin',sole=spin||kind==='roll'||kind==='drag'||kind==='vcut'
+ const fake=kind==='fake',step=kind==='step',body=kind==='body'
+ const b=o.bones,lag=sin(2*PI*t)*k
+ const tilt=spin?.55*sin(yaw):lean
+ const weight=body||fake?.81:1
+ const low=.059+.049*abs(tilt)+(spin?.066:.015)
+ hips(o,.859-low,w*weight)
+ o.actor.position.x+=.056*tilt*w
+ o.tilt(b.Pelvis,.061*w,-.174*lag*w,-.049*tilt*w)
+ o.tilt(b.Spine1,(.144+(sole?.09:.021))*w,(.29*lag-.19*tilt)*w,-.278*tilt*w)
+ o.tilt(o.head,.051*w,(spin?-k*.46:-.26*lag+.11*tilt)*w,.17*tilt*w)
+ hand.set(m.ball.x,m.ball.y,m.ball.z);o.root.worldToLocal(hand)
+ const x=hand.x*cos(yaw)-hand.z*sin(yaw),z=hand.z*cos(yaw)+hand.x*sin(yaw)
+ // Don't switch both arms abruptly when a foot changes at a contact.
+ const lead=spin?cos(PI*t):kind==='switch'||kind==='heel'?1-2*smooth(.18,.68,t):
+  step||body||fake||kind==='elastic'?1-2*smooth(.29,.65,t):-.78
+ const sweep=lead*k*.74+.16*lag
+ if(fake)strikeBalance(o,-k,t-.37,.77,w)
+ for(const s of sides){
+  const foot=s==='L'?1:-1,working=foot===boot
+  if(!fake){
+   const forward=foot*sweep
+   const spread=.34+.28*abs(tilt)+(spin?.24:0)-.17*forward
+   const lift=.27*abs(tilt)+.31*forward
+   arm(o,s,foot,spread,-.88+lift,.04+forward,
+    .04-.22*forward,-.61+lift,.56+.47*forward,w*.93)
+  }
+  if(working){
+   let ax=x+boot*.044,az=z-.177,ay=.117+.047*pass,pitch=.13
+   let control=pass
+   if(sole){
+    ay=.123+.164*lift;az=z-.125;pitch=.031
+    if(kind==='roll')ax=x-boot*(.11-.18*t)
+   }else if(step){
+    const sweep=clamp(t/.61,0,1)*PI
+    ax=x-boot*.279*cos(sweep)
+    az=z-.172+.182*lift;ay=.111+.204*lift
+    pitch=-.184*lift
+    control=lift
+   }else if(fake){
+    ax=boot*.162;az=-.397*pulse(t/.53)+.19*pulse((t-.36)/.57)
+    ay=.113+.28*pulse(t/.63);pitch=-.71*pass
+   }else if(kind==='heel'){
+    az=z+(t<.37?.048:-.137)
+    pitch=t<.37?-.67:.135
+   }else if(kind==='switch')ax=x+foot*.14
+   else if(kind==='elastic')ax=x+foot*(.29*smooth(.22,.55,t)-.138)
+   else if(body)ax+=k*.04
+   o.plantFoot(foot,clamp(ax,-.415,.415),ay,clamp(az,-.41,.507),pitch,w*control)
+  }else if(step&&t>.47){
+   const exit=pulse((t-.47)/.41)
+   o.plantFoot(foot,x+k*.062,.11+.048*exit,z-.182,.12,exit)
+  }else if(!body){
+   const along=clamp((.31-t)*p.trick.speed*p.trick.duration,-.27,.18)
+   const across=clamp((.37-t)*1.34,-.18,.19)
+   const base=foot*.186+(kind==='roll'||kind==='switch'||spin?k*across:0)
+   const y=.104+(spin?.092*pulse((t-.38)/.31):0)
+   o.plantFoot(foot,base,y,along,.043,w*(sole?.88:.64)*pass)
+  }
+ }
+ if(spin)o.pivot.rotation.y=yaw
+ aboveTurf(o)
 }
 
 export function shoulderPose(o,p){

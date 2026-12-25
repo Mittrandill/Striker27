@@ -1,4 +1,7 @@
-import {clamp,clubs} from './data.js'
+import {clamp} from './data.js'
+import {lineupFor} from './squad.js'
+import {gameDirection,setCamera,trackPlay} from './head-view.js'
+import {beginTrick,localSide,trickAt,driveTrick,advanceTricks,automaticTrick} from './tricks.js'
 import {ready,opponent,starter} from './career.js'
 import {distance as dist,carry,flight,passTarget} from './football.js'
 import {drive,separate,shield,heavyTouch,receive as trapBall,resetContact,settleContact,knockedLoose,trappingStep,trappingFoot} from './footwork.js'
@@ -17,7 +20,6 @@ import {tacklePose} from './tackle.js'
 import {launchShot,measureShot,traceShot} from './shots.js'
 const {max,min,abs,hypot,sign}=Math
 const teamStats=()=>({possession:0,attempts:0,passes:0,shots:0,saves:0,tackles:0,fouls:0})
-const numbers=[1,2,4,5,3,6,8,18,11,7,9]
 function turn(p,dx,dz,dt,rate=14){
  const diff=Math.atan2(dx,dz)-p.face
  p.face+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*rate))
@@ -37,16 +39,15 @@ export class Match{
   this.formations=[selectedSystem(c),clubSystem(this.foe)]
   this.approaches=[selectedApproach(c),clubApproach(this.foe)]
   this.block=0;this.charge=0;this.passSeconds=.6;this.skill=0;this.last=null;this.celebrate=0;this.hold=.72
+  const roster=lineupFor(c,this.foe)
   for(let side=0;side<2;side++)for(let j=0;j<11;j++){
    const system=this.formations[side],dir=side?1:-1
    const [x,z]=systems[system].spots[j]
-   this.players.push({side,j,dir,system,job:systems[system].roles[j],x:-x*dir,z:-z*dir,vx:0,vz:0,face:side?0:Math.PI,ax:x,az:z,age:0,kick:0,stun:0,save:null})
+   const profile=roster[side*11+j]
+   this.players.push({...profile,side,j,dir,system,job:systems[system].roles[j],x:-x*dir,z:-z*dir,vx:0,vz:0,
+    face:side?0:Math.PI,ax:x,az:z,age:0,kick:0,stun:0,save:null,dribbleFoot:profile.foot})
   }
   this.me=this.players[roleSlot(c.role)]
-  for(const p of this.players){
-   const number=numbers[p.j]
-   p.number=p===this.me?c.num:!p.side&&number===c.num?22:number
-  }
   this.reset(0)
   this.awaiting=true
  }
@@ -67,8 +68,9 @@ export class Match{
  impact(effect,kind,force,at=this.ball){
   const dx=at.x-this.me.x,dz=at.z-this.me.z
   const range=hypot(dx,dz)
-  const pan=clamp((this.cam?-dz:dx)/(this.cam?44:18+range*.56),-.74,.74)
-  this.notify(effect,{kind,range:range*(this.cam?.6:1),pan,force:clamp(force,0,1)})
+  const across=this.cam===2?dz*Math.sin(this.viewYaw)-dx*Math.cos(this.viewYaw):this.cam===1?-dz:dx
+  const pan=clamp(across/(this.cam===1?44:this.cam===2?5+range:18+range*.56),-.74,.74)
+  this.notify(effect,{kind,range:range*(this.cam===1?.6:1),pan,force:clamp(force,0,1)})
  }
  isOffside(p){
   if(!this.offside?.includes(p))return false
@@ -84,7 +86,7 @@ export class Match{
   for(const o of this.officials)o.signal=null
   for(const p of this.players){
    p.action=p.challenge=p.save=p.mark=p.scanOwner=null
-   p.runZ=p.protect=null;resetContact(p)
+   p.runZ=p.protect=p.trick=null;resetContact(p)
    p.fatigue??=0
    p.recover=0;p.keeper=p.j?null:'idle'
    if(!p.j){p.setWeight=0;p.gather=p.delivery=p.cradle=p.air=null}
@@ -164,7 +166,7 @@ export class Match{
    if(this.passLoad.queued)this.queued=null
    this.passLoad=null
   }
-  if(down&&this.awaiting&&(mode||shot||['up','down','left','right','flick'].includes(action))){
+  if(down&&this.awaiting&&(mode||shot||['up','down','left','right','flick','feint'].includes(action))){
    this.awaiting=false;this.hold=0
   }
   if(this.dead&&action!=='camera'){
@@ -183,7 +185,7 @@ export class Match{
   if(down){
    k[action]=true
    if(this.passLoad)this.aimPass()
-   if(action==='camera'){this.cam=1-this.cam;return}
+   if(action==='camera'){setCamera(this,(this.cam+1)%3);return}
    if(action==='chip'||action==='finesse'){
     if(this.owner===this.me&&!this.charge&&!this.passLoad)this.modifier={action,at:this.clock}
     return
@@ -191,11 +193,11 @@ export class Match{
    if(mode||shot||action==='flick')this.modifier=null
    if(shot&&this.pendingShot){this.finishShot(true);return}
    if(action==='pass'&&this.owner===this.me&&(this.charge||this.pendingShot)){
-    this.charge=0;this.pendingShot=null;this.dribble('fake',Math.sign(this.input().x)||1)
+    this.charge=0;this.pendingShot=null;this.dribble('fake',localSide(this.me,this.input()))
     return
    }
    if(action==='slide')challenge(this,this.me,true)
-   if(action==='feint')this.dribble('body',sign(this.input().x)||1)
+   if(action==='feint')automaticTrick(this)
    if(action==='flick')this.pushBall(Math.sin(this.me.face),Math.cos(this.me.face),true)
    const defending=(this.owner||this.last)?.side===1&&this.receiver!==this.me&&!this.second
    if(mode){
@@ -231,12 +233,15 @@ export class Match{
   if(this.owner===this.me&&!this.me.stun&&!this.foul&&!this.dead&&!this.over&&this.celebrate<=0)
    this.shoot(this.me,s.power,s.aim,s.place,low?'driven':s.style)
  }
- dribble(kind,side){
+ dribble(kind,side,chain=false){
   const p=this.me
-  if(this.owner!==p||this.dead||this.foul||p.stun||this.skill>0||this.stamina<6||this.pendingShot)return
-  this.skill=1.44;this.stamina-=6;this.feint=side;this.skillKind=kind;this.startFace=p.face
-  this.block=.31
-  if(p.action?.kind==='prepare')p.action=null
+  const first=chain&&p.trick&&this.clock-p.trick.start<.248&&['drag','body','roll'].includes(p.trick.kind)?p.trick:null
+  if(this.owner!==p||this.dead||this.foul||p.stun||this.over||this.celebrate>0||this.pendingShot||this.passLoad||this.charge)return
+  if(!first&&(this.skill>0||this.stamina<6))return
+  const move=beginTrick(this,p,kind,side,{face:first?.face})
+  this.skill=move.duration+.58+(65-p.stats.touch)*.006
+  this.skillKind=kind
+  if(!first)this.stamina-=6
  }
  pushBall(x,z,lift){
   const p=this.me
@@ -249,7 +254,7 @@ export class Match{
   const k=this.keys
   const x=+!!k.right-+!!k.left,z=+!!k.down-+!!k.up
   const m=hypot(x,z)||1
-  return this.cam?{x:z/m,z:-x/m}:{x:x/m,z:z/m}
+  return gameDirection(this,x/m,z/m)
  }
  queue(mode){
   // Buffer a first-time pass or volley just before the ball arrives.
@@ -286,10 +291,12 @@ export class Match{
    this.result.teams[p.side].passes++
    if(this.last===this.me){this.result.passes++;this.result.note+=.16}
   }
-  p.run=p.cut=null;p.runSide=0
+  if(this.owner)this.owner.trick=null
+  p.run=p.cut=p.trick=null;p.runSide=0
   this.openPass=false
-  this.owner=p;p.age=0;p.stride=.5
-  if(!receive||!p.dribbleFoot)p.dribbleFoot=-1
+  this.owner=p;p.age=0
+  if(!receive||!p.dribbleFoot)p.dribbleFoot=p.foot
+  p.stride=p.dribbleFoot>0?0:.5;p.outsideUntil=0
   this.last=null;this.receiver=null;this.shot=false;this.block=received?.112:.153
   this.lastTouch=p;this.rebound=this.second=null;this.restart=null
   const b=this.ball
@@ -297,7 +304,7 @@ export class Match{
   p.trap=0
   if(receive&&pace>3.2){
    this.controlPose(p)
-   trapBall(p,b,p===this.me?this.c.stats[3]/100:.67)
+   trapBall(p,b,p.stats.touch/100)
   }
   else{b.vx*=.17;b.vz*=.17;b.vy=0}
   b.spin=b.dip=b.rollSpeed=0
@@ -309,6 +316,7 @@ export class Match{
   }else if(receive&&pace>3.2)this.impact('touch','control',pace/18)
  }
  give(p,x,z,v,vy=0,kind='pass'){
+  p.trick=null
   this.offside=offsideAtPass(this,p)
   p.runX=p.x+(p.x>x?1:-1)*2.7;p.runZ=p.z*p.dir
   if(!p.j)p.keeper='ready'
@@ -318,7 +326,8 @@ export class Match{
   let heading=Math.atan2(dx,dz)
   if(kind!=='slide'){
    const ready=p.action?.kind==='prepare'||p.action?.kind==='control'&&p.age<.025
-   const foot=ready&&p.action.foot||((b.x-p.x)*dz-(b.z-p.z)*dx>.055*d?1:-1)
+   const moving=b.y<.45&&hypot(p.vx,p.vz)>2.3
+   const foot=ready&&p.action.foot||(moving?trappingFoot(p,b.x,b.z):(b.x-p.x)*dz-(b.z-p.z)*dx>.055*d?1:-1)
    this.act(p,kind,kind==='shot'?.45:.34,{height:b.y,foot,x:b.x,z:b.z})
    if(b.y<.45&&(kind==='pass'||kind==='through')){
     // A soft lay-off behind the support leg can be played with the
@@ -329,6 +338,10 @@ export class Match{
      p.action.foot=trappingFoot(p,b.x,b.z)
      heading=p.face
     }else{
+     if(Math.cos(delta)<.64){
+      p.action.approach=p.face
+      if(!moving&&!ready)p.action.foot=trappingFoot(p,b.x,b.z)
+     }
      p.action.open=Math.sin(delta)*.57
      heading-=p.action.open
     }
@@ -375,7 +388,8 @@ export class Match{
   const b=this.ball
   const target=groundPass(p,q,through,b,power,aim,driven)
   const {length,pace}=target
-  const err=(p===this.me?(100-this.c.stats[2])*.012:.43)*min(1,length/18)
+  const weak=p.dribbleFoot!==p.foot
+  const err=(100-p.stats.pass)*.012*min(1,length/18)*(weak?1.16:1)*(1+.27*p.fatigue)
   const error=err*(this.random()-.5)/max(.1,length)
   const x=clamp(target.x+(target.z-b.z)*error,-32.9,32.9)
   const z=clamp(target.z-(target.x-b.x)*error,-50.6,50.6)
@@ -445,10 +459,14 @@ export class Match{
  shotStyle(){return this.keys.chip?'chip':this.keys.driven?'driven':this.keys.power?'power':'normal'}
  shoot(p,power,direction=p===this.me?this.input():null,place=p===this.me&&this.keys.finesse,style=p===this.me?this.shotStyle():'normal'){
   const range=abs(p.z-p.dir*52.5),hero=p===this.me
-  const error=hero?(105-this.c.stats[1])*.021+(100-this.fitness)*.014:1.5
+  const weak=p.dribbleFoot!==p.foot
+  const error=(hero?(105-p.stats.shot)*.021+(100-this.fitness)*.014:
+   (105-p.stats.shot)*.033)*(weak?1.21:1)
   const keeper=this.players[11*(1-p.side)]
   const chip=style==='chip',driven=style==='driven',placed=place&&!driven&&!chip
-  const aim=direction?.x||0
+  const viewAim=hero&&this.cam===2&&!direction?.x&&!direction?.z?Math.sin(this.viewYaw):0
+  const crosshair=direction?.x||viewAim
+  const aim=abs(crosshair)>.06?crosshair:0
   const opening=abs(keeper.x)>.36?-sign(keeper.x):-sign(p.x)
   const side=sign(aim)||opening||(this.random()>.5?1:-1)
   const pressure=this.players.some(q=>q.side!==p.side&&dist(q,p)<1.65)
@@ -461,7 +479,8 @@ export class Match{
   const assisted=style==='normal'?2.13*clamp((power-.34)/.19,0,1):2.13
   const x=side*(chip?1.34:placed?3.03:aim?2.84:hero?assisted:rushed?this.random()*1.6:2.18+this.random()*1.06)
   const spread=(this.random()-.5)*error*(1+range*.029)*(pressure?1.42:1)*(placed?.55:1)
-  const pace=chip?clamp(hypot(range,x-p.x)/1.39,8.5,22):driven?20+power*13:style==='power'?22+power*16:(placed?16:18)+power*(placed?10:15)
+  const speed=1+(p.stats.shot-63)*.0034-(weak?.032:0)
+  const pace=chip?clamp(hypot(range,x-p.x)/1.39,8.5,22):speed*(driven?20+power*13:style==='power'?22+power*16:(placed?16:18)+power*(placed?10:15))
   const time=hypot(range,x-p.x)/pace
   const spin=placed?side*.47:0
   const bend=spin*min(time,1.3)*range*.44
@@ -479,6 +498,13 @@ export class Match{
  tackle(){challenge(this,this.me,false)}
  move(p,dx,dz,speed,dt,look=null){
   const hero=p===this.me
+  const headView=hero&&this.cam===2&&!p.trick&&!this.dead&&this.celebrate<=0
+  if(headView){
+   // A player facing the camera heading can't sprint backwards or
+   // shuffle at the same pace as a straight run down the touchline.
+   const forward=(dx*Math.sin(this.viewYaw)+dz*Math.cos(this.viewYaw))/max(.01,hypot(dx,dz))
+   speed=min(speed,4.05+max(0,forward)*3.6+min(0,forward)*.91)
+  }
   const fatigue=hero?clamp((25-this.stamina)/25,0,1):p.fatigue
   drive(p,dx,dz,speed*(1-fatigue*.105),dt,this.pitch.traction*(1-fatigue*.11),hero)
   if(p.j){
@@ -489,6 +515,13 @@ export class Match{
    p.shuffle=(p.shuffle+dt*min(2.6,pace/1.35))%1
   }
   if(p.kick)return
+  if(headView){
+   const x=Math.sin(this.viewYaw),z=Math.cos(this.viewYaw)
+   const across=dx*z-dz*x,forward=dx*x+dz*z
+   const angle=this.viewYaw+Math.atan2(across,max(.25,forward))*.48
+   turn(p,Math.sin(angle),Math.cos(angle),dt,21)
+   return
+  }
   if(look){if(dist(p,look)>.045)turn(p,look.x-p.x,look.z-p.z,dt,17)}
   else if(hypot(p.vx,p.vz)>.43)turn(p,p.vx,p.vz,dt)
  }
@@ -533,6 +566,8 @@ export class Match{
  step(dt){
   if(this.over)return
   this.clock+=dt
+  trackPlay(this,dt)
+  advanceTricks(this)
   if(this.awaiting)return
   if(this.passLoad)this.aimPass()
   for(const p of this.players)if(p.action&&this.clock>=p.action.start+p.action.duration){
@@ -565,8 +600,8 @@ export class Match{
   const v=this.input(),run=this.keys.run&&this.stamina>1
   const closeControl=(this.keys.shield||this.keys.slow)&&poss===m
   const sprint=run&&!closeControl&&(v.x||v.z)
-  this.stamina=clamp(this.stamina+dt*(sprint?-(4.9+(100-this.fitness)*.049):2.3+this.c.stats[4]*.039),0,Math.max(24,this.fitness))
-  const speed=(2.85+this.c.stats[0]*.024)*(sprint?1.55:1)*(.84+this.fitness*.0019)*(poss===m?.93:1)*(this.skill>1.16?1.13:1)*(this.charge?.69:1)*(closeControl?.62:1)
+  this.stamina=clamp(this.stamina+dt*(sprint?-(4.9+(100-this.fitness)*.049+(60-m.stats.stamina)*.035):2.3+m.stats.stamina*.039),0,Math.max(24,this.fitness))
+  const speed=(2.85+m.stats.pace*.024)*(sprint?1.55:1)*(.84+this.fitness*.0019)*(poss===m?.93:1)*(this.skill>1.16?1.13:1)*(this.charge?.69:1)*(closeControl?.62:1)
   const arriving=!poss&&this.receiver&&this.flightTime<3.2
   const defenceLine=side==null?0:line(this.players,side?1:-1)
   const plan=shape(this)
@@ -577,7 +612,7 @@ export class Match{
     p.protect=p===poss&&p.j&&(p!==m||this.keys.shield)?shield(this,p):null
     if(p!==m&&p.j){
      const load=clamp((hypot(p.vx,p.vz)-5.4)/2.3,0,1)
-     p.fatigue=clamp(p.fatigue+dt*(load*.059-.019),0,1)
+     p.fatigue=clamp(p.fatigue+dt*(load*(.059+(60-p.stats.stamina)*.00063)-.019),0,1)
     }
     if(p.save){advanceSave(this,p,dt);continue}
     if(p.cradle){advanceCradle(this,p,dt);continue}
@@ -602,11 +637,8 @@ export class Match{
       const dx=follow?b.x-p.x:v.x,dz=follow?b.z-p.z:v.z
       this.move(p,dx,dz,follow?min(5.9,hypot(dx,dz)*4):speed*(this.keys.shield?.7:1),dt,b)
       if(follow&&this.block<=0&&this.clock>=p.recover)press(this,p,poss)
-     }else if(poss===p&&this.skill>.96&&this.skillKind!=='body'&&this.skillKind!=='fake'){
-      const side=this.skillKind==='step'||this.skillKind==='roll'
-      const angle=this.startFace+(side?this.feint*Math.PI*.5:this.skillKind==='drag'?Math.PI:0)
-      const pace=this.skillKind==='heel'?(this.skill>1.29?1.2:6.1):this.skillKind==='step'?4.6:3.2
-      this.move(p,Math.sin(angle),Math.cos(angle),pace,dt,{x:p.x+Math.sin(this.startFace),z:p.z+Math.cos(this.startFace)})
+     }else if(poss===p&&p.trick){
+      driveTrick(this,p,dt,v,speed)
      }else{
       const q=p.protect
       let away=null
@@ -621,7 +653,8 @@ export class Match{
      continue
     }
     const attack=p.side===side,intercept=plan.chase[p.side]
-    let x,z,lookAhead,watch=false,onward=false,closing=3,pace=4.54+(p.side?(clubs[this.foe][4]-70)*.031:this.c.bonds[2]*.005)
+    const speedGap=(p.stats.pace-60)*.024
+    let x,z,lookAhead,watch=false,onward=false,closing=3,pace=4.57+speedGap+(p.side?0:this.c.bonds[2]*.005)
     if(!p.j){
      const plan=keeperPlan(this,p)
      const danger=p.keeper==='rush'||this.shot&&this.last?.side!==p.side?1:
@@ -632,7 +665,7 @@ export class Match{
      x=plan.x;z=plan.z;pace=plan.pace
     }else if(p===this.owner){
      const plan=attackPlan(this,p,defenceLine)
-     x=plan.x;z=plan.z;pace=plan.pace
+     x=plan.x;z=plan.z;pace=plan.pace+(plan.pace>3?speedGap+(p.stats.touch-60)*.012:0)
     }else if(arriving&&this.receiver===p){
      const target=meetPass(this,p)
      lookAhead=scanReturn(this,p)
@@ -667,12 +700,10 @@ export class Match{
   }
   for(let i=0;i<22;i++)for(let j=i+1;j<22;j++)separate(this.players[i],this.players[j],this,dt)
   if(this.owner){
-   const p=this.owner,hero=p===m,tech=hero?this.c.stats[3]/100:.67
+   const p=this.owner,hero=p===m,tech=p.stats.touch/100
    if(!p.j&&p.keeper==='hold'){holdBall(this,p);return}
    const cut=p.cut&&this.clock-p.cut.start<p.cut.duration?p.cut:null
-   const feint=hero&&this.skill>.93?this.feint*Math.sin((1.44-this.skill)*12.32):
-    cut?cut.side*.61*Math.sin(Math.PI*(this.clock-cut.start)/cut.duration):0
-   const touch=carry(b,p,dt,tech,feint,hero?closeControl:!!cut?.shield)
+   const touch=carry(b,p,dt,tech,trickAt(p,this.clock),hero?closeControl:!!cut?.shield)
    if(touch){
     const pace=hypot(p.vx,p.vz)
     if(pace>2)this.impact('touch','touch',pace/8)
@@ -766,7 +797,7 @@ export class Match{
    if(!keeper&&this.second&&followUp(this,p))return
    if(volley&&b.y>1.18)continue
    const firstTime=p===m&&(this.receiver===p||this.second)&&this.queued?.until>=this.clock
-   if(!keeper&&!this.shot&&!firstTime&&heavyTouch(p,b,p===m?this.c.stats[3]/100:.67,this.receiver===p,p===m&&(this.keys.shield||this.keys.slow))){
+   if(!keeper&&!this.shot&&!firstTime&&heavyTouch(p,b,p.stats.touch/100,this.receiver===p,p===m&&(this.keys.shield||this.keys.slow))){
     this.controlPose(p)
     this.receiver=this.queued=this.passer=null
     this.lastTouch=this.rebound=p;this.block=.145

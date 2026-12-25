@@ -1,3 +1,4 @@
+import {gameDirection} from './head-view.js'
 export const passTimes=[.4,.6,.9]
 
 // The browser supplies physical codes. Keep the two hand positions separate:
@@ -34,24 +35,34 @@ export const buttons={
 
 export function releaseInput(m){
  m.keys={};m.charge=0;m.queued=m.request=m.passLoad=m.pendingShot=m.gesture=m.modifier=null
+ m.skillTap=m.firstMove=null
  m.pressed=new Map()
 }
 
 function gesture(m,code,knock){
  if(m.owner!==m.me||m.dead||m.foul||m.celebrate>0)return
  m.awaiting=false;m.hold=0
- const [x,z]=arrows[code],dx=m.cam?z:x,dz=m.cam?-x:z
+ const [x,z]=arrows[code],{x:dx,z:dz}=gameDirection(m,x,z)
  if(knock){m.pushBall(dx,dz,false);return}
  const p=m.me,s=Math.sin(p.face),c=Math.cos(p.face)
  const side=dx*c-dz*s,forward=dx*s+dz*c
- const first=m.gesture
- if(first&&first.forward&&first.until>=m.clock){
-  if(forward<-.6)m.dribble('heel',1)
-  else if(Math.abs(side)>.6)m.dribble('step',Math.sign(side))
-  m.gesture=null
- }else if(forward>.7)m.gesture={forward:true,until:m.clock+.38}
- else if(forward<-.7)m.dribble('drag',1)
- else{
+ const first=m.firstMove
+ const k=Math.sign(side)
+ const dir=Math.abs(side)>.65?'side':forward>0?'up':'down'
+ if(first&&first.until>=m.clock){
+  const kind=first.dir==='up'?(dir==='down'?'heel':dir==='side'?'step':null):
+   first.dir==='down'?(dir==='up'?'vcut':dir==='side'?'spin':null):
+   dir==='up'?'elastic':dir==='side'&&first.k!==k?'switch':null
+  if(kind){
+   m.dribble(kind,dir==='side'?k:first.k?-first.k:p.foot,true)
+   m.firstMove=m.gesture=null
+   return
+  }
+ }
+ m.firstMove={dir,k:dir==='side'?k:0,until:m.clock+(dir==='up'?.38:.246)}
+ m.gesture=null
+ if(dir==='down')m.dribble('drag',p.foot)
+ else if(dir==='side'){
   // A short flick is a body feint. Holding that same side rolls the ball.
   m.gesture={code,side:Math.sign(side),until:m.clock+.135}
  }
@@ -72,11 +83,17 @@ export function keyboard(m,index,code,down,ctrl=false){
   held.delete(code)
   if(action==='gesture'&&m.gesture?.code===code){
    m.dribble('body',m.gesture.side);m.gesture=null
-  }else if(action&&action!=='gesture'&&action!=='skill')m.command(action,false,true)
+  }else if(action==='skill'){
+   if(m.skillTap!=null&&m.clock-m.skillTap<.31){
+    m.command('feint',true,true);m.command('feint',false,true)
+   }
+   m.skillTap=m.firstMove=null
+  }else if(action&&action!=='gesture')m.command(action,false,true)
   return
  }
  if(held.has(code))return
  if(arrows[code]&&(held.has(layout.skill)||ctrl)){
+  m.skillTap=null
   held.set(code,'gesture')
   gesture(m,code,ctrl)
   return
@@ -84,5 +101,6 @@ export function keyboard(m,index,code,down,ctrl=false){
  const action=Object.keys(layout).find(name=>layout[name]===code)
  if(!action)return
  held.set(code,action)
- if(action!=='skill')m.command(action,true,true)
+ if(action==='skill')m.skillTap=m.clock
+ else m.command(action,true,true)
 }

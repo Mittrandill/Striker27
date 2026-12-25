@@ -43,5 +43,5 @@ export const selectedApproach=c=>Number.isInteger(c.approach)&&approaches[c.appr
 export const roleSlot=role=>[10,8,7][role]??10
 export function positionName(system,slot){
  const flank=system.spots[slot][0]<0?'Sol':'Sağ'
- return {st:'Santrfor',ss:'İkinci forvet',am:'Oyun kurucu',cm:flank+' iç',wing:flank+' kanat',wide:flank+' açık',wb:flank+' kanat beki'}[system.roles[slot]]
+ return {gk:'Kaleci',fb:flank+' bek',cb:'Stoper',dm:'Ön libero',st:'Santrfor',ss:'İkinci forvet',am:'Oyun kurucu',cm:flank+' iç',wing:flank+' kanat',wide:flank+' açık',wb:flank+' kanat beki'}[system.roles[slot]]
 }

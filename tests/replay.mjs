@@ -3,6 +3,7 @@ import {Object3D} from 'three'
 import {GoalReplay,Review} from '../src/replay.js'
 import {launchShot} from '../src/shots.js'
 import {Commentator,goalCall,lines} from '../src/commentary.js'
+import {readFileSync} from 'node:fs'
 
 for(const hz of [24,30,60,120]){
  const node=new Object3D(),film=new GoalReplay([node])
@@ -115,9 +116,16 @@ g.side=1;g.score[1]=1
 assert.equal(goalCall(match),'equal')
 g.own=true
 assert.equal(goalCall(match),'own')
+const bank=JSON.parse(readFileSync(new URL('../art/stadium/voices.json',import.meta.url)))
+assert.deepEqual(Object.keys(lines),Object.keys(bank.calls))
+assert.equal(Object.keys(lines).length,182)
+assert.equal(Object.values(bank.calls).filter(x=>x.speaker==='a').length,52)
+assert.equal(new Set(Object.values(bank.calls).map(x=>x.generation)).size,182)
 let end=0
-for(const [a,b] of Object.values(lines)){
- assert.ok(a>=end&&b>a&&b<=58.08)
+for(const [id,[a,b]] of Object.entries(lines)){
+ const line=bank.calls[id]
+ assert.ok(a>=end&&b>a&&b<=468.08)
+ assert.deepEqual([a,b],[line.start,line.end])
  end=b
 }
 const calls=[],speaker=new Commentator(match,(...args)=>calls.push(args))

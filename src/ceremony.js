@@ -4,6 +4,7 @@ import {moveOfficial} from './football-motion.js'
 // Walk out from the west tunnel, then cut to the midfield presentation.
 // Only visual transforms change. Kickoff positions and the clock stay intact.
 export function ceremony(field,dt){
+ field.pov.leave()
  const t=field.intro+=dt
  if(t>=11.6)return false
  const {humans,officials,m,arena}=field,walk=t<7.1

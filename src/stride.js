@@ -1,4 +1,4 @@
-import {Euler,Quaternion,Vector3} from 'three'
+import {Euler,Quaternion,Vector3,Matrix4} from 'three'
 
 const {sin,cos,PI,abs,min,max,sqrt,hypot}=Math
 const mix=(a,b,t)=>a+(b-a)*t
@@ -24,10 +24,27 @@ export function jumpAt(remaining){
 }
 export function strideRate(speed,scale,female){
  const velocity=speed/scale
- const run=curve(1.72,2.61,velocity)
- const walk=velocity/(female?1.456:1.215)
- const rate=mix(walk,min(2.22,1.021+.151*velocity),run)
+ const run=curve(1.65,2.48,velocity)
+ const walk=velocity/(female?1.36:1.32)
+ const rate=mix(walk,min(2.17,1.135+.124*velocity),run)
  return {rate,run,sprint:curve(2.45,6.74,velocity),length:velocity/max(rate,.01)}
+}
+
+// Ankle coordinates, from toe-off to the next landing. Use centred
+// tangents through recovery, with ground velocity at both ends.
+function arc(a,b,c,d,t){
+ return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+}
+const heel=[.18,.314,.428,.44,.37,.274,.187,.131,.11]
+const kneeDrive=[0,.022,.102,.125,.119,.105,.06,.018,0]
+const trail=[-.42,-.535,-.421,-.188,.013,.179,.3,.337,.26]
+const push=[0,-.057,-.041,.018,.041,.055,.058,.038,0]
+const pitch=[-.72,-.99,-1.08,-.97,-.78,-.48,-.21,.065,.086]
+function path(keys,i,t,vector=0,scale=0){
+ const a=keys[i]+(vector?vector[i]*scale:0),b=keys[i+1]+(vector?vector[i+1]*scale:0)
+ const c=i>0?keys[i-1]+(vector?vector[i-1]*scale:0):a
+ const d=i<7?keys[i+2]+(vector?vector[i+2]*scale:0):b
+ return arc(c,a,b,d,t)
 }
 
 // One arm, sampled at equal intervals through a front-crawl cycle.
@@ -54,7 +71,18 @@ export function movement(root,actor,bones,aim){
  const hip=bones.Pelvis
  const limbs=['L','R'].map((prefix,i)=>{
   const [thigh,shin,foot,toe,arm,fore,palm]=['Thigh','Calf','Foot','Toe0','UpperArm','Forearm','Hand'].map(n=>bones[prefix+n])
-  return {thigh,shin,foot,toe,arm,fore,palm,sign:i?-1:1,a:shin.position.length(),b:foot.position.length()}
+  const fingers=[]
+  for(let n=0;n<=4;n++)for(let j=0;j<=2;j++){
+   const bone=bones[prefix+'Finger'+n+(j||'')]
+   if(!bone)continue
+   // Target angles are absolute. The women's and men's walk cycles
+   // have very different finger poses, even at the same speed.
+   const open=n?[.23,.29,.17][j]*(.8+.113*n):[-.57,.32,.21][j]
+   const closed=n?[.79,1.21,.64][j]*(.92+.047*n):[-.43,.56,.35][j]
+   fingers.push({bone,open,closed})
+  }
+  return {thigh,shin,foot,toe,arm,fore,palm,clavicle:bones[prefix+'Clavicle'],fingers,
+   knuckle:bones[prefix+'Finger2'],sign:i?-1:1,a:shin.position.length(),b:foot.position.length()}
  })
  function point(b){
   position.set(0,0,0)
@@ -74,18 +102,36 @@ export function movement(root,actor,bones,aim){
   const {thigh,shin,foot,toe,a,b,sign}=l
   const h=point(thigh)
   x-=h.x;y-=h.y;z-=h.z
-  const distance=max(.001,hypot(x,y,z)),reach=min(distance,a+b-.0001)
+  const distance=max(.001,hypot(x,y,z)),reach=min(distance,a+b-.001)
   const along=(a*a-b*b+reach*reach)/(2*reach)
   const bend=sqrt(max(0,a*a-along*along))/max(.001,hypot(y,z))
   const k=along/distance
   const kx=x*k,ky=y*k+z*bend,kz=z*k-y*bend
   aim(thigh,shin,kx,ky,kz,weight)
-  aim(shin,foot,x-kx,y-ky,z-kz,weight)
+  const extend=reach/distance
+  aim(shin,foot,x*extend-kx,y*extend-ky,z*extend-kz,weight)
   if(toe)aim(foot,toe,sign*.082,sin(pitch-.625),cos(pitch-.625),weight)
  }
  function arms(l,angle,elbow,weight,out=.145){
   aim(l.arm,l.fore,l.sign*out,-cos(angle),sin(angle),weight)
   aim(l.fore,l.palm,-l.sign*.145,-cos(angle+elbow),sin(angle+elbow),weight)
+ }
+ const direction=new Vector3(),palmNormal=new Vector3(),pinky=new Vector3(),basis=new Matrix4()
+ function wrist(k,x,y,z,weight,flex,roll){
+  const l=limbs[k>0?0:1]
+  if(!l.knuckle)return
+  direction.set(x,y,z).normalize()
+  palmNormal.set(-k,-roll,-.14)
+  pinky.crossVectors(direction,palmNormal).normalize()
+  palmNormal.crossVectors(pinky,direction)
+  delta.setFromRotationMatrix(basis.makeBasis(direction,palmNormal,pinky))
+  rotation.identity()
+  for(let p=l.palm.parent;p&&p!==root;p=p.parent)rotation.premultiply(p.quaternion)
+  l.palm.quaternion.slerp(delta.premultiply(rotation.invert()),weight)
+  for(const {bone,open,closed} of l.fingers){
+   const angle=mix(open,closed,clamp(flex))
+   bone.rotation.z+=Math.atan2(sin(angle-bone.rotation.z),cos(angle-bone.rotation.z))*weight
+  }
  }
  function walking(phase,stride,weight,turn,pace){
   const a=phase*2*PI,shift=sin(a+.29)
@@ -125,39 +171,65 @@ export function movement(root,actor,bones,aim){
    if(toe)aim(foot,toe,s*.13,-1,mix(.57,.12+.126*sin(kick-1.22),drive),weight)
   }
  }
- function running(phase,stride,strength,fast,turn){
-  const support=min(.411,.855/max(stride,.1)),step=(phase%.5)*2
-  const split=min(.78,support*1.35+.168)
-  const compress=sin(PI*clamp(step/split)),float=sin(PI*clamp((step-split)/(1-split)))
-  const hipHeight=limbs[0].a+limbs[0].b+.004-.062*compress+.066*float
-  actor.position.y+=(hipHeight-point(hip).y)*strength
-  const swing=2*PI*(phase-support*.47)
-  const bank=turn*.145*strength
-  actor.position.x+=.021*sin(swing+1.39)*strength
-  tilt(bones.Spine1,(.125+.146*fast+.042*compress)*strength,.185*sin(swing)*strength,-bank+.039*cos(swing)*strength)
-  tilt(bones.Head,(-.111-.08*fast-.029*compress)*strength,(-.112*sin(swing)+turn*.142)*strength,bank*.43)
+ // The shoulder leads the wrist by a few hundredths. The elbow folds as
+ // the hand crosses the ribs, then opens on the return past the hip.
+ function armDrive(l,u,fast,weight,turn,effort,carry){
+  const k=l.sign,a=2*PI*(u+.15+.048*fast)
+  const pump=-cos(a),lag=-cos(a-.41),front=.5+.5*lag
+  const swing=.48+.278*fast+.045*effort-.044*carry
+  const upper=-.173+swing*pump
+  const elbow=1.313+.343*front+.116*fast+.086*sin(a-.19)
+  const lower=upper+elbow
+  const out=.138+.057*(1-front)+.081*carry+.067*abs(turn)
+  const across=-k*(.047+.294*front)-.038*turn
+  if(l.clavicle)tilt(l.clavicle,0,-k*.115*pump*weight,k*(.081*front-.026)*weight)
+  aim(l.arm,l.fore,k*out,-cos(upper),sin(upper),weight)
+  aim(l.fore,l.palm,across,-cos(lower),sin(lower),weight)
+  if(l.knuckle){
+   // The palm follows the forearm. Avoid the wrist break and straight
+   // fingers from the walking clip at the back of a sprint.
+   const angle=lower-.015-.077*sin(a)
+   const flex=.58+.34*fast+.09*effort+.056*lag
+   wrist(k,across*.82,-cos(angle),sin(angle),weight*.97,flex,.15+.12*front)
+  }
+ }
+ function running(phase,stride,strength,fast,turn,motion){
+  const length=limbs[0].a+limbs[0].b,scale=length/.796
+  const support=min(.389,.68*scale/max(.1,stride)),span=support*stride
+  const step=phase%.5,loaded=2*PI*(step-support*.5)
+  const compress=.5+.5*cos(2*loaded)
+  const a=2*PI*phase,bank=turn*.1
+  const effort=motion.effort||0,brake=motion.brake||0,carry=motion.footPhase!=null?1:0
+  const hipHeight=length+.057-(.058+.014*fast)*compress-.042*brake
+  // Discard residual forward displacement from the walk clip. Retain
+  // pelvic rotation and transfer weight over the supporting boot.
+  const pelvis=point(hip)
+  actor.position.z-=pelvis.z*strength
+  actor.position.x+=(.016*cos(loaded+(phase>=.5?PI:0))-pelvis.x)*strength
+  actor.position.y+=(hipHeight-pelvis.y)*strength
+  const twist=.154*cos(a+1.14)
+  tilt(hip,.039*strength,-twist*.62*strength,.034*sin(a)*strength)
+  const lean=.092+.134*fast+.014*compress+.12*effort-.086*brake
+  tilt(bones.Spine1,lean*strength,(1.56*twist+turn*.084)*strength,(-bank+.026*sin(a-.23))*strength)
+  tilt(bones.Head,-(.104+.094*fast+.073*effort)*strength,(-.78*twist+.12*turn)*strength,bank*.52*strength)
   for(const l of limbs){
-   const u=(phase+(l.sign<0?.5:0))%1
-   const span=stride*support
-   let x=l.sign*(.079+.019*fast),y=.103,z=span*(.46-u/support),pitch=0
+   const k=l.sign,u=(phase+(k<0?.5:0))%1
+   let x=k*(.081-.019*fast+.022*brake),y,z,roll
    if(u<support){
-    // Toe roll begins in the final third of ground contact.
-    const toeOff=curve(.61,1,u/support)
-    const heel=1-curve(0,.19,u/support)
-    y+=.068*toeOff+.008*heel;pitch=-.692*toeOff+.087*heel
+    const t=u/support
+    const toeOff=curve(.51,1,t),strike=1-curve(0,.19,t)
+    z=span*(.26/.68-t)
+    y=.103+.077*toeOff+.007*strike
+    roll=.086*strike-.72*toeOff
    }else{
-    const f=(u-support)/(1-support)
-    // Heel recovery, forward knee drive, then extend before touchdown.
-    const drive=curve(.115,.877,f)
-    const back=sin(PI*clamp(f/.53)),extension=sin(PI*clamp((f-.52)/.48))
-    z=span*(-.54+drive)-(.203+.132*fast)*back+.096*extension
-    y+=.068*(1-curve(.38,.93,f))+(.245+.19*fast)*sin(PI*f)**2+.09*back
-    pitch=-.692*(1-curve(.12,.83,f))-.384*back+.117*extension+.087*curve(.87,1,f)
+    const f=(u-support)/(1-support)*8,i=min(7,Math.floor(f)),t=f-i
+    y=.105+(path(heel,i,t,kneeDrive,fast)-.105)*scale
+    z=path(trail,i,t,push,fast)*span/.68
+    roll=path(pitch,i,t)
+    x+=k*.031*sin(PI*f/8)**2
    }
-   plant(l,x,y,z,pitch,strength)
-   const pendulum=sin(2*PI*(u-support*.27))
-   const recoil=.112*cos(2*PI*(u-support*.27))
-   arms(l,-.26+(.686+.23*fast)*pendulum,1.27+.194*pendulum+.095*fast-recoil,strength,.171+.057*fast)
+   plant(l,x,y,z,roll,strength)
+   armDrive(l,u,fast,strength,turn,effort,carry)
   }
  }
  function jump(state,speed,lead){
@@ -199,5 +271,30 @@ export function movement(root,actor,bones,aim){
  function plantFoot(side,x,y,z,pitch,weight){
   plant(limbs[side>0?0:1],x,y,z,pitch,weight)
  }
- return {walking,running,swimming,jump,tilt,cycle,powder,plantFoot,point}
+ // A quick pass, shield or first touch can replace the running pose in
+ // one tick. Limit the angular speed of the whole arm as a chain, so a
+ // hand doesn't jump across the chest or trail a planted elbow.
+ let samples
+ function finishMotion(dt,p){
+  if(!p.j)return
+  if(!samples)samples=limbs.map(l=>[l.arm,l.fore,l.palm].map((b,i)=>({
+   bone:b,prev:b.quaternion.clone(),rate:[10.6,14.8,18.4][i]
+  })))
+  const lock=p.action?.fall||p.action?.kind==='slide'||p.action?.kind==='throwIn'
+  for(const chain of samples){
+   let amount=1
+   if(!lock&&dt>0&&dt<.12){
+    for(const {bone,prev,rate} of chain){
+     const dot=abs(bone.quaternion.dot(prev))
+     if(dot<.999999)amount=min(amount,rate*dt/(2*Math.acos(dot)))
+    }
+   }
+   for(const {bone,prev} of chain){
+    if(amount<1)bone.quaternion.slerp(prev,1-amount)
+    prev.copy(bone.quaternion)
+   }
+  }
+ }
+ const tracked=limbs.flatMap(l=>[l.clavicle,...l.fingers.map(f=>f.bone)])
+ return {walking,running,swimming,jump,tilt,cycle,powder,plantFoot,point,tracked,wrist,finishMotion}
 }

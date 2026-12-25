@@ -21,9 +21,10 @@ export function press(m,p,q){
  if(shield||sin(p.face)*ux+cos(p.face)*uz<.48)return
  // A sprinting ball travels most of a metre before the tackling boot
  // extends. Aim at that touch, with enough time for a cut to beat the foot.
- const poke=.086
+ const read=clamp(((p.stats?.defence??60)-60)/20,-1,1)
+ const poke=.086-.012*read
  const footX=dx+b.vx*poke,footZ=dz+b.vz*poke
- if(gap<1.69&&hypot(footX,footZ)<1.17&&footX*ux+footZ*uz>.12){
+ if(gap<1.69&&hypot(footX,footZ)<1.17+.072*read&&footX*ux+footZ*uz>.12){
   challenge(m,p,false,poke)
   return
  }
@@ -56,7 +57,7 @@ export function challenge(m,p,slide,lead){
  const power=slide?5.12+forward*.34:1.94+forward*.44
  const duration=(slide?.91:.41)+wind
  p.challenge={slide,face,target:q,power,foot,from:p.face,diff,start:m.clock+wind,duration,wind}
- p.recover=m.clock+duration+(slide?.4:.22)+p.unsteady*.18
+ p.recover=m.clock+duration+(slide?.4:.22)+p.unsteady*.18+(60-(p.stats?.defence??60))*.0024
  if(p===m.me)m.stamina=max(0,m.stamina-(slide?4:1))
  m.act(p,slide?'slide':'standing',duration,{foot,wind})
  if(slide)m.impact('wipe','slide',speed/6,p)
@@ -171,7 +172,8 @@ export function contest(m){
   }
   if(blocked||ahead<.08||b.y>(c.slide?.37:.43))continue
   const gap=hypot(ballGap,max(0,b.y-.16))
-  if(gap<(c.slide?.331:.306)&&gap<best){
+  const accuracy=m.shot?0:clamp(((p.stats?.defence??60)-60)*.0012,-.028,.024)
+  if(gap<(c.slide?.331:.306)+accuracy&&gap<best){
    best=gap;winner=p;contact=pose.reach
    if(m.shot)boot={x:tx,z:tz,vx:p.vx,vz:p.vz,dir:p.dir}
   }

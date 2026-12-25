@@ -198,6 +198,7 @@ export function replayNodes(field){
 
 const focus=new Vector3()
 export function replayView(field,cam,review){
+ field.pov?.leave()
  const {replay,arena,ball}=field,clock=review?.clock??replay.clock,goal=review?.clip??replay.goal
  const b=ball.position,dir=goal.dir,side=goal.flank
  const left=goal.time-clock,wide=cam.aspect<1?1.5:1

@@ -10,7 +10,7 @@ export async function matchBrowser(page,pic){
  const mixLevels=await page.evaluate(async ({code,files})=>{
   const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,hz*93,hz)}
+   constructor(){super(2,hz*100,hz)}
    async resume(){}
   }
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
@@ -48,7 +48,12 @@ export async function matchBrowser(page,pic){
    [83,()=>mix.listen({...muted,commentary:0})],[84,()=>mix.comment(...mix.lines.goal,5)],
    [87,()=>{mix.listen(opts);mix.music('result')}],
    [87.12,()=>mix.music('match')],[89,()=>mix.music('break')],
-   [90,()=>mix.music('match')],[91,()=>mix.music('summary')]
+   [90,()=>mix.music('match')],[91,()=>mix.music('summary')],
+   [93,()=>{mix.music('match');mix.listen({...muted,commentary:0,analyst:70})}],
+   [93.3,()=>{if(!mix.comment(...mix.lines.aGoal,1,true))throw Error('analyst silent')}],
+   [94.7,()=>mix.listen({...muted,analyst:0})],
+   [95.5,()=>{if(mix.comment(...mix.lines.aSpace,1,true))throw Error('muted analyst')}],
+   [97,()=>{if(!mix.comment(...mix.lines.post,3))throw Error('speaker muted with analyst')}]
   ]
   const waits=events.map(([t])=>ctx.suspend(t))
   const rendering=ctx.startRendering()
@@ -70,10 +75,12 @@ export async function matchBrowser(page,pic){
     hush:rms(26,28),save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),home:rms(65,67),
     whistles:[70,70.31,70.72].map(t=>peak(t,t+.28)),end:peak(72,79),max:peak(0,87),
     speech:rms(80.25,82),mutedSpeech:peak(84,87),
-    replay:rms(88,89),reviewPause:peak(89.8,90),afterReview:peak(92,93)
+    replay:rms(88,89),reviewPause:peak(89.8,90),afterReview:peak(92,93),
+    analyst:rms(93.51,94.68),mutedAnalyst:peak(95.4,96.95),independent:rms(97.13,98)
    }
   })
- },{code:['audio','atmosphere','commentary'].map(n=>readFileSync('src/'+n+'.js','utf8')).join('\n'),files})
+ },{code:['audio','atmosphere','broadcast-cues','commentary'].map(n=>readFileSync('src/'+n+'.js','utf8')
+  .replace(/^import .*broadcast-cues\.js'.*$/m,'').replace(/^export \{lines\}$/m,'')).join('\n'),files})
  for(const m of mixLevels){
   assert.ok(m.floor>.008&&m.calm>.015&&m.resume>.015,'continuous crowd through loops and resume')
   assert.ok(m.box>m.calm*1.15&&m.goal>m.box*1.2,'crowd should build under pressure and peak at a goal')
@@ -81,6 +88,7 @@ export async function matchBrowser(page,pic){
   assert.ok(m.max<.92&&m.save>.005&&m.miss>.005&&m.away>.005)
   assert.ok(m.hush<m.calm*.8&&m.whistles.every(x=>x>.01)&&m.end<.00001)
   assert.ok(m.speech>.025&&m.mutedSpeech<.00001)
+  assert.ok(m.analyst>.021&&m.mutedAnalyst<.00001&&m.independent>.021)
   assert.ok(m.replay>.015&&m.reviewPause<.00001&&m.afterReview<.00001)
   const [pass,shot,,far,off]=m.contacts
   assert.ok(shot>pass&&pass>.003&&shot>far&&off<.00001)
@@ -118,6 +126,21 @@ export async function matchBrowser(page,pic){
  await page.setViewportSize({width:390,height:844})
  assert.ok(await page.locator('.panel').evaluate(el=>el.scrollWidth<=el.clientWidth))
  await pic('match-plan-mobile',230)
+ await click('squad')
+ assert.equal(await page.locator('.rosterList button').count(),11)
+ assert.equal(await page.locator('.rosterList [aria-pressed=true] em').innerText(),'Sen')
+ assert.equal(await page.locator('.ratingBar meter').count(),9)
+ for(const n of await page.locator('.rosterList b').allTextContents())assert.ok(+n>=55&&+n<=65)
+ await click('squad:21');await click('player:11')
+ await page.waitForFunction(()=>{
+  const el=document.getElementById('portrait')
+  return el?.getContext('2d').getImageData(128,141,1,1).data[3]>128
+ })
+ assert.ok(await page.locator('.panel').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ assert.equal(await page.locator('.ratingBar meter').count(),11)
+ assert.match(await page.locator('.scout').innerText(),/Top tutma/)
+ await pic('match-keeper-mobile',100)
+ await click('squadBack')
  await page.setViewportSize({width:1080,height:675})
  await click('startmatch')
  await page.waitForSelector('#sequence')
@@ -127,6 +150,17 @@ export async function matchBrowser(page,pic){
  await page.waitForSelector('#score')
  await page.waitForFunction(()=>window.fanLoops===2)
  assert.ok((await page.locator('#keys').innerText()).includes('Oklar'))
+ await page.keyboard.press('r');await page.keyboard.press('r')
+ await page.waitForFunction(()=>document.querySelector('#kickoff').innerText.includes('Kafa kamerası'))
+ const hud=await page.evaluate(()=>({
+  clear:document.querySelector('#radar').getBoundingClientRect().left>innerWidth*.66,
+  toast:document.querySelector('#toast').classList.contains('on')
+ }))
+ assert.deepEqual(hud,{clear:true,toast:false})
+ await page.mouse.move(420,405);await page.mouse.down();await page.mouse.move(475,420,{steps:6});await page.mouse.up()
+ await pic('match-head',240)
+ await page.keyboard.press('r')
+ await page.waitForFunction(()=>!document.querySelector('#kickoff').innerText.includes('Kafa kamerası'))
  await page.keyboard.down('s')
  await page.waitForFunction(()=>parseFloat(document.querySelector('#player .meter + .meter i')?.style.width)>42)
  await page.keyboard.up('s')
@@ -138,6 +172,9 @@ export async function matchBrowser(page,pic){
  await page.keyboard.press('Escape')
  await click('tactics')
  const paused=await page.locator('#score').innerText()
+ await click('squad');await click('player:4')
+ assert.equal(await page.locator('.rosterList button[aria-pressed=true]').getAttribute('data-act'),'player:4')
+ await click('squadBack')
  await click('formation:7')
  await click('approach:2')
  await click('layout:0')
@@ -162,6 +199,9 @@ export async function matchBrowser(page,pic){
  await page.locator('#pitchVolume').fill('52')
  assert.equal(await page.locator('#commentary').inputValue(),'62')
  await page.locator('#commentary').fill('42')
+ assert.equal(await page.locator('#analyst').inputValue(),'58')
+ await page.locator('#analyst').fill('39')
+ await page.locator('#matchCamera').selectOption('2')
  await page.locator('#ceremony').uncheck()
  await page.locator('#replays').uncheck()
  assert.ok(await page.locator('#highlights').isChecked())
@@ -170,6 +210,8 @@ export async function matchBrowser(page,pic){
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')))
  assert.equal(saved.passSeconds,.9)
  assert.equal(saved.commentary,42)
+ assert.equal(saved.analyst,39)
+ assert.equal(saved.matchCamera,2)
  assert.equal(saved.ceremony,false)
  assert.equal(saved.replays,false)
  assert.equal(saved.highlights,false)

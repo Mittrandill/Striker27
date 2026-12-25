@@ -1,6 +1,6 @@
 // The visiting end is behind the negative-Z goal. It is on the right
 // in the sideline camera. Keep the sound centred behind the player.
-const endPan=(m,side)=>m.cam?(side?.32:-.17):0
+const endPan=(m,side)=>m.cam===1?(side?.32:-.17):0
 const late=m=>Math.min(1,Math.max(0,(m.minute-70)/18))
 const margin=(m,side)=>m.result.score[side]-m.result.score[1-side]
 

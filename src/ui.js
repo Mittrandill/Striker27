@@ -162,8 +162,9 @@ export function pitchKeys(layout=0,k=keyNames(layout),compact=false){
   ['İkinci oyuncuyla pres',k.finesse],['Sert pas',k.finesse+' + '+k.pass],['Plase',k.finesse+' + '+k.shoot],['Aşırtma',k.chip+' + '+k.shoot],
   ['Güçlü şut',k.power+' + '+k.shoot],['Yerden sert şut',k.shoot+' → '+k.shoot],['Şut iptali',k.shoot+' → '+k.pass],
   ['Kafa veya vole','Top gelirken '+k.shoot],['Topu öne aç','Ctrl + ok'],['Topu kaldır',k.flick],['Kamera',k.camera]])+
-  '<h3>Çalımlar</h3><p>'+k.skill+' basılıyken oyuncunun baktığı yöne göre okları kullan.</p>'+
-  table([['Vücut çalımı','Yana dokun'],['Tabanla kaydır','Yana basılı tut'],['Makas','İleri → yan'],['Topuktan topuğa','İleri → geri'],['Geri çek','Geri']])
+  '<p>'+k.camera+' ile takip, tribün ve kafa kamerası arasında geçiş yap. Kafa kamerasında bakmak için sahayı sürükle.</p>'+
+  '<h3>Çalımlar</h3><p>'+k.skill+' tuşuna bir kez dokunursan oyuncu pozisyona göre çalım seçer. Hareketi seçmek için tuşu basılı tutup oyuncunun baktığı yöne göre oklara dokun.</p>'+
+  table([['Vücut çalımı','Yana dokun'],['Tabanla kaydır','Yana basılı tut'],['Makas','İleri → yan'],['Topuktan topuğa','İleri → geri'],['Geri çek','Geri'],['Rulet','Geri → yan'],['Elastiko','Yan → ileri'],['Çift iç','Yan → ters yan'],['V dönüşü','Geri → ileri']])
  return '<div class="planHead"><b>Maç klavyesi</b></div><div class="planTabs" role="group" aria-label="Maç klavyesi">'+tabs+'</div>'+
   (compact?'<details class="matchKeys"><summary>Pas '+k.pass+'　 Şut '+k.shoot+'　 Sprint '+k.run+'</summary>'+basics+extras+'</details>':basics+extras)
 }
@@ -171,6 +172,7 @@ export function lineup(c,quick,layout,keys,live=false){
  const atKickoff=skip({...c})
  return title(live?'Maç duraklatıldı':quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta',live?'Taktikler':'Maç günü')+
  '<div class="lineupGrid"><div>'+fixture(c)+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
  (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
@@ -270,6 +272,7 @@ export function settings(o){
  '<label>Grafik kalitesi<select id="quality">'+['Performans','Yüksek','Ultra'].map((s,i)=>'<option value="'+i+'" '+(o.quality===i?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
+ '<label>Maç kamerası<select id="matchCamera">'+['Oyuncu takibi','Tribün','Kafa kamerası'].map((name,i)=>'<option value="'+i+'" '+(i===o.matchCamera?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
  '<label>Pas gücü dolum süresi<select id="passSeconds">'+passTimes.map((t,i)=>'<option value="'+t+'" '+(t===(o.passSeconds??.6)?'selected':'')+'>'+['Hızlı','Normal','Yavaş'][i]+' · '+String(t).replace('.',',')+' sn</option>').join('')+'</select></label>'+
  '<label>Maç öncesi seremoni<input type="checkbox" id="ceremony" '+(o.ceremony===false?'':'checked')+'></label>'+
  '<label>Otomatik gol tekrarı<input type="checkbox" id="replays" '+(o.replays===false?'':'checked')+'></label>'+
@@ -278,7 +281,8 @@ export function settings(o){
  volume('music','Müzik',o.music)+volume('rainVolume','Yağmur sesi',o.rain??60)+
  volume('pitchVolume','Saha efektleri',o.pitchVolume??78)+volume('stadiumVolume','Tribün ortamı',o.ambience??50)+
  volume('crowdVolume','Gol ve pozisyon tepkileri',o.crowd??30)+
- volume('commentary','Türkçe spiker',o.commentary??62)+
+ volume('commentary','Spiker · Serhan',o.commentary??62)+
+ volume('analyst','Yorumcu · Orçun',o.analyst??58)+
  btn('saveopts','Kaydet','primary')+
  '<details class="vehicleCredits"><summary>Modeller, dokular ve lisanslar</summary>'+
  '<p>Karakterler · <a href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer">Microsoft Rocketbox</a> ve <a href="https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1" target="_blank" rel="noopener noreferrer">Three.js dönüşümü</a> · MIT</p>'+

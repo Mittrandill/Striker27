@@ -40,7 +40,8 @@ function commit(m,p,t){
  const grip=m.pitch.traction
  // A wrong-footed keeper must plant before pushing. A late dive cannot
  // borrow the travel of a full wind-up on a close-range drive.
- const budget=max(0,min(push,t-.052))
+ const reaction=clamp(((p.stats?.reflex??65)-65)*.002,-.027,.024)
+ const budget=max(0,min(push,t-.052)+reaction)
  const travel=jump?0:clamp(width-reach,.08,budget*(4.07+clamp(side*p.vx,-2.6,1)*.46)*Math.sqrt(grip))
  const land=contact+(jump?.31:.18+.24*lift)
  const duration=land+(jump?.23:.72)
@@ -118,7 +119,7 @@ export function canCatch(m,p){
  const skid=b.y<.6&&b.vy>1.4
  const unstable=clamp(hypot(p.vx,p.vz)/5,0,1)
  const gloves=s&&hypot(b.x-p.x-s.handX,b.y-s.handY,(b.z-p.z)*p.dir-s.handZ)<.29
- const limit=25.7-3.7*stretch-2.3*high-1.42*unstable+(gloves?1.94:s?-1.45:0)
+ const limit=25.7+((p.stats?.handling??65)-65)*.135-3.7*stretch-2.3*high-1.42*unstable+(gloves?1.94:s?-1.45:0)
   -(skid?2.8:0)-5*(1-m.pitch.traction)
  return speed<=limit
 }
@@ -248,7 +249,7 @@ export function keeperPlan(m,p){
   if(dist<2.1&&b.y<.75&&!p.action)m.act(p,'smother',.54)
   return {x:clamp(b.x+runner.vx*.15,-14,14),z:dir*(clamp(depth-.65,.55,15.7)-52.5),pace:6.15}
  }
- if(runner?.j&&runner.side!==p.side&&depth>.1&&depth<(p.keeper==='rush'?24:21.5)&&
+ if(runner?.j&&runner.side!==p.side&&depth>.1&&depth<(p.keeper==='rush'?24:p.style==='sweeper'?22.8:21.5)&&
     abs(b.x)<min(13,3.45+depth*.7)&&runner.vz*dir<1.55&&isolated(m,p,depth)){
   return closeAngle(m,p,depth,dist)
  }

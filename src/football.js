@@ -42,7 +42,7 @@ export function passTarget(players,p,aim,mode){
 
 // The first touch cushions the incoming velocity. Each subsequent touch
 // pushes the ball ahead, with a longer stride when running into space.
-export function carry(b,p,dt,skill,feint,close=false){
+export function carry(b,p,dt,skill,trick,close=false){
  const speed=hypot(p.vx,p.vz),run=min(1,speed/8)
  const pace=min(1,speed*1.9)*(1.5+run*.86+(close?.48:0))
  const old=p.stride
@@ -53,7 +53,7 @@ export function carry(b,p,dt,skill,feint,close=false){
  const landed=step!==Math.floor(old*2)
  const outside=(p.bank||0)-(p.brace||0)
  const down=step%2?-1:1
- if(landed&&abs(outside)>.34&&down*outside>0)p.dribbleFoot=down
+ if(landed&&!trick&&p.stride>=(p.outsideUntil||0)&&abs(outside)>.34&&down*outside>0)p.dribbleFoot=down
  const foot=p.dribbleFoot||-1
  const touch=landed&&down===foot
  const phase=(p.stride+(foot<0?.5:0))%1
@@ -63,18 +63,24 @@ export function carry(b,p,dt,skill,feint,close=false){
  const cradle=p.trap?max(0,1-p.age/(p.trap+.08)):0
  // The outside boot moves the ball away from the loaded shoulder.
  const brace=p.brace||0
- const side=(.096+.033*cos(phase*Math.PI*2)+.16*cradle)*foot+feint*.36+shield*.21-brace*(close||marker?.23:.105)
+ const side=(.096+.033*cos(phase*Math.PI*2)+.16*cradle)*foot+shield*.21-brace*(close||marker?.23:.105)
  const alignment=(fx*p.vx+fz*p.vz)/max(.2,speed)
  const turning=clamp(1-alignment,0,1)*run
  const stride=run*(.235+.22*(1-skill))*(1-turning)*(close?.42:1)
  const lead=(close?.35:.405)+stride*(.27+.73*sin(phase*Math.PI))-.11*turning+(p.unsteady||0)*(close?.09:.32)
- const dx=p.x+fx*lead+fz*side-b.x,dz=p.z+fz*lead-fx*side-b.z
+ let x=fx*lead+fz*side,z=fz*lead-fx*side
+ const pressure=trick?.blend||0
+ if(trick){
+  x+=(trick.s*trick.forward+trick.c*trick.side-x)*pressure
+  z+=(trick.c*trick.forward-trick.s*trick.side-z)*pressure
+ }
+ const dx=p.x+x-b.x,dz=p.z+z-b.z
  const settle=p.trap?clamp(p.age/p.trap,.15,1):1
- const pull=1-exp(-dt*(10+skill*7+turning*10+(close?4:0))*settle)
- const control=10+3*skill
+ const pull=1-exp(-dt*(10+skill*7+turning*10+(close?4:0)+pressure*26)*settle)
+ const control=10+3*skill+pressure*(7+11*skill)
  b.vx+=(p.vx+dx*control-b.vx)*pull
  b.vz+=(p.vz+dz*control-b.vz)*pull
- if(touch){
+ if(touch&&pressure<.19){
   b.vx+=fx*stride*6.4;b.vz+=fz*stride*6.4
  }
  b.x+=b.vx*dt;b.z+=b.vz*dt

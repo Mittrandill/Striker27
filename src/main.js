@@ -1,4 +1,6 @@
 import {loadPeople} from './people.js'
+import {roster,portraitCard} from './roster.js'
+import {roleSlot} from './formations.js'
 import {forecast} from './climate.js'
 import {visitShop} from './shops.js'
 import * as ui from './ui.js'
@@ -11,6 +13,7 @@ import {World,plans,visits} from './world.js'
 import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
 import {keyNames,keyboard,releaseInput,passTimes} from './match-input.js'
+import {setCamera,lookAround} from './head-view.js'
 import {Field} from './stadium.js'
 import {Highlights} from './highlights.js'
 import {ShotMap} from './shot-map.js'
@@ -32,6 +35,7 @@ function read(k,d){try{return JSON.parse(localStorage.getItem('s27.'+k))??d}catc
 function write(k,d){try{localStorage.setItem('s27.'+k,JSON.stringify(d))}catch{toast('Kayıt yapılamadı. Tarayıcı depolamasını kontrol et.')}}
 const opts={quality:1,seconds:150,sound:true,music:52,...read('options',{})}
 opts.layout=opts.layout===1?1:0
+opts.matchCamera=[0,1,2].includes(opts.matchCamera)?opts.matchCamera:0
 if(!passTimes.includes(opts.passSeconds))opts.passSeconds=.6
 let keymap,legends=keyNames(opts.layout)
 async function readLegends(){
@@ -577,6 +581,20 @@ function point(e){
 function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
+function squad(index=roleSlot(profile.role)){
+ if(!['squad','tactics','lineup'].includes(modal)||!(index>=0&&index<22))return
+ const html=roster(profile,index)
+ if(modal==='squad'){
+  const panel=overlay.querySelector('.panel')
+  panel.innerHTML=btn('squadBack',icon('close'),'x','Kapat')+html
+  panel.querySelector('.rosterList [aria-pressed=true]').focus({preventScroll:true})
+  if(innerWidth<690)panel.scrollTop=0
+ }else show('squad',html,'squadBack',state==='match'?'':'tunnel')
+ portraitCard(profile,index,$('#portrait'),()=>{
+  if(!renderer)setup(opts.quality)
+  return renderer
+ }).catch(e=>console.warn('Oyuncu portresi yüklenemedi',e))
+}
 let commentator,review,shotMap
 function startmatch(){
  const ready=loadStands(matchClips)
@@ -585,7 +603,9 @@ function startmatch(){
   world=null;change('match')
   setup(opts.quality);match=new Match(profile,gameEvent,opts.seconds,quick)
   match.passSeconds=opts.passSeconds
-  commentator=new Commentator(match,comment)
+  setCamera(match,opts.matchCamera)
+  commentator=new Commentator(match,comment,Date.now()%3593)
+  commentator.levels(opts)
   field=new Field(match);pane.innerHTML=ui.matchHUD(match);updateScore()
   music('match')
   if(match.start===0&&opts.ceremony!==false){
@@ -604,9 +624,9 @@ function sequence(label){
  $('#fixtureBar').hidden=field.intro==null
  $('#sequence').hidden=false
 }
-function skipFilm(){
+function skipFilm(natural=false){
  if(state!=='match'||modal)return
- stopComment()
+ if(!natural||field.intro!=null){stopComment();commentator.skip()}
  if(field.intro!=null){
   field.intro=null
   field.ball.visible=field.shadow.visible=true
@@ -632,6 +652,7 @@ function gameEvent(type,data){
  }else sound(type,data)
 }
 function endMatch(data){
+ field?.pov?.leave()
  clearTimeout(toastTimer);$('#toast').className=''
  if(!quick)story.gamePhoto(c,data)
  const r=quick?{...data,foe:sim.opponent(profile)}:sim.settle(c,data)
@@ -647,6 +668,11 @@ function filmControl(command){
 }
 function updateScore(){
  const m=match,r=m.result,b=m.ball,g=$('#radar').getContext('2d')
+ if(m.hudCamera!==m.cam){
+  if(m.hudCamera!=null&&!m.awaiting)toast(['Oyuncu takibi','Tribün kamerası','Kafa kamerası · Bakmak için sürükle'][m.cam])
+  m.hudCamera=m.cam
+ }
+ g.canvas.classList.toggle('overhead',m.cam===2)
  $('#keys').hidden=g.canvas.hidden=$('#player').hidden=m.celebrate>0
  $('#goalBanner').hidden=m.celebrate<=0
  const phase=m.receiver===m.me?'receive':(m.owner||m.last)?.side?'defend':m.owner===m.me?'attack':'off'
@@ -661,6 +687,7 @@ function updateScore(){
  }
  const banner=$('#kickoff')
  banner.hidden=!m.awaiting&&!m.dead&&!m.foul
+ if(m.awaiting)banner.textContent=m.cam===2?'Kafa kamerası · Bakmak için sürükle':'Hareket et veya pas ver · Güç için basılı tut'
  if(m.foul){
   $('#toast').className=''
   banner.textContent='Faul · Geç müdahale'
@@ -679,6 +706,11 @@ function updateScore(){
  g.setTransform(2,0,0,2,0,0)
  g.clearRect(0,0,200,140);g.strokeStyle='#ffffff85';g.lineWidth=1
  g.strokeRect(3,6,194,128);g.beginPath();g.moveTo(100,6);g.lineTo(100,134);g.stroke()
+ if(m.cam===2){
+  const x=100-m.me.z*1.84,y=70+m.me.x*1.87,a=Math.PI-m.viewYaw
+  g.save();g.beginPath();g.rect(3,6,194,128);g.clip()
+  g.fillStyle='#c9ff633e';g.beginPath();g.moveTo(x,y);g.arc(x,y,36,a-.91,a+.91);g.fill();g.restore()
+ }
  g.beginPath();g.arc(100,70,17,0,7);g.stroke()
  for(const x of [3,197]){
   const sign=x===3?1:-1
@@ -705,6 +737,7 @@ function pause(){
  (state==='match'&&!quick?btn('abandon','Maçtan Çekil','sub'):btn('home','Ana Menü','sub')))
 }
 function dismiss(){
+ if(modal==='squad')return lineup(state==='match')
  if(shotMap){shotMap.close();shotMap=null;return}
  if(modal==='result'||modal==='offers')return
  if(state==='editor')return enterWorld()
@@ -822,6 +855,8 @@ function action(key){
   case 'home':return renderHome()
   case 'quick':quick=true;profile=sim.makePlayer();profile.formation=opts.formation;profile.approach=opts.approach;return lineup()
   case 'tactics':if(state==='match'&&modal==='pause')return lineup(true);return
+  case 'squad':case 'player':return squad(n==null?undefined:i)
+  case 'squadBack':return lineup(state==='match')
   case 'formation':case 'approach':{
    if(modal!=='lineup'&&modal!=='tactics')return
    profile[id]=i
@@ -848,10 +883,15 @@ function action(key){
    const old=opts.quality
    Object.assign(opts,{quality:+$('#quality').value,adaptive:$('#adaptive').checked,seconds:+$('#seconds').value,music:+$('#music').value,rain:+$('#rainVolume').value,crowd:+$('#crowdVolume').value,sound:$('#sound').checked})
    opts.passSeconds=+$('#passSeconds').value
+   const camera=+$('#matchCamera').value
+   if(match&&opts.matchCamera!==camera)setCamera(match,camera)
+   opts.matchCamera=camera
    if(match)match.passSeconds=opts.passSeconds
    opts.pitchVolume=+$('#pitchVolume').value
    opts.ambience=+$('#stadiumVolume').value
    opts.commentary=+$('#commentary').value
+   opts.analyst=+$('#analyst').value
+   if(commentator)commentator.levels(opts)
    opts.ceremony=$('#ceremony').checked
    opts.replays=$('#replays').checked
    opts.highlights=$('#highlights').checked
@@ -1051,7 +1091,9 @@ document.addEventListener('pointerdown',e=>{
   const r=el.getBoundingClientRect();stick={id:e.pointerId,el,x:r.x+r.width/2,y:r.y+r.height/2};return
  }
  if(state==='editor'&&e.target===view)return point(e)
- if(e.target===view&&state==='life'&&!modal){drag={x:e.clientX,y:e.clientY,id:e.pointerId};view.setPointerCapture(e.pointerId)}
+ if(e.target===view&&!modal&&(state==='life'||state==='match'&&match.cam===2&&!field.replay.playing&&field.intro==null)){
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId};view.setPointerCapture(e.pointerId)
+ }
 })
 document.addEventListener('pointermove',e=>{
  if(stick?.id===e.pointerId){
@@ -1062,6 +1104,9 @@ document.addEventListener('pointermove',e=>{
  if(drag?.id===e.pointerId&&state==='life'&&!modal){
   world.yaw+=(e.clientX-drag.x)*.0068
   world.pitch=clamp(world.pitch+(e.clientY-drag.y)*.004,-.88,.52)
+  drag.x=e.clientX;drag.y=e.clientY
+ }else if(drag?.id===e.pointerId&&state==='match'&&!modal&&!field.replay.playing){
+  lookAround(match,e.clientX-drag.x,e.clientY-drag.y)
   drag.x=e.clientX;drag.y=e.clientY
  }
 })
@@ -1132,10 +1177,12 @@ function tick(ms){
     if(!ceremony(field,dt))skipFilm()
    }else if(replay.playing){
     const elapsed=replay.clock-replay.start
-    if(elapsed>.28&&elapsed<.72)commentator.say('replay',2,20)
-    if(!field.playback(dt))skipFilm()
+    commentator.replay(dt,elapsed)
+    if(!field.playback(dt))skipFilm(true)
    }else{
-    match.update(match.celebrate>0&&match.celebrate<1.7?dt*.72:dt)
+    const slowed=match.celebrate>0&&match.celebrate<1.7
+    match.update(slowed?dt*.72:dt)
+    if(slowed)commentator.extra+=dt*.28
     commentator.update()
     field.move(dt);updateStadium(field.crowd);updateScore()
     if(replay.goal&&match.celebrate<=0){

@@ -77,12 +77,21 @@ const ambient=space+`
 // Limit overshoot independently per channel to protect emissive signs and fine branches.
 const resolve=`
  uniform float detail;
- vec3 reconstruct(){
-   vec3 c=texture2D(base,coords).rgb;
+ uniform float headLens;
+ // A rectilinear lens stretches a ball near the bottom of a wide
+ // head view. Keep all four frame edges and straight goalposts, and
+ // spend more pixels on the central part of each angular field.
+ vec2 samplePoint(){
+   if(headLens==0.)return coords;
+   vec2 p=coords*2.-1.;
+   return .5+.5*p*(1.-headLens)/(1.-headLens*p*p);
+ }
+ vec3 reconstruct(vec2 uv){
+   vec3 c=texture2D(base,uv).rgb;
    if(detail<=0.)return c;
    vec2 dx=vec2(px.x,0.),dy=vec2(0.,px.y);
-   vec3 l=texture2D(base,coords-dx).rgb,r=texture2D(base,coords+dx).rgb;
-   vec3 t=texture2D(base,coords-dy).rgb,b=texture2D(base,coords+dy).rgb;
+   vec3 l=texture2D(base,uv-dx).rgb,r=texture2D(base,uv+dx).rgb;
+   vec3 t=texture2D(base,uv-dy).rgb,b=texture2D(base,uv+dy).rgb;
    vec3 lo=min(c,min(min(l,r),min(t,b))),hi=max(c,max(max(l,r),max(t,b)));
    vec3 lum=vec3(.2126,.7152,.0722);
    vec2 gradients=vec2(dot(abs(l-r),lum),dot(abs(t-b),lum));
@@ -103,10 +112,10 @@ const composite=space+`
  uniform vec2 stepAO;
  // A depth-weighted reconstruction softens the sampling pattern without
  // dragging dark foreground silhouettes across the sky.
- float ambientTerm(){
-   float z=min(-viewPos(coords).z/50.,1.);
+ float ambientTerm(vec2 uv){
+   float z=min(-viewPos(uv).z/50.,1.);
    vec2 v=vec2(0.);
-   vec2 grid=coords/stepAO-.5;
+   vec2 grid=uv/stepAO-.5;
    vec2 blend=fract(grid);
    for(int i=0;i<2;i++)for(int j=0;j<2;j++){
     vec2 tap=vec2(i,j);
@@ -128,9 +137,10 @@ const composite=space+`
    return clamp(c+vec3(.002,.003,.005),0.,1.);
  }
  void main(){
-   vec3 c=reconstruct();
-   float ao=ambientTerm();
-   vec3 sum=texture2D(sheen,coords).rgb;
+   vec2 uv=samplePoint();
+   vec3 c=reconstruct(uv);
+   float ao=ambientTerm(uv);
+   vec3 sum=texture2D(sheen,uv).rgb;
    vec2 r=coords-.5;
    c=film((c*ao+sum*.145)*exposure*(1.-.33*dot(r,r)));
    gl_FragColor=vec4(c,1.);
@@ -140,6 +150,10 @@ const composite=space+`
 function quad(fragmentShader,uniforms,q){
  return new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
   defines:{SAMPLES:q===2?18:10},depthTest:false,depthWrite:false}))
+}
+function resolveLens(u,cam,scale){
+ u.headLens.value=cam.userData.headLens||0
+ u.detail.value=Math.min(.86,3.5*(1-scale)+.92*u.headLens.value)
 }
 export class Optics{
  constructor(renderer,q){
@@ -156,7 +170,7 @@ export class Optics{
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
    const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
    this.contact=quad(ambient,view,q)
-   this.lens=quad(composite,{...view,base,detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.lens=quad(composite,{...view,base,headLens:{value:0},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
    this.size=new T.Vector2()
  }
  draw(renderer,scene,cam,scale=1){
@@ -169,7 +183,7 @@ export class Optics{
    this.ao.setSize(Math.ceil(w*ratio),Math.ceil(h*ratio))
    u.stepAO.value.set(1/this.ao.width,1/this.ao.height)
    u.px.value.set(1/w,1/h);u.invProjection.value=cam.projectionMatrixInverse
-   u.detail.value=Math.min(.86,3.5*(1-scale))
+   resolveLens(u,cam,scale)
    u.exposure.value=scene.userData.exposure??1
    renderer.setRenderTarget(this.color);renderer.render(scene,cam)
    renderer.setRenderTarget(this.ao);this.contact.render(renderer)
@@ -187,7 +201,7 @@ export class Optics{
  }
 }
 
-// The lightweight preset bypasses all post effects at full resolution.
+// At full resolution the lightweight preset needs a resolve only for the head camera.
 export class Scaler{
  constructor(){
   this.q=0
@@ -199,19 +213,19 @@ export class Scaler{
     varying vec2 coords;
   `+resolve+`
     void main(){
-      gl_FragColor=vec4(reconstruct(),1.);
+      gl_FragColor=vec4(reconstruct(samplePoint()),1.);
       #include <colorspace_fragment>
     }
-  `,{base:{value:this.color.texture},detail:{value:0},px:{value:new T.Vector2()}},0)
+  `,{base:{value:this.color.texture},headLens:{value:0},detail:{value:0},px:{value:new T.Vector2()}},0)
  }
  draw(renderer,scene,cam,scale){
-  if(scale===1)return renderer.render(scene,cam)
+  if(scale===1&&!cam.userData.headLens)return renderer.render(scene,cam)
   renderer.getDrawingBufferSize(this.size)
   const w=Math.max(2,Math.round(this.size.x*scale)),h=Math.max(2,Math.round(this.size.y*scale))
   this.color.setSize(w,h)
   const u=this.lens.material.uniforms
   u.px.value.set(1/w,1/h)
-  u.detail.value=Math.min(.86,3.5*(1-scale))
+  resolveLens(u,cam,scale)
   renderer.setRenderTarget(this.color);renderer.render(scene,cam)
   renderer.setRenderTarget(null);this.lens.render(renderer)
  }
