@@ -4,7 +4,8 @@ let voiceBus,duck,voice,voiceLevel=0
 const speaking=new Set()
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
 let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing=false
-const inStadium=zone=>zone==='match'||zone==='break'||zone==='result'
+const inStadium=zone=>zone==='match'||zone==='break'||zone==='result'||zone==='summary'
+const whistles=new Set()
 
 export function loadStands(sources){
  if(!ctx)return
@@ -30,14 +31,29 @@ function startFans(){
   loops.set(id,{source,out,level,stereo})
  }
 }
-function fadeCue(t){
+function fadeCue(t,fade=.075){
  if(!liveCue)return
- liveCue.out.gain.setTargetAtTime(0,t,.075)
- liveCue.source.stop(t+.45)
+ liveCue.out.gain.setTargetAtTime(0,t,fade)
+ liveCue.source.stop(t+6*fade)
  liveCue=null
 }
-function stadiumMode(zone,t){
+export function cutReplaySound(blend=false){
+ if(!ctx)return
+ fadeCue(ctx.currentTime,blend?.23:.075)
+ reactAfter=0
+ lastContact.clear()
+}
+function stadiumMode(zone,t,previous){
  stadiumBus.gain.cancelScheduledValues(t)
+ if(previous==='result'){
+  // The final whistle may still be scheduled. Restart the stands with
+  // fresh sources even when the result panel has been open for a while.
+  for(const source of whistles)source.stop(t)
+  for(const {source} of loops.values())source.stop(t)
+  loops.clear()
+  stopComment();cutReplaySound()
+  excitement=pan=0
+ }
  if(zone==='result'){
   // Let the whistle and the stands carry over the results screen once.
   finalWhistle(t)
@@ -291,6 +307,8 @@ function finalWhistle(t){
  const [slot,,level]=pitchMix.whistle
  for(const delay of [.03,.34,.74]){
   const source=ctx.createBufferSource(),out=gain(pitchBus,level*.78)
+  whistles.add(source)
+  source.onended=()=>whistles.delete(source)
   source.buffer=clips.field;source.connect(out)
   if(delay<.7)out.gain.setTargetAtTime(0,t+delay+.16,.025)
   source.start(t+delay,slot*.72,.72)
@@ -361,10 +379,11 @@ export function music(zone){
  if(!ctx||document.hidden)return
  const t=ctx.currentTime
  if(zone!==mode||!next){
+  const previous=mode
   mode=zone;next=t+1
   const stadium=inStadium(zone)
   amb.gain.setTargetAtTime(stadium?0:zone==='street'?.064:.013,t,.055)
-  stadiumMode(zone,t)
+  stadiumMode(zone,t,previous)
   bg.gain.setTargetAtTime(stadium?0:musicLevel,t,.07)
   if(stadium){gusts.gain.setTargetAtTime(0,t,.05);showers.gain.setTargetAtTime(0,t,.05)}
  }

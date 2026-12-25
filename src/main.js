@@ -12,6 +12,7 @@ import {setup,draw,scene,renderer,cam,T,arc,PI,random} from './engine.js'
 import {Match} from './match.js'
 import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
+import {Highlights} from './highlights.js'
 import {ceremony} from './ceremony.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
@@ -574,7 +575,7 @@ function point(e){
 function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
-let commentator
+let commentator,review
 function startmatch(){
  const ready=loadStands(matchClips)
  if(!quick){sim.skip(c);save()}
@@ -613,11 +614,14 @@ function skipFilm(){
 }
 function gameEvent(type,data){
  commentator.event(type,data)
+ const reaction=type==='goal'||type==='save'||type==='nearMiss'
+ if(reaction)field.reaction=fanReaction(match,type,data)
+ if(opts.highlights!==false)field.replay.event(match,type,reaction?field.reaction:data)
  if(type==='end'){
+  field.replay.archive()
   endMatch(data)
  }else if(type==='info')toast(data)
- else if(type==='goal'||type==='save'||type==='nearMiss'){
-   field.reaction=fanReaction(match,type,data)
+ else if(reaction){
    sound(type,field.reaction)
    if(type!=='goal')return
    $('#toast').className=''
@@ -629,7 +633,14 @@ function endMatch(data){
  if(!quick)story.gamePhoto(c,data)
  const r=quick?{...data,foe:sim.opponent(profile)}:sim.settle(c,data)
  if(!quick)save()
- show('result',ui.results(profile,r,quick),null,'locker')
+ const clips=state==='match'&&!data.forfeit?field.replay.clips:[]
+ show('result',ui.results(profile,r,quick,clips),null,'locker')
+}
+function filmControl(command){
+ if(command!=='exit')return review.command(command)
+ review.close();review=null
+ overlay.hidden=false
+ field.watchButton?.focus({preventScroll:true})
 }
 function updateScore(){
  const m=match,r=m.result,b=m.ball,g=$('#radar').getContext('2d')
@@ -705,6 +716,13 @@ function action(key){
  if(!key||busy)return
  if(state==='life'&&!modal&&world?.auto?.busy)return
  const [id,n,o]=key.split(':'),i=+n
+ if(review)return id==='film'&&filmControl(n)
+ if(id==='watch'&&modal==='result'){
+  field.watchButton=overlay.querySelector('[data-act="'+key+'"]')
+  overlay.hidden=true
+  review=new Highlights(field,pane,n)
+  return
+ }
  if(id==='skipFilm')return skipFilm()
  const on=started
  started=true;listen(opts)
@@ -821,13 +839,22 @@ function action(key){
    opts.commentary=+$('#commentary').value
    opts.ceremony=$('#ceremony').checked
    opts.replays=$('#replays').checked
+   opts.highlights=$('#highlights').checked
+   if(match&&!opts.highlights){
+    field.replay.clips.length=0
+    field.replay.pending=null
+    if(!opts.replays&&!field.replay.playing)field.replay.clear()
+   }
    write('options',opts);listen(opts)
    dismiss()
    if(state==='menu')renderHome()
    else if(old!==opts.quality){
     setup(opts.quality)
     if(match){
+     const film=field.replay
+     film.archive()
      field=new Field(match)
+     if(film.size===field.replay.size)field.replay.clips=film.clips
      $('#sequence').hidden=true
     }else world=new World(c)
    }
@@ -967,6 +994,10 @@ function key(k,down){
  if(state==='match')match.key(k,true)
 }
 document.addEventListener('keydown',e=>{
+ if(review&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+  const command=review.keyboard(e)
+  if(command)return filmControl(command)
+ }
  if(state==='match'&&!modal&&!busy&&e.code!=='Escape'&&e.code!=='F3'&&!e.altKey&&!e.metaKey){
   if(field.intro!=null||field.replay.playing){
    e.preventDefault()
@@ -1030,7 +1061,8 @@ function pointerUp(e){
  if(el){key(el.dataset.key,false);held.delete(e.pointerId);el.classList.remove('down')}
 }
 document.addEventListener('pointerup',pointerUp);document.addEventListener('pointercancel',pointerUp)
-window.addEventListener('blur',()=>{release();if(!modal)pause()})
+window.addEventListener('resize',()=>{if(review)review.dirty=true})
+window.addEventListener('blur',()=>{release();if(review){review.paused=true;review.dirty=true}else if(!modal)pause()})
 window.addEventListener('pagehide',()=>{if(['life','editor'].includes(state))save()})
 document.addEventListener('visibilitychange',()=>{if(started)listen(opts);if(document.hidden){save();pause()}})
 function rainDraw(){
@@ -1048,7 +1080,11 @@ let prev=0
 function tick(ms){
  const dt=Math.min(.14,(ms-prev)/1000);prev=ms;clock+=dt
  engineSound(state==='life'&&c.driving&&!modal&&!busy&&!world.auto?.busy&&!failure(c.car)?world.auto.drive:null,world?.pov)
- music(state==='match'?(modal==='result'?'result':modal?'break':'match'):state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
+ if(state==='match'){
+  if(review)music(review.paused?'break':'match')
+  else if(modal==='result')music(field.watchButton?'summary':'result')
+  else music(modal?'break':'match')
+ }else music(state==='life'?world?.home?'home':world?.location().startsWith('Kıyı')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
  if(state==='menu'){rainDraw()}
  if(modal==='drill')updatePractice(dt)
  if(state==='life'&&!busy&&(!modal||modal==='work')){
@@ -1090,10 +1126,11 @@ function tick(ms){
     if(replay.goal&&match.celebrate<=0){
      if(opts.replays===false)replay.clear()
      else if(replay.begin())sequence('Tekrar  ·  0,55×')
-    }else if(opts.replays!==false)replay.record(match)
+    }else if(!match.over&&(opts.replays!==false||opts.highlights!==false))replay.record(match,field)
    }
  }
- if(!view.hidden&&renderer&&(!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)
+ const reviewing=review?.render(dt,cam)
+ if(!view.hidden&&renderer&&(reviewing||!modal||modal==='work'||modal==='edit'||modal==='drill'||state!==modeBefore))draw(ms,opts.adaptive!==false)
  modeBefore=state
  requestAnimationFrame(tick)
 }

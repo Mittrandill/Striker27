@@ -8,7 +8,7 @@ export async function matchBrowser(page,pic){
  const mixLevels=await page.evaluate(async ({code,files})=>{
   const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
-   constructor(){super(2,hz*87,hz)}
+   constructor(){super(2,hz*93,hz)}
    async resume(){}
   }
   const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
@@ -43,7 +43,10 @@ export async function matchBrowser(page,pic){
    [79.25,()=>{mix.music('match');mix.comment(...mix.lines.shot,2)}],
    [79.65,()=>mix.comment(...mix.lines.lead,5)],
    [80.1,()=>{if(mix.comment(...mix.lines.press,1))throw Error('overlapping commentary')}],
-   [83,()=>mix.listen({...muted,commentary:0})],[84,()=>mix.comment(...mix.lines.goal,5)]
+   [83,()=>mix.listen({...muted,commentary:0})],[84,()=>mix.comment(...mix.lines.goal,5)],
+   [87,()=>{mix.listen(opts);mix.music('result')}],
+   [87.12,()=>mix.music('match')],[89,()=>mix.music('break')],
+   [90,()=>mix.music('match')],[91,()=>mix.music('summary')]
   ]
   const waits=events.map(([t])=>ctx.suspend(t))
   const rendering=ctx.startRendering()
@@ -64,7 +67,8 @@ export async function matchBrowser(page,pic){
     contacts:[51,52,53,54,56].map(t=>peak(t,t+.3)),
     hush:rms(26,28),save:rms(58.25,60),miss:rms(60.65,61),away:rms(62,64),home:rms(65,67),
     whistles:[70,70.31,70.72].map(t=>peak(t,t+.28)),end:peak(72,79),max:peak(0,87),
-    speech:rms(80.25,82),mutedSpeech:peak(84,87)
+    speech:rms(80.25,82),mutedSpeech:peak(84,87),
+    replay:rms(88,89),reviewPause:peak(89.8,90),afterReview:peak(92,93)
    }
   })
  },{code:['audio','atmosphere','commentary'].map(n=>readFileSync('src/'+n+'.js','utf8')).join('\n'),files})
@@ -75,6 +79,7 @@ export async function matchBrowser(page,pic){
   assert.ok(m.max<.92&&m.save>.005&&m.miss>.005&&m.away>.005)
   assert.ok(m.hush<m.calm*.8&&m.whistles.every(x=>x>.01)&&m.end<.00001)
   assert.ok(m.speech>.025&&m.mutedSpeech<.00001)
+  assert.ok(m.replay>.015&&m.reviewPause<.00001&&m.afterReview<.00001)
   const [pass,shot,,far,off]=m.contacts
   assert.ok(shot>pass&&pass>.003&&shot>far&&off<.00001)
  }
@@ -152,11 +157,14 @@ export async function matchBrowser(page,pic){
  await page.locator('#commentary').fill('42')
  await page.locator('#ceremony').uncheck()
  await page.locator('#replays').uncheck()
+ assert.ok(await page.locator('#highlights').isChecked())
+ await page.locator('#highlights').uncheck()
  await slider.fill('18');await click('saveopts')
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')))
  assert.equal(saved.commentary,42)
  assert.equal(saved.ceremony,false)
  assert.equal(saved.replays,false)
+ assert.equal(saved.highlights,false)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).crowd),18)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).pitchVolume),52)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).ambience),64)

@@ -37,15 +37,17 @@ export function scoreboards(m){
  const board=canvasMat(2048,112,()=>{})
  const canvas=screen.map.image,ctx=canvas.getContext('2d')
  let last,shown
- function update(){
-  const [a,b]=m.result.score
-  const team=m.clock-m.goalTime<3.5?(m.goalSide?away:home):null
+ function update(review){
+  const [a,b]=review?.score??m.result.score
+  const minute=review?.minute??m.minute
+  const goal=review?review.clip.kind==='goal'&&review.clock>=review.clip.time:m.clock-m.goalTime<3.5
+  const team=goal?((review?.clip.side??m.goalSide)?away:home):null
   if(shown!==team){
    shown=team
    paintPanels(board.map.image.getContext('2d'),team)
    board.map.needsUpdate=true
   }
-  const clock=team?'GOL!':pad(Math.floor(m.minute))+':'+pad(Math.floor(m.minute%1*60))
+  const clock=team?'GOL!':pad(Math.floor(minute))+':'+pad(Math.floor(minute%1*60))
   const value=a+'   –   '+b,stamp=value+clock
   if(last===stamp)return
   last=stamp

@@ -12,6 +12,9 @@ const paths={
  gear:'M10 2h4l.6 2.4 2.3 1.3 2.4-.6 2 3.4-1.8 1.8v3.4l1.8 1.8-2 3.4-2.4-.6-2.3 1.3L14 22h-4l-.6-2.4-2.3-1.3-2.4.6-2-3.4 1.8-1.8v-3.4L2.7 8.5l2-3.4 2.4.6 2.3-1.3ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
  arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
  next:'M8 4l8 8-8 8',play:'M6 3v18l15-9z',close:'M5 5l14 14M5 19 19 5',
+ camera:'M3 6h12v12H3zM15 10l6-4v12l-6-4',
+ prevClip:'M5 5v14M19 5 8 12l11 7z',nextClip:'M19 5v14M5 5l11 7-11 7z',
+ again:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
  sound:'M2 9v6h4l6 5V4L6 9ZM16 8q4 4 0 8m3-11q7 7 0 14',
  mute:'M2 9v6h4l6 5V4L6 9ZM16 9l6 6M22 9l-6 6',
  full:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
@@ -213,12 +216,28 @@ function matchStats(r){
   pair('Müdahale ile kazanılan top',a.tackles,b.tackles)+
   pair('Faul',a.fouls,b.fouls)+'</section>'
 }
-export function results(c,r,quick){
- return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+'<div class="fixture">'+badge(c.club)+'<b>'+r.score.join(' – ')+'</b>'+badge(r.foe)+'</div>'+
- goalList(c,r)+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
+export function clipName(clip){
+ return clip.kind==='goal'?'Gol':clip.kind==='post'?'Direkten döndü':clip.caught?'Kaleci tuttu':'Kaleci çeldi'
+}
+function highlights(c,r,clips){
+ return '<section class="highlights"><div class="line"><h3>Maç özeti</h3>'+
+ btn('watch:all',icon('play')+'Tümünü izle','watchAll')+'</div>'+
+ clips.map((clip,i)=>{
+  const club=clubs[clip.side?r.foe:c.club]
+  return btn('watch:'+i,'<b>'+clip.minute+'′</b><span><strong>'+clipName(clip)+'</strong><small>'+
+   club[0]+(clip.scorer?' · '+scorer(clip.scorer):'')+'</small></span>'+
+   (clip.scorer?'<b>'+clip.score.join(' – ')+'</b>':'')+icon('play'),'moment')
+ }).join('')+'</section>'
+}
+export function results(c,r,quick,clips=[]){
+ const allGoals=clips.filter(k=>k.kind==='goal').length===r.scoring?.length
+ return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+
+ '<div class="finalScore fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>'+r.score.join(' – ')+'</b><div>'+badge(r.foe)+clubs[r.foe][0]+'</div></div>'+
+ '<div class="resultBody">'+(clips.length?highlights(c,r,clips):'')+'<div>'+
+ (allGoals?'':goalList(c,r))+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
  (quick?'':row('Gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
- btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
+ '</div></div>'+btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
 }
 export function contracts(c){
  return title('Sezonu '+c.rank+'. bitirdin','Sözleşmeler')+
@@ -244,7 +263,8 @@ export function settings(o){
  '<label title="Kare hızı düştüğünde 3B görüntüyü ölçekler ve ayrıntıları keskinleştirir. Dokular ve arayüz aynı çözünürlükte kalır.">Uyarlanabilir çözünürlük<input type="checkbox" id="adaptive" '+(o.adaptive===false?'':'checked')+'></label>'+
  '<label>Maç süresi<select id="seconds">'+[90,150,240,360].map(t=>'<option value="'+t+'" '+(t===o.seconds?'selected':'')+'>'+duration(t).replace('sa','dk').replace(/(\d+) dk$/,'$1 sn')+'</option>').join('')+'</select></label>'+
  '<label>Maç öncesi seremoni<input type="checkbox" id="ceremony" '+(o.ceremony===false?'':'checked')+'></label>'+
- '<label>Gol tekrarları<input type="checkbox" id="replays" '+(o.replays===false?'':'checked')+'></label>'+
+ '<label>Otomatik gol tekrarı<input type="checkbox" id="replays" '+(o.replays===false?'':'checked')+'></label>'+
+ '<label>Maç sonu özeti<input type="checkbox" id="highlights" '+(o.highlights===false?'':'checked')+'></label>'+
  '<label>Ses<input type="checkbox" id="sound" '+(o.sound?'checked':'')+'></label>'+
  volume('music','Müzik',o.music)+volume('rainVolume','Yağmur sesi',o.rain??60)+
  volume('pitchVolume','Saha efektleri',o.pitchVolume??78)+volume('stadiumVolume','Tribün ortamı',o.ambience??50)+
