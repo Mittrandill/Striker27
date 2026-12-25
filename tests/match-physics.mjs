@@ -6,11 +6,36 @@ import {flight} from '../src/football.js'
 import {drive,separate,receive,shield} from '../src/footwork.js'
 import {aerial} from '../src/duels.js'
 import {keeperPlan} from '../src/keeper.js'
+import {shotTotals} from '../src/shots.js'
 
 const play=()=>new Match(makePlayer(),()=>{},90,true,()=>.5)
 const pitch=sky=>pitchConditions({date:0,climate:{sky}})
 const ball=()=>({x:0,y:.12,z:0,vx:0,vy:0,vz:19,spin:0})
 const player=()=>({x:0,z:0,vx:0,vz:0,bank:0,brake:0,face:0,side:0,dir:-1})
+
+for(const side of [0,1]){
+ const m=play(),p=m.players[side*11+10],d=p.dir
+ m.awaiting=false
+ for(const target of [0,7]){
+  m.reset(side);m.hold=0
+  for(const q of m.players)q.stun=3
+  Object.assign(m.ball,{x:-3*d,y:.13,z:37.5*d})
+  m.give(p,-target*d,52.5*d,25,4,'shot');m.shot=true
+  m.update(.8)
+ }
+ const stored=JSON.parse(JSON.stringify(m.result)).shots
+ assert.deepEqual(stored.map(s=>s.outcome),['goal','miss'])
+ assert.deepEqual(stored.map(s=>s.id),[0,1])
+ for(const shot of stored){
+  assert.deepEqual(shot.path.slice(0,2),[30,150])
+  assert.equal(shot.path.at(-1),0)
+  assert.equal(shot.elevation.length*2,shot.path.length)
+  assert.ok(shot.height>=Math.max(...shot.elevation))
+  assert.equal(shot.speed,91)
+ }
+ assert.deepEqual(shotTotals(stored),{goals:1,onTarget:1,count:2,average:15.3})
+ assert.equal(shotTotals([]).average,0)
+}
 
 function trajectory(key){
  const m=play()

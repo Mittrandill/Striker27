@@ -13,6 +13,7 @@ import {challenge,contest,press,foulStep,crossTarget,aerial} from './duels.js'
 import {advanceInput,buttons,releaseInput} from './match-input.js'
 import {cross} from './cross.js'
 import {followUp,looseShot,punch} from './rebound.js'
+import {launchShot,measureShot,traceShot} from './shots.js'
 const {max,min,abs,hypot,sign}=Math
 const teamStats=()=>({possession:0,attempts:0,passes:0,shots:0,saves:0,tackles:0,fouls:0})
 const numbers=[1,2,4,5,3,6,8,18,11,7,9]
@@ -27,7 +28,7 @@ export class Match{
   this.fitness=quick?100:ready(c);this.start=quick||starter(c)?0:57
   this.stamina=this.fitness;this.time=0;this.clock=0;this.minute=this.start;this.cam=0
   this.officials=officials();this.players=[];releaseInput(this)
-  this.result={score:[0,0],scoring:[],teams:[teamStats(),teamStats()],goals:0,assists:0,passes:0,note:6}
+  this.result={score:[0,0],scoring:[],shots:[],teams:[teamStats(),teamStats()],goals:0,assists:0,passes:0,note:6}
   this.pitch=pitchConditions(c)
   this.ball={x:0,z:0,y:.125,vx:0,vz:0,vy:0,spin:0,dip:0,pitch:this.pitch}
   this.elapsed=0
@@ -70,6 +71,7 @@ export class Match{
  }
  isOffside(p){
   if(!this.offside?.includes(p))return false
+  traceShot(this,'offside')
   setPiece(this,'offside',1-p.side,p.x,p.z)
   return true
  }
@@ -198,6 +200,10 @@ export class Match{
   p.stride=foot===1?0:1
  }
  take(p,follow=true){
+  if(this.attempt){
+   traceShot(this,this.attempt.side===p.side?'stopped':'block')
+   this.attempt=null
+  }
   const previous=this.owner||this.last
   this.call=this.pendingShot=this.gesture=this.modifier=null
   if(previous&&previous.side!==p.side)this.turnover=this.clock
@@ -246,6 +252,8 @@ export class Match{
   p.face=Math.atan2(dx,dz);p.kick=.38
   const roll=kind==='loft'||kind==='cross'||kind==='punt'?-.16:kind==='roll'?.96:.79
   Object.assign(b,{vx:v*dx/d,vz:v*dz/d,vy,spin:0,dip:0,rollSpeed:v*roll})
+  if(kind==='shot')launchShot(this,p)
+  else this.attempt=null
   this.owner=null;this.receiver=null;this.shot=false;this.last=this.lastTouch=p;this.block=.14;this.restart=null
   this.charge=0
   this.flightTime=0
@@ -304,7 +312,6 @@ export class Match{
  }
  shotStyle(){return this.keys.chip?'chip':this.keys.driven?'driven':this.keys.power?'power':'normal'}
  shoot(p,power,direction=this.input(),place=p===this.me&&this.keys.finesse,style=p===this.me?this.shotStyle():'normal'){
-  this.result.teams[p.side].shots++
   const range=abs(p.z-p.dir*52.5),hero=p===this.me
   const error=hero?(105-this.c.stats[1])*.021+(100-this.fitness)*.014:1.5
   const keeper=this.players[11*(1-p.side)]
@@ -329,6 +336,7 @@ export class Match{
   const lift=chip?clamp(time*5.25+.29+power*.91,4.1,9.3):
    driven?.55+power*1.31:clamp(time*4.94+(power-.33)*2.8+max(0,power-.84)*7,.4,8.7)
   this.give(p,x+spread+p.dir*bend,p.dir*52.5,pace,lift,'shot')
+  measureShot(this,placed?'finesse':style)
   this.lastShot={player:p,time:this.clock}
   this.ball.spin=spin
   this.ball.dip=driven?2.9:chip?-.42:placed?.21:.81*power
@@ -399,6 +407,7 @@ export class Match{
   if(this.hold>0){this.hold-=dt;return}
   this.time+=dt;this.minute=this.start+this.time/this.seconds*90
   if(this.minute>=90){
+   traceShot(this,'ended')
    this.over=true;this.minute=90;const r=this.result
    r.note=clamp(r.note+(r.score[0]>r.score[1]?.52:-.17),3,10);this.notify('end',r);return
   }
@@ -520,7 +529,9 @@ export class Match{
    return
   }
   this.flightTime+=dt
-  if(flight(b,dt)){
+  const hitFrame=flight(b,dt)
+  if(this.attempt)traceShot(this,hitFrame?'post':null)
+  if(hitFrame){
    if(this.shot&&b.z*b.vz<0)looseShot(this,null)
    this.impact('post','post',hypot(b.vx,b.vy,b.vz)/20);this.notify('nearMiss')
   }
@@ -573,6 +584,7 @@ export class Match{
     return
    }
    if(this.shot&&keeper&&hand)this.result.teams[p.side].saves++
+   if(this.shot)traceShot(this,keeper&&hand?'save':'block')
    if(this.shot&&(keeper?hand&&!canCatch(this,p):velocity>17)){
     // A block or a parry leaves a live ball, not an automatic catch.
     looseShot(this,p)
@@ -608,6 +620,7 @@ export class Match{
   const touch=this.lastTouch
   const directThrow=this.last&&touch===this.last&&this.receiver&&this.target?.mode==='throw'
   if(end&&!directThrow&&abs(b.x)<3.66&&b.y<2.44){
+   if(this.attempt?.side===attacking)traceShot(this,'goal')
    this.result.score[attacking]++
    this.scorer=this.last||touch;this.goalSide=attacking;this.celebrate=2.38
    this.result.scoring.push({
@@ -630,6 +643,7 @@ export class Match{
    this.notify('goal',attacking)
    return
   }
+  traceShot(this,'miss')
   if(this.shot&&end&&abs(b.x)<5.4&&b.y<3.5)this.notify('nearMiss')
   const side=1-touch.side,corner=end&&side===attacking
   const kind=corner?'corner':end?'goalKick':'throw'

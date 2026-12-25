@@ -7,10 +7,10 @@ const angles=['Yayın','Kale arkası','Kenar çizgisi']
 const rates=[.55,.25,1]
 const shortcuts={Space:'toggle',ArrowLeft:'back',ArrowRight:'forward',KeyC:'angle',KeyV:'rate',Escape:'exit'}
 const seconds=x=>x.toFixed(2).replace('.',',')
-const controls=()=>'<section id="review" aria-label="Maç özeti">'+
+const controls=back=>'<section id="review" aria-label="Maç özeti">'+
  '<div id="clipInfo" class="glass" aria-live="polite"></div>'+
  '<div id="strikeData" class="glass" hidden></div>'+
- btn('film:exit',icon('back')+'Maç sonu','glass exitReview','Maç sonuna dön (Esc)')+
+ btn('film:exit',icon('back')+back,'glass exitReview',back+' (Esc)')+
  '<div class="transport glass"><div class="timeline"><b id="filmCount"></b>'+
  '<div class="track"><i></i><input aria-label="Pozisyon zamanı" type="range" min="0" max="1" step=".001"></div>'+
  '<span id="filmTime"></span></div><div class="filmButtons">'+
@@ -23,12 +23,12 @@ const controls=()=>'<section id="review" aria-label="Maç özeti">'+
 // Results stay mounted behind the viewer. Neither selecting another move
 // nor closing this panel can settle the match a second time.
 export class Highlights extends Review{
- constructor(field,pane,which){
+ constructor(field,pane,which,back){
   super(field.replay,which==='all'?0:Number(which))
   this.field=field;this.pane=pane;this.all=which==='all'
   this.teams=[clubs[field.m.c.club],clubs[field.m.foe]]
   this.film.hold()
-  pane.innerHTML=controls()
+  pane.innerHTML=controls(back)
   this.info=pane.querySelector('#clipInfo')
   this.count=pane.querySelector('#filmCount')
   this.time=pane.querySelector('#filmTime')

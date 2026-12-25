@@ -1,4 +1,5 @@
 import {distance} from './football.js'
+import {measureShot} from './shots.js'
 
 const {abs,hypot,min,sign}=Math
 
@@ -59,6 +60,7 @@ export function followUp(m,p){
   m.shoot(p,hero?.49:.41,queued?.aim,queued?.placed,queued?.style??'normal')
   const time=range/Math.max(1,abs(b.vz))
   if(height>.3)b.vy=min(b.vy,(1.12-height)/Math.max(.19,time)+4.9*time)
+  measureShot(m,height>.53?'volley':null)
  }else{
   const goalDistance=52.5+b.z*p.dir
   if(!hero&&(goalDistance>18||!m.players.some(q=>q.side!==p.side&&!q.stun&&distance(q,b)<4.8)))return false

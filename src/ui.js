@@ -1,4 +1,5 @@
 import {authorized} from './club-access.js'
+import {shotTotals} from './shots.js'
 import {systems,selectedSystem,clubSystem,roleSlot,positionName,approaches,selectedApproach} from './formations.js'
 import {keyNames} from './match-input.js'
 import {seasons,skies,times,forecast} from './climate.js'
@@ -92,6 +93,8 @@ export function league(c){
  sorted(c).map(r=>'<tr class="'+(r.id===c.club?'self':'')+'"><td>'+clubs[r.id][0]+'</td><td>'+[r.played,r.w,r.d,r.l,r.gf-r.ga,r.pts].join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+
  '<h3>Fikstür</h3>'+Array.from({length:7},(_,i)=>{
  const prev=c.results.find(r=>r.round===i)
+ if(prev?.shots?.length)return btn('shots:'+i,'<span>'+(i+1)+'. '+clubs[prev.foe][0]+
+  '<small>Şut haritası</small></span><b>'+prev.score.join(' – ')+'</b>'+icon('next'),'row fixtureShots')
  return row((i+1)+'. '+clubs[opponent({...c,round:i})][0],prev?prev.score.join(' – '):i===c.round?'Sıradaki':'–')
  }).join('')+back('phone')
 }
@@ -207,10 +210,11 @@ function matchStats(r){
  const [a,b]=r.teams
  const total=a.possession+b.possession
  const share=total?Math.round(a.possession/total*100):50
+ const shots=(team,side)=>team.shots+' / '+shotTotals(r.shots.filter(s=>s.side===side)).onTarget
  const pair=(label,left,right)=>'<div><b>'+left+'</b><span>'+label+'</span><b>'+right+'</b></div>'
  return '<section class="matchStats" aria-label="Takım istatistikleri">'+
   pair('Topla oynama','%'+share,'%'+(100-share))+
-  pair('Şut',a.shots,b.shots)+
+  (r.shots?pair('Şut / İsabet',shots(a,0),shots(b,1)):pair('Şut',a.shots,b.shots))+
   pair('İsabetli pas',a.passes+' / '+a.attempts,b.passes+' / '+b.attempts)+
   pair('Kurtarış',a.saves,b.saves)+
   pair('Müdahale ile kazanılan top',a.tackles,b.tackles)+
@@ -229,9 +233,12 @@ function highlights(c,r,clips){
    (clip.scorer?'<b>'+clip.score.join(' – ')+'</b>':'')+icon('play'),'moment')
  }).join('')+'</section>'
 }
+export function shotButton(r,css){
+ return r.shots?.length?btn('shots',icon('target')+'Şut haritası',css):''
+}
 export function results(c,r,quick,clips=[]){
  const allGoals=clips.filter(k=>k.kind==='goal').length===r.scoring?.length
- return title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+
+ return '<div class="resultTitle">'+title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+shotButton(r,'openShots')+'</div>'+
  '<div class="finalScore fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>'+r.score.join(' – ')+'</b><div>'+badge(r.foe)+clubs[r.foe][0]+'</div></div>'+
  '<div class="resultBody">'+(clips.length?highlights(c,r,clips):'')+'<div>'+
  (allGoals?'':goalList(c,r))+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+

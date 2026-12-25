@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {Match} from '../src/match.js'
+import {createCareer,settle} from '../src/career.js'
 
 export async function matchBrowser(page,pic){
  // Render the actual samples off-device, through the game compressor.
@@ -169,4 +171,45 @@ export async function matchBrowser(page,pic){
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).pitchVolume),52)
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).ambience),64)
  console.log('Continuous crowd, match controls, camera and independent audio settings passed')
+ await checkShotHistory(page,click,pic)
+}
+
+async function checkShotHistory(page,click,pic){
+ // Feed the shipped UI an ordinary saved fixture. No match state is exposed
+ // through the browser and no replay buffers should survive reloading.
+ const c=createCareer(),m=new Match(c,()=>{},90,true,()=>.5)
+ m.awaiting=false
+ for(const [side,x,target,minute] of [[0,-9,2,18],[1,-14,-7,48],[0,3.66,3.66,65]]){
+  m.reset(side);m.hold=0;m.time=minute
+  const p=m.players[side*11+8]
+  for(const q of m.players)q.stun=3
+  Object.assign(m.ball,{x,y:.13,z:37*p.dir})
+  m.give(p,target,52.5*p.dir,25,4,'shot');m.shot=true
+  m.update(.85)
+ }
+ assert.deepEqual(m.result.shots.map(s=>s.outcome),['goal','miss','post'])
+ settle(c,m.result)
+ await page.evaluate(c=>localStorage.setItem('s27.career',JSON.stringify(c)),c)
+ await page.reload()
+ await click('resume')
+ await page.waitForSelector('#where')
+ await page.keyboard.press('Tab')
+ await click('league');await click('shots:0')
+ assert.equal(await page.locator('.shotPin').count(),3)
+ assert.equal(await page.locator('.watchShot').count(),0)
+ await page.locator('[data-filter="3"]').click()
+ assert.ok(await page.locator('.shotEmpty').isVisible())
+ await page.locator('[data-filter="0"]').click()
+ await page.locator('.shotList [data-shot="1"]').click()
+ await page.keyboard.press('ArrowDown')
+ assert.equal(await page.locator('.shotList [aria-pressed="true"]').getAttribute('data-shot'),'2')
+ await pic('shot-map',520)
+ await page.setViewportSize({width:360,height:740})
+ await page.locator('.shotView').click()
+ assert.match(await page.locator('.shotTurf').textContent(),/Üst direk/)
+ assert.ok(await page.locator('.shotMap').evaluate(el=>el.scrollWidth<=el.clientWidth))
+ await pic('shot-height',520)
+ await page.keyboard.press('Escape')
+ assert.ok(await page.locator('[data-act="shots:0"]').isVisible())
+ console.log('Shot history, filters, selection, keyboard and mobile elevation passed')
 }

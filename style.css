@@ -213,6 +213,81 @@ header{position:absolute;inset:3.2% 2.45% auto;gap:10px}
 .fixture>div{display:grid;justify-items:center;text-align:center;font-weight:700;gap:9px;width:42%;font-size:14px}
 .fixture>b:not(.badge){font:italic 900 30px Barlow}
 .finalScore.fixture{padding:13px 8px}
+.resultTitle{position:relative}
+.openShots,.shotBack,.watchShot{min-height:40px;justify-content:center;gap:7px;font-weight:720;font-size:13px;padding:0 13px;border-radius:7px;color:var(--lime);background:#b4e97412;border:1px solid #bbf6463b}
+.openShots{position:absolute;right:0;bottom:0}
+.watchShot,.openShots:hover,.shotBack:hover{background:var(--lime);color:var(--ink)}
+.watchShot:hover{background:#deff9b;color:var(--ink)}
+.watchShot svg{fill:currentColor;width:13px}
+.fixtureShots span{flex:1}
+.fixtureShots small,.fixtureShots svg{color:var(--lime)}
+.panel.shotMap{width:min(94vw,880px);max-height:94dvh;padding:24px 28px;--muted:#afc4d3}
+.shotTitle,.shotDetail{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shotTitle h2{margin:0}
+.shotTitle .cap{margin-bottom:5px;letter-spacing:.1em}
+.shotFilters{display:flex;align-items:stretch;gap:4px;margin:18px 0 15px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#050c1675}
+.shotFilters button{flex:1 0 0;justify-content:center;min-height:36px;padding:5px;line-height:1.2;text-align:center;font-weight:660;font-size:13px;color:var(--muted);border-radius:6px}
+.shotFilters button:hover{background:#c4e7ff12;color:white}
+.shotFilters [aria-pressed=true]{background:#294257;color:white;box-shadow:inset 0 -2px 0 var(--lime)}
+.shotTotals{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+.shotTotals div{display:grid;gap:3px;justify-items:center;font-size:12px;color:var(--muted);font-weight:560}
+.shotTotals div+div{border-left:1px solid var(--line)}
+.shotTotals b{font:800 26px/1 Barlow;color:#f6fcff}
+.shotLayout{display:grid;grid-template-columns:minmax(0,1.84fr) minmax(245px,1fr);gap:20px}
+.shotList{position:relative;height:0;min-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#9dbbc768 transparent}
+.shotList button{display:grid;width:100%;grid-template-columns:32px 14px 1fr auto;gap:10px;min-height:50px;padding:6px 11px;border:1px solid transparent;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+.shotList b{font:800 19px Barlow;color:#d8e5f1}
+.shotList small,.shotList span:last-child{font-size:11px;color:var(--muted);margin-top:3px}
+.shotList button:hover{background:#ffffff0c}
+.shotList button[aria-pressed=true]{background:#c1ff4510;border:1px solid #bbf64669;border-radius:8px}
+.shotList [aria-pressed=true] b{color:var(--lime)}
+.shotList button:focus-visible{outline-offset:-3px;border-radius:8px}
+.shotPitch,.shotEmpty{position:relative;overflow:hidden;border-radius:10px;background:radial-gradient(ellipse at 51% 25%,#216957 0%,#144f45 45%,#103636 100%);box-shadow:inset 0 0 0 1px #bbe2ea30}
+.shotTurf{display:block;width:100%;height:100%}
+.shotCanvas{position:relative}
+.shotView{position:absolute;top:8px;right:8px;min-height:36px;gap:6px;background:#061d24de;padding:0 12px;font-weight:700;font-size:12px;border:1px solid #c4ecdc55;border-radius:6px}
+@media(prefers-reduced-motion:no-preference){
+ .shotTrace{stroke-dasharray:1;animation:traceBall .44s ease-out both}
+ @keyframes traceBall{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.shotEmpty{aspect-ratio:1.72;display:grid;place-items:center;margin:0;color:white}
+.shotPin{position:absolute;translate:-50% -50%;width:36px;height:36px;display:grid;place-items:center;border-radius:50%}
+.shotSymbol,.shotPitch{color:#dde5ee}
+.shotSymbol{width:12px;height:12px;background:currentColor;border-radius:50%;box-shadow:0 0 0 2px #0b2127}
+.shotSymbol.goal,.shotPitch.goal{color:var(--lime)}
+.shotSymbol.save,.shotPitch.save{color:#74e1ff}
+.shotSymbol.post,.shotPitch.post{color:#ffc356}
+.shotSymbol.block,.shotPitch.block{color:#ff9276}
+.shotSymbol.post{rotate:45deg;border-radius:2px}
+.shotSymbol.block{border-radius:2px}
+.shotSymbol.save{background:#162937;border:3px solid currentColor}
+.shotSymbol.miss{clip-path:polygon(0 15%,15% 0,50% 35%,85% 0,100% 15%,65% 50%,100% 85%,85% 100%,50% 65%,15% 100%,0 85%,35% 50%)}
+.shotPin[aria-pressed=true]{z-index:1;pointer-events:none}
+.shotPin[aria-pressed=true]::after,.shotPin:hover::after{content:"";position:absolute;inset:4px;border:2px solid white;border-radius:50%;box-shadow:0 1px 6px #08172299}
+.shotPin[aria-pressed=true] .shotSymbol{width:16px;height:16px}
+.shotDetail{padding:13px 0 0;font-size:15px}
+.shotDetail small{margin-top:4px;font-variant-numeric:tabular-nums;font-size:12px}
+@media(max-width:745px){
+ .panel.shotMap{max-width:550px;padding:18px}
+ .shotLayout{grid-template-columns:1fr;gap:14px}
+ .shotList{height:auto;min-height:0;overscroll-behavior:auto;overflow:visible}
+ .shotFilters{margin:14px 0}
+ .shotFilters button{font-size:12px;min-height:41px}
+ .shotTotals div{font-size:11px}
+ .shotTotals b{font-size:23px}
+ .shotDetail{font-size:14px}
+ .shotDetail small{font-size:11px}
+}
+@media(max-width:430px){
+ .panel.shotMap{padding:16px 13px}
+ .shotFilters button{padding:3px;font-size:11px}
+ .shotFilters button:nth-child(2),.shotFilters button:nth-child(3){flex-grow:1.5}
+ .openShots,.watchShot,.shotBack{gap:5px;padding:0 9px;font-size:12px}
+ .shotTitle h2,.resultTitle h2{font-size:29px}
+ .shotDetail small{font-size:10px}
+ .shotPin{width:31px;height:31px}
+ .shotView{padding:0 7px;min-height:30px;top:5px;right:5px;gap:3px;font-size:10px}
+}
 .finalScore.fixture>b{white-space:nowrap}
 .finalScore.fixture>div{font-size:12px;gap:6px}
 .highlights{min-width:0;margin-bottom:12px}

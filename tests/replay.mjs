@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {Object3D} from 'three'
 import {GoalReplay,Review} from '../src/replay.js'
+import {launchShot} from '../src/shots.js'
 import {Commentator,goalCall,lines} from '../src/commentary.js'
 
 for(const hz of [24,30,60,120]){
@@ -37,6 +38,8 @@ console.log('Slow motion, ring wrap, interpolation and live pose restoration pas
   }
  }
  run(140)
+ Object.assign(m.result,{shots:[],teams:[{shots:0}]})
+ launchShot(m,{side:0,dir:-1,number:10})
  film.event(m,'kick',{kind:'shot',force:1})
  run(15)
  film.event(m,'save',{side:1,kind:'save'})
@@ -53,6 +56,7 @@ console.log('Slow motion, ring wrap, interpolation and live pose restoration pas
  assert.equal(goal.impact.panel,'back')
  assert.equal(goal.kind,'goal')
  assert.equal(goal.strike.speed,90)
+ assert.equal(goal.strike.id,0)
  assert.equal(goal.strike.distance,15)
  assert.equal(goal.times.length,52)
  assert.deepEqual(goal.sounds.map(s=>s.kind),['kick','save','post','goal'])

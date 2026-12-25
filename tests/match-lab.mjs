@@ -57,7 +57,9 @@ function play(seed,hz){
  const r=m.result
  assert.ok(r.teams.every(t=>t.passes<=t.attempts&&t.saves>=0))
  assert.ok(r.goals+r.assists<=r.score[0])
- return {score:r.score,teams:r.teams,frames,ticks,note:r.note,samples}
+ assert.equal(r.shots.length,r.teams[0].shots+r.teams[1].shots)
+ assert.ok(r.shots.every(s=>s.outcome!=='live'&&s.path.every(Number.isFinite)))
+ return {score:r.score,teams:r.teams,shots:r.shots,frames,ticks,note:r.note,samples}
 }
 const count=Number(process.argv[2]??6),start=Number(process.argv[3]??0)
 assert.ok(Number.isSafeInteger(count)&&count>0&&Number.isSafeInteger(start)&&start>=0)

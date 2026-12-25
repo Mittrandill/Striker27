@@ -76,6 +76,7 @@ for(const hz of [30,60,120]){
   for(let n=0;n<hz&&m.last===p;n++)m.update(1/hz)
   assert.ok(m.shot&&m.last===q&&!m.second&&m.ball.vz*d>0)
   assert.equal(m.last.action.kind,'volley')
+  assert.deepEqual(m.result.shots.map(s=>[s.side,s.kind,s.outcome]),[[side,'normal','save'],[side,'volley','live']])
  }
  for(const layout of [0,1]){
   const {m,p,g}=shot(0,true)
@@ -108,6 +109,8 @@ for(const attack of [0,1])for(const pass of [false,true]){
  assert.equal(m.me.action.kind,pass?'pass':attack?'clearance':'shot')
  assert.equal(m.last,m.me)
  assert.equal(m.shot,!attack&&!pass)
+ assert.equal(m.result.shots[0].outcome,'post')
+ assert.equal(m.result.shots.length,!attack&&!pass?2:1)
  assert.ok(!m.second)
  if(pass)assert.equal(m.receiver,m.players[2])
  else assert.ok(m.ball.vz<0)

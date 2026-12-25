@@ -2,6 +2,7 @@ import {clamp} from './data.js'
 import {distance,laneRisk} from './football.js'
 import {setPiece} from './set-pieces.js'
 import {signal,line} from './officials.js'
+import {measureShot} from './shots.js'
 
 const {abs,min,max,hypot,atan2,cos,sin,sign}=Math
 
@@ -177,6 +178,7 @@ export function aerial(m,p,gap){
   if(header){b.vx*=.83;b.vz*=.83}
   const time=clamp(depth/max(.3,abs(b.vz)),.18,1.3)
   b.vy=clamp((1.02-height)/time+5.13*time,-4,5.6)
+  measureShot(m,kind)
  }else if(target){
   m.pass(p,target,'short')
   const scale=min(1,13/hypot(b.vx,b.vz))

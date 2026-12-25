@@ -51,6 +51,7 @@ for(const hz of [30,60,120]){
  tap(m,'Space');m.update(1.3)
  assert.equal(m.me.action.kind,'freeKick')
  assert.ok(m.shot&&m.players.some(p=>p.action?.kind==='wallJump'))
+ assert.equal(m.result.shots[0].kind,'freeKick')
 }
 {
  const m=play()
@@ -64,6 +65,9 @@ for(const hz of [30,60,120]){
  assert.equal(m.restart,'penalty')
  assert.equal(m.ball.z,-41.5)
  assert.equal(m.dead.wall.length,0)
+ tap(m,'Space');m.update(1.3)
+ assert.equal(m.result.shots[0].kind,'penalty')
+ assert.equal(m.result.shots[0].distance,11)
 }
 for(const slide of [false,true]){
  const m=play(),q=m.players[14]
@@ -97,6 +101,7 @@ for(const [height,kind] of [[2.11,'header'],[.93,'volley']]){
  tap(m,'Space');m.update(.03)
  assert.equal(m.me.action.kind,kind)
  assert.ok(m.shot&&m.ball.vz<0&&m.last===m.me)
+ assert.equal(m.result.shots[0].kind,kind)
 }
 for(const attack of [0,1]){
  const m=play(),attacker=m.players[attack*11+9],defender=m.players[(1-attack)*11+9]

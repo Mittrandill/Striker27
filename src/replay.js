@@ -18,18 +18,10 @@ export class GoalReplay{
  }
  clear(){
   this.count=0;this.next=0;this.playing=false;this.goal=null
-  this.pending=this.strike=null;this.sounds=[]
+  this.pending=null;this.sounds=[]
  }
  event(m,kind,data){
   const time=m.clock
-  if(kind==='kick'){
-   const b=m.ball
-   // Measure the launch, before air resistance, spin or a deflection.
-   this.strike=data.kind==='shot'||data.kind==='header'?{
-    time,speed:Math.round(Math.hypot(b.vx,b.vy,b.vz)*3.6),
-    distance:Math.hypot(b.x,b.z-m.last.dir*52.5)
-   }:null
-  }
   if(data?.kind||kind==='goal'||kind==='save'||kind==='nearMiss'){
    // Only sound parameters belong in a clip. A reaction can reference a player.
    const contact=data?.kind?{kind:data.kind,force:data.force,range:data.range,pan:data.pan,side:data.side,weight:data.weight}:undefined
@@ -45,7 +37,8 @@ export class GoalReplay{
   if(kind==='goal')before[side]--
   this.pending={kind,time,dir,side,flank:kind==='goal'?m.goalFlank:Math.sign(m.ball.x)||1,
    score,before,minute:Math.max(1,Math.ceil(m.minute)),scorer:kind==='goal'?m.result.scoring.at(-1):null,
-   strike:this.strike&&time-this.strike.time<3?this.strike:null,
+   // The keeper may already be holding the ball when a save is announced.
+   strike:kind==='save'?m.result.shots.at(-1):m.attempt,
    caught:kind==='save'&&m.owner?.side===side}
  }
  archive(){

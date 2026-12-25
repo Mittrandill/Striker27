@@ -13,6 +13,7 @@ import {Match} from './match.js'
 import {keyNames,keyboard,releaseInput} from './match-input.js'
 import {Field} from './stadium.js'
 import {Highlights} from './highlights.js'
+import {ShotMap} from './shot-map.js'
 import {ceremony} from './ceremony.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,roles,food,catalog,skills,clamp,time,cash} from './data.js'
@@ -575,7 +576,7 @@ function point(e){
 function lineup(live=false){
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
-let commentator,review
+let commentator,review,shotMap
 function startmatch(){
  const ready=loadStands(matchClips)
  if(!quick){sim.skip(c);save()}
@@ -697,10 +698,11 @@ function updateScore(){
 function pause(){
  if(modal||busy||!['life','match'].includes(state))return
  if(state==='life')save()
- show('pause',title('Striker 27','Duraklatıldı')+btn('close','Devam Et','primary')+(state==='match'?btn('tactics','Taktikler','sub'):'')+btn('controls','Kontroller','sub')+btn('options','Ayarlar','sub')+
+ show('pause',title('Striker 27','Duraklatıldı')+btn('close','Devam Et','primary')+(state==='match'?btn('tactics','Taktikler','sub')+ui.shotButton(match.result,'sub'):'')+btn('controls','Kontroller','sub')+btn('options','Ayarlar','sub')+
  (state==='match'&&!quick?btn('abandon','Maçtan Çekil','sub'):btn('home','Ana Menü','sub')))
 }
 function dismiss(){
+ if(shotMap){shotMap.close();shotMap=null;return}
  if(modal==='result'||modal==='offers')return
  if(state==='editor')return enterWorld()
  if(modal==='drill'){world.court.end();pane.hidden=false}
@@ -717,10 +719,18 @@ function action(key){
  if(state==='life'&&!modal&&world?.auto?.busy)return
  const [id,n,o]=key.split(':'),i=+n
  if(review)return id==='film'&&filmControl(n)
+ if(id==='shots'&&!shotMap){
+  const saved=modal==='league'
+  const r=saved?c.results.find(r=>r.round===i):{...match.result,foe:match.foe}
+  if(!r?.shots?.length)return
+  shotMap=new ShotMap(overlay,saved?c.club:match.c.club,r,modal==='result'?field.replay.clips:[],
+   overlay.querySelector('[data-act="'+key+'"]'))
+  return
+ }
  if(id==='watch'&&modal==='result'){
-  field.watchButton=overlay.querySelector('[data-act="'+key+'"]')
+  field.watchButton=(shotMap?.panel??overlay).querySelector('[data-act="'+key+'"]')
   overlay.hidden=true
-  review=new Highlights(field,pane,n)
+  review=new Highlights(field,pane,n,shotMap?'Şut haritası':'Maç sonu')
   return
  }
  if(id==='skipFilm')return skipFilm()

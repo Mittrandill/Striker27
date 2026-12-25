@@ -131,6 +131,10 @@ Pas, şut, sekme ve kaleci temaslarının sesi topun hızına, mesafeye ve kamer
 
 Gollere öncelik veren özet son düdüğe kadar en fazla sekiz pozisyon biriktirir. Klipler yalnızca sonuç ekranından ayrılana kadar bellekte kalır. Maç sırasında özet seçeneğini kapatırsan o ana kadar biriken klipler silinir.
 
+**Şut haritası** • İlk şuttan sonra duraklatma menüsünden veya maç sonundan açılır. İki takım da haritada yukarı doğru hücum eder. Takım adlarıyla şutları süzebilir, **Sen** ile kendi vuruşlarını görebilirsin. Bir noktaya ya da listedeki satıra dokun. Ok tuşlarıyla da şutlar arasında geçebilirsin. Goller ve kalecinin kurtardığı şutlar isabetli sayılır.
+
+**Yükseklik** görünümü topun yerden yüksekliğini, en yüksek noktasını ve yatayda aldığı yolu gösterir. Alttaki mesafe vuruş yerinden kale merkezine ölçülür. Maç sonunda klibi bulunan şutları **İzle** ile açabilirsin. **Esc** aynı şuta döner. Kariyerde bu sezon oynadığın maçların haritalarına **Telefon → Lig ve fikstür** üzerinden tekrar ulaşabilirsin. Simüle edilen maçlarda ve önceki sürümlerde oynanmış maçlarda şut kaydı yoktur.
+
 **Tribünler ve gol anı** • Kornerde ve kaleye yakın serbest vuruşlarda taraftarın sesi yükselir. Penaltı atıcısı topa koşarken tribünler sessizleşir. Yayın kamerasında deplasman taraftarını sağdaki kale arkasından duyarsın. Maçın sonlarına doğru skoru eşitleyen veya takımı öne geçiren gollerde taraftarlar daha uzun süre sevinir. Son düdükten sonra tribün sesi yavaşça azalır.
 
 Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki bantta kulüp, dakika ve forma numarası görünür. Oynadığın maçların sonuç ekranında golleri ve her golden sonraki skoru sırayla görebilirsin. Kendi kalene attığın goller ayrıca belirtilir.
