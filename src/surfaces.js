@@ -86,7 +86,7 @@ function texture(url,u,v,albedo){
    const variants=new Map()
    const t=loader.load(url,()=>{for(const v of variants.values())v.needsUpdate=true})
    t.colorSpace=albedo?T.SRGBColorSpace:T.NoColorSpace
-   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.userData.keep=true
+   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=albedo?8:4;t.userData.keep=true
    images.set(url,{t,variants})
  }
  const {t,variants}=images.get(url)
@@ -138,19 +138,23 @@ export function finish(kind,tint='#ffffff',u=1,v=1){
  const map=texture(base,u,v,true),r=quality?texture(arm,u,v,false):null
  const m=quality?new T.MeshStandardMaterial({
    color:tint,map,normalMap:texture(normal,u,v,false),normalScale:new T.Vector2(intensity,intensity),
-   roughnessMap:r,aoMap:r,aoMapIntensity:.88,roughness,metalness
+   roughnessMap:r,aoMap:r,aoMapIntensity:1,roughness,metalness
  }):new T.MeshLambertMaterial({color:tint,map})
  // Compensate for each scan's average linear reflectance before applying its tint.
  m.color.multiplyScalar(reflectance)
  m.userData.surface=kind+':'+u+':'+v
- if(quality && ['stone','plaza','road','floor','tiles','limewash','masonry','clapboard','ceramic','lawn','highland'].includes(kind)){
-   // Keep the variation of the scan, with a matte base even at grazing angles.
-   // Three multiplies G into roughness, which can produce mirror-like patches.
+ if(r){
+   // Both maps use the same transform. Sample ARM once, letting the red
+   // channel darken recesses and the green control the width of highlights.
+   const matte=['stone','plaza','road','tiles','limewash','masonry','lawn','highland'].includes(kind)
+   const finish=matte?[.62,.38]:[.16,.84]
    m.onBeforeCompile=shader=>{
-     shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
-       float grain=texture2D(roughnessMap,vRoughnessMapUv).g;
-       float roughnessFactor=roughness*(.80+.20*grain);
-     `)
+     shader.uniforms.lobe={value:new T.Vector2(...finish)}
+     shader.fragmentShader='uniform vec2 lobe;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+       vec2 arm=texture2D(roughnessMap,vRoughnessMapUv).rg;
+       float roughnessFactor=max(.17,roughness*dot(lobe,vec2(1.,arm.g)));
+       diffuseColor.rgb*=mix(.72,1.,arm.r);
+     `).replace('#include <aomap_fragment>',T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r','arm.r'))
    }
  }
  exposedSurface(m,kind,quality)

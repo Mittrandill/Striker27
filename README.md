@@ -18,7 +18,9 @@ Aynı klasörde Node.js ile `npm start` komutunu çalıştırarak da [yerel oyun
 | --- | --- |
 | Performans | Renk dokularını korur. Dinamik gölgeleri ve ek görüntü efektlerini kapatır. |
 | Yüksek | Varsayılan ayar. HDR çevre ışığı, yüzey kabartıları, temas gölgeleri, ışık parlaması ve yakın plan çim kullanır. Kuru kaldırım ve asfalt mat kalırken otomobil boyası, cam ve metal yüzeyler çevre ışığını yansıtır. |
-| Ultra | Gölge haritasını 2048’den 4096 piksele, yakındaki çim sayısını 29 binden 61 bine çıkarır. Daha yüksek çözünürlükte çizime izin verir. |
+| Ultra | Gölge haritasını 2048’den 4096 piksele, yakındaki çim sayısını 17.500’den 47.000’e çıkarır. Ekran kartı destekliyorsa 4× MSAA kullanır. |
+
+Yüksek ayarında kenarlar son görüntü üzerinde yumuşatılır. Güneş gölgesinin konumu, kamera hareketinde titreşimi azaltmak için gölge haritasının piksellerine hizalanır. Çim, taş, ahşap, asfalt ve metalin pürüzlülüğü, kabartısı ve ıslakken ışığa tepkisi oyun genelinde aynı yüzey sisteminden gelir.
 
 **Yağmur yansımaları** Yüksek ve Ultra ayarlarında ıslak asfaltı ve kaldırımları etkiler. Yansımalar ekrandaki renk ve derinlikten hesaplanır. Görüş alanından çıkan nesneler kenarlarda kaybolur. Kuru zeminde bu ek işlem kapanır.
 
@@ -50,9 +52,9 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 1. **Yeni Kariyer** seç. Adını, mevkini, forma numaranı, görünüşünü ve ilk kulübünü belirle.
 2. **Tab → Kıyı Defteri** ile ajandana bak. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Kıyı Kahve’yi işaretle. Açık kapıdan **W** ile gir. Tezgâhta **E** ile sipariş ver. **F** ile ye veya iç. Kafede kahve ya da yemek tutarken **C** ile masaya da oturabilirsin.
 3. **Tab** ile telefonu aç. **Yamuk Kale** hikâyesini seçip Defne’nin konumunu işaretle. Sahile yürü, Defne’nin yanında **E** ile konuş. Fotoğrafın öyküsünü Emir’le devam ettir.
-4. **Tab → Antrenman programı** ekranında ilk çalışmayı seç. Yol tarifi seni Pulse Spor Salonu’na götürür. Minderde dört esneme hareketi, ardından halterle beş squat yap. İkinci gün kulüp sahasında çalışacaksın.
+4. **Tab → Antrenman programı** ile kulübe rota çiz. Görevli yaklaşınca seni tanır ve kapıyı açar. Orta sahada Fuat Hoca’nın yanına git ve **E → Takım idmanına katıl** ile başla.
 5. Mobilya almak için Form Ev’e girip teşhir alanının ortasına yürü. İlk evin Kiremit Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riva 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
-6. Boğaz Arena’nın girişinden içeri yürü. Turnikelerde **E** ile maç ekranını aç. Önceki günlerdeki hazırlığın, teknik direktörün güveni ve ilişkin ilk 11 kararını etkiler. Maç gününe erken gelirsen kalan süreyi kampta geçirirsin.
+6. Fikstürden maçın yerini kontrol et. İç sahada Boğaz Arena turnikelerine, deplasmanda kulüp otoparkındaki takım otobüsüne git. **E** ile kadroyu aç. **Otobüsle deplasmana git** seçeneğiyle yola çık. Hareket sahnesini **Boşluk** ile geçebilirsin. Erken gelirsen kalan süreyi kampta geçirirsin.
 
 ## Kıyı Defteri
 
@@ -95,21 +97,25 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 
 ## Antrenman programı
 
-Her maçtan önce iki zorunlu seans var. **Tab** ile programı açabilir veya ekrandaki çalışmaya dokunabilirsin. Her iki çalışmayı da belirtilen tesiste, o seansın bitiş saatine kadar tamamla. Sıralarını sen seçebilirsin. Seti yarıda bırakırsan tekrar başlarsın. Tamamladığın çalışmaları oyun kaydeder.
+Her maçtan önce iki takım idmanı var. **Tab → Antrenman programı** ile saatleri gör ve orta sahaya rota çiz. Antrenman saatinde Fuat Hoca ve on takım arkadaşın orta yuvarlakta toplanır. Hocanın yanında **E** ile menüyü aç ve takım idmanına katıl. İki çalışma sırayla başlar. Yarıda bırakırsan seans bitmeden hocaya dönerek eksik çalışmayı baştan yapabilirsin.
 
 | Zaman | Yer | Yapılacak çalışma |
 | --- | --- | --- |
-| Maçtan iki gün önce, 08.00–19.00 | Pulse Spor Salonu | Esneme (10 dk) ve squat veya bisiklet (45 dk). Kuvvet ve bisiklet haftaları dönüşümlü. |
-| Maçtan bir gün önce, 09.00–18.00 | Kulüp sahası | Dönüşümlü olarak slalom veya üçe bir pas (25 dk), ardından kaleciye karşı beş şut (35 dk). |
+| Maçtan iki gün önce, 08.00–19.00 | Kulüp sahası | Takımla esneme (10 dk) ve tempo koşusu (45 dk). |
+| Maçtan bir gün önce, 09.00–18.00 | Kulüp sahası | Üçe bir pas (25 dk) ve arkadaşının gönderdiği beş topu kaleye vurma (35 dk). |
 
-İstasyona yaklaş ve **E** ile başla. Kulübün ana kapısında önce kartını **E** ile okut.
+**Bireysel çalışma** için sahada **E** ile şut, frikik, slalom veya pas seç. Doğrudan ilgili topun yanında da başlayabilirsin. Bu çalışmalar ve Pulse’taki salon egzersizleri takım yoklamasına sayılmaz.
 
+- **Tempo koşusunda** **Boşluk** ile hızlan, tuşu bırakınca yavaşla. Üç bölüm boyunca takım temposunu gösteren yeşil aralıkta kal.
+- **Frikik** için güney kalesinin 23 metre önündeki topa git. **A / D** ile köşeyi seç ve **Boşluk** ile güç verip bırak. Falsolu vuruşta barajı hesaba kat.
 - **Esneme ve squat** sırasında **Boşluk** tuşunu basılı tut. Gösterge yeşil bölgeye girince tuşu bırak. Erken bırakırsan tekrar sayılmaz, geç bırakırsan form puanı düşer. Hareket başlangıç pozuna dönünce tamamlanır.
 - **Bisiklette** hızlanmak için **Boşluk** tuşuna basılı tut, yavaşlamak için bırak. Üç aralıkta devir göstergesini yeşilde tut ve aralarda nefeslen.
 - **Slalomda** **W** veya **Boşluk** ile topu sür, **A / D** ile yön ver. Kapıyı kaçırırsan yana kayarak toparlayabilirsin.
-- **Üçe bir pasta** turunculu savunmacıyı izle. **A / D** veya forma numarasıyla boş arkadaşını seç. **Boşluk** tuşuyla güç verip bırak. Geri gelen topu kontrol ettikten sonra tekrar pas ver. Beş başarılı pasla set biter. Top kayıpları puanını düşürür.
-- **Bitiricilikte** **A / D** ile nişan al, **Boşluk** ile güç verip bırak. Katılım için beş şutu tamamlaman yeterli. Beş üzerinden en az üç puan aldığın beceri çalışmalarında ilgili özelliğin günde bir kez gelişebilir.
+- **Üçe bir pasta** turunculu savunmacıyı izle. **A / D** veya forma numarasıyla boş arkadaşını seç. **Boşluk** veya **J** ile güç verip bırak. Sert pası kontrol etmek daha uzun sürer. Top geri gelirken pas tuşuna basıp bırakırsan tek pas yaparsın. Beş başarılı pasla set biter. Top kayıpları puanını düşürür.
+- **Bitiricilikte** **A / D** ile nişan al. **F** ile normal vuruş, plase veya yerden şut seç. **Boşluk** veya **K** ile güç verip bırak. Takım arkadaşının pası ayağına ulaşmadan tuşu bırakırsan gelişine vurursun. Topu kontrol edersen isabetin artar. Katılım için beş şutu tamamlaman yeterli. Beş üzerinden en az üç puan aldığın beceri çalışmalarında ilgili özelliğin günde bir kez gelişebilir.
 - **Ek çalışmalar** için evde top sektirirken top alçalınca **Boşluk** tuşuna dokun. Altı dokunuşu tamamla. Evde veya kulübün taktik odasında tabletteki açık pas yolunu **1 / 2 / 3** ile seçip üç pası yerine ulaştır. Bu çalışmalar ve evde yaptığın spor bireysel gelişime katkı sağlar.
+
+**Yorgunluk ve açlık** antrenmana başlamanı engellemez. Enerji, su veya tokluk 25’in altına indiğinde ya da uyku yükü 16 saate ulaştığında verimin düşer. Daha az XP kazanırsın ve becerin artmaz. Açlık ağırlaştığında kusabilir, çok yorgun, susuz veya uykusuz olduğunda bayılabilirsin. Yarıda kalan çalışma XP ve yoklama kazandırmaz. Uyumak biriken uykusuzluğu azaltır. Kahve ve kısa dinlenme yalnızca enerjini toparlar. Riskleri antrenman programından görebilirsin.
 
 Her tam seans hoca güvenini 2 puan artırır. Kaçırdığın her seans için güvenin 5 puan düşer ve sıradaki maç ücretinden %5 kesilir. Uyku veya doğrudan maça geçiş de takvimi ilerletir. Programdaki **İdmana kadar dinlen** seçeneği sıradaki seansın açılışına kadar zaman geçirir. Tesise kendin gidersin. Önceki sürümden taşınan kayıtlarda süresi geçmiş veya kapanmasına iki saatten az kalmış seanslar için ilk açılışta muafiyet verilir.
 
@@ -258,8 +264,9 @@ Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki b
 - Yiyecek ve içecekleri elinde taşırken **V** ile birinci kişiye geçebilir, **F** ile yiyip içebilirsin. Karakter kâseyi sol elinde tutup sağ eliyle kaşığı kullanır. Bardak ve şişede kalan sıvı yudumla azalır.
 - **Çift espresso** için Kıyı Kahve’de kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
 - **Çamlı Yol durağı** ile **Bebek Garı** arasında 27G her iki yönde ücretsiz çalışır. Yolculuk oyun saatinde beş dakika sürer. Banliyö treni her yarım saatte perona gelir, on dakika bekler. Tren çevre animasyonudur.
-- **Kartlı giriş** • **M** ile kulübü veya şut antrenmanını seç. Rota önce ana kapıya yönlendirir. Bisikletten in, arkadaşınla yürüyüşünü bitir ve **E** ile kartını okut. Yeşil ışık yanınca içeri gir. Kapı tek geçişten sonra kilitlenir. İçeriden çıkış serbesttir. Bina kapıları yaklaşınca açılır. Yeni ve eski profesyonel kariyerlerin sporcu kartı **Tab** ekranında görünür, transferde yenilenir.
-- **Bebek Spor Kulübü** batıda, Defne Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Kadro masasından da maç ekranını açabilirsin. Lig maçları Boğaz Arena’da oynanır.
+- **Kulüp güvenliği** yürüyerek veya otomobille yaklaşınca sporcu kartını doğrular ve kapıyı otomatik açar. Bisikletten inmen ve arkadaşınla yürüyüşünü bitirmen gerekir. İçeriden çıkış serbesttir. Bina kapıları yaklaşınca açılır. Sporcu kartını **Tab** ekranında görebilirsin.
+- **Yamaç AVM** ve **Bereket Süpermarket** benzinliğin ilerisinde 72 araçlık bir otoparkı paylaşır. İki bina arasındaki yolu izleyerek Servili Mezarlığı’na ulaşabilirsin. AVM’de giriş katında giyim, ikinci katta teknoloji ve ev eşyaları, üçüncü katta spor ekipmanı satılır. Arka duvardaki asansörle kat değiştir. Alışveriş için ürünlerin veya kasanın yanında **E** tuşuna bas. Kıyafetler dolabında kalır. Eve teslim edilen eşyaları **B** ile yerleştir.
+- **Bebek Spor Kulübü** batıda, Defne Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Danışmadaki Aslı’dan programı veya kadroyu açabilirsin. Fizyoterapist Dilan günde bir kez 20 dakikada enerji ve su kazandırır. Soyunma odasında malzemeci Orhan’dan formanı alabilirsin. Lig maçları Boğaz Arena’da oynanır.
 
 ## Çarşıdan mahalleye yürüyüş
 
@@ -308,9 +315,11 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün sesinin sürekliliğini ve yönünü, penaltı öncesini, gol tepkilerini, son düdüğü, duraklatmayı ve ayrı ses ayarlarını sınar.
 - `npm run browser -- --match-timing --gpu` normal takip ve kafa kamerasıyla aynı santra koşusunu yapar. Dört saniyelik durağan ve hareketli kesitlerde gerçek çizim çözünürlüğünü, ortalama FPS ve kare sürelerini gösterir. Ses ve uyarlanabilir çözünürlük kapalıdır. Varsayılan 1080p pencere ve Yüksek ayarını `--720p`, `--fast` veya `--ultra` ile değiştirebilirsin.
 - `npm run browser -- --quality` oyun içi ayarlar menüsünden üç grafik seçeneği arasında geçiş yapar. Her geçişte kayıtlı ayarı ve WebGL durumunu kontrol eder.
-- `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
+- `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, görevlinin otomatik onayını, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
+- `npm run browser -- --routes --yamac --gpu` otopark girişlerini, katları, satın alınan eşyaların kaydını ve takım otobüsüyle deplasmana geçişi sınar.
+- `npm run browser -- --routes --visual --gpu` 1280 × 720 çözünürlükte sabit açılardan görüntü alır ve kare hızını ölçer.
 - `npm run browser -- --routes` eski kayıtların taşınmasını, şehir içi rotaları, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.
-- `npm run browser -- --routes --training` programı, erken bırakmayı, dokunmatik kontrolleri, kayıt yüklemeyi, kulüp girişini, salonu, slalomu, şutları, taktik çalışmasını, devamsızlık uyarısını ve maç sonu kesintilerini sınar.
+- `npm run browser -- --routes --training` programı, erken bırakmayı, dokunmatik kontrolleri, kayıt yüklemeyi, kulüp girişini, çalışanları, takım idmanını, frikikleri, yorgunluğu, salonu, slalomu, taktik çalışmasını, devamsızlık uyarısını ve maç sonu kesintilerini sınar.
 - `npm run browser -- --routes --blue --gpu` yeni etkinlikleri tek kariyerde oynar. Gerçek klavye ve fare girdileriyle sepet çekmeyi, taslağı yeniden açmayı, fırını, ev askısını, fener taşımayı, arkadaş davetini ve ödeme sırasında yarıda kesilen teslimi dener. Beş tasarımı sattıktan sonra tişörtü, kanoyu ve ertesi sabahki postayı da kontrol eder.
 - `npm run browser -- --blue-release --gpu` dağıtım paketinde bir sipariş seçer, deniz camı toplar, kaydı yeniden yükler ve fırına bir fener bırakır. İlk deneme ağ kapalıyken dosyadan yapılır. Sonuna `--http` eklersen yerel sunucuyu kullanır.
 - `npm run browser -- --routes --blue --timing --gpu` 1920 × 1080 pencerede gündüz ve gece kürek çekerken, çarkta kili şekillendirirken ve beş fenerli iskelede performans ölçer.

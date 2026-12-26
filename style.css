@@ -579,6 +579,8 @@ tr :first-child{text-align:left}
 .shoot{display:flex;gap:9px;position:absolute;bottom:5%;left:50%;transform:translateX(-50%)}
 .shoot button{padding:14px 22px;min-width:61px;white-space:nowrap;justify-content:center;background:#071522db;border-radius:9px;font-size:18px;font-weight:700;touch-action:none}
 .shoot button:last-child,.shoot button.down{background:var(--lime);color:var(--ink)}
+.shoot button.shotStyle{min-width:96px;padding-inline:13px;font-size:15px;border:1px solid #ffffff57}
+@media(max-width:400px){.shoot:has(.shotStyle){gap:5px}.shoot:has(.shotStyle) button{min-width:52px;padding-inline:12px}.shoot button.shotStyle{min-width:77px}}
 .rondo .shoot .chosen{box-shadow:inset 0 0 0 2px var(--lime);color:var(--lime);background:#071522db}
 .rondo #tries.intercepted{color:#ff9661}
 .rondo .training{top:3%;max-width:calc(100% - 112px)}
@@ -1960,3 +1962,19 @@ tr :first-child{text-align:left}
  .postReader .lampSwitch{bottom:6px;padding:3px}
  .postReader .lampSwitch button{padding:6px 10px}
 }
+
+/* Kulüp sahası */
+.fitnessNote{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;margin:14px 0;padding:11px 0;border-block:1px solid #ffffff24;font-size:13px;color:var(--pale)}
+.strain{font-weight:700;font-size:13px;color:#ffb278;margin-top:4px}
+.fitnessNote .strain,.fitnessNote small{width:100%}
+.training .strain{margin:4px 0}
+.session .primary{margin:12px 0 6px}
+.runPace{position:relative;margin:12px 0;height:10px;border-radius:6px;background:#ffffff38}
+.runPace i,.runPace b{position:absolute;height:100%;background:var(--lime);border-radius:5px}
+.runPace b{background:white;width:5px;top:-4px;height:18px;box-shadow:0 1px 4px #0009}
+.drill .shoot.pace button{min-width:184px}
+#overlay.trainingHalt{backdrop-filter:none;background:radial-gradient(ellipse,#24130c00 20%,#310d08aa);display:grid;align-items:end;justify-items:center;padding-bottom:4vh;pointer-events:none}
+#overlay.trainingHalt.faint{background:radial-gradient(ellipse,#0000,#000e);animation:lightsOut 2.6s ease both}
+@keyframes lightsOut{0%{background-color:transparent}65%,84%{background-color:#000}100%{background-color:transparent}}
+.trainingHalt .glass{padding:18px 26px;font-size:16px;max-width:90%;text-align:center}
+.trainingHalt strong{font:italic 900 34px Barlow;display:block;text-transform:uppercase;color:#ffb278}

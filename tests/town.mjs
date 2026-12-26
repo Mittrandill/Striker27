@@ -31,6 +31,14 @@ export async function checkTown(page,pic){
   const {shore}=await import('./shore-browser.mjs')
   return shore(page,pic)
  }
+ if(process.argv.includes('--yamac')){
+  const {yamac}=await import('./yamac-browser.mjs')
+  return yamac(page,pic)
+ }
+ if(process.argv.includes('--visual')){
+  const {review}=await import('./field-review.mjs')
+  return review(page,pic)
+ }
  if(process.argv.includes('--training')){
   const {training}=await import('./training-browser.mjs')
   return training(page,pic)

@@ -1,11 +1,12 @@
-import {T,random,quality,scene,tex,floor,box} from './engine.js'
+import {surfaceWeather,air} from './weather-surfaces.js'
+import {T,random,quality,tex,floor,box} from './engine.js'
 
 // Lit directional mowing stripes, with irregular traffic wear through midfield and in the boxes.
 export function pitch(p){
  const grass=tex('turf',33,49,false,0xccdbb6)
  if(quality){
-  grass.roughness=.78
-  grass.bumpMap=grass.map;grass.bumpScale=.006
+  grass.roughness=.84
+  grass.bumpMap=grass.map;grass.bumpScale=.009
  }
  grass.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec2 vField;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -14,59 +15,73 @@ export function pitch(p){
   `)
   shader.fragmentShader='varying vec2 vField;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
     #include <map_fragment>
-    vec2 pitchUV=vField/vec2(68.,105.);
+    vec2 grainUV=mat2(.68,.57,-.57,.68)*vField;
     float cut=sin((vField.y+.003)*.5983986);
     float blade=smoothstep(-.09,.09,cut);
     vec3 growth=texture2D(map,vField.yx*.0221).rgb;
     float wear=exp(-abs(abs(vField.y)-48.)*.32-abs(vField.x)*.143);
-    float scuff=sin(vField.y*2.4)*.012+sin(vField.x*.903)*.012;
+    float scuff=(texture2D(map,grainUV).g-.22)*.41;
+    wear+=.54*exp(-length(abs(vField)-vec2(0.,41.5))*.87);
+    wear+=.34*exp(-length(vField)*.33);
     diffuseColor.rgb*=.79+.27*blade+scuff;
     diffuseColor.rgb*=.86+growth.g*.68;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.206,.157,.066),wear*clamp(.76-growth.g,0.,.53));
   `)
  }
  floor(p,96,140,0,-.01,0,grass)
+ return turfBlades(p,-.01)
+}
+
+// One small instanced triangle per tuft. Wrap a stable bank around the
+// player in pitch coordinates. Only the tips move in gusts of wind.
+export function turfBlades(parent,height){
  if(!quality)return null
- const blades=quality===2?61000:29000
- const positions=new Float32Array(blades*9),shades=new Float32Array(blades*9),anchors=new Float32Array(blades*6)
- // Wrap a fixed bank of geometry around the active player in the vertex shader.
- // Blade positions are stable in pitch space, independent of animation time.
- for(let j=0;j<blades;j++){
-  const x=14*(random(j*3+11)-.5),z=14*(random(j*3+97)-.5),h=.015+random(j*5)*.023
-  const w=.004+random(j+19)*.006,i=j*9
-  anchors.set([x,z,x,z,x,z],j*6)
-  positions.set([x-w,-.012,z,x+w,-.012,z+.005,x+w*.6,h,z+.014],i)
-  const c=.51+.55*random(j*7)
-  shades.set([.024,.089,.018,.019,.104,.016,.087*c,.307*c,.039*c],i)
+ const count=quality===2?47000:17500,span=quality===2?11:9
+ const blades=new Float32Array(count*4)
+ for(let j=0;j<count;j++){
+  blades.set([span*(random(j*3+11)-.5),span*(random(j*3+97)-.5),random(j*5),random(j*7+5)],j*4)
  }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.BufferAttribute(positions,3))
- g.setAttribute('color',new T.BufferAttribute(shades,3))
- g.setAttribute('anchor',new T.BufferAttribute(anchors,2))
- const mat=new T.ShaderMaterial({
-  uniforms:{center:{value:new T.Vector2()}},vertexColors:true,side:T.DoubleSide,
-  vertexShader:`
-   uniform vec2 center;
-   attribute vec2 anchor;
-   varying vec3 green;
-   void main(){
-    vec3 w=position;
-    vec2 offset=14.*floor((center-anchor+7.)/14.);
-    w.xz+=offset;
-    float blend=1.-smoothstep(.85,6.94,length(anchor+offset-center));
-    w.y=mix(-.018,w.y,blend);
-    green=color*(.95+.15*sign(sin(w.z*.5983986)));
-    gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
-   }`,
-  fragmentShader:`
-   varying vec3 green;
-   void main(){
-    gl_FragColor=vec4(green,1.);
-    #include <colorspace_fragment>
-   }`
- })
- const turf=new T.Mesh(g,mat)
- turf.frustumCulled=false;scene.add(turf)
+ const geo=new T.InstancedBufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute([-.005,-.003,0,.005,-.003,0,0,.034,.011],3))
+ geo.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3))
+ geo.setAttribute('color',new T.Float32BufferAttribute([.017,.066,.013,.018,.077,.016,.078,.246,.034],3))
+ geo.setAttribute('tuft',new T.InstancedBufferAttribute(blades,4))
+ geo.instanceCount=count
+ const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ const center=new T.Vector2()
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.turfEye={value:center}
+  shader.uniforms.span={value:span}
+  shader.uniforms.air=air
+  shader.uniforms.weather=surfaceWeather
+  shader.vertexShader=`
+   uniform vec2 turfEye;
+   uniform float span;
+   uniform vec4 air,weather;
+   attribute vec4 tuft;
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
+   vec2 rel=tuft.xy-turfEye;
+   vec2 offset=rel-span*floor(rel/span+.5);
+   vec2 base=offset+turfEye;
+   float distanceFade=1.-smoothstep(.21,.495,length(offset)/span);
+   float lengthScale=(.65+.63*tuft.z)*distanceFade*(1.-smoothstep(.05,.62,weather.y));
+   vec3 transformed=position;
+   float a=tuft.w*6.283;
+   transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xz;
+   transformed.xz+=base;
+   transformed.y=mix(-.004,position.y,lengthScale);
+   transformed.x+=max(0.,transformed.y)*air.y*(.35+.28*sin(dot(base,vec2(.86,.72))+air.x*2.));
+   vColor.rgb*=(.68+.51*tuft.w)*(.97+.117*sign(sin(base.y*.5983986)));
+  `)
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+   #include <normal_fragment_begin>
+   normal*=faceDirection;
+  `)
+ }
+ const turf=new T.Mesh(geo,mat)
+ turf.position.y=height
+ turf.userData.center=center
+ turf.frustumCulled=false;turf.receiveShadow=true;parent.add(turf)
  return turf
 }
 

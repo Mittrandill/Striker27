@@ -93,15 +93,18 @@ function goal(p,z){
  beam(p,[-3.66,2.44,z],[3.66,2.44,z],.069,white)
  return m=>{for(const react of panels)react(m)}
 }
+// Match statistics stay player-first. The host fills three stands.
+const supportsOpponent=(m,j)=>m.isAway?j!==0:j===0
 function stadium(m){
  const p=group(),navy='#101a27'
  scene.fog=new T.FogExp2(0x65849d,.0056)
  scene.background=new T.Color('#051429')
  const rig=light(false,true)
- rig.sun.intensity=2.89
- rig.hemi.intensity=1.32
- scene.environmentIntensity=.18;scene.userData.exposure=.94
- const rim=new T.DirectionalLight(0xe5edff,1.45)
+ rig.sun.color.setHex(0xe6f1ff)
+ rig.sun.intensity=3.31
+ rig.hemi.intensity=1.17
+ scene.environmentIntensity=.17;scene.userData.exposure=.93
+ const rim=new T.DirectionalLight(0xfff2dc,1.29)
  rim.position.set(42,31,25);scene.add(rim)
  const turf=pitch(p),sparkles=[],fans=[],nets=[],score=scoreboards(m)
  floor(p,68,105,0,.014,0,markings())
@@ -115,9 +118,9 @@ function stadium(m){
  for(let j=0;j<4;j++){
   const side=group(p);side.rotation.y=j*PI*.5
   const d=j%2?39.5:59,w=j%2?152:114
-  const club=clubs[j?m.c.club:m.foe]
+  const club=clubs[supportsOpponent(m,j)?m.foe:m.c.club]
   fans.push(terrace(side,d,j,club))
-  sparkles.push(flashlights(side,j%2?120:80,d),tiers(side,d,j,club,score.screen))
+  sparkles.push(flashlights(side,j%2?120:80,d),tiers(side,d,j,club,score.screen,m.isAway))
   pitchside(side,d,j,m)
   floodlights(side,d,w)
   box(side,w+54,1.12,26,0,26,-d-13,navy)
@@ -207,14 +210,14 @@ export class Field{
   this.weather.update(m.c,dt)
   if(this.arena.turf){
    this.arena.turf.visible=m.cam!==1
-   this.arena.turf.material.uniforms.center.value.set(f.x,f.z)
+   this.arena.turf.userData.center.set(f.x,f.z)
   }
   this.arena.sparkles.forEach((c,i)=>c.value=m.clock+i)
   this.arena.score.update()
   const crowd=this.crowd=atmosphere(m,this.reaction)
   this.arena.fans.forEach((u,j)=>{
    u.clock.value=m.clock+j
-   const target=j===0?crowd.away:crowd.home
+   const target=supportsOpponent(m,j)?crowd.away:crowd.home
    const speed=target>u.cheer.value?(j%2?5:9):3.8
    u.cheer.value+=(target-u.cheer.value)*(1-Math.exp(-dt*speed))
    u.tension.value+=(crowd.tension-u.tension.value)*(1-Math.exp(-dt*4.6))

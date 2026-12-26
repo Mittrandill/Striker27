@@ -9,7 +9,7 @@ const mix=(a,b,f)=>a+(b-a)*f
 
 // Forecast only the last few metres with the same bounce, spin and drag as
 // the live ball. Once a foot leaves the turf the keeper cannot retarget.
-function commit(m,p,t){
+export function commit(m,p,t){
  const shot={...m.ball},dir=p.dir
  // Close to the striker there isn't time for a full dive. Drop the
  // inside knee and spread one boot towards a low shot from the set step.

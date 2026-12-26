@@ -1,4 +1,7 @@
 import {garland} from './post-rail.js'
+import {yamac} from './yamac.js'
+import {inMall,inSupermarket,levelAt,floors,floorHeight,department} from './retail.js'
+import {aimSun} from './engine.js'
 import {starterInterior} from './starter-house.js'
 import {beach} from './beach.js'
 import {sandy} from './sand.js'
@@ -27,6 +30,7 @@ import {plant,furniture} from './props.js'
 import {issueCard} from './club-access.js'
 import {pass} from './club-gate.js'
 import {idleFriend} from './friend-life.js'
+import {clubStaff} from './clubhouse.js'
 import {Court} from './court.js'
 import {equipment,gymView,guideSet} from './gym.js'
 import {recoveryView} from './recovery.js'
@@ -99,7 +103,7 @@ export class World{
   }
   batch(this.static)
   const player=footballer(c.club,roleSlot(c.role),c)
-  this.player=human(scene,{street:true,hero:true,identity:player.id,skin:c.skin,hair:c.hair,shirt:'#16263d',trim:'#bcfb3d',club:clubs[c.club][1],pattern:c.club,name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
+  this.player=human(scene,{street:true,hero:true,identity:player.id,skin:c.skin,hair:c.hair,shirt:clubs[c.club][2],trim:clubs[c.club][3],club:clubs[c.club][1],pattern:c.club,name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
   this.player.root.rotation.y=PI-this.yaw
   if(this.access)this.card=pass(this.player.hand,c)
   this.grasp=new Grasp(this.player)
@@ -330,6 +334,8 @@ export class World{
     this.walkers.at(-1).dir=i%3?1:-1
   }
   roadsideStaff(this)
+  clubStaff(this)
+  this.yamac=yamac(this)
   this.wharf=wharf(this)
  }
  shop(i,p){
@@ -437,6 +443,11 @@ export class World{
   if(hypot(c.x-rod.x-1.19,c.z-rod.z)<4.22)return 'Rıhtım · Saffet Reis'
   if(hypot(c.x-table.x,c.z-table.z)<3.1)return 'Rıhtım · Sofra'
   if(c.x>62){
+   if(inMall(c.x,c.z))return 'Yamaç AVM · '+(levelAt(c)+1)+'. kat · '+floors[levelAt(c)]
+   if(inSupermarket(c.x,c.z))return 'Bereket Süpermarket'
+   if(c.z< -102)return 'Servili Mezarlığı'
+   if(c.z< -71)return 'Yamaç · Alışveriş meydanı'
+   if(c.z< -37)return 'Yamaç · Büyük otopark'
    if(c.z>13.4)return 'Doğu Kordonu'
    if(c.z< -20)return 'Yamaç Caddesi'
    if(c.z<5&&c.x>117&&c.x<146)return 'İğde Parkı'
@@ -444,7 +455,7 @@ export class World{
    return 'Doğu Sahil Yolu'
   }
   if(onBeach(c.x,c.z))return beachDepth(c.x,c.z)>.05?'Bebek Plajı · Sığ su':'Bebek Plajı'
-  if(this.access?.near(c))return 'Bebek SK · Kartlı giriş'
+  if(this.access?.near(c))return 'Bebek SK · Güvenlik'
   if(c.x< -62)return this.court.location(c.x,c.z)
   if(abs(c.x+28)<6.76&&c.z>=0&&c.z<2.91)return 'Riva 27 · Bahçe'
   const merchant=indoors(c.x,c.z)
@@ -487,18 +498,20 @@ export class World{
   const extra=this.auto?.spot()||staff||this.coffee.spot()
   if(extra)return extra
   const c=this.c
-  if(this.access?.near(c)&&!this.access.grant)return {id:'reader',name:'Bebek SK · Kartını okut'}
+  if(this.access?.near(c)&&!this.access.grant)return {id:'reader',name:'Güvenlik · Görevliyle konuş'}
   let best=null,score=1e3
   for(const s of this.hot){
    if(!this.home&&inside(c.x,c.z)!==inside(s.x,s.z))continue
    if(s.merchant&&indoors(c.x,c.z)!==s.merchant)continue
    const d=hypot(s.x-c.x,s.z-c.z)
    if(d>s.r||s.open&&!s.open())continue
+   if(inMall(s.x,s.z)&&!inMall(c.x,c.z)||inSupermarket(s.x,s.z)&&!inSupermarket(c.x,c.z))continue
+   if(s.id==='shopWest'||s.id==='shopEast')s.name=department(c,s.id).name+' · Ürünleri incele'
    const k=d+.51*(cos(this.yaw)*(s.z-c.z)-sin(this.yaw)*(s.x-c.x))/(d+.01)
    if(this.destination(s))return s
    if(k<score){score=k;best=s}
   }
-  return best||this.trial?.spot(c)
+  return best||this.trial?.spot(c)||this.court?.pitchSpot(c)
  }
  can(x,z){
   if(this.swimming?.active)return this.swimming.contains(x,z)
@@ -510,6 +523,8 @@ export class World{
   if(this.home?(abs(x)>6.68||abs(z)>4.64):
     (x< -limits.west||x>limits.east||z< -limits.north||z>limits.south||x< -62&&(z>1||z< -117.5)))return false
   if(this.access&&!this.access.can(this.c,x,z))return false
+  if(this.c.mallFloor&&levelAt(this.c)&&!inMall(x,z))return false
+  if(this.c.riding&&(inMall(x,z)||inSupermarket(x,z)))return false
   if(this.c.riding&&(inside(x,z)||indoors(x,z)||inMarket(x,z)||this.court?.inside(x,z)||this.paths.hits(x,z,.34)))return false
   if(this.paths)return !this.paths.hits(x,z)
   return !this.walls.some(([a,b,w,d])=>abs(a-x)<w+.209&&abs(b-z)<d+.209)
@@ -526,10 +541,12 @@ export class World{
   }
   let swim=this.swimming.active
   const cycling=c.riding,club=this.court?.inside(c.x,c.z)
-  const indoor=club||inside(c.x,c.z)||indoors(c.x,c.z)||inMarket(c.x,c.z)||inGarage(c.x,c.z)
+  const mall=!this.home&&inMall(c.x,c.z)
+  if(!mall&&c.mallFloor)delete c.mallFloor
+  const indoor=mall||inSupermarket(c.x,c.z)||club||inside(c.x,c.z)||indoors(c.x,c.z)||inMarket(c.x,c.z)||inGarage(c.x,c.z)
   const atmosphere=this.weather.update(this.recovery?.sky||this.pastime?.sky||c,dt,this.sun,!!indoor)
   this.snow?.start(c,this.weather.climate,atmosphere,dt)
-  const snow=swim||club||this.home?0:this.snow.depth(c.x,c.z)
+  const snow=swim||club||this.home||mall||inSupermarket(c.x,c.z)?0:this.snow.depth(c.x,c.z)
   // Probe just ahead of the front tyre, not on the groove it just carved.
   const soft=!swim&&this.sand&&snow<=.008&&sandy(c.x,c.z)
   const surface=soft?this.sand:snow>.008?this.snow:null
@@ -612,7 +629,7 @@ export class World{
   }
   this.swimming.shoreline()
   swim=this.swimming.active
-  const elevation=(!swim&&onBeach(c.x,c.z)?this.sand.height(c.x,c.z):0)+snow*(cycling?.34:.23)
+  const elevation=(!swim&&onBeach(c.x,c.z)?this.sand.height(c.x,c.z):0)+snow*(cycling?.34:.23)+levelAt(c)*floorHeight
   c.yaw=this.yaw
   this.jump=Math.max(0,this.jump-dt)
   const jump=jumpAt(this.jump),up=jump?.height||0
@@ -708,11 +725,12 @@ export class World{
     if(abs(o.x)>(o.z>10?31:35))o.dir=-Math.sign(o.x)
    }
    const d2=(o.x-c.x)**2+(o.z-c.z)**2
+   if(inMall(o.x,o.z))o.q.root.position.y=levelAt(c)*floorHeight
    const far=o.closed||d2>(o.friend?900:529)
    o.q.root.visible=!far
    if(far&&this.companion!==o)continue
    if(o.staff&&!o.serving){
-    const greeting=d2<6.25&&!c.driving&&!c.riding
+    const greeting=o.guard?d2<72&&!!(this.access.open||this.access.lobby):d2<6.25&&!c.driving&&!c.riding
     const face=greeting?Math.atan2(c.x-o.x,c.z-o.z):o.staff.angle
     o.q.root.rotation.y+=arc(o.q.root.rotation.y,face)*min(1,dt*5)
     o.pose=greeting?'talk':''
@@ -789,7 +807,8 @@ export class World{
   if(piece&&!this.lantern)this.lantern=nightWalk(this)
   this.lantern?.update(piece,dt,actual,lightness,elevation)
   this.court?.view(c,lightness)
-  this.sun.sun.target.position.copy(root.position);this.sun.sun.position.copy(root.position).add(this.sun.offset)
+  this.yamac?.(c)
+  aimSun(this.sun,root.position)
   if(this.auto?.boarding){
    this.auto.boarding.view(this.auto)
    return
@@ -817,7 +836,7 @@ export class World{
    const x=c.x+dx*r,z=c.z+dz*r
    const blocked=this.home
     ?abs(x)>6.87||abs(z)>4.87||this.walls.some(([a,b,w,d,tall])=>tall&&abs(x-a)<w+.13&&abs(z-b)<d+.13)
-    :this.paths.hits(x,z,.435,true)||this.access?.blocks(x,z,.23)
+    :this.paths.hits(x,z,.435,true)||this.access?.blocks(x,z,.23)||levelAt(c)&&!inMall(x,z)
    if(blocked){range=r-.09;break}
   }
   this.distance=this.ready?min(range,ease(this.distance,range,7,dt)):range

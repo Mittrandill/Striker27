@@ -1,6 +1,6 @@
 import {btn,icon} from './ui.js'
 import {clubs,contacts,time,cash,clamp} from './data.js'
-import {before,day,duration,opponent} from './career.js'
+import {before,day,duration,opponent,away} from './career.js'
 import {blocks,venues,lastStart,nextSession,nextBlock,sessions,status} from './training.js'
 import {week,notesFor} from './diary.js'
 import {shiftSize,cupTime} from './barista.js'
@@ -25,7 +25,7 @@ const hot=(c,s)=>s&&c.date<=lastStart(c,s)&&lastStart(c,s)-c.date<=90
 export function dailyHint(c){
  const s=nextSession(c),meal=packedMeal(c)
  if(c.outing)return contacts[c.outing.i][0]+' ile planın var. Yolu görmek için defteri kapat.'
- if(before(c)<90)return 'Boğaz Arena’da '+clubs[opponent(c)][0]+' maçı var. Oyuncu girişine geçme zamanı.'
+ if(before(c)<90)return away(c)?clubs[opponent(c)][0]+' deplasmanı için kulüp otoparkındaki takım otobüsüne bin.':'Boğaz Arena’da '+clubs[opponent(c)][0]+' maçı var. Oyuncu girişine geçme zamanı.'
  if(hot(c,s))return venues[s.venue]+' için yola çık. '+blocks[nextBlock(c,s)].name+' en geç '+time(lastStart(c,s))+' saatinde başlamalı.'
  if(s&&c.date>lastStart(c,s))return 'Bugünkü idmanın kalan hareketlerine süre yetmiyor. Programı ajandadan kontrol et.'
  if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Çınar Meydanı’nda çeşme var.')
@@ -54,7 +54,7 @@ function item(link,when,title,sub,style=''){
 export function dailyAgenda(c){
  const n=day(c),notes=[],practice=nextSession(c)
  if(c.training)for(const s of sessions(c)){
-  if(!sameDay(c,s.open)&&s.venue!==practice?.venue)continue
+  if(!sameDay(c,s.open)&&s.key!==practice?.key)continue
   const state=status(c,s)
   const done=['excused','complete','missed'].includes(state)
   const tag=({excused:'Muaf',complete:'Yoklama tamam',missed:'Devamsızlık'})[state]
@@ -66,8 +66,8 @@ export function dailyAgenda(c){
   notes.push([s.open,item(done?'trainingPlan':'routeTraining:'+id,marker,title,sub,done&&state==='complete'?'checked':state==='missed'||hot(c,s)?'hot':'')])
  }
  const match=clubs[opponent(c)][0]
- notes.push([c.next,item('coast:way:stadium',sameDay(c,c.next)?time(c.next):dateLabel(c,Math.floor(c.next/1440)),
-  'Boğaz Arena · '+match,'Maç '+time(c.next)+' · '+(before(c)?duration(before(c))+' kaldı':'Oyuncu girişine git'),before(c)<90?'hot':'')])
+ notes.push([c.next,item('coast:way:'+(away(c)?'teamBus':'stadium'),sameDay(c,c.next)?time(c.next):dateLabel(c,Math.floor(c.next/1440)),
+  (away(c)?'Deplasman · ':'Boğaz Arena · ')+match,'Maç '+time(c.next)+' · '+(away(c)?'Kulüp otoparkı · Takım otobüsü':before(c)?duration(before(c))+' kaldı':'Oyuncu girişine git'),before(c)<90?'hot':'')])
  const close=nowAt(c)+1260,shift=c.kahve?.shift?.day===n?c.kahve.shift:null
  const count=shift?.served||0
  const done=count===shiftSize,closed=c.date+cupTime>close

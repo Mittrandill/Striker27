@@ -75,12 +75,44 @@ export async function training(page,pic){
     if(inspectTown().modal)throw Error('unfinished cardio')
    }
    const enterClub=()=>{
-    go(-62.86,-53.35,'reader');step(25)
+    Object.assign(c,{x:-62.86,z:-53.35});step(25)
+    if(!w.access.grant||!w.access.open)throw Error('guard did not recognize player')
     w.yaw=-Math.PI/2
     key('KeyW',true);step(32);key('KeyW',false);step(12)
     if(c.x>=-64)throw Error('card did not grant access')
    }
-   Object.assign(window,{step,go,draw,key,w,c,cycle,enterClub})
+   const join=()=>{
+    go(-116,-58,'pitch')
+    if(!w.court.squad.root.visible||w.court.squad.players.length!==10)throw Error('No team gathered')
+    inspectTown().action('joinTeam')
+   }
+   const run=()=>{
+    for(let j=0;j<320&&w.court.game;j++){
+     const g=w.court.game
+     key('Space',g.speed<g.target);step()
+    }
+    key('Space',false)
+    if(w.court.game)throw Error('incomplete run')
+   }
+   const pass=()=>{
+    for(let j=0;j<15&&w.court.kind==='rondo';j++){
+     const g=w.court.game,side=g.marker.x>0?'KeyA':'KeyD'
+     key(side,true);key(side,false);key('Space',true);step(9);key('Space',false)
+     for(let i=0;i<100&&w.court.game===g&&g.phase!=='ready';i++)step()
+    }
+    if(w.court.kind!=='drill'||w.court.passing.target.visible)throw Error('incomplete rondo')
+   }
+   const shots=()=>{
+    for(let i=w.court.game.tries;i<5;i++){
+     const g=w.court.game
+     if(!g||!g.feed)throw Error('no team pass')
+     for(let j=0;j<30&&g.feed;j++)step()
+     key('Space',true);step(12);key('Space',false)
+     for(let j=0;j<64&&w.court.game&&!g.feed;j++)step()
+    }
+    if(w.court.game)throw Error('incomplete finishing')
+   }
+   Object.assign(window,{step,go,draw,key,w,c,cycle,enterClub,join,run,pass,shots})
   })
  }
  const shot=async id=>{await page.evaluate(()=>draw(performance.now(),false));await pic(id,310)}
@@ -89,7 +121,18 @@ export async function training(page,pic){
  await click('trainingPlan')
  await shot('training-plan')
  await click('routeTraining:stretch')
+ assert.match(await page.locator('.mission').innerText(),/Güvenlik/)
+ await page.evaluate(()=>{
+  if(w.can(-103,-44))throw Error('club gate bypass')
+  enterClub()
+  go(-116,-58,'pitch')
+  key('Escape',true)
+  w.yaw=-Math.PI/2;w.ready=false;step(3);w.update(.04,{},w.clock+.1)
+ })
+ await shot('team-gathering')
  await page.keyboard.press('e')
+ await shot('team-start')
+ await click('joinTeam')
  await page.keyboard.down('Space')
  await page.evaluate(()=>step(45))
  await shot('training-warmup')
@@ -98,7 +141,7 @@ export async function training(page,pic){
  assert.equal(await page.locator('#setCount').textContent(),'0 / 4')
  await page.keyboard.press('Escape')
  assert.deepEqual((await read()).training.done,[])
- await page.keyboard.press('e')
+ await page.evaluate(()=>join())
  await page.setViewportSize({width:390,height:844})
  const button=page.locator('.setGuide button')
  const {x,y,width,height}=await button.boundingBox()
@@ -120,9 +163,15 @@ export async function training(page,pic){
   step(17)
  })
  assert.deepEqual((await read()).training.done,['stretch'])
+ await page.evaluate(()=>{if(w.court.kind!=='run')throw Error('no team run')})
  await page.setViewportSize({width:1280,height:720})
  await page.reload()
  await start()
+ await page.evaluate(()=>{join();key('Space',true);step(16)})
+ await shot('team-run')
+ await page.evaluate(()=>{run();step(3)})
+ assert.equal((await read()).training.attended,1)
+ assert.equal(await page.evaluate(()=>w.court.squad.root.visible),false)
  await page.evaluate(()=>go(-16.27,-34.52,'lift'))
  await page.evaluate(()=>{
   if(!w.station?.item||w.station.item.visible)throw Error('bar still on the rack')
@@ -142,9 +191,8 @@ export async function training(page,pic){
  await page.keyboard.press('Tab')
  await click('trainingPlan');await click('camp')
  assert.equal((await read()).date,1980)
- assert.ok((await page.locator('.mission').textContent()).includes('Kartlı giriş'))
+ assert.ok((await page.locator('.mission').textContent()).includes('Güvenlik'))
  await page.evaluate(()=>{
-  if(w.can(-103,-44))throw Error('club gate bypass')
   enterClub()
   go(-103,-44,'slalom');key('KeyW',true);step(17)
  })
@@ -155,21 +203,43 @@ export async function training(page,pic){
    key('KeyA',d<-.1);key('KeyD',d>.1);step()
   }
   if(w.court.game)throw Error('unreachable gate')
-  go(-120,-16.5,'drill')
-  key('Space',true);step(12)
+  join()
+  step(6)
+ })
+ await shot('team-rondo')
+ await page.evaluate(()=>{
+  pass()
+  key('KeyF',true);key('KeyF',false)
+  if(w.court.game.label!=='Plase')throw Error('shot style')
+  key('KeyD',true);key('Space',true);step(12)
+  key('KeyD',false);key('Space',false)
  })
  await shot('training-shots')
  await page.evaluate(()=>{
-  for(let i=0;i<5;i++){
-   if(i){key('Space',true);step(12)}
-   key('Space',false);step(49)
-  }
+  step(19)
+  if(!w.court.game.firstTime||!w.court.game.goalie.save)throw Error('missing first time shot or dive')
  })
+ await shot('training-dive')
+ await page.evaluate(()=>{
+  for(let j=0;j<60&&!w.court.game.feed;j++)step()
+ })
+ await page.evaluate(()=>shots())
  const saved=await read()
  assert.equal(saved.training.attended,2)
- assert.deepEqual(saved.training.done,['stretch','lift','slalom','drill'])
+ assert.deepEqual(saved.training.done,['stretch','run','rondo','drill'])
  assert.equal(saved.training.deduction,0)
- await page.evaluate(()=>go(-74,-76.35,'study'))
+ await page.evaluate(()=>{
+  go(-70.49,-61.19,'reception')
+  key('Escape',true)
+  w.yaw=.51;w.ready=false;step(2)
+ })
+ await shot('club-desk')
+ await page.evaluate(()=>{
+  go(-75.3,-67.7,'physio');inspectTown().action('clubRest')
+  go(-73.1,-73.85,'kitman');inspectTown().action('clubKit')
+  if(c.outfit!=='kit'||c.dates.physio!==1)throw Error('staff service')
+  go(-74,-76.35,'study')
+ })
  await shot('training-board')
  for(let i=0;i<3;i++){
   const lane=await page.evaluate(()=>inspectTown().workout.lanes.findIndex(l=>!l.blocked))
@@ -219,17 +289,16 @@ export async function training(page,pic){
  assert.match(await page.locator('#overlay').textContent(),/Üçe bir pas/)
  await click('camp')
  await page.evaluate(()=>{
-  go(-11.41,-34.56,'bike');cycle()
-  go(-18.03,-39,'stretch')
+  enterClub();join()
   for(let i=0;i<4;i++){
    key('Space',true);step(52);key('Space',false);step(26)
   }
-  step(17)
+  step(17);run()
   inspectTown().action('trainingPlan')
  })
  await click('camp')
  await page.evaluate(()=>{
-  enterClub();go(-134,-44,'rondo')
+  join()
   const {actors,squad}=w.court.passing
   if(new Set(squad.map(q=>q.id)).size!==3||actors.some(o=>!o.root.visible))throw Error('no training partners')
   key('KeyD',true);key('KeyD',false)
@@ -237,28 +306,63 @@ export async function training(page,pic){
   if(w.court.game.side!==1||!w.court.game.power)throw Error('no pass preparation')
  })
  await page.keyboard.press('Escape')
- assert.deepEqual((await read()).training.done,['bike','stretch'],'cancelled rondo')
- await page.keyboard.press('e')
- await page.evaluate(()=>step(17))
+ assert.deepEqual((await read()).training.done,['stretch','run'],'cancelled rondo')
+ await page.evaluate(()=>{join();step(17)})
  await shot('training-rondo')
  await page.evaluate(()=>{
-  for(let j=0;j<14&&w.court.game;j++){
-   const g=w.court.game,side=g.marker.x>0?'KeyA':'KeyD'
-   key(side,true);key(side,false);key('Space',true);step(9);key('Space',false)
-   for(let i=0;i<100&&w.court.game&&g.phase!=='ready';i++)step()
-  }
-  if(w.court.game||w.court.passing.target.visible)throw Error('incomplete rondo')
-  go(-120,-16.5,'drill')
-  for(let i=0;i<5;i++){
-   key('Space',true);step(12);key('Space',false);step(49)
-  }
+  pass();shots()
  })
  const second=await read()
- assert.deepEqual(second.training.done,['bike','stretch','rondo','drill'])
+ assert.deepEqual(second.training.done,['stretch','run','rondo','drill'])
  assert.equal(second.training.attended,4)
  assert.equal(second.training.deduction,0)
  assert.ok(second.training.report.rondo.score>=3)
  assert.equal(second.stats[2],promoted.stats[2]+1)
+ await page.evaluate(()=>{
+  go(-118,-58,'pitch');inspectTown().action('individual:freeKick');step(3)
+  if(!w.court.wall.visible||w.court.team)throw Error('free kick wall')
+ })
+ await shot('training-freekick')
+ await page.evaluate(()=>{
+  for(let i=0;i<5;i++){
+   key('KeyD',true);step(14);key('KeyD',false)
+   key('Space',true);step(15);key('Space',false);step(66)
+  }
+  if(w.court.game||w.court.wall.visible||c.training.attended!==4)throw Error('individual practice')
+  c.awake=0;c.food=4;c.water=c.energy=75
+  go(-120,-16.5,'drill');key('Space',true);step(10);key('Space',false);step(52)
+ })
+ assert.match(await page.locator('#overlay').innerText(),/kustun/i)
+ await shot('training-sick')
+ await page.evaluate(()=>{
+  step(70)
+  c.food=80;c.awake=1350
+  go(-120,-28.5,'freeKick');key('Space',true);step(10);key('Space',false)
+  // A free kick can reach the wall, keeper or goal line before the
+  // fatigue check. Wait for the actual contact, with a two-second cap.
+  for(let j=0;j<50&&!w.court.game.tries;j++)step()
+  if(w.court.game.tries!==1)throw Error('exhaustion must follow the first kick')
+ })
+ assert.match(await page.locator('#overlay').textContent(),/Bayıldın/)
+ await page.evaluate(()=>step(15))
+ await shot('training-faint')
+ await page.evaluate(()=>step(60))
+ assert.equal((await read()).training.attended,4)
+ await page.evaluate(save=>{
+  Object.assign(c,save,{place:'street',x:-116,z:-58,energy:3})
+  join()
+  if(w.court.kind!=='stretch')throw Error('could not join with low energy')
+  key('Space',true);step(54);key('Space',false);step(30)
+ },c)
+ assert.match(await page.locator('#overlay').textContent(),/Bayıldın/)
+ assert.deepEqual((await read()).training.done,[])
+ await page.evaluate(()=>{
+  step(70)
+  go(-16.27,-34.52,'lift')
+  key('Space',true);step(32);key('Space',false);step(24)
+ })
+ assert.match(await page.locator('#overlay').textContent(),/Bayıldın/)
+ await page.evaluate(()=>step(70))
  // A long rest can run past practice. The warning must be dismissible
  // without a penalty, and the penalty must survive a reload exactly once.
  // pagehide saves the live object, so stage this as a real in-game save.
@@ -280,7 +384,7 @@ export async function training(page,pic){
  assert.equal(late.training.deduction,200)
  assert.equal(late.cash,c.cash)
  assert.equal(late.trust,c.trust-5)
- assert.deepEqual(late.training.missed,['gym'])
+ assert.deepEqual(late.training.missed,['fitness'])
  await page.reload()
  await start()
  await page.evaluate(()=>step(34))
@@ -296,5 +400,5 @@ export async function training(page,pic){
  const {goals,assists,score:[home,away]}=paid.results[0]
  const due=c.salary-400+800*goals+480*assists+(home>away?650:0)+Math.round(paid.bonds[4]*5)
  assert.equal(paid.cash,late.cash+due)
- console.log('Two fixture cycles, input, cooldown, cancel, reload, phone, camp, card, slalom, shooting, tactics, bike, rondo, fines and match pay passed')
+ console.log('Two fixture cycles, input, cooldown, cancel, reload, phone, camp, card, staff, team run, slalom, free kicks, exhaustion, shooting, tactics, bike, rondo, fines and match pay passed')
 }

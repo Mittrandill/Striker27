@@ -8,7 +8,7 @@ export async function blueTiming(page){
  const quality=process.argv.includes('--ultra')?2:process.argv.includes('--fast')?0:1
  const c=createCareer(),m=crafts(c)
  // Keep the samples clear of the missed-session modal.
- c.training.done.push('stretch','lift')
+ c.training.done.push('stretch','run')
  for(let i=0;i<5;i++){
   const w=new Wheel()
   w.press(.44,16+4*i);w.press(.82,-32+i*5)

@@ -54,15 +54,15 @@ export const recipeFor=item=>recipes.find(r=>r.id===item?.id)
 export const bagName=meal=>recipeFor(meal)?.name+(meal.herb?' · Fesleğenli':'')
 export const missing=(c,r)=>r.needs.filter(key=>!count(c,key))
 export const minutesError=(c,m)=>before(c)<m?'Maça '+Math.ceil(before(c))+' dk kaldı. Bu iş '+m+' dk sürüyor.':''
-export function buyProduce(c,key,qty=1){
+export function buyProduce(c,key,qty=1,store='Dalından'){
  const item=goods[key],cost=item?.price*qty
  if(!item?.price||!Number.isInteger(qty)||qty<1)return
  if(count(c,key)+qty>bagLimit)return 'Çantada '+bagLimit+' porsiyonluk yer var.'
- if(c.date%1440<420||c.date%1440>=1200)return 'Manav kapalı. Sabah 07.00’de açılır.'
+ if(store==='Dalından'&&(c.date%1440<420||c.date%1440>=1200))return 'Manav kapalı. Sabah 07.00’de açılır.'
  const error=pay(c,cost,0)
  if(error)return error
  c.shore.stock[key]+=qty
- return record(c,'Dalından · '+item.name+' × '+qty+' · −'+cash(cost))
+ return record(c,store+' · '+item.name+' × '+qty+' · −'+cash(cost))
 }
 
 export const growth=480

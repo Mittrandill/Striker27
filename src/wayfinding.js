@@ -18,7 +18,9 @@ export function nextTurn(line){
  }
 }
 
-const special={rod:'olta balık saffet reis rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
+const special={teamBus:'deplasman takım otobüsü maç',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
+ supermarket:'süper market alışveriş gıda',cemetery:'mezarlık kabristan',parking:'otopark park araç',
+ rod:'olta balık saffet reis rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
  evening:'mavi saat turkuaz camlı fener deniz ışık akşam arkadaşlar buluşma sahil',
  kiln:'çömlek vazo toprak atölye çark seramik fener deniz camı mavi saat gar',
  kayak:'kano kürek plaj yüzme deniz camı sepet fener deniz feneri mavisaat mavi saat',
@@ -26,13 +28,15 @@ const special={rod:'olta balık saffet reis rıhtım iskele',supper:'yemek rande
  cat:'kedi mama',grocer:'manav market sebze kedi maması',home:'evim dolap fesleğen uyku',
  books:'defne sergi kitap',sports:'kıyafet forma giyim',gym:'pulse fitness spor salon egzersiz',
  stadium:'maç arena',station:'tren',bus:'otobüs',workshop:'tamir garaj servis',petrol:'yakıt benzin pompa',
- car:'araba otomobil',club:'antrenman tesisleri',cafe:'kahve kafe içecek barista iş vardiya',store:'eşya dekorasyon'}
+ car:'araba otomobil',club:'antrenman tesisleri',team:'antrenman kulüp hoca saha takım',freeKick:'serbest vuruş şut baraj',cafe:'kahve kafe içecek barista iş vardiya',store:'eşya dekorasyon'}
 export const normal=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i')
 export const keywords=(id,name)=>normal(name+' '+(special[id]||''))
 export const matches=(text,search)=>normal(search).trim().split(/\s+/).every(word=>text.includes(word))
 export function category(id){
+ if(id==='mall'||id==='supermarket')return 'life'
+ if(['teamBus','clubParking','parking'].includes(id))return 'go'
  if(['rod','supper','grocer','cat','bakery','books','fruit','juice','roastery','home','sports','cafe','store','florist','pottery','kiln','evening'].includes(id))return 'life'
- if(['gym','club','stadium','court','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
+ if(['gym','club','stadium','court','team','freeKick','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
  if(['cycle','bus','station','ferry','kayak','petrol','workshop','car'].includes(id))return 'go'
  return 'town'
 }

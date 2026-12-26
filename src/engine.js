@@ -27,6 +27,28 @@ export let quality=1
 const budget=new FrameBudget()
 let scale=1,shadowTime=0
 const lastView=new T.Vector3(),lastRotation=new T.Quaternion()
+const axis=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3()
+// Translate both ends of the light ray. Only whole shadow texels move
+// across stationary geometry, including during diagonal camera tracking.
+export function aimSun({sun,offset},point){
+ const target=sun.target.position.copy(point)
+ if(quality){
+  const step=2*sun.shadow.camera.right/sun.shadow.mapSize.x
+  axis.copy(offset).normalize()
+  right.crossVectors(sun.up,axis).normalize()
+  up.crossVectors(axis,right)
+  const x=right.dot(target),y=up.dot(target)
+  target.addScaledVector(right,Math.round(x/step)*step-x)
+  target.addScaledVector(up,Math.round(y/step)*step-y)
+ }
+ sun.position.copy(target).add(offset)
+}
+// Draw nearby opaque surfaces first, grouping by material within each
+// depth band. This rejects hidden fragments before evaluating lights.
+function frontToBack(a,b){
+ return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
+  Math.floor(240*a.z)-Math.floor(240*b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id
+}
 export function draw(ms,adaptive=true){
  if(ms!=null){
   scale=budget.sample(ms,adaptive)
@@ -42,8 +64,9 @@ export function draw(ms,adaptive=true){
   const shadow=renderer.shadowMap
   // In town the sun covers many streets at once. Reuse the depth texture
   // briefly on very fast frames. Still render a fresh one for turns and cuts.
-  shadow.autoUpdate=scale===1&&!scene.userData.town||ms==null
-  const interval=scale<=.75?72:scale<=.8?48:scale<1?32:21
+  shadow.autoUpdate=ms==null||scale===1&&scene.userData.stadium
+  const still=cam.position.distanceToSquared(lastView)<.0001&&Math.abs(cam.quaternion.dot(lastRotation))>.99999
+  const interval=scale<=.75?72:scale<=.8?48:still&&!scene.userData.stadium?43:scale<1?32:20
   if(!shadow.autoUpdate&&(!shadowTime||ms-shadowTime>=interval||cam.position.distanceToSquared(lastView)>.36||Math.abs(cam.quaternion.dot(lastRotation))<.9986)){
    shadow.needsUpdate=true;shadowTime=ms;lastView.copy(cam.position);lastRotation.copy(cam.quaternion)
   }
@@ -67,6 +90,7 @@ export function setup(q=1){
  if(!renderer){
   renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),alpha:false,antialias:true,powerPreference:'high-performance'})
   renderer.outputColorSpace=T.SRGBColorSpace
+  renderer.setOpaqueSort(frontToBack)
   renderer.shadowMap.type=T.PCFSoftShadowMap
   window.addEventListener('resize',resize)
  }
@@ -114,15 +138,16 @@ export function resize(){
  renderer.setSize(innerWidth,innerHeight,false)
 }
 export function light(indoor=false,field=false){
+ scene.userData.stadium=field
  const hemi=new T.HemisphereLight(field?0xcfe6ff:0xfff8ef,field?0x87a589:0xb5aa9c,field?1.94:1.64)
  const sun=new T.DirectionalLight(field?0xd9eeff:0xffe2bd,field?2.32:2.1)
  scene.add(hemi,sun,sun.target)
  sun.castShadow=true
  const span=indoor?10:field?61:20
- Object.assign(sun.shadow.camera,{left:-span,right:span,bottom:-span,top:span,near:1,far:200})
+ Object.assign(sun.shadow.camera,{left:-span,right:span,bottom:-span,top:span,near:1,far:field?165:indoor?62:96})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.mapSize.setScalar(quality===2?4096:2048)
- sun.shadow.bias=-.000083;sun.shadow.normalBias=field?.033:.011
+ sun.shadow.bias=field?-.000063:-.000072;sun.shadow.normalBias=field?.026:indoor?.004:.009
  const offset=field?V(-34,66,-31):indoor?V(12,10,-36):V(25,18,22)
  sun.position.copy(offset)
  return {hemi,sun,offset}

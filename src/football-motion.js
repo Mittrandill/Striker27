@@ -63,7 +63,7 @@ function cradlePose(o,p,m){
 
 // Roll the skeleton about its hips. The shadow and the pitch-space heading
 // stay level while the upper leg folds and the lower leg trails the dive.
-function savePose(o,p,holding,ball){
+export function savePose(o,p,holding,ball){
  const {bones:b,aim,tilt,root}=o,s=p.save
  if(s.split){
   const side=s.side*p.dir,w=s.extend

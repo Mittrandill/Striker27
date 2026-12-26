@@ -1,6 +1,6 @@
 import {clubs} from './data.js'
 
-export const reader={x:-62.86,z:-53.35,name:'Bebek SK · Kartlı giriş'}
+export const reader={x:-62.86,z:-54,name:'Bebek SK · Güvenlik'}
 export const issueCard=({name,club,num})=>({holder:name,team:club,number:num})
 export function authorized(c){
  const card=c.clubCard
@@ -8,11 +8,12 @@ export function authorized(c){
   card.holder===c.name&&card.team===c.club&&card.number===c.num)
 }
 
-// The static pathfinder can plan through the arch. Only the outside reader
-// grants one inward crossing. The inside sensor is always free for egress.
+// Guard and backup reader share the same single crossing. Let the tail
+// of the vehicle clear the rails before closing either leaf.
 export class Access{
  constructor(){
   this.grant=0;this.denied=0;this.open=0;this.lobby=0;this.scan=0
+  this.wait=0;this.seen=false;this.automatic=false
  }
  target(c,destination){
   return destination.x< -64&&c.x>=-64&&!this.grant?reader:destination
@@ -22,6 +23,7 @@ export class Access{
  }
  tap(c,guest){
   if(!this.near(c)||c.riding)return null
+  this.seen=true;this.automatic=false
   if(guest||!authorized(c)){
    this.grant=0;this.denied=1.35
    return guest?'Giriş tek kişilik. Önce arkadaşınla yürüyüşünü bitir.':'Kart geçersiz · Giriş reddedildi.'
@@ -33,13 +35,31 @@ export class Access{
   const x=c.x+64,z=Math.abs(c.z+54)
   this.denied=Math.max(0,this.denied-dt)
   this.scan=Math.max(0,this.scan-dt)
-  if(x<0||c.riding||guest||!authorized(c))this.grant=0
+  const vehicle=c.driving&&z<3.3
+  const approaching=x>=0&&(this.near(c)||vehicle&&x<10)
+  const valid=!guest&&!c.riding&&authorized(c)
+  if(!approaching)this.exiting=x<0&&z<2.67
+  if(!approaching||!valid){this.wait=0;this.seen=this.automatic=false}
+  if(approaching&&valid&&(!this.seen||this.automatic||vehicle)){
+   this.wait+=dt
+   if(vehicle||this.wait>=.23){
+    if(!this.seen&&!this.exiting)this.welcome=true
+    this.grant=5;this.denied=0;this.seen=this.automatic=true
+   }
+  }
+  if(x<0||!valid)this.grant=0
   else if(x>.49||z>2.6)this.grant=Math.max(0,this.grant-dt)
-  const leave=x<0&&x> -2.55&&z<2.67
-  const hold=Math.abs(x)<.49&&z<2.6&&this.open>.05
+  const leave=x<0&&x>(vehicle?-7.5:-2.55)&&z<2.67
+  const hold=Math.abs(x)<(vehicle?3.3:.49)&&z<2.6&&this.open>.05
   this.open=Math.min(1,Math.max(0,this.open+dt*(leave||this.grant||hold?1.46:-1.05)))
-  const lobby=Math.abs(c.x+74)<1.92&&Math.abs(c.z+59)<2.17
+  const lobby=Math.abs(c.x+74)<2.1&&Math.abs(c.z+59)<3.2&&(c.z< -59||authorized(c))
   this.lobby=Math.min(1,Math.max(0,this.lobby+dt*(lobby?1.94:-1.45)))
+ }
+ carBlocked(x,z,width,depth){
+  if(x-width>=-61)return false
+  if(x-width< -81.3||z-depth< -57||z+depth> -22.9)return true
+  if(x+width> -64.14&&Math.abs(z+54)+depth>2.65)return true
+  return Math.abs(x+64)<width+.12&&Math.abs(z+54)+depth>=this.open*2.47
  }
  blocks(x,z,r=.31){
   const offset=Math.abs(z+54)

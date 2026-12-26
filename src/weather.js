@@ -39,14 +39,14 @@ export class Weather{
   const light=v.daylight*(1-.58*v.cloud)
   if(this.stadium)return v
   const {sun,hemi,offset}=rig
-  sun.intensity=(home?4.86:4.47)*v.daylight*(1-v.cloud*.94)+.126+.55*w.lightning
-  hemi.intensity=.34+v.daylight*(quality?.64:1.03)+.33*v.cloud+1.92*w.lightning
-  scene.environmentIntensity=(home?.29:.44)*(.26+.74*light)
-  scene.userData.exposure=(home?1.09:.97)+.12*(1-light)
-  sun.color.setRGB(1,.755+.132*v.daylight-.27*v.dusk,.564+.187*v.daylight-.38*v.dusk)
+  sun.intensity=(home?5.21:4.75)*v.daylight*(1-v.cloud*.92)+.16+.55*w.lightning
+  hemi.intensity=.35+v.daylight*(quality?.58:1.01)+.39*v.cloud+1.92*w.lightning
+  scene.environmentIntensity=(home?.265:.36)*(.31+.69*light)
+  scene.userData.exposure=(home?1.04:.92)+.24*(1-light)
+  sun.color.setRGB(1,.765+.164*v.daylight-.29*v.dusk,.59+.244*v.daylight-.42*v.dusk)
   sun.color.lerp(this.light,.82*v.cloud).lerp(this.cumulus,1-v.daylight)
-  hemi.color.setRGB(.36+.22*v.daylight,.48+.25*v.daylight,1)
-  hemi.groundColor.setRGB(.21+.095*v.daylight,.18+.056*v.daylight,.157+.036*v.daylight)
+  hemi.color.setRGB(.32+.22*v.daylight,.49+.265*v.daylight,1)
+  hemi.groundColor.setRGB(.216+.115*v.daylight,.18+.091*v.daylight,.168+.039*v.daylight)
   offset.set((home?18:34)*v.sunX,home?10+5*light:5+29*Math.max(.06,v.sunY),home?-36:22)
   scene.fog.color.copy(this.night).lerp(this.light,v.daylight)
    .lerp(this.amber,v.dusk*.59).lerp(this.cumulus,v.cloud*.7)

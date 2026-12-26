@@ -237,8 +237,8 @@ export function coastGardens(w){
  const workshop=section(w,113.2,-11.72,49)
  border(workshop,0,0,7.75,1.34,2,true)
  workshop.finish()
- for(const x of [101,125]){
-  const b=section(w,x,-32.4,71)
+ for(const x of [97.4,121.5]){
+  const b=section(w,x,-38.8,71)
   tree(b.q,0,0,1.056,'cypress')
   b.wall(0,0,.51,.51,true)
   b.finish()

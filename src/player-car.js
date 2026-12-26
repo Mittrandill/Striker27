@@ -157,7 +157,8 @@ export class PlayerCar{
   const a=cos(yaw),b=sin(yaw),u=abs(a),v=abs(b)
   const car=spec(owner),l=car.length/2,r=car.width/2
   const width=l*u+r*v,depth=l*v+r*u
-  if(x-width< -61||x+width>limits.east||z+depth>15.3||z-depth< -limits.north)return true
+  if(z-depth< -74&&z+depth> -94&&(Math.abs(x-89)<15+width||Math.abs(x-134)<16+width))return true
+  if(this.w.access.carBlocked(x,z,width,depth)||x+width>limits.east||z+depth>15.3||z-depth< -limits.north)return true
   if(this.manual){
    const hand=carPoint({x,z,yaw},-this.manual*this.pushDistance,0)
    if(!this.w.can(hand.x,hand.z)||this.inTraffic(hand.x,hand.z,.34))return true

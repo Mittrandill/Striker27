@@ -55,7 +55,7 @@ export function buildGate(world,p,badge){
   box(frame,.32,.72,.48,.585,1.33,s*2.51,steel,.048)
   poster(frame,.336,.505,.754,1.285,s*2.51,face,PI/2)
   lights.push(box(frame,.03,.064,.349,.75,1.596,s*2.51,amber))
-  lights.push(box(frame,.12,.063,2.18,.2,3.39,s*1.187,amber))
+  lights.push(box(frame,.12,.063,2.18,.2,3.98,s*1.187,amber))
   // The clubhouse vestibule opens automatically once inside the grounds.
   const door=group(p,-74,0,-59)
   windows.push([s,door])
@@ -66,10 +66,15 @@ export function buildGate(world,p,badge){
   poster(door,.287,.335,.74*s,1.537,.124,badge)
   batch(door)
  }
- label(frame,'SPORCU   GİRİŞİ     /     KARTINI   OKUT',3.93,.4,.28,3.021,0,navy,cream,PI/2)
+ label(frame,'GÜVENLİK    /    SPORCU  GİRİŞİ',3.93,.4,.441,4.16,0,navy,cream,PI/2)
+ box(p,2.4,.19,1.86,-66.4,2.5,-57.47,steel)
+ for(const x of [-67.49,-65.32])box(p,.092,2.44,.09,x,1.22,-58.21,brass)
+ box(p,2.28,1.04,.46,-66.4,.52,-56.82,steel)
+ label(p,'GÜVENLİK',1.76,.34,-66.4,.76,-56.58,navy,cream)
+ world.wall(-66.4,-56.82,2.28,.46,false)
  for(const z of [-92,-21]){
   box(p,.1,.64,3.56,-62.26,1.29,z,steel)
-  label(p,z===-92?'‹   KARTLI GİRİŞ   38 m':'KARTLI GİRİŞ   33 m   ›',3.34,.5,-62.2,1.29,z,navy,cream,PI/2)
+  label(p,z===-92?'‹   GÜVENLİK   38 m':'GÜVENLİK   33 m   ›',3.34,.5,-62.2,1.29,z,navy,cream,PI/2)
  }
  access.render=()=>{
   for(const [s,leaf] of panels)leaf.position.z=s*access.open*2.47

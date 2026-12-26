@@ -123,7 +123,7 @@ export async function journey(page,pic){
  await page.evaluate(()=>{
   const {w,c,go,check,frame,use,draw}=window.tour
   go(-120,-17.5,Math.PI);check(w.spot()?.id==='drill','club drill')
-  for(const [x,z,id] of [[-77.56,-63.13,'trophy'],[-70.49,-61.19,'stadium'],[-70.21,-67.73,'stretch'],[-74,-76.73,'study']]){
+  for(const [x,z,id] of [[-77.56,-63.13,'trophy'],[-70.49,-61.19,'reception'],[-75.3,-67.7,'physio'],[-73.1,-73.85,'kitman'],[-74,-76.73,'study']]){
    go(x,z);check(w.spot()?.id===id,id)
   }
   for(let i=1;i<6;i++){

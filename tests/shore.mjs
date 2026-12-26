@@ -208,8 +208,8 @@ for(let i=0;i<6;i++)for(const answer of [0,1]){
  assert.match(dailyAgenda(c),/routeTraining:stretch/)
  c.date=1042
  assert.match(dailyHint(c),/18:05/)
- c.training.done.push('stretch','lift')
- assert.match(dailyAgenda(c),/routeTraining:slalom/)
+ c.training.done.push('stretch','run')
+ assert.match(dailyAgenda(c),/routeTraining:rondo/)
  assert.match(dailyAgenda(c),/Yoklama tamam/)
  for(let d=0;d<12;d++){
   c.date=d*1440+75
@@ -574,13 +574,14 @@ for(const early of [true,false]){
  assert.equal(JSON.stringify(old),before)
  const c=createCareer()
  c.date=1020
- assert.match(arrival(c),/Pulse Spor Salonu.*18:05/)
+ assert.match(arrival(c),/Kulüp sahası.*18:05/)
  c.postcards={pin:9,photos:[{id:9,src:'data:image/jpeg;base64,MTIzNA=='}]}
  assert.match(arrival(c),/<img src="data:image\/jpeg/)
  c.postcards.photos[0].src='bad" onload="test'
  assert.doesNotMatch(arrival(c),/onload|<img/)
  c.date=c.next-30
- assert.match(arrival(c),/Boğaz Arena/)
+ assert.match(arrival(c),/takım otobüsüne bin/)
+ assert.match(arrival({...c,round:1}),/Boğaz Arena/)
  for(const sky of [0,3,4,5,6]){
   c.climate={sky,season:3,time:3}
   const report=outlook(c)

@@ -2,7 +2,7 @@ import {clamp} from './data.js'
 import {lineupFor} from './squad.js'
 import {gameDirection,setCamera,trackPlay} from './head-view.js'
 import {beginTrick,localSide,trickAt,driveTrick,advanceTricks,automaticTrick} from './tricks.js'
-import {ready,opponent,starter} from './career.js'
+import {ready,opponent,starter,away} from './career.js'
 import {distance as dist,carry,flight,passTarget} from './football.js'
 import {drive,separate,shield,heavyTouch,receive as trapBall,resetContact,settleContact,knockedLoose,trappingStep,trappingFoot} from './footwork.js'
 import {shape,defend} from './defence.js'
@@ -29,6 +29,7 @@ export class Match{
  constructor(c,notify,seconds=125,quick=false,random=Math.random){
   this.random=random
   this.c=c;this.notify=notify;this.foe=opponent(c);this.seconds=seconds
+  this.isAway=!quick&&away(c)
   this.fitness=quick?100:ready(c);this.start=quick||starter(c)?0:57
   this.stamina=this.fitness;this.time=0;this.clock=0;this.minute=this.start;this.cam=0
   this.officials=officials();this.players=[];releaseInput(this)

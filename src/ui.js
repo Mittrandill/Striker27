@@ -1,4 +1,5 @@
 import {authorized} from './club-access.js'
+import {away} from './career.js'
 import {postcard} from './shore-art.js'
 import {canopies,canopy} from './rain-kit.js'
 import {sailTimes} from './voyage.js'
@@ -13,7 +14,7 @@ import {hasMessage} from './letters.js'
 import {newReplies} from './evening-stories.js'
 import {unreadCards,framed} from './keepsakes.js'
 import {drawPrint} from './street-print.js'
-import {blocks,venues,nextSession,nextBlock,sessions,status as sessionStatus,takesAttendance,fine,trustCost,lastStart} from './training.js'
+import {blocks,venues,nextSession,nextBlock,sessions,status as sessionStatus,gathering,meeting,strain,fine,trustCost,lastStart} from './training.js'
 import {sorted,opponent,day,delta,starter,rating,ready,before,duration,meetTypes,skip} from './career.js'
 const paths={
  envelope:'M2.5 5h19v14h-19z M3 6l9 7 9-7',
@@ -98,7 +99,7 @@ export function arrival(c){
    'Rıhtımda Saffet Reis’in yanındaki oltayı al. Tuttuğun balığı akşam yemeği için ayırabilirsin.',
    'Telefonun kamerasıyla üç farklı konuyu fotoğrafla. Defne’nin sergisi için Limon Kitabevi’ne uğra.',
    'Bebek Plajı’nda kanoyla açıl. Gece küreklerin suya değerken yakamozu görebilirsin.']
- const tip=match?'Boğaz Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.':
+ const tip=match?(away(c)?'Deplasman için kulüp otoparkındaki takım otobüsüne bin.':'Boğaz Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.'):
   imminent?venues[s.venue]+' · '+blocks[nextBlock(c,s)].name+' için en geç '+time(lastStart(c,s))+' saatinde hazır ol.':
   home&&unreadCards(c)?'Esnaftan kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
   !home&&w.rain?'H ile hava durumunu aç. Şemsiyenin rengini seçebilir, bir sonraki vapuru kontrol edebilirsin.':
@@ -166,7 +167,7 @@ export function phone(c){
   tile('pov','target','Bakış','Birinci veya üçüncü kişi · V')
  ].join('')
  const statusLine=authorized(c)?'#'+c.num+' · Aktif':'Geçersiz'
- const coming=before(c)?duration(before(c)):'Maç vakti'
+ const coming=(away(c)?'Deplasman · ':'')+(before(c)?duration(before(c)):'Maç vakti')
  const open=c.training&&nextSession(c)
  const training=c.training?btn('trainingPlan',icon('calendar')+'<span><small>Antrenman programı</small>'+sessionLine(c)+'</span>'+icon('next'),
   'todayEvent'+(open&&open.close-c.date<120?' urgent':'')):''
@@ -188,7 +189,7 @@ export function sessionLine(c){
  const s=nextSession(c)
  if(!s)return c.training.deduction?'Devamsızlık · −'+cash(c.training.deduction):'Maça kadar serbest'
  if(c.date>lastStart(c,s))return venues[s.venue]+' · Süre yetmiyor'
- return blocks[nextBlock(c,s)].name+' · '+when(c,s)
+ return 'Takım · '+blocks[nextBlock(c,s)].name+' · '+when(c,s)
 }
 export function restWarning(c,minutes){
  const s=nextSession(c)
@@ -201,28 +202,65 @@ export function trainingPlan(c){
  const t=c.training,next=nextSession(c)
  let v=title(clubs[c.club][0]+'　/　Hafta '+(c.round+1),'Antrenman programı')
  v+='<div class="seasonAttendance"><span>Katılım <b>'+t.attended+'</b></span><span>Devamsızlık <b>'+t.absences+'</b></span><span>Kesinti <b>'+cash(t.deduction)+'</b></span></div>'
+ v+=fitnessNote(c)
  for(const s of sessions(c)){
   const type=sessionStatus(c,s),live=type==='active'||type==='upcoming'
   const label={active:'Şimdi',upcoming:'Planlandı',missed:'Kaçırıldı',excused:'Muaf',complete:'Tamamlandı'}[type]
-  v+='<section class="session '+type+'"><div><strong>'+venues[s.venue]+'</strong><b>'+label+'</b></div>'+
+  v+='<section class="session '+type+'"><div><strong>'+venues[s.venue]+(s.key==='fitness'?' · Kondisyon':' · Top çalışması')+'</strong><b>'+label+'</b></div>'+
    '<small>Gün '+(1+Math.floor(s.open/1440))+'　'+time(s.open)+' – '+time(s.close)+'</small>'
   if(live)v+='<small>'+(c.date>lastStart(c,s)?'Seansı tamamlamak için yeterli süre kalmadı.':'Son başlama saati '+time(lastStart(c,s)))+'</small>'
   for(const id of s.ids){
    const {minutes,name,task}=blocks[id],done=t.done.includes(id)
    const r=t.report?.[id]
    const result=r?'✓ '+time(r.at)+' · '+(id==='stretch'?'4 hareket':id==='drill'?r.score+' gol':r.score+'/5'):'✓ Tamamlandı'
-   v+=live&&!done?box('routeTraining:'+id,name+' · '+minutes+' dk',task+' · Yol tarifi',icon('pin')):
+   v+=live&&!done?box('routeTraining:'+id,name+' · '+minutes+' dk',task+' · Orta sahaya git',icon('pin')):
     '<div class="sessionItem"><span>'+name+'</span><b>'+(done?result:type==='excused'?'Muaf':'Eksik')+'</b></div>'
   }
   v+='</section>'
  }
  if(next&&next.open>c.date)v+=btn('camp','İdmana kadar dinlen · '+duration(next.open-c.date),'primary')
- v+='<p>İki çalışmayı da belirtilen tesiste, seans bitmeden tamamla. Katılım hoca güvenini 2 puan artırır. Her eksik seans için güvenin '+trustCost+' puan düşer ve maç ücretinden %5 ('+cash(fine(c))+') kesilir.</p>'
+ v+='<p>Orta sahada Fuat Hoca’ya E ile katıl. İki çalışma peş peşe yapılır. Bireysel çalışma yoklamaya sayılmaz. Katılım hoca güvenini 2 puan artırır. Her eksik seans için güvenin '+trustCost+' puan düşer ve maç ücretinden %5 ('+cash(fine(c))+') kesilir.</p>'
  return v+back('phone')
 }
-export function workout(w,c,venue){
+export function riskBadge(c){
+ const {reason,warning}=strain(c)
+ return warning?'<div class="strain">'+reason+' · '+warning+'</div>':''
+}
+export function fitnessNote(c){
+ const {reduced,incident,awake}=strain(c)
+ const level=awake>=22?'Tükenmiş':awake>=16?'Uykusuz':awake>=12?'Uykun geliyor':'Dinlenmiş'
+ const effect=incident?'İdman yarıda kalabilir.':reduced?'Daha az XP kazanırsın. Özelliklerin gelişmez.':''
+ return '<div class="fitnessNote"><span>Enerji '+Math.floor(c.energy)+'　Tokluk '+Math.floor(c.food)+'　Su '+Math.floor(c.water)+'</span>'+
+  '<span>Uyku · '+level+'</span>'+riskBadge(c)+(effect?'<small>'+effect+'</small>':'')+'</div>'
+}
+export function fieldMenu(c){
+ const s=gathering(c),here=Math.hypot(c.x-meeting.x,c.z-meeting.z)<=5
+ let v=title(clubs[c.club][0]+' · Kulüp sahası','Antrenman')+fitnessNote(c)
+ if(s&&c.date<=lastStart(c,s)){
+  const todo=s.ids.filter(k=>!c.training.done.includes(k))
+  v+='<section class="session active"><div><strong>Fuat Hoca</strong><b>Bitiş '+time(s.close)+'</b></div>'+
+   '<small>'+todo.map(k=>blocks[k].name).join(' → ')+'</small>'+
+   (here?btn('joinTeam',icon('people')+(todo.length>1?'Takım idmanına katıl':'Takımla devam et'),'primary'):
+    box('routeTraining:'+todo[0],'Takıma katıl','Hoca ve takım orta sahada',icon('pin')))+'</section>'
+ }else v+=box('trainingPlan','Takım programı',sessionLine(c),icon('calendar'))
+ return v+'<h3>Bireysel çalışma</h3><small>Takım yoklamasına sayılmaz.</small>'+
+  ['drill','freeKick','slalom','rondo'].map(k=>box('individual:'+k,blocks[k].name+' · '+blocks[k].minutes+' dk',blocks[k].task)).join('')
+}
+export function staffDesk(c,id){
+ if(id==='reception')return title('Kulüp danışması','Aslı')+
+  '<p>'+(gathering(c)?'Fuat Hoca ve takım orta sahada.':'Takımın bir sonraki buluşmasına programdan bakabilirsin.')+' Fizyoterapi yan odada, forma için en arkadaki soyunma odasına geç.</p>'+
+  box('trainingPlan','Antrenman programı',sessionLine(c))+box('clubLineup','Maç kadrosu',(away(c)?'Deplasman · ':'Boğaz Arena · ')+time(c.next))
+ if(id==='kitman')return title('Malzemeci','Orhan')+
+  '<p>Forman hazır. İdmanda herkes takım renklerini giyiyor. İstersen şimdiden üstünü değiştirebilirsin.</p>'+
+  btn('clubKit',icon('shirt')+'Formayı giy','primary')+box('target:team','Sahaya git','Orta saha',icon('pin'))
+ return title('Fizyoterapist','Dilan')+fitnessNote(c)+
+  '<p>Burada biraz dinlenip su içebilirsin. Açsan bir şeyler ye. Uykusuzsan evde uyuyup öyle gel.</p>'+
+  (c.dates.physio===day(c)?'<p>Bugünkü toparlanma seansın bitti.</p>':btn('clubRest','Toparlan · 20 dk · Enerji +15 · Su +25','primary'))+
+  box('target:home','Evine dön','Yol tarifi',icon('pin'))
+}
+export function workout(w,c){
  const bike=w.kind==='bike',touch=w.kind==='touch',definition=blocks[w.kind]
- const club=takesAttendance(c,w.kind,venue)
+ const club=w.team
  if(w.kind==='study')return btn('close',icon('close'),'glass pause','Çalışmayı bırak')+
   '<section class="readPlay glass"><div class="cap">'+(w.issue?'Günün sorusu · ₺80':'Taktik çalışması')+'　<b id="setCount"></b></div>'+
   '<div class="setCue"><b></b><span></span></div><small>Turuncular savunmada. Açık pas yolunu seç.</small>'+
@@ -231,7 +269,7 @@ export function workout(w,c,venue){
   w.stretch?'Esnemek için basılı tut. “Bırak” uyarısında başlangıç pozuna dön.':'Çömelmek için basılı tut. “Bırak” uyarısında doğrul.'
  return btn('close',icon('close'),'glass pause','Antrenmanı bırak')+
   '<section class="setGuide glass"><div class="cap">'+(club?'Takım idmanı':'Bireysel çalışma')+' · '+definition.minutes+' dk</div>'+
-  '<div class="setTitle"><strong>'+definition.name+'</strong><b id="setCount"></b></div>'+
+  riskBadge(c)+'<div class="setTitle"><strong>'+definition.name+'</strong><b id="setCount"></b></div>'+
   '<div class="setSteps">'+('<i></i>').repeat(w.goal)+'</div><small>'+instruction+'</small>'+
   '<div class="setCue"><b></b><span></span></div><div class="effort"><i></i><b></b></div>'+
   '<button data-key="Space"><kbd>Boşluk</kbd><span>'+(touch?'Dokun':w.button)+'</span></button></section>'
@@ -246,10 +284,11 @@ export function league(c){
  return title(c.season+'. sezon  /  7 hafta','Puan durumu')+'<table><thead><tr><th>Kulüp</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody>'+
  sorted(c).map(r=>'<tr class="'+(r.id===c.club?'self':'')+'"><td>'+clubs[r.id][0]+'</td><td>'+[r.played,r.w,r.d,r.l,r.gf-r.ga,r.pts].join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+
  '<h3>Fikstür</h3>'+Array.from({length:7},(_,i)=>{
- const prev=c.results.find(r=>r.round===i)
- if(prev?.shots?.length)return btn('shots:'+i,'<span>'+(i+1)+'. '+clubs[prev.foe][0]+
+ const prev=c.results.find(r=>r.round===i),match={club:c.club,round:i}
+ const name=(i+1)+'. '+clubs[prev?.foe??opponent(match)][0]+' · '+(away(match)?'Deplasman':'İç saha')
+ if(prev?.shots?.length)return btn('shots:'+i,'<span>'+name+
   '<small>Şut haritası</small></span><b>'+prev.score.join(' – ')+'</b>'+icon('next'),'row fixtureShots')
- return row((i+1)+'. '+clubs[opponent({...c,round:i})][0],prev?prev.score.join(' – '):i===c.round?'Sıradaki':'–')
+ return row(name,prev?prev.score.join(' – '):i===c.round?'Sıradaki':'–')
  }).join('')+back('phone')
 }
 export function menuFood(){
@@ -311,15 +350,17 @@ export function pitchKeys(layout=0,k=keyNames(layout),compact=false){
 }
 export function lineup(c,quick,layout,keys,live=false){
  const atKickoff=quick||live?c:skip(structuredClone(c))
+ const trip=!quick&&!live&&away(c)
  const missed=(atKickoff.training?.missed.length||0)-(c.training?.missed.length||0)
  return title(live?'Maç duraklatıldı':quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta',live?'Taktikler':'Maç günü')+
  '<div class="lineupGrid"><div>'+fixture(c)+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
  btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
+ (trip?row('Takım otobüsü','Deplasman · '+clubs[opponent(c)][5]):'')+
  (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  (!quick&&!live&&atKickoff.training?.deduction?'<p class="penalty">'+(missed?'Şimdi maça geçersen '+missed+' seansı kaçırırsın. Güven −'+missed*trustCost+'. ':'')+'Toplam ücret kesintisi '+cash(atKickoff.training.deduction)+'.</p>'+(missed?btn('trainingPlan','Antrenman programını aç','sub'):''):'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
- (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch','Sahaya çık '+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
+ (live?btn('close','Maça dön '+icon('arrow'),'primary'):btn('startmatch',(trip?'Otobüsle deplasmana git ':'Sahaya çık ')+icon('arrow'),'primary')+(quick?'':btn('simulate','Maçı simüle et','link')))
 }
 export function matchHUD(m){
  const home=clubs[m.c.club],away=clubs[m.foe]

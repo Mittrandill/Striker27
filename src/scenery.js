@@ -206,7 +206,7 @@ export function scenery(home){
  if(!home){
   ridge(-48,-141,PI,430,39,5,false)
   ridge(-174,-56,-PI/2,184,32,3,false)
-  ridge(68,-93.5,PI/2,111,24,5,false,34,115)
+  ridge(173,-93.5,PI/2,111,24,5,false,34,115)
   ridge(167,-12,PI/2,114,31,27,false,28)
   for(const edge of [-168,62]){
    const s=Math.sign(edge)

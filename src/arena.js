@@ -6,7 +6,7 @@ const dark='#091522'
 const pad=n=>String(n).padStart(2,'0')
 
 // A single texture feeds every pitchside panel, including goal celebrations.
-function paintPanels(ctx,team){
+function paintPanels(ctx,team,venue){
  ctx.fillStyle=team?team[2]:dark
  ctx.fillRect(0,0,2048,112)
  ctx.fillStyle=team?team[3]:'#bdff36'
@@ -16,7 +16,7 @@ function paintPanels(ctx,team){
  ctx.fillStyle=team?team[2]:navy
  ctx.fillText(team?team[0].toLocaleUpperCase('tr-TR'):'S T R I K E R   27',512,82,935)
  ctx.fillStyle=team?team[3]:'#ffffff'
- ctx.fillText(team?'G O L !':'B O Ğ A Z    A R E N A',1536,82,945)
+ ctx.fillText(team?'G O L !':venue,1536,82,945)
  if(team)for(const dir of [-1,1]){
   for(let j=0;j<3;j++){
    const x=1536+dir*(271+68*j)
@@ -44,7 +44,7 @@ export function scoreboards(m){
   const team=goal?((review?.clip.side??m.goalSide)?away:home):null
   if(shown!==team){
    shown=team
-   paintPanels(board.map.image.getContext('2d'),team)
+   paintPanels(board.map.image.getContext('2d'),team,m.isAway?away[0].toLocaleUpperCase('tr-TR'):'B O Ğ A Z    A R E N A')
    board.map.needsUpdate=true
   }
   const clock=team?'GOL!':pad(Math.floor(minute))+':'+pad(Math.floor(minute%1*60))
@@ -67,7 +67,7 @@ export function scoreboards(m){
  return {screen,board,update}
 }
 
-function ribbon(team,section){
+function ribbon(team,section,visitorGame){
  return canvasMat(2048,80,(c,w,h)=>{
   c.fillStyle=dark;c.fillRect(0,0,w,h)
   c.fillStyle=team[2];c.fillRect(512,0,1024,h)
@@ -75,7 +75,8 @@ function ribbon(team,section){
   c.font='italic 900 54px Arial';c.textAlign='center'
   c.fillText(team[0].toLocaleUpperCase('tr-TR'),1024,59,890)
   c.fillStyle='#d9e4e4';c.font='bold 38px Arial'
-  c.fillText(section%2?'B O Ğ A Z    A R E N A':'T E K   Y Ü R E K',256,53,470)
+  const city=visitorGame?team[5].toLocaleUpperCase('tr-TR'):'B O Ğ A Z    A R E N A'
+  c.fillText(section%2?city:'T E K   Y Ü R E K',256,53,470)
   c.fillText('S T R I K E R   2 7',1792,53)
   c.fillStyle='#00000026'
   for(let i=1;i<h;i+=4)c.fillRect(0,i,w,1)
@@ -128,9 +129,9 @@ function flags(side,d,half,team){
  return mat.uniforms.clock
 }
 
-export function tiers(side,d,j,club,screen){
+export function tiers(side,d,j,club,screen,visitorGame){
  const other=j%2?59:39.5
- const strip=ribbon(club,j)
+ const strip=ribbon(club,j,visitorGame)
  box(side,2*other+52,4.2,1,0,23.7,-d-25.6,navy)
  box(side,2*other+9,1.5,1.1,0,.61,-d-3.92,steel)
  for(let i=-5;i<=5;i++){

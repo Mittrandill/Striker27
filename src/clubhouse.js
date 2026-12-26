@@ -123,19 +123,18 @@ export function clubhouse(world,root){
  box(inside,3.28,.96,.83,3.51,.48,-3.17,sea)
  for(let i=-7;i<=7;i++)box(inside,.092,.85,.067,3.51+i*.217,.48,-2.742,timber)
  box(inside,3.48,.087,1,3.51,.981,-3.17,white)
- box(inside,.238,.31,.109,3.65,1.169,-3.14,iron)
- box(inside,.81,.45,.096,3.65,1.463,-3.14,navy)
+ box(inside,.238,.31,.109,4.46,1.169,-3.14,iron)
+ box(inside,.81,.45,.096,4.46,1.463,-3.14,navy)
  poster(inside,1.4,1.64,3.58,2.07,-5.385,badge)
- label(inside,'MAÇ  /  KADRO',1.92,.29,3.51,.534,-2.68,navy,white)
+ label(inside,'DANIŞMA',1.92,.29,3.51,.534,-2.68,navy,white)
  wall(3.51,-3.17,3.48,1,false)
- hot(3.51,-2.19,'stadium','Maç kadrosuna bak',1.48)
+ hot(3.51,-2.19,'reception','Aslı · Danışma ve kadro',1.66)
  // Recovery room. Keep the mats passable and the two therapy tables solid.
  label(inside,'TOPARLANMA',2.7,.36,3.56,2.44,-11.882,sea,white)
  floor(inside,10.96,5.87,0,.014,-8.75,finish('gymFloor','#858982',6,3))
  for(const x of [2.39,3.79,5.09]){
   box(inside,.893,.018,2.1,x,.026,-8.76,finish('rubber',x===3.79?sea:navy))
   cyl(inside,.096,.096,.89,x,.125,-9.74,gold).rotation.z=PI/2
-  hot(x,-8.73,'stretch','Esneme yap · 10 dk',.94)
  }
  for(const z of [-7.31,-10.12]){
   const x=-3.63
@@ -173,30 +172,20 @@ export function clubhouse(world,root){
  return inside
 }
 
-// Dedicated warm-up lane between the public promenade and the pitch.
-// The flat ladder is walkable. Only the slalom poles need collision volumes.
-function warmUp(world,p){
- const x=-72,z=-36.8
- floor(p,10.7,23.84,x,-.005,z,finish('lawn','#aed583',4,9))
- for(const offset of [-4.35,-1.45,1.45,4.35])box(p,.076,.009,21.6,x+offset,.003,z,white)
- for(const s of [-1,1]){
-  box(p,8.77,.009,.076,x,.003,z+s*10.76,white)
-  box(p,.044,.013,8.74,x+.34*s,.012,z,iron)
+// The three desks are off the main aisle. Staff use the same gaze and
+// greeting animations as the other people who work in town.
+export function clubStaff(world){
+ for(const [x,z,angle,look,i] of [
+  [-71.1,-63.17,0,'blue',1],[-76.5,-67.7,1.3,'trainer',4],[-72.05,-73.85,-1.16,'denim',2],
+  [-66.24,-57.52,.91,'suit',0],[-72.14,-60.06,-.63,'suit',3]
+ ]){
+  world.npc(x,z,i,angle,false,look)
+  world.walkers.at(-1).staff={angle}
+  if(look==='suit')world.walkers.at(-1).guard=true
+  world.wall(x,z,.45,.45,false)
  }
- for(let i=0;i<=19;i++)box(p,.713,.012,.085,x,.021,z-4.26+i*.449,gold)
- for(let j=-3;j<=3;j++){
-  const dx=x+2.88+(j%2?.59:-.59),dz=z+j*2.74
-  cyl(p,.189,.201,.077,dx,.038,dz,navy,8)
-  cyl(p,.022,.023,1.464,dx,.798,dz,'#e8652f',7)
-  cyl(p,.025,.025,.173,dx,1.337,dz,white,7)
-  world.wall(dx,dz,.25,.25,false)
-  for(const s of [-1,1]){
-   const u=x-2.88+s*.932
-   box(p,.307,.038,.307,u,.026,dz,'#ce5625')
-   cyl(p,.037,.138,.283,u,.182,dz,'#f4691f',8)
-   cyl(p,.063,.089,.066,u,.227,dz,white,8)
-  }
- }
+ world.hotSpot(-76.3,-67.7,'physio','Dilan · Fizyoterapist',1.88)
+ world.hotSpot(-72.25,-73.85,'kitman','Orhan · Malzemeci',1.62)
 }
 
 // Routes are kept at the same grade as the neighbourhood, with open crossings
@@ -204,7 +193,6 @@ function warmUp(world,p){
 export function approach(world,p){
  floor(p,106.2,119,-115,-.021,-58.25,finish('lawn','#c6ce95',24,27))
  floor(p,20,118.5,-72,-.013,-58.25,finish('stone','#ddd5be',5,30))
- warmUp(world,p)
  const hedge=new Leaves()
  const wood=finish('timber','#a05f35'),steel=finish('enamel',navy)
  function railing(x,a,b){
@@ -235,15 +223,15 @@ export function approach(world,p){
  world.access=buildGate(world,p,crest())
  // Timber fins mark the club gate from the neighbourhood side.
  for(const s of [-1,1]){
-  box(p,.68,3.88,.71,-64,1.94,-54+s*2.81,steel)
-  for(let i=-1;i<=1;i++)box(p,.134,3.45,.096,-63.6,1.753,-54+s*2.81+.19*i,wood)
+  box(p,.68,4.63,.71,-64,2.315,-54+s*2.81,steel)
+  for(let i=-1;i<=1;i++)box(p,.134,4.03,.096,-63.6,2.02,-54+s*2.81+.19*i,wood)
   world.wall(-64,-54+s*2.81,.86,.71)
  }
- box(p,.79,.78,7,-64,3.884,-54,navy)
- box(p,.848,.064,7.04,-64,3.475,-54,gold)
- label(p,'BEBEK   SPOR   KULÜBÜ',5.9,.67,-63.58,3.88,-54,navy,white,PI/2)
- label(p,'ŞUT  ANTRENMANI   ›',4.02,.55,-64.42,3.87,-54,navy,gold,-PI/2)
- for(const [z,d] of [[-105,16],[-83,7],[-37,20],[-10,10]]){
+ box(p,.79,1.24,7,-64,4.65,-54,navy)
+ box(p,.848,.064,7.04,-64,4.035,-54,gold)
+ label(p,'BEBEK   SPOR   KULÜBÜ',5.9,.67,-63.58,4.81,-54,navy,white,PI/2)
+ label(p,'TAKIM   SAHASI   ›',4.02,.55,-64.42,4.64,-54,navy,gold,-PI/2)
+ for(const [z,d] of [[-105,16],[-83,7],[-10,10]]){
   for(const x of [-79,-65]){
    box(p,2.19,.31,d,x,.145,z,white)
    box(p,1.95,.1,d-.18,x,.272,z,'#534738')
@@ -256,7 +244,7 @@ export function approach(world,p){
  box(p,.127,2.84,.113,signX,1.42,signZ,steel)
  box(p,.108,1.02,3.34,signX,2.462,signZ,steel)
  label(p,'KULÜP   BİNASI    ›',3.14,.433,signX+.069,2.688,signZ,navy,white,PI/2)
- label(p,'‹    ŞUT    ANTRENMANI',3.14,.433,signX+.069,2.24,signZ,navy,gold,PI/2)
+ label(p,'‹    ORTA    SAHA',3.14,.433,signX+.069,2.24,signZ,navy,gold,PI/2)
  world.wall(signX,signZ,.23,.23)
  for(const z of [.68,-117.13]){
   box(p,105,.54,.29,-115,.246,z,'#c6c8c4')

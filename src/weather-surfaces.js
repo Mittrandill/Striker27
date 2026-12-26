@@ -3,7 +3,7 @@ import * as T from 'three'
 // Uniforms are shared by all batches in the current scene, even when the
 // material has been cloned. Changing the weather does not rebuild shaders.
 const air={value:new T.Vector4()},water={value:new T.Vector4()}
-export {water as surfaceWeather}
+export {water as surfaceWeather,air}
 export function setAtmosphere(v,climate,indoors){
  air.value.set(climate.age,v.gust,v.fall,v.cold)
  water.value.set(indoors?0:climate.wet,indoors?0:climate.cover,v.rain,v.daylight)
@@ -34,11 +34,15 @@ export function exposedSurface(m,kind,quality){
    #include <color_fragment>
    float outdoor=smoothstep(.44,.93,facing);
    vec2 ground=worldPoint.xz;
+   // A second, rotated footprint breaks up repeated paving and terrain
+   // tiles. World coordinates keep it continuous across separate lots.
+   vec2 broadUV=mat2(.041,.067,-.067,.041)*ground;
+   float stain=texture2D(map,broadUV).g;
+   diffuseColor.rgb*=1.+outdoor*clamp((stain-.23)*.37,-.078,.119);
    float wet=weather.x*outdoor;
    float snow=weather.y*outdoor;
    float puddle=.0,flake=.0;
    if(wet+snow>.005){
-    float stain=texture2D(map,ground*.083).g;
     float grain=texture2D(map,ground*.46).r;
     float waves=.48+.21*sin(ground.x*.72+sin(ground.y))+.14*sin(ground.y*1.31+ground.x*.56)+.31*(grain-stain);
     puddle=wet*smoothstep(.45,.81,waves);
@@ -50,7 +54,10 @@ export function exposedSurface(m,kind,quality){
   `)
   if(quality)shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
-   roughnessFactor=mix(mix(roughnessFactor,max(.19,roughnessFactor*.58-.31*puddle),wet),.92,flake);
+   roughnessFactor=mix(mix(roughnessFactor,max(.155,roughnessFactor*.64-.42*puddle),wet),.92,flake);
+  `).replace('#include <normal_fragment_maps>',`
+   #include <normal_fragment_maps>
+   normal=normalize(mix(normal,nonPerturbedNormal,.79*puddle));
   `).replace('#include <opaque_fragment>',`
    #include <opaque_fragment>
    // These materials are opaque. The post pass reads only this coverage.

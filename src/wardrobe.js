@@ -29,11 +29,11 @@ export function wear(c,id,store=false,stencil){
  if(!owns(c,o)){
   if(o.unlock)return o.hint
   if(!store)return 'Bu kombini Tribün Spor’da bulabilirsin.'
-  if(!trading(sports,c.date))return sports.name+' kapalı · '+opening(sports)
+  if(store===true&&!trading(sports,c.date))return sports.name+' kapalı · '+opening(sports)
   if(c.cash<o.price)return 'Bakiyen yetersiz.'
   c.cash-=o.price
   ;(c.closet??=[]).push(id)
-  note=record(c,'Tribün Spor · '+o.name+' · −'+cash(o.price))
+  note=record(c,(store.name||sports.name)+' · '+o.name+' · −'+cash(o.price))
  }
  if(id==='craft'&&(stencil===0||c.mavi.lamps.some(p=>p.id===stencil)))c.mavi.stencil=stencil
  c.outfit=o.id

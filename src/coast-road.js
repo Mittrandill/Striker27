@@ -65,7 +65,8 @@ function roadbed(w){
     box(p,1.441,.006,.089,x,.002,z,ivory).rotation.y=yaw
    for(const side of [-1,1]){
     // The filling station can be entered from either side of the block.
-    const apron=side<0&&(d<bend&&x>62.72&&x<116.28||d>spur&&z> -9.62)
+    const apron=side<0&&(d<bend&&x>62.72&&x<116.28||d>spur&&z> -9.62)||
+     side>0&&d>back&&d<corner&&(Math.abs(x-100.8)<2.82||Math.abs(x-125)<3.26)
     if(apron||d<5.21)continue
     const stripe=coastPoint(d,side*3.418),curb=coastPoint(d,side*half)
     const arc=d<bend||d>=back&&d<corner||d>spur?1:1+side*half/(d<back?16.6:10)
@@ -149,9 +150,13 @@ function plantedEdge(w){
   const p=group(w.static),x=63+20.5*i
   for(let j=0;j<3;j++){
    const dx=x+2.52+6.09*j
+   if(Math.abs(dx-100.8)<3.6||Math.abs(dx-125)<4)continue
    tree(p,dx,-37.22,.937+.28*random(dx),j%2?'olive':'cypress')
   }
-  for(let j=0;j<16;j++)shrub(p,x+1.281*j,0,-37.27,.983,.827+.47*random(j+x),24,j)
+  for(let j=0;j<16;j++){
+   const u=x+1.281*j
+   if(Math.abs(u-100.8)>3.7&&Math.abs(u-125)>4.25)shrub(p,u,0,-37.27,.983,.827+.47*random(j+x),24,j)
+  }
  }
  const p=group(w.static)
  for(const [x,z,kind] of [[65.8,-32,'olive'],[69,-30.5,'cypress'],[153,-31.2,'olive'],
@@ -176,8 +181,8 @@ function plantedEdge(w){
 }
 
 export function coastRoad(w){
- const width=limits.east-limits.side,height=limits.north-37
- w.wall(limits.side+width/2,-37-height/2,width,height)
+ const height=limits.north-37
+ w.wall(limits.side+1.45,-37-height/2,2.9,height)
  const p=group(w.static)
  floor(p,115,86.6,119.5,-.024,-17.7,finish('lawn','#c5c790',29,22))
  floor(p,46.12,25.39,93,-.012,-7.263,finish('plaza','#c6bdb0',18,10))

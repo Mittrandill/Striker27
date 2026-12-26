@@ -62,21 +62,21 @@ export function applyDetailShader(mat,combined){
     vec2 atlas=(tile+.015625+fract(vMapUv)*.96875)*vec2(.25,.5);
     vec2 du=dFdx(vMapUv),dv=dFdy(vMapUv);
     float footprint=max(length(du),length(dv));
-    float closeup=1.-smoothstep(.025,.086,footprint);
+    float closeup=1.-smoothstep(.035,.108,footprint);
     vec2 gradients=vec2(.2421875,.484375)*min(1.,.036/max(.00001,footprint));
     vec2 gx=du*gradients,gy=dv*gradients;
     float lod=exp2(detailBias);
     vec3 pattern=textureGrad(map,atlas,gx*lod,gy*lod).rgb;
-    diffuseColor.rgb*=mix(vec3(1.),pattern*1.69,closeup);
+    diffuseColor.rgb*=mix(vec3(1.),max(vec3(.16),pattern*1.97-.166),closeup);
     #ifdef USE_NORMALMAP
      vec3 micro=textureGrad(normalMap,atlas,gx,gy).rgb;
     #endif
    `).replace('#include <roughnessmap_fragment>',`
-    float roughnessFactor=clamp(vProfile.y+(micro.b-.61)*.29*closeup,.19,.99);
+    float roughnessFactor=clamp(vProfile.y+(micro.b-.61)*.42*closeup,.19,.99);
    `).replace('#include <metalnessmap_fragment>','float metalnessFactor=vProfile.z;')
    .replace('#include <normal_fragment_maps>',`
     #ifdef USE_NORMALMAP
-     vec2 xy=(micro.rg*2.-1.)*closeup;
+     vec2 xy=(micro.rg*2.-1.)*closeup*1.19;
      normal=normalize(tbn*vec3(xy,sqrt(max(.04,1.-dot(xy,xy)))));
     #endif
    `)

@@ -1,6 +1,7 @@
 import {T,group,box,cyl,beam,mesh,flat,finish,tex,floor,quality,PI,batch,label,canvasMat,poster} from './engine.js'
 import {goal} from './drill.js'
 import {exposedSurface} from './weather-surfaces.js'
+import {turfBlades} from './pitch.js'
 
 export const centre={x:-120,z:-58}
 export const spot={x:centre.x,z:centre.z+52.5-goal.line}
@@ -12,7 +13,7 @@ function grass(){
  const mat=tex('turf',27,40,false,0xd0dfbe).clone()
  if(quality){
   mat.roughness=.88
-  mat.bumpMap=mat.map;mat.bumpScale=.004
+  mat.bumpMap=mat.map;mat.bumpScale=.009
  }
  exposedSurface(mat,'lawn',quality)
  const compile=mat.onBeforeCompile
@@ -36,7 +37,8 @@ function grass(){
    float stripe=smoothstep(-.04,.04,sin(pitch.y*.5983986));
    float grain=texture2D(map,pitch.yx*.057).g;
    float wear=exp(-abs(p.y-51.)*.48-p.x*.168)+.78*exp(-length(p-vec2(0.,41.5))*1.08);
-   diffuseColor.rgb*=(.83+.25*stripe)*(.86+.64*grain);
+   float blades=texture2D(map,mat2(.68,.57,-.57,.68)*pitch).g;
+   diffuseColor.rgb*=(.85+.235*stripe)*(.82+.55*grain+.39*(blades-.2));
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.204,.131,.057),wear*clamp(.8-grain,0.,.59));
    float border=max(edge.x,edge.y);
    float box1=max(p.x-20.16,36.-p.y);
@@ -51,7 +53,7 @@ function grass(){
    float spots=1.-smoothstep(.082,.135,min(centreD,penaltyD));
    whitePaint=max(whitePaint,max(arcPaint,spots));
    float line=max(marking(border,fwidth(border)),whitePaint*step(border,0.));
-   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.954,.85)*(.89+.35*grain),line);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.89,.917,.81)*(.79+.35*grain+.47*blades),line);
   `)
  }
  return mat
@@ -195,7 +197,7 @@ function dugout(world,p,z){
 export function trainingGround(world,root){
  const p=group(root,centre.x,0,centre.z)
  floor(p,76,114,0,.002,0,grass())
- const net=ropeTexture(),lamps=group(p)
+ const net=ropeTexture(),lamps=group(p),turf=turfBlades(p,.002)
  let flex
  for(const s of [-1,1]){
   screen(p,s)
@@ -224,5 +226,9 @@ export function trainingGround(world,root){
  terrace(world,p)
  batch(p);batch(lamps)
  // Keep the fixture housings during the day, energise their lenses at dusk.
- return {flex,lights:lit=>{lamps.visible=lit}}
+ return {flex,lights:lit=>{lamps.visible=lit},track({x,z}){
+  if(!turf)return
+  turf.visible=Math.abs(x-centre.x)<34&&Math.abs(z-centre.z)<52.5
+  turf.userData.center.set(x-centre.x,z-centre.z)
+ }}
 }

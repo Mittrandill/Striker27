@@ -17,7 +17,7 @@ const highlights=`
      vec2 d=vec2(i%2,i/2)*2.-1.;
      vec3 c=texture2D(base,coords+px*d).rgb;
      float y=max(max(c.r,c.g),c.b);
-     sum+=min(vec3(6.),c*smoothstep(.72,1.65,y));
+     sum+=min(vec3(7.),c*smoothstep(1.05,2.1,y));
    }
    gl_FragColor=vec4(sum*.25,1.);
  }
@@ -43,8 +43,8 @@ const space=`
     // one consistent pixel centre for both depth reads and unprojection.
     uv=(floor(uv/px+0.001)+0.5)*px;
     float d=textureLod(depth,uv,0.).r;
-    vec4 q=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
-    return q.xyz/q.w;
+    vec2 xy=(uv*2.-1.)*vec2(invProjection[0].x,invProjection[1].y)+invProjection[3].xy;
+    return vec3(xy,-1.)/(invProjection[2].w*(d*2.-1.)+invProjection[3].w);
  }
 `
 const ambient=space+`
@@ -58,17 +58,17 @@ const ambient=space+`
    vec3 n=normalize(cross(abs(xa.z)<abs(xb.z)?xa:xb,abs(ya.z)<abs(yb.z)?ya:yb)+vec3(0.,0.,1e-12));
    float angle=6.28318*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
    vec2 dir=vec2(cos(angle),sin(angle));
-   float rad=clamp(.31/(max(-p.z,.1)*px.y),7.,62.);
+   float rad=clamp(.42/(max(-p.z,.1)*px.y),7.,76.);
    float occ=0.;
    for(int j=0;j<SAMPLES;j++){
      float t=(float(j)+.5)/float(SAMPLES);
      vec2 delta=floor(dir*(2.+rad*t*t)+.5)*px;
      vec3 v=viewPos(coords+delta)-p;
      float l=max(length(v),.0001);
-     occ+=max(0.,dot(v,n)/l-.09)*(1.-smoothstep(.08,.55,l));
+     occ+=max(0.,dot(v,n)/l-.085)*(1.-smoothstep(.12,.73,l));
      dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
    }
-   return clamp(1.-2.35*occ/float(SAMPLES),.35,1.);
+   return clamp(1.-2.78*occ/float(SAMPLES),.30,1.);
  }
  void main(){
     vec3 p=viewPos(coords);
@@ -99,9 +99,23 @@ const resolve=`
    vec3 along=.5*(weight.x*(l+r)+weight.y*(t+b));
    vec3 mean=mix(along,.25*(l+r+t+b),.48);
    float contrast=dot(hi-lo,lum)/(.04+dot(hi,lum));
-   float gain=detail*(1.-.73*smoothstep(.45,1.,contrast));
+   float edge=smoothstep(.39,.86,contrast);
+   float gain=detail*(1.-.88*edge);
    vec3 limit=(hi-lo)*.065;
-   return clamp(c+(c-mean)*gain,max(vec3(0.),lo-limit),hi+limit);
+   vec3 crisp=clamp(c+(c-mean)*gain,max(vec3(0.),lo-limit),hi+limit);
+   #ifdef EDGE_AA
+    // Filter across the steps on slanted edges. Sample along their
+    // tangent so fine, axis-aligned text and cables retain contrast.
+    float diagonal=min(gradients.x,gradients.y)/(.012+max(gradients.x,gradients.y));
+    if(edge*diagonal>.12){
+     vec2 tangent=vec2(dot(t-b,lum),dot(r-l,lum));
+     vec2 d=px*tangent*(.84/max(.01,max(abs(tangent.x),abs(tangent.y))));
+     vec3 span=.5*(texture2D(base,uv+d).rgb+texture2D(base,uv-d).rgb);
+     along=mix(along,clamp(span,lo,hi),.42);
+    }
+    crisp=mix(crisp,along,edge*(.15+.45*diagonal));
+   #endif
+   return crisp;
  }
 `
 const composite=space+`
@@ -130,11 +144,11 @@ const composite=space+`
  vec3 film(vec3 x){
    // Soft shoulder for direct sun and practical lights, with headroom for deep navy fabric.
    vec3 a=x*(2.51*x+.03),b=x*(2.43*x+.59)+.14;
-   vec3 c=mix(x/(.74+x),a/b,.62);
+   vec3 c=mix(x/(.86+x),a/b,.69);
    float y=dot(c,vec3(.2126,.7152,.0722));
-   c=mix(vec3(y),c,1.055);
-   c*=mix(vec3(.92,.987,1.09),vec3(1.045,1.009,.955),smoothstep(.03,.65,y));
-   return clamp(c+vec3(.002,.003,.005),0.,1.);
+   c=mix(vec3(y),c,1.032-.32*smoothstep(.69,1.,y));
+   c*=mix(vec3(.91,.985,1.10),vec3(1.025,1.012,.976),smoothstep(.035,.61,y));
+   return clamp(c+vec3(.001,.002,.003),0.,1.);
  }
  void main(){
    vec2 uv=samplePoint();
@@ -147,7 +161,7 @@ const composite=space+`
    }
    vec3 sum=texture2D(sheen,uv).rgb;
    vec2 r=coords-.5;
-   c=film((c*ao+sum*.145)*exposure*(1.-.33*dot(r,r)));
+   c=film((c*ao+sum*.113)*exposure*(1.-.37*dot(r,r)));
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
  }
@@ -166,11 +180,11 @@ export class Optics{
    this.q=q
    const hdr=renderer.extensions.has('EXT_color_buffer_float')
    const type=hdr?T.HalfFloatType:T.UnsignedByteType
-   this.color=new T.WebGLRenderTarget(1,1,{type,samples:Math.min(renderer.capabilities.maxSamples,q===2?4:2),
+   this.color=new T.WebGLRenderTarget(1,1,{type,samples:q===2?Math.min(renderer.capabilities.maxSamples,4):0,
      depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
    this.small=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false})
    this.temp=this.small.clone()
-   this.ao=new T.WebGLRenderTarget(1,1,{type,depthBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
+   this.ao=new T.WebGLRenderTarget(1,1,{type,format:T.RGFormat,depthBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
    const px={value:new T.Vector2(1,1)},base={value:this.color.texture}
    this.bright=quad(highlights,{px,base},q)
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
@@ -180,6 +194,7 @@ export class Optics{
    this.puddles=quad(space+reflections,{...view,base,world:{value:null},projection:{value:null},
     up:{value:new T.Vector3()},rain:{value:new T.Vector2()},roof:{value:null}},q)
    this.lens=quad(composite,{...view,base,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   if(q===1)this.lens.material.defines.EDGE_AA=1
    this.size=new T.Vector2()
  }
  draw(renderer,scene,cam,scale=1){
@@ -193,6 +208,7 @@ export class Optics{
    u.stepAO.value.set(1/this.ao.width,1/this.ao.height)
    u.px.value.set(1/w,1/h);u.invProjection.value=cam.projectionMatrixInverse
    resolveLens(u,cam,scale)
+   u.detail.value=Math.max(.21,u.detail.value)
    u.exposure.value=scene.userData.exposure??1
    renderer.setRenderTarget(this.color);renderer.render(scene,cam)
    const air=scene.userData.puddles

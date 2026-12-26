@@ -479,7 +479,7 @@ export async function shore(page,pic){
  assert.equal(await page.evaluate(()=>inspectTown().c.date),774.42)
  await page.evaluate(()=>{
   const {c}=inspectTown()
-  c.training.done=['lift','stretch']
+  c.training.done=['run','stretch']
   c.date=1320.25
  })
  await click('alarm')

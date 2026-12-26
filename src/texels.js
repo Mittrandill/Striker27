@@ -5,7 +5,7 @@ import {ShaderChunk} from 'three'
 export const bias={value:0}
 const sample=ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vMapUv, detailBias )')
 export function renderScale(scale){
- bias.value=Math.max(-.52,Math.log2(scale))
+ bias.value=Math.max(-.58,Math.log2(scale)-.15)
 }
 const prepared=new WeakSet()
 export function preserveDetail(material){

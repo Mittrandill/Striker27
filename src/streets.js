@@ -59,7 +59,9 @@ export class Streets{
    box(p,.348,.006,6.09,c.x,-.005,c.z,stripe).rotation.y=c.yaw
   }
   batch(p)
-  this.parked=parking.map(([x,z,yaw,i])=>{
+  this.parked=parking.concat([[-67.95,-29.6,0,3],[-67.95,-38.6,PI,4],[-67.95,-44.6,0,5],[-76.14,-26.6,PI,2]],
+    [77,86,98,130,139,148].map((x,j)=>[x,[-65,-48.6,-59.4,-43,-65,-48.6][j],PI/2,2+j])
+  ).map(([x,z,yaw,i])=>{
     const a=car(scene,i,true);a.position.set(x,0,z);a.rotation.y=yaw
     const {length,width}=a.userData
     world.wall(x,z,length*abs(cos(yaw))+width*abs(sin(yaw)),length*abs(sin(yaw))+width*abs(cos(yaw)),false)

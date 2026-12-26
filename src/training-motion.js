@@ -1,3 +1,4 @@
+import {challengePose} from './outfield-pose.js'
 import {Vector3,Quaternion,Matrix4} from 'three'
 const {min,PI,sin,cos}=Math
 const v=new Vector3(),q=new Quaternion(),orient=new Quaternion(),offset=new Vector3()
@@ -18,7 +19,9 @@ export function passingMotion(o,g,p,spot,dt,snap=false){
  const {load,swing,through,receive}=g.pose(p)
  const x=p?.x||0,z=p?.z||0
  const target=hero?g.target:null
- const yaw=hero?PI-g.balance*Math.atan2(Math.abs(target.x),-target.z):Math.atan2(-x,-z)
+ const cutting=marker&&g.phase==='out'
+ const yaw=hero?PI-g.balance*Math.atan2(Math.abs(target.x),-target.z):
+  cutting?Math.atan2(g.x-x,Math.max(.69,g.z-z)):Math.atan2(-x,-z)
  const d=yaw-o.root.rotation.y
  const turn=Math.atan2(sin(d),cos(d))
  o.root.rotation.y+=snap?turn:turn*(1-Math.exp(-dt*17))
@@ -42,7 +45,7 @@ export function passingMotion(o,g,p,spot,dt,snap=false){
  const action=min(1,backswing+through+swing+receive+approach)
  const stride=pace*(1-action)
  const beat=p?p.steps*6.2:0
- const flex=(marker?.082:.029)+.038*stride+.02*check
+ const flex=(marker?.082:.029)+.038*stride+.02*check+(cutting?.091*approach:0)
  pelvis(o,-k*.068*action,.891-flex+.018*stride*cos(2*beat),.017)
  o.tilt(b.Spine1,.09+flex+.09*after,k*(.3*backswing-.24*after),k*.15*action)
  o.tilt(b.Head,.056+.147*action,0,-k*.091*action)
@@ -52,6 +55,7 @@ export function passingMotion(o,g,p,spot,dt,snap=false){
   let ankle=sign*(marker?.239:.168)+shuffle*.132
   let height=.105+.058*stride*Math.max(0,sign*cos(beat))+.059*ease(1-Math.abs(stance-sign*.5)*2)
   let along=.015+sign*.036*stride
+  if(cutting&&sign===Math.sign(g.x-x))ankle+=sign*.34*approach
   if(limb&&action){
    ankle+=(across-k*.024*after-ankle)*action
    height+=.183*backswing+.218*after+.029*check
@@ -71,23 +75,25 @@ export function finishingMotion(o,g,spot,dt){
  const approach=g.approach
  const recover=g.cooldown?ease(g.cooldown/.58):1
  const swing=ease((approach-.35)/.65)
- const set=g.power*.57,plant=(set+(1-set)*ease(approach))*recover
+ const control=(g.feed?ease(1-g.feed/.25):g.control/.25)*(1-approach)
+ const set=Math.max(control*.83,g.power*.57),plant=(set+(1-set)*ease(approach))*recover
  const back=(g.power+(1-g.power)*ease(approach/.35))*(1-swing)
  const through=g.flying&&!g.windup?sin(PI*min(1,g.elapsed/.41)):0
  const spread=plant*(1-.8*ease(g.elapsed/.44))
- const yaw=g.angle*recover,d=.59-.345*plant
+ const placed=g.style===1,driven=g.style===2
+ const yaw=g.angle*recover-g.side*.38*control,d=.59-.345*plant
  o.root.position.set(spot.x+.164*cos(yaw)-d*sin(yaw),.023,spot.z-.164*sin(yaw)-d*cos(yaw))
  o.root.rotation.y=yaw
  o.animate(dt,0,0,'',g.t)
  if(!o.bones)return
  const {bones:b}=o
  pelvis(o,.068*plant,.865-.023*plant-.021*back,.042*plant)
- o.tilt(b.Spine1,.11*plant+.085*through,.32*back-.31*through,-.134*plant)
+ o.tilt(b.Spine1,(driven?.235:.11)*plant+.085*through,.32*back-(placed?.53:.31)*through,-.134*plant)
  o.tilt(b.Head,.182*(1-through)-.17*swing,0,.06*plant)
  o.plantFoot(1,.17,.105,.036+.082*plant,0,1)
- const high=.34+.247*g.power
- o.plantFoot(-1,-.164,.105+.31*back+.05*swing*recover+high*through,
-  -.06-.477*back+.054*swing*recover+.59*through,-.28*back+.48*through,1)
+ const high=(driven?.16:.34)+.247*g.power
+ o.plantFoot(-1,-.164+(placed?.157:.047)*through,.105+.31*back+.05*swing*recover+high*through+.058*control,
+  -.06-.477*back+.054*swing*recover+.59*through+.15*control,-.28*back+.48*through,1)
  for(const k of sides){
   const p=k>0?'L':'R'
   o.aim(b[p+'UpperArm'],b[p+'Forearm'],k*(.22+.74*spread),-1+.53*spread,k*(.59*back-.56*through))
@@ -207,4 +213,29 @@ export function trainingMotion(o,w,bar,cranks){
  if(w.kind==='stretch')mobility(o,w)
  if(w.kind==='lift')squat(o,w,bar)
  if(w.kind==='bike')spin(o,w,cranks)
+}
+
+// Reuse the match fall through knee and hand contact. Hold the landing
+// until the blackout rather than playing the normal recovery stride.
+export function distress(o,dt,t,faint){
+ o.animate(dt,0,0,'',t)
+ const b=o.bones
+ if(!b)return
+ if(faint){
+  challengePose(o,{action:{kind:'stumble',start:0,duration:1,fall:true}},{clock:min(.61,t*.54)})
+  o.faceControls?.(0,1,0,.1)
+  return
+ }
+ const drop=ease(t/.83),heave=.13*drop*sin(t*11)
+ pelvis(o,0,.87-.16*drop,-.19*drop)
+ o.tilt(b.Spine,.38*drop+heave,0,.1*drop)
+ o.tilt(b.Spine1,.52*drop,0,0)
+ o.tilt(b.Head,.41*drop,0,0)
+ for(const s of sides){
+  o.plantFoot(s,.17*s,.105,.08*s,0,1)
+  const p=s>0?'L':'R'
+  o.aim(b[p+'UpperArm'],b[p+'Forearm'],s*.21,-1,.22,drop)
+  o.aim(b[p+'Forearm'],b[p+'Hand'],-s*.29,.66,.44,drop)
+ }
+ o.faceControls?.(0,1,0,.66+heave)
 }

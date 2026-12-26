@@ -4,7 +4,7 @@ import {wheelStop} from './throwing.js'
 import {blueStops} from './blue-hour.js'
 import {shoreStops} from './shore.js'
 import {landing} from './voyage.js'
-import {blocks} from './training.js'
+import {blocks,meeting} from './training.js'
 import {swimStops} from './swimming.js'
 import {circuit} from './open-water.js'
 import {course} from './cycle-trial.js'
@@ -18,6 +18,8 @@ import {sites,visits} from './world.js'
 import {stops} from './town.js'
 import {roadPoints} from './streets.js'
 import {coastPath} from './coast-road.js'
+import {teamStop} from './team-bus.js'
+import {eastStops} from './retail.js'
 import {rows as coastBlocks} from './coast-frontage.js'
 import {contacts,clamp} from './data.js'
 import {keywords,matches,category,routeLength} from './wayfinding.js'
@@ -25,10 +27,11 @@ import {icon,btn} from './ui.js'
 
 export const destinations=[
  ...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
+ ['team','Takım idmanı · Orta saha',meeting.x,meeting.z],['freeKick','Kulüp · Frikik',blocks.freeKick.x,blocks.freeKick.z],
  ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
  ['igde','İğde Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
  ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,...blueStops,wheelStop,blueWalk,
- ['ferry','Bebek İskelesi · Kıyı 27',landing.x,landing.z]
+ ['ferry','Bebek İskelesi · Kıyı 27',landing.x,landing.z],teamStop,...eastStops
 ]
 export function addresses(c){
  return destinations.map(p=>p[0]==='home'?homeDestination(c):p[0]==='cycle'?bikeDestination(c):p[0]==='car'?carDestination(c):
@@ -55,8 +58,8 @@ function margins(w){
   grove(s*62,-112,11,0,4.74,1.46)
   grove(s*34,-30,5,0,3,1.41)
  }
- grove(78,-62,15,4.72,-.66,1.71)
- grove(96,-52,12,3.82,-.82,2.44)
+ grove(78,-105,10,7.5,0,1.41)
+ grove(163,-45,10,0,-7.7,1.62)
  grove(120,-18,7,3.87,0,1.5)
  grove(121,3,6,4.27,0,1.4)
  const boat=w.harbour?.ferry.position.x??-25
@@ -77,6 +80,11 @@ function survey(world,c,goal){
  '<path d="M-500 27H500V340H-500Z" fill="#488d92"/>'+
  '<path fill="#488d92" d="M-174 26H174V56H-174Z"/><path stroke="#fff0cb" stroke-width=".6" d="M-64 26H166"/>'+
  '<rect x="62" y="-37" width="104" height="62.8" fill="#8ab990"/><rect x="70" y="-20" width="46" height="25.3" fill="#dad0b4"/>'+
+ '<rect x="65" y="-131" width="101" height="94" fill="#86aa78"/><rect x="73" y="-129" width="78" height="26" fill="#527964"/>'+
+ '<path d="M74-115H150M112-129V-96" stroke="#dbc8a9" stroke-width="3"/><rect x="65" y="-97" width="98" height="26" fill="#e5d2ae"/>'+
+ '<rect x="74" y="-94" width="30" height="20" rx=".6" fill="#21765f"/><rect x="118" y="-94" width="32" height="20" rx=".6" fill="#364b61"/>'+
+ '<rect x="65" y="-71" width="98" height="34" fill="#909590"/><path d="M101-27V-38M125-27V-38" stroke="#aaa79a" stroke-width="5"/>'+
+ '<path d="M74-49H101M74-60H101M129-49H156M129-60H156" stroke="#ded5bc" stroke-dasharray=".25 2.75" stroke-width="8"/>'+
  '<rect x="118" y="-19.5" width="28" height="24" fill="#78ae77" rx="2"/>'+
  '<path d="M130-20V5M119-8H143M139-8V-14M124-8V-4M62 14.6H155M61-21H67" stroke="#f4e1b8" stroke-width="1.6"/>'+
  '<circle cx="134.7" cy="-7.8" r="1.35" fill="#72cce9"/><rect x="136.65" y="-15.9" width="5.1" height="4" fill="#c68d56"/>'+
@@ -86,6 +94,7 @@ function survey(world,c,goal){
  '<path d="M-65-92H-83V-17H-65M-60-54H-83M-65-21H-83" fill="none" stroke="#b9ad8f" stroke-width="2"/>'+
  '<g stroke="#b9e2bc" stroke-width=".55" fill="none"><rect x="-154" y="-110.5" width="68" height="105" fill="#50845f"/><path d="M-154-58H-86M-140-110V-94H-100V-110M-140-6V-22H-100V-6"/><circle cx="-120" cy="-58" r="9.15"/></g>'+
  '<rect x="-80" y="-78" width="12" height="19" fill="#be7657"/><rect x="-165" y="-77" width="6" height="38" fill="#627d8e"/>'+
+ '<rect x="-80" y="-48" width="16" height="23" fill="#868f92"/><rect x="-78" y="-46" width="2.6" height="11.6" fill="#173f65"/>'+
  '<path fill="#83a271" d="M-58 15h116v9H-58ZM21-31h14v15H21ZM-36-30h14v15H-36Z"/>'+
  '<path d="'+path+'" fill="none" stroke="#f9edce" stroke-linejoin="round" stroke-width="7"/>'+
  '<path d="'+path+'" fill="none" stroke="#b2a387" stroke-width=".31" stroke-dasharray="1.2 1.5"/>'+
