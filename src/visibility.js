@@ -75,14 +75,20 @@ function farLeaves(geo){
 
 export function townVisibility(world,sites,quality){
  const staticParts=[],planes=barriers(sites),active=[]
- const frustum=new T.Frustum(),matrix=new T.Matrix4(),bounds=new T.Box3()
+ const occluders=[]
+ world.throughWall=(eye,point)=>{
+  prepare(planes,eye,occluders)
+  return hidden(point,point,eye,occluders)
+ }
+ const frustum=new T.Frustum(),matrix=new T.Matrix4(),lastProjection=new T.Matrix4(),bounds=new T.Box3()
  const distance=quality===2?36:quality?25:16
  const size=new T.Vector3(),cutoff=quality===2?100:quality?62:34
+ const shelfRange=quality===2?16:quality?10.5:7.8
  const blocks=new Set(world.town.blocks.map(({q})=>q))
  function record(node,block=null){
   if(blocks.has(node))block=node
   if(node.userData.moving||node===world.town.swing)return
-  if(node.isMesh&&!node.isSkinnedMesh&&node.frustumCulled&&(!node.isInstancedMesh||node.geometry.userData.leaves)){
+  if(node.isMesh&&!node.isSkinnedMesh&&node.frustumCulled&&(!node.isInstancedMesh||node.geometry.userData.leaves||node.geometry.userData.distant)){
    const geo=node.geometry
    if(!geo.boundingBox)geo.computeBoundingBox()
    if(node.isInstancedMesh)node.computeBoundingBox()
@@ -92,7 +98,7 @@ export function townVisibility(world,sites,quality){
    // Retain silhouettes and the nearby shadow casters. Only cull
    // small isolated trim and props below their useful screen size.
    const range=Math.max(quality?25:16,box.getSize(size).length()*cutoff)
-   staticParts.push({node,block,box,range,geo,low:leaves?farLeaves(geo):null})
+   staticParts.push({node,block,box,range,geo,low:leaves?farLeaves(geo):geo.userData.distant})
   }
   node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false
   for(const child of node.children)record(child,block)
@@ -103,6 +109,7 @@ export function townVisibility(world,sites,quality){
  }
  const skipped=[]
  const scene=world.static.parent
+ scene.userData.town=true
  scene.onAfterRender=()=>{
   for(const root of skipped)root.visible=true
   skipped.length=0
@@ -126,8 +133,28 @@ export function townVisibility(world,sites,quality){
  return (renderer,scene,camera)=>{
   if(!camera.layers.isEnabled(0))return
   const cam=camera.position
-  prepare(planes,cam,active)
-  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  if(!lastProjection.equals(matrix)){
+   lastProjection.copy(matrix)
+   prepare(planes,cam,active)
+   frustum.setFromProjectionMatrix(matrix)
+   staticView(cam,Math.max(1,camera.projectionMatrix.elements[5]*Math.tan(29*Math.PI/180)))
+  }
+  for(const o of world.walkers)if(!o.aboard)moving(o.q.root,cam,1.05,2.5)
+  for(const car of cars)moving(car,cam,car.userData.lights?.visible?9:3.06,2.4)
+ }
+ // The world matrices above are frozen. While browsing a stall or waiting
+ // for a bite, only pedestrians and traffic need fresh visibility tests.
+ function staticView(cam,zoom){
+  // Use the lens and eye position, including when framing a postcard. Hold
+  // detail a little longer on the way out so the window doesn't flicker.
+  const stock=world.cafeStock
+  const range=shelfRange*zoom*(stock.fine.visible?1.09:1)
+  const dx=Math.abs(cam.x)
+  const atBar=Math.max(0,dx-2.9)**2+(cam.z+5.3)**2<range*range
+  const byTable=(dx-5)**2+(cam.z-2.1)**2<range*range*.26
+  stock.fine.visible=atBar||byTable
+  stock.far.visible=!stock.fine.visible
   // Only mask the main view. A bank outside the view can still reflect in water.
   // A bounding sphere for the wide sea intersects the inland camera
   // even when the entire water plane is behind it.
@@ -138,13 +165,16 @@ export function townVisibility(world,sites,quality){
    if(block&&!block.visible)continue
    const near=box.distanceToPoint(cam)
    if(near>range){node.layers.disable(0);continue}
-   if(low)node.geometry=near>distance?low:geo
+   if(low){
+    const threshold=geo.userData.distant?shelfRange*.62*zoom*(node.geometry===geo?1.09:1):distance
+    node.geometry=near>threshold?low:geo
+   }
+   const level=geo.userData.coarse
+   if(level)geo.setDrawRange(near>level.range?level.start:0,near>level.range?level.count:level.start)
    // The same layer is used by the shadow pass. Retain nearby occluded casters.
    const shadow=quality&&node.castShadow&&near<19
    const visible=shadow||frustum.intersectsBox(box)&&!hidden(box.min,box.max,cam,active)
    node.layers.mask=(node.layers.mask&~1)|(visible?1:0)
   }
-  for(const o of world.walkers)moving(o.q.root,cam,1.05,2.5)
-  for(const car of cars)moving(car,cam,car.userData.lights?.visible?9:3.06,2.4)
  }
 }

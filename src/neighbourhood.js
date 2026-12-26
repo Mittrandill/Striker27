@@ -2,6 +2,7 @@ import {PI,group,box,cyl,flat,label,floor,blob,finish,batch,quality,random,poste
 import {tree,Leaves,sage,GroundFlowers} from './foliage.js'
 import {limits} from './lots.js'
 import {railway} from './railway.js'
+import {litterBin} from './coffee.js'
 import {glassPane} from './surfaces.js'
 
 const iron='#233437',gold='#b48d4f',ivory='#f4e5d1',teal='#245452',oak='#905737'
@@ -61,9 +62,7 @@ function bench(t,p,x,z){
 
 function bin(t,p,x,z){
  t.world.bins.push([p.position.x+x,p.position.z+z])
- cyl(p,.237,.196,.742,x,.372,z,iron,10)
- for(const y of [.122,.688,.936])cyl(p,.261,.257,.059,x,y,z,y===.688?gold:iron,10)
- for(const s of [-1,1])box(p,.042,.268,.091,x+s*.206,.812,z,iron)
+ litterBin(p,x,z,true)
  t.world.wall(p.position.x+x,p.position.z+z,.49,.49,false)
 }
 

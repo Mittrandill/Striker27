@@ -25,10 +25,20 @@ import {bounds} from './career.js'
 import {plant,furniture} from './props.js'
 import {issueCard} from './club-access.js'
 import {pass} from './club-gate.js'
+import {idleFriend} from './friend-life.js'
 import {Court} from './court.js'
 import {equipment,gymView,guideSet} from './gym.js'
 import {recoveryView} from './recovery.js'
 import {Harbour} from './harbour.js'
+import {wharf} from './wharf.js'
+import {pier} from './landing.js'
+import {windowGarden} from './window-garden.js'
+import {photoFrame} from './photo-frame.js'
+import {wearing} from './wardrobe.js'
+import {coatRack} from './fitting.js'
+import {catAt} from './cat-view.js'
+import {settleIn,quay as rod,table} from './shore.js'
+import {landing} from './voyage.js'
 import {finish,quality,canvasMat,combineInterior} from './engine.js'
 import {Streets} from './streets.js'
 import {PlayerCar} from './player-car.js'
@@ -37,6 +47,7 @@ import {coastFrontage} from './coast-frontage.js'
 import {coastGardens} from './coast-gardens.js'
 import {Coffee,wasteBins} from './coffee.js'
 import {Grasp} from './grasp.js'
+import {rainGear,carryUmbrella,pedestrianGear} from './umbrella.js'
 import {coffeeHouse,apartmentDetails} from './architecture.js'
 import {tree,shrub} from './foliage.js'
 import {indoors} from './shops.js'
@@ -44,12 +55,12 @@ import {clad} from './house-fabric.js'
 import {localCasting} from './people.js'
 import {limits} from './lots.js'
 import {Town} from './town.js'
-export const sites=[['home','Bahçeli ev',-28,0],['gym','Spor salonu',-14,-33],['cafe','Kıyı Kafe',0,0],['store','Mobilya',14,-33],['stadium','Stadyum',28,0]]
+export const sites=[['home','Bahçeli ev',-28,0],['gym','Spor salonu',-14,-33],['cafe','Kıyı Kahve',0,0],['store','Mobilya',14,-33],['stadium','Stadyum',28,0]]
 const inside=(x,z)=>sites.find(s=>abs(s[2]-x)<7&&z<s[3]&&z>s[3]-7.6)
 export const visits=[[-4,20,.4],[4.15,23,PI],[25,2,.37],[29.9,-3.8,0],[3,-2.55,-1.6],[-16.2,-36.5,0]]
 export const plans=[
  {name:'Sahil bankı',x:4,z:21,spots:['bench']},
- {name:'Kıyı Kafe · Kasa',x:.38,z:-4.04,spots:['cafe']},
+ {name:'Kıyı Kahve · Kasa',x:.38,z:-4.04,spots:['cafe']},
  null,
  {name:'Pulse · Kardiyo',x:-10.42,z:-34.52,spots:['lift','bike']}
 ]
@@ -65,7 +76,9 @@ const black='#19232a',wood='#905737',cream='#f4e5d1',glass=()=>glassPane({color:
 export class World{
  constructor(c,editing=false){
   moveShops(c)
+  settleIn(c)
   if(c.clubCard===undefined)c.clubCard=issueCard(c)
+  scene.userData.arriving=true
   this.c=c;this.editing=editing;this.home=c.place==='home';this.static=group();c.positions??={}
   this.walls=[];this.hot=[];this.walkers=[];this.items=[];this.yaw=c.yaw||0;this.pitch=this.home?.142:.079
   this.door=[];this.sun=light(this.home);this.weather=new Weather(c,this.home)
@@ -73,6 +86,7 @@ export class World{
   scene.fog=new T.FogExp2(0xc8d7dd,this.home?.004:.0088)
   if(this.home)this.apartment()
   else this.block()
+  if(!editing)this.updateFrame=photoFrame(this)
   batch(this.static)
   const player=footballer(c.club,roleSlot(c.role),c)
   this.player=human(scene,{street:true,hero:true,identity:player.id,skin:c.skin,hair:c.hair,shirt:'#16263d',trim:'#bcfb3d',club:clubs[c.club][1],pattern:c.club,name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
@@ -99,10 +113,13 @@ export class World{
   this.walls.push([x,z,w/2,d/2,tall])
  }
  hotSpot(x,z,id,name,r=1.6){this.hot.push({x,z,id,name,r})}
- npc(x,z,i,angle=0,interact=true,look=null){
+ resident(i,interact=true,look=null){
   const serial=this.walkers.length
   const coach=interact&&i===5
-  const q=human(scene,{serial,coach,identity:interact?320+i:200+serial,look:look||localCasting(i,interact,serial),shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
+  return human(scene,{serial,coach,friend:interact,identity:interact?320+i:200+serial,look:look||localCasting(i,interact,serial),shirt:['#1f5062','#974937','#161a23','#242934','#cbbe9a','#573641'][i%6],hair:[0,3,2,1,0,2][i%6],skin:[1,0,3,1,0,1][i%6],street:true,longHair:i===1||i===4,trim:i===4?'#946e53':'#c2c5cf'})
+ }
+ npc(x,z,i,angle=0,interact=true,look=null){
+  const q=this.resident(i,interact,look),coach=interact&&i===5
   q.root.position.set(x,0,z);q.root.rotation.y=angle
   const o={q,x,z,i,friend:interact,coach}
   if(interact){
@@ -193,7 +210,16 @@ export class World{
    if(id!=='carpet')this.wall(...bounds(row),['kitchen','fridge','case','book'].includes(id))
    if(action)this.hotSpot(x,z,'item:'+i,catalog[id][0],Math.max(w,d)/2+1.36)
   }
-  if(c.guest>=0)this.npc(1.52,2.7,c.guest,-1.86)
+  if(c.guest>=0&&!this.editing){
+   const spots=[[1.52,2.7],[-1.27,2.18],[1.47,.82],[-1.57,.984],[0,.39]]
+   const [x,z]=spots.find(([x,z])=>this.can(x,z)&&hypot(c.x-x,c.z-z)>.76)||spots[0]
+   this.npc(x,z,c.guest,Math.atan2(c.x-x,c.z-z))
+  }
+  if(!this.editing){
+   this.herbs=windowGarden(this)
+   coatRack(this)
+   if(c.tabby.visiting)this.cat=catAt(this,scene)
+  }
   this.indoor=new T.PointLight(0xffd4a2,c.lamps?9:0,9);this.indoor.position.set(...(c.starter?[-.74,2.54,-.78]:[-4.95,2.35,-2.65]));scene.add(this.indoor)
   const lamp=c.home.find(r=>r[0]==='light')
   if(lamp&&c.lamps){
@@ -210,6 +236,7 @@ export class World{
   item.position.set(x,0,z)
   item.rotation.y=rotation*PI*.5
   item.updateMatrixWorld(true)
+  this.coffee.sync()
   if(this.bulb&&index===this.c.home.findIndex(r=>r[0]==='light'))this.bulb.position.set(x,1.45,z)
  }
  block(){
@@ -227,6 +254,7 @@ export class World{
   // Layered water, skyline, and the far bank.
   this.harbour=new Harbour()
   quay(this)
+  this.pier=pier(this)
   this.court=new Court(this)
   this.pools=canvasMat(128,128,q=>{
     const gradient=q.createRadialGradient(64,64,0,64,64,64)
@@ -280,12 +308,15 @@ export class World{
     this.npc(x,z,i,a)
     if(this.c.positions[i])this.walls.pop()
   })
-  this.npc(.96,-5.82,3,-.22,false,'tee')
+  this.npc(.96,-5.82,3,-.22,false,'chef')
+  this.barista=this.walkers.at(-1)
+  this.barista.staff={angle:-.22}
   for(let i=0;i<8;i++){
     this.npc(i*8-28,i%2?15.12:3.39,i%6,0,false)
     this.walkers.at(-1).dir=i%3?1:-1
   }
   roadsideStaff(this)
+  this.wharf=wharf(this)
  }
  shop(i,p){
   const x=i*14
@@ -347,7 +378,12 @@ export class World{
   this.shopInteriors.push({decor,x,z:sites[i+2][3]})
   fitOut(this,decor,x,id)
   if(id==='cafe'){
-   coffeeHouse(decor)
+   const detail=this.cafeStock={fine:group(decor),far:group(decor)}
+   coffeeHouse(decor,detail)
+   batch(detail.far)
+   combineInterior(detail.fine)
+   // Keep both versions separate from the room's shared batches.
+   detail.far.visible=detail.fine.visible=false
    this.wall(0,-4.93,7.16,.94,false)
    this.hotSpot(.38,-4.04,'cafe','Sipariş ver',1.66)
    this.wall(2.74,1.8,.71,.51,false)
@@ -382,6 +418,10 @@ export class World{
   const c=this.c
   if(this.home)return 'Evim'
   if(inMarket(c.x,c.z))return 'Kıyı 27 · Market'
+  if(c.swim)return c.swim==='sea'?'Boğaz · Yüzme':'Sedir · Havuz'
+  if(hypot(c.x-landing.x,c.z-landing.z)<4.85)return 'Bebek İskelesi'
+  if(hypot(c.x-rod.x-1.19,c.z-rod.z)<4.22)return 'Rıhtım · Saffet Reis'
+  if(hypot(c.x-table.x,c.z-table.z)<3.1)return 'Rıhtım · Sofra'
   if(c.x>62){
    if(c.z>13.4)return 'Doğu Kordonu'
    if(c.z< -20)return 'Yamaç Caddesi'
@@ -389,7 +429,6 @@ export class World{
    if(c.z<5&&c.x>=72&&c.x<114)return c.x<94?'Kıyı 27 · Benzinlik':'Sahil Oto · Servis'
    return 'Doğu Sahil Yolu'
   }
-  if(c.swim)return c.swim==='sea'?'Boğaz · Yüzme':'Sedir · Havuz'
   if(onBeach(c.x,c.z))return beachDepth(c.x,c.z)>.05?'Bebek Plajı · Sığ su':'Bebek Plajı'
   if(this.access?.near(c))return 'Bebek SK · Kartlı giriş'
   if(c.x< -62)return this.court.location(c.x,c.z)
@@ -474,7 +513,7 @@ export class World{
   let swim=this.swimming.active
   const cycling=c.riding,club=this.court?.inside(c.x,c.z)
   const indoor=club||inside(c.x,c.z)||indoors(c.x,c.z)||inMarket(c.x,c.z)||inGarage(c.x,c.z)
-  const atmosphere=this.weather.update(c,dt,this.sun,!!indoor)
+  const atmosphere=this.weather.update(this.recovery?.sky||this.pastime?.sky||c,dt,this.sun,!!indoor)
   this.snow?.start(c,this.weather.climate,atmosphere,dt)
   const snow=swim||club||this.home?0:this.snow.depth(c.x,c.z)
   // Probe just ahead of the front tyre, not on the groove it just carved.
@@ -484,7 +523,7 @@ export class World{
   const loose=grip?.loose||0
   const lightness=atmosphere.daylight*(1-.58*atmosphere.cloud),warm=1-lightness
   this.auto?.update(dt,keys,warm,atmosphere.rain)
-  if(c.driving||this.auto?.manual||this.auto?.busy||this.station)keys={}
+  if(c.driving||this.auto?.manual||this.auto?.busy||this.station||this.pastime||this.grasp.drop)keys={}
   if(this.editing){
    cam.position.set(0,16.8,3.6);cam.lookAt(0,0,0)
    const landscape=cam.aspect>1
@@ -566,6 +605,8 @@ export class World{
   root.position.set(c.x,elevation+.025+up,c.z)
   avatar.shade.position.y=.018-up
   this.bicycle?.update(actual*dt,requested>0,braking)
+  this.grasp.dress(swim||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c))
+  const umbrella=rainGear(this,atmosphere,dt)
   this.swimming.update(dt,actual,root.rotation.y,jump,atmosphere)
   if(this.cycleTrial?.active){
    const event=this.cycleTrial.step(c,dt,x0,z0)
@@ -592,9 +633,9 @@ export class World{
    this.auto.boarding=null
    root.position.set(c.x,elevation+.025,c.z)
   }
-  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(this.pose==='drink'||this.pose==='eat'||(!this.pose&&c.hand!=null))
+  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(umbrella||!!this.grasp.drop||this.pose==='drink'||this.pose==='eat'||(!this.pose&&(c.hand!=null||!!this.grasp.pick?.model)))
   const steering=!!(this.pov&&c.driving&&!this.auto?.busy)
-  this.grasp.view(holding||steering||this.station?.set.kind==='study')
+  this.grasp.view(holding||steering||this.station?.set.kind==='study'||this.pastime?.phase==='landed'||this.pastime?.arms)
   if(holding)root.rotation.y=PI-this.yaw
   this.grasp.approach(this,dt)
   if(avatar.motion){
@@ -617,6 +658,9 @@ export class World{
    if(this.gear.touch)this.gear.touch.ball.visible=this.gear.touch.shade.visible=false
   }
   this.grasp.update(this,dt,actual,scan)
+  if(this.umbrella)carryUmbrella(this,atmosphere,dt,actual)
+  this.herbs?.update()
+  this.cat?.(clock,dt,c)
   this.town?.update(dt,clock,c,lightness)
   if(this.onSwing&&this.pose==='sit'){
    // Move with the seat around its overhead pivot without changing the save position.
@@ -625,6 +669,13 @@ export class World{
    root.position.y+=1.776*(1-cos(a))
   }
   for(const o of this.walkers){
+   if(o.aboard){
+    if(o.task)o.task.root.visible=false
+    // An off-camera pedestrian may still have an open umbrella when the
+    // same rig is moved to the ferry bench, even on a later clear day.
+    if(o.umbrella?.visible)pedestrianGear(this,o,atmosphere,0,0)
+    continue
+   }
    const drift=this.snow?.active?this.snow.depth(o.x,o.z):0
    const stroll=1.14*(1-1.46*drift)
    if(o.dir){
@@ -652,7 +703,7 @@ export class World{
    // mixer for distant background characters runs at a lower rate.
    o.elapsed=(o.elapsed||0)+dt
    if(this.companion!==o&&d2>144&&o.elapsed<(d2>324?1/18:1/28))continue
-   const stride=this.companion===o?this.walkTogether(dt):o.pace||0
+   const stride=this.companion===o&&!this.pastime?.duo?this.walkTogether(dt):o.pace||0
    if(o.q.motion){
     const angle=o.q.root.rotation.y
     const look=(c.x-o.x)*cos(angle)-(c.z-o.z)*sin(angle)
@@ -673,6 +724,8 @@ export class World{
    }
    if(!o.serving&&o.jump==null&&(o.dir||o.pace!=null||o===this.companion))o.q.root.position.y=drift*.23
    const foot=o.q.animate(o.elapsed,stride,0,hop?'jump':o.pose||'',clock+o.i,hop,drift*4)
+   if(o.friend&&!this.home)idleFriend(this,o,d2,o.elapsed,atmosphere)
+   if(!this.home&&(o.umbrella||atmosphere.rain>.41))pedestrianGear(this,o,atmosphere,o.elapsed,stride)
    if(this.station&&(o.coach||o===this.companion)&&stride<.4&&d2<49)guideSet(o,this.station,o.elapsed)
    if(foot&&drift>.015&&d2<125){
     o.support=-(o.support||1)
@@ -682,7 +735,10 @@ export class World{
   }
   this.streets?.update(c,dt,warm,this.snow)
   this.snow?.finish(dt)
-  if(this.harbour)this.harbour.update(clock,lightness,atmosphere,this.weather.climate.age)
+  if(this.harbour){
+   this.harbour.update(clock,lightness,atmosphere,this.weather.climate,c,dt)
+   this.pier.align(this.harbour.ferry)
+  }
   if(this.streetLight){
    this.pools.opacity=.235*warm
    this.streetLight.position.set(4+18*Math.round((c.x-4)/18),4.47,c.z<11?5.55:16)
@@ -691,10 +747,16 @@ export class World{
   }
   if(this.shopLight){
    for(const {decor,x,z} of this.shopInteriors)decor.visible=c.z>z-9&&(c.x-x)**2+(c.z-z)**2<35*35
-   const shop=inside(c.x,c.z)
+   const shop=inside(c.x,c.z),stall=indoors(c.x,c.z)
    this.shopLight.position.set(shop?.[2]??0,2.73,(shop?.[3]??0)-4.95)
    this.shopLight.intensity=shop&&shop[0]!=='cafe'?12:4.5
-   if(c.x>70){
+   if(stall){
+    this.shopLight.position.set(stall.x-1.48*sin(stall.angle),2.57,stall.z-1.48*cos(stall.angle))
+    this.shopLight.intensity=6.7+warm*5.5
+   }else if(c.z>19&&abs(c.x-17.65)<4.7){
+    this.shopLight.position.set(17.65,2.17,24.34)
+    this.shopLight.intensity=(1.09+warm*3.88)*clamp(4.7-abs(c.x-17.65),0,1)*clamp(c.z-19,0,1)
+   }else if(c.x>70){
     const bay=c.x>94,market=!bay&&c.z< -9
     this.shopLight.position.set(bay?105:82,bay?3.76:market?2.81:3.68,bay?-10.2:market?-15.18:-1.55)
     this.shopLight.intensity=(bay?37:market?18:21)*(1+.72*warm)
@@ -718,6 +780,7 @@ export class World{
    return
   }
   if(this.editing)return
+  if(this.pastime)return this.pastime.view(this,dt)
   if(this.recovery)return recoveryView(this)
   if(this.pad)this.pad.visible=false
   if(this.station)return gymView(this)
@@ -736,7 +799,27 @@ export class World{
   if(!root.visible&&!swim)at.y=elevation+1.595+up
   if(holding)root.visible=true
   cam.position.set(c.x+this.distance*dx,max(swim?this.swimming.eye:-.15,at.y+this.distance*Math.tan(swim?max(.12,this.pitch+.17):this.pitch)),c.z+this.distance*dz)
+  if(c.swim==='sea'&&!this.pov&&cam.position.z<27.18){
+   // A line from a submerged swimmer to the normal follow camera passes
+   // through the concrete quay and the raised ladder rails. Rise and move
+   // towards open water as the rail approaches, then blend out at sea.
+   const rim=clamp((27.18-cam.position.z)/1.91,0,1)
+   const lift=rim*rim*(3-2*rim)
+   cam.position.z=max(cam.position.z,min(c.z-.876,26.52))
+   cam.position.y+=max(0,this.swimming.eye+2.41-cam.position.y)*lift
+  }
   cam.lookAt(at)
+  this.grasp.drop?.view(this)
+  if(holding&&this.grasp.pick){
+   const p=this.grasp.pick
+   const follow=this.grasp.bend||0
+   const axis=V(0,1,0),target=V(p.x,p.y,p.z)
+   const eye=V(.135,.526,-.205).applyAxisAngle(axis,root.rotation.y).add(target)
+   cam.position.lerp(eye,follow)
+   const aim=V(.129,.078,.118).applyAxisAngle(axis,root.rotation.y).add(target).sub(cam.position).normalize()
+   at.set(0,0,-1).applyQuaternion(cam.quaternion).lerp(aim,.947*follow)
+   cam.lookAt(at.add(cam.position))
+  }
   if(holding&&this.grasp.lift){
    const close=this.grasp.lift
    cam.position.x-=dx*.136*close

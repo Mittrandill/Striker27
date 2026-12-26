@@ -128,6 +128,12 @@ function sculpt(mesh,head,bones,a){
   }
   // Civilian collars lie higher than the crew neck of a football shirt.
   // Extend the lower rings under the shirt without moving the jaw.
+  if(a.street){
+   const low=1-band(-.097,-.054,y)
+   v.x-=.026*low
+   v.y+=.003*low
+   v.z*=1+.13*low
+  }
   if(!a.npc&&(a.base==='suit'||a.base==='coat')){
    const throat=(1-band(-.05,.005,y))*(1-band(.057,.08,edge))
    v.x-=throat*(a.base==='suit'?.036:.019)

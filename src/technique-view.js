@@ -10,11 +10,11 @@ const grasps=[1,-1].map(s=>{
  const z=new T.Vector3(.53,-s*.71,0).normalize()
  return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z))
 })
-function holdEdge(o,panel,s,gesture){
+export function holdEdge(o,panel,s,gesture,edge=.267){
  const b=o.bones,side=s===1?'L':'R',palm=b[side+'Hand'],fore=b[side+'Forearm']
  // Four fingers support the back. The thumb reaches around the short
  // edge and touches the screen, clear of the moving magnets.
- point.set(-s*.267,-.116,-.006)
+ point.set(-s*edge,-Math.min(.116,edge*.43),-.006)
  o.reach(b[side+'UpperArm'],fore,palm,s,panel.localToWorld(point),1,0,.17,.61)
  o.wrist(s,-s*.42,.52,.81,1,.22,.12)
  rotation.copy(o.root.quaternion).multiply(panel.quaternion).multiply(grasps[s===1?0:1])
@@ -71,7 +71,7 @@ function printIssue(g,issue){
  pitch(g,1024,610)
  g.restore();g.fillStyle='#183b38';g.fillText('Pas rotanı seç.',835,903)
 }
-function tablet(root,issue){
+export function tablet(root,issue){
  const panel=group(root)
  let paper
  if(issue){
@@ -116,8 +116,20 @@ function tablet(root,issue){
 // The board moves with the player's breathing. Resolve both wrists in
 // board coordinates so the gesture remains aligned after a change of yaw.
 export function studyView(world,w){
- const o=world.player,{root,bones:b}=o
+ const o=world.player,{root}=o
  const kit=w.issue?(world.gear.issue??=tablet(root,w.issue)):(world.gear.tablet??=tablet(root))
+ studyPose(o,w,kit)
+ const {panel}=kit
+ const distance=Math.max(.475,.506/cam.aspect)
+ const offset=cam.aspect>1.42&&innerWidth>985?.094:0
+ cam.position.copy(panel.localToWorld(point.set(0,0,distance)))
+ cam.up.set(0,1,0).applyQuaternion(panel.getWorldQuaternion(rotation))
+ cam.lookAt(panel.localToWorld(point.set(offset,cam.aspect<.72?-.156:offset?-.015:-.067,0)))
+ cam.up.set(0,1,0)
+}
+
+export function studyPose(o,w,kit){
+ const {root,bones:b}=o
  if(w.issue&&kit.edition!==w.issue.n){
   printIssue(kit.paper.map.image.getContext('2d'),w.issue)
   kit.paper.map.needsUpdate=true;kit.edition=w.issue.n
@@ -150,17 +162,15 @@ export function studyView(world,w){
   holdEdge(o,panel,1,0)
   holdEdge(o,panel,-1,gesture)
  }
- const distance=Math.max(.475,.506/cam.aspect)
- const offset=cam.aspect>1.42&&innerWidth>985?.094:0
- cam.position.copy(panel.localToWorld(point.set(0,0,distance)))
- cam.up.set(0,1,0).applyQuaternion(panel.getWorldQuaternion(rotation))
- cam.lookAt(panel.localToWorld(point.set(offset,cam.aspect<.72?-.156:offset?-.015:-.067,0)))
- cam.up.set(0,1,0)
 }
 
 export function jugglingView(world,w){
- const o=world.player,{root,bones:b}=o
+ const o=world.player,{root}=o
  const prop=world.gear.touch??={ball:ball(root,0,.11,.34,.11),shade:blob(root,0,.01,.34,.34,.23,.7)}
+ jugglePose(o,w,prop)
+}
+export function jugglePose(o,w,prop){
+ const {bones:b}=o
  const t=w.phase==='flight'?clamp(4.905*w.time/(w.vy+9.81*w.time),0,1):0
  const x=w.side*.134*cos(t*PI),z=.348+sin(t*PI)*.074
  prop.ball.visible=prop.shade.visible=true

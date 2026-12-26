@@ -1,6 +1,7 @@
 import {T,group,box,ell,cyl,beam,blob,flat,mat,label,poster,tex,glow,batch,PI,tau,sin,cos,random} from './engine.js'
 import {catalog,colors} from './data.js'
 import {spinBike,weightBench} from './gym-equipment.js'
+import {pillow,quilt} from './linen.js'
 import {rug,worktop,breakfastBar,ironCot,compactKitchen} from './interior-details.js'
 const metal='#26292b',wood='#95603d',white='#efe7d7',gold='#b48d4f'
 export {palm as plant} from './foliage.js'
@@ -147,11 +148,9 @@ export function furniture(p,row,c,editing=false){
  case 'plant':case 'cactus':plant(q,0,0,id==='plant'?1:.61);break
  case 'bed':
   B(2.07,.32,2.39,0,.22,0,wood,.06);B(2.12,1.1,.162,0,.56,-1.16,cc,.06)
-  B(2.04,.29,2.24,0,.5,.05,white,.086);B(2.12,.19,1.71,0,.623,.39,cc,.08)
-  B(2.12,.075,.46,0,.72,.85,'#bfa082')
-  for(let j=-10;j<=10;j++)B(.055,.024,.472,j*.095,.75,.85,'#c3a78b',.011)
-  for(const s of [-1,1])B(.66,.19,.46,s*.43,.83,-.46,'#e4c294',.097).rotation.x=.44
-  for(const s of [-1,1])B(.87,.204,.54,s*.49,.72,-.773,white,.1).rotation.x=.13
+  B(2.04,.29,2.24,0,.5,.05,white,.086)
+  for(const s of [-1,1])pillow(q,s*.49,.737,-.773,true)
+  quilt(q,cc,true)
   break
  case 'book':case 'case':
   B(w,2,.05,0,1,-d/2,cc,0)

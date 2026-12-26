@@ -280,14 +280,6 @@ function livedIn(p,c,x,z){
   beam(kitchen,[u,1.693,.067],[u,1.503,.067],.012,metal)
   ell(kitchen,.042,.066,.023,u,1.461,.068,metal,9)
  }
- const pot=.612
- cyl(p,.088,.061,.116,pot,.919,-z+.063,'#b86b49')
- cyl(p,.094,.093,.031,pot,.98,-z+.063,'#d78652')
- for(let j=0;j<18;j++){
-  const a=j*2.398
-  const leaf=ell(p,.029,.084,.037,pot+.068*sin(a),1.023+.092*random(j),-z+.064+.052*cos(a),j%2?'#6a8836':'#3d591e',7)
-  leaf.rotation.z=-sin(a)*.92
- }
  // The scarf stays with the room. Its colours follow the active club.
  const hall=group(p,0,0,z)
  hall.rotation.y=PI

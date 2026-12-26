@@ -247,14 +247,76 @@ function hiss(f,v,d,t,out=bus,attack=.004){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  src.connect(filter);filter.connect(g);src.start(t,Math.random());src.stop(t+d)
 }
+// A single wave: a low body, a short foam crest and individual bubbles
+// as the water draws back. Leave actual quiet between neighbouring waves.
+export function breakingWater(context,random=Math.random){
+ const rate=context.sampleRate,n=Math.round(rate*3.38),buffer=context.createBuffer(2,n,rate)
+ const slow=1-Math.exp(-2*Math.PI*87/rate)
+ const mid=1-Math.exp(-2*Math.PI*623/rate)
+ const fast=1-Math.exp(-2*Math.PI*2140/rate)
+ const pulse=(d,w)=>1/(1+(d/w)**2)
+ const spread=.16+.41*random()
+ for(let j=0;j<2;j++){
+  const data=buffer.getChannelData(j),edge=.79+j*spread
+  let low=0,core=0,top=0,air=0
+  for(let i=0;i<n;i++){
+   const r=random()*2-1,t=i/rate,d=t-edge
+   low+=slow*(r-low)
+   core+=mid*(r-core)
+   top+=fast*(r-top)
+   air+=.00076*(r-air)
+   const body=pulse(d,.36)+.54*pulse(d-.97,.43)
+   const foam=pulse(d-.29,.48)+.42*pulse(d-.77,.25)
+   const env=Math.min(1,t*3,(n-1-i)/(.66*rate))*(1+4*air)
+   data[i]=env*(body*(core-low)*.489+foam*(top-core)*.17)
+  }
+  for(let i=0;i<156;i++){
+   const at=Math.floor(rate*(edge+.09+1.333*random()**1.74))
+   const step=2*Math.PI/rate*(320+random()**2*1270),level=.018+.149*random()**2
+   const duration=Math.floor(rate*(.015+.078*random()))
+   for(let k=0;k<duration;k++){
+    const u=k/duration
+    data[at+k]+=Math.sin(step*k*(1+.42*u))*level*Math.min(1,19*u)*(1-u)**3
+   }
+  }
+ }
+ return buffer
+}
+let sea,nextWave=0,lastWave=-1
+export function waterfront(distance,wind,speed,crest){
+ if(!ctx||ctx.currentTime-lastWave<.131)return
+ const now=ctx.currentTime
+ lastWave=now
+ const strength=Math.max(0,1-distance/15)**2
+ if(!strength||inStadium(mode)||document.hidden){
+  if(sea?.audible){
+   sea.out.gain.setTargetAtTime(0,now,.19)
+   sea.audible=false
+  }
+  return
+ }
+ sea??={out:gain(bus,0),sample:breakingWater(ctx)}
+ sea.audible=true
+ const moving=Math.min(1,speed/4.9)
+ const level=strength*(.124+wind*.049+moving*.031)
+ sea.out.gain.setTargetAtTime(level,now,.265)
+ if(now<nextWave||crest<-.011&&now<nextWave+.925&&!moving)return
+ const src=ctx.createBufferSource(),pan=ctx.createStereoPanner()
+ pan.pan.value=(Math.random()-.5)*.93
+ src.buffer=sea.sample
+ src.playbackRate.value=.858+Math.random()*.36+moving*.14
+ src.connect(pan);pan.connect(sea.out);src.start()
+ nextWave=now+2.62+Math.random()*1.39-moving*1.346
+}
+
 let lastAir=-1
-export function windNoise(wind,rain,inside=false){
+export function windNoise(wind,rain,inside=false,canopy=0){
  if(!ctx||ctx.currentTime-lastAir<.18)return
  lastAir=ctx.currentTime
  const attenuation=inStadium(mode)?0:inside?.16:1
  gusts.gain.setTargetAtTime(wind*.195*attenuation,lastAir,.38)
- rainFilter.frequency.setTargetAtTime(inside?720:1850,lastAir,.23)
- showers.gain.setTargetAtTime(attenuation?rain*.19*(inside?.32:1):0,lastAir,.42)
+ rainFilter.frequency.setTargetAtTime(inside?720:1850-860*canopy,lastAir,.23)
+ showers.gain.setTargetAtTime(attenuation?rain*.19*(inside?.32:1-.35*canopy):0,lastAir,.42)
 }
 let motor
 // A six-cylinder four-stroke fires three times per revolution. A second
@@ -384,8 +446,111 @@ export function sound(k,contact){
  if(k==='gear'){tone(102,.054,.098,t,56,'triangle');hiss(370,.072,.102,t)}
  if(k==='ignition'){hiss(366,.078,.37,t);tone(49,.12,.54,t,112,'triangle',bus,.19)}
  if(k==='crash'){hiss(320,.64,.29,t);hiss(3500,.23,.37,t+.026);tone(105,.32,.29,t,28,'triangle')}
- if(k==='sip')hiss(1450,.13,.44,t)
+ if(k==='sip'){hiss(1130,.092,.38,t);hiss(525,.071,.24,t+.193)}
+ if(k==='cloth'||k==='paper'){
+  const paper=k==='paper',rate=.87+.22*Math.random()
+  const band=(paper?1350:608)*rate,span=paper?.273:.426
+  hiss(band*.67,paper?.044:.052,span,t,bus,.083)
+  hiss(band*1.46,paper?.043:.029,span*.536,t+.054,bus,.042)
+  if(paper){
+   hiss(2475,.021,.068,t+.011)
+   hiss(739,.056,.098,t+.167)
+   hiss(348,.067,.084,t+.193)
+  }else hiss(514,.034,.216,t+.198,bus,.059)
+ }
+ if(k==='tap'){
+  tone(233,.026,.046,t,162,'sine')
+  hiss(1475,.023,.026,t+.004)
+ }
+ if(k==='duvet'){
+  hiss(508,.056,.54,t,bus,.138);hiss(956,.039,.384,t+.113,bus,.076)
+ }
+ if(k==='toss')hiss(680,.037,.28,t,bus,.045)
+ if(k==='punch'){
+  hiss(1233,.052,.042,t);tone(249,.061,.072,t,76,'triangle')
+  tone(929,.026,.173,t+.041,1109)
+  hiss(541,.027,.112,t+.163);tone(168,.041,.093,t+.185,66,'triangle')
+ }
+ if(k==='gull'){
+  tone(1057,.016,.108,t,1690)
+  tone(1620,.02,.357,t+.089,842)
+  hiss(1756,.036,.32,t,bus,.049)
+ }
+ if(k==='ferry'){
+  tone(109,.052,1.08,t,108,'triangle',bus,.091)
+  tone(163,.04,1.14,t+.018,162,'triangle',bus,.083)
+  hiss(249,.024,.911,t,bus,.141)
+ }
+ if(k==='alarm')for(let j=0;j<5;j++){
+  const at=t+j*.119
+  hiss(1520,.019,.051,at)
+  tone(812,.024,.202,at,806)
+  tone(1841,.013,.147,at,1824)
+ }
+ if(k==='crust'||k==='apple'){
+  const crisp=k==='apple'
+  hiss(crisp?875:514,.079,.189,t)
+  for(let i=0;i<11;i++){
+   const s=i/11
+   hiss((crisp?1754:987)+Math.random()*1080,.039*(1-.58*s),.042,t+.192*s*s,bus,.003)
+  }
+ }
  const out=bus
+ if(k==='valve'){
+  tone(186,.051,.061,t,92,'triangle',out);hiss(1088,.082,.044,t,out)
+ }
+ if(k==='percolate'||k==='trickle'||k==='froth'){
+  const milk=k==='froth',tap=k==='trickle'
+  hiss(milk?1710:tap?1072:731,milk?.067:.043,.38,t,out,.049)
+  if(!milk)for(let i=0;i<6;i++){
+   const pitch=357+Math.random()*342
+   tone(pitch,.012,.033,t+Math.random()*.24,pitch*1.63,'sine',out)
+  }
+  if(!tap)hiss(217,.038,.319,t,out,.058)
+ }
+ if(k==='shutter'){
+  hiss(1610,.102,.047,t,out);tone(339,.044,.049,t,128,'triangle',out)
+  hiss(832,.091,.073,t+.067,out);tone(166,.051,.074,t+.06,71,'triangle',out)
+ }
+ if(k==='cast'){
+  hiss(640,.094,.39,t,out,.086);hiss(1810,.061,.22,t+.072,out,.066)
+  for(let i=0;i<7;i++)hiss(1400-82*i,.049-.004*i,.037,t+.12+i*.044,out)
+ }
+ if(k==='windReel'){
+  hiss(980,.057,.05,t,out);tone(348,.014,.027,t,182,'triangle',out)
+  hiss(1790,.031,.037,t+.025,out)
+ }
+ if(k==='line')hiss(2370,.063,.09,t,out)
+ if(k==='float'||k==='nibble'||k==='pluck'||k==='pour'){
+  const a=k==='nibble'?.39:k==='pour'?.51:1,span=k==='pour'?1.06:.29
+  hiss(612,.124*a,span,t,out,.019);hiss(1644,.09*a,span,t+.017,out)
+  for(let j=0;j<(k==='pour'?16:6);j++){
+   const hz=204+Math.random()*510,at=t+Math.random()*span*.69
+   tone(hz,.021*a,.062,at,hz*1.72,'sine',out)
+  }
+  if(k==='pluck'){tone(900,.05,.22,t,688,'triangle',out);hiss(680,.148,.38,t+.039,out)}
+ }
+ if(k==='sear'){
+  const power=.68+.23*Math.random()
+  hiss(1240,.082*power,.48,t,out,.067)
+  for(let i=0;i<7;i++)hiss(680+Math.random()*1990,.051*power,.046,t+.213*Math.random(),out)
+ }
+ if(k==='purr'){
+  for(let j=0;j<35;j++){
+   const age=j*.038
+   const gain=.066*Math.sin(Math.PI*(j+1)/36)*(.82+.18*Math.sin(5*age))
+   hiss(146+11*Math.sin(j*.24),gain,.067,t+age,out,.016)
+  }
+ }
+ if(k==='kibble')for(let j=0;j<18;j++)hiss(680+Math.random()*1610,.057,.045,t+Math.random()*.871,out,.012)
+ if(k==='paperCup'){
+  hiss(1370,.067,.067,t,out);tone(295,.05,.096,t,126,'sine',out)
+  hiss(765,.046,.085,t+.074,out)
+ }
+ if(k==='plate'){
+  tone(1210,.021,.21,t,1168,'sine',out);tone(1460,.016,.122,t+.065,1395,'sine',out)
+  hiss(573,.115,.152,t,out)
+ }
  if(k==='wipe')hiss(660,.048,.27,t,out)
  if(k==='kick'){tone(176,.145,.18,t,65,'sine',out);hiss(850,.13,.08,t,out)}
  if(k==='touch'){tone(139,.026,.06,t,68,'sine',out);hiss(620,.023,.038,t,out)}
@@ -420,6 +585,9 @@ export function music(zone){
   mode=zone;next=t+1
   const stadium=inStadium(zone)
   amb.gain.setTargetAtTime(stadium?0:zone==='street'?.064:.013,t,.055)
+  if(sea&&zone!=='street'){
+   sea.out.gain.setTargetAtTime(0,t,.121);sea.audible=false
+  }
   stadiumMode(zone,t,previous)
   bg.gain.setTargetAtTime(stadium?0:musicLevel,t,.07)
   if(stadium){gusts.gain.setTargetAtTime(0,t,.05);showers.gain.setTargetAtTime(0,t,.05)}

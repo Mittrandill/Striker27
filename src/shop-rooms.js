@@ -87,7 +87,6 @@ function bedrooms(p,wall){
 }
 function cafe(p,wall){
  const oak=finish('walnut','#f4c293'),tile=finish('ceramic','#4f8e80',2.7,1)
- const copper=finish('bronze','#cd9554')
  box(p,7.15,2.84,.083,0,1.45,-7.35,tile)
  clad(p,7,.96,.538,0,.48,-7.023,oak)
  wall(0,-7.02,7,.54,false)
@@ -96,11 +95,6 @@ function cafe(p,wall){
    const x=s*2.14,y=1.37+j*.59
    clad(p,2.7,.058,.363,x,y,-7.09,oak)
    box(p,2.67,.021,.033,x,y-.031,-6.944,flat('#ffc17d',2))
-   for(let k=0;k<8;k++){
-    const a=x-.97+.281*k,h=.22+.11*((j+k)%3)
-    cyl(p,.092,.09,h,a,y+.031+h/2,-7.055,[coal,'#864227','#e7c393','#306958'][(j+k)%4],10)
-    cyl(p,.095,.095,.031,a,y+h+.05,-7.055,copper,10)
-   }
   }
   clad(p,.14,2.91,3.284,s*3.704,1.455,-5.686,finish('clapboard','#25443b'))
   wall(s*3.704,-5.686,.14,3.284)
@@ -108,16 +102,6 @@ function cafe(p,wall){
   box(p,2.97,1.32,.11,5.21*s,.67,-7.243,tile)
   floor(p,2.98,3.16,5.23*s,.022,-5.64,finish('ceramic','#dab786'))
   ring(p,5.23*s,-5.38,.55,2.735)
- }
- // Espresso machine, brass group heads, black portafilter handles and cups.
- box(p,1.41,.63,.61,0,1.293,-6.934,coal,.054)
- box(p,1.385,.213,.29,0,1.498,-6.596,copper)
- box(p,1.36,.057,.345,0,1.015,-6.561,copper)
- for(let i=-1;i<=1;i++){
-  const x=i*.39
-  cyl(p,.066,.073,.098,x,1.356,-6.505,coal)
-  beam(p,[x,1.34,-6.47],[x+.113,1.34,-6.275],.023,coal)
-  cyl(p,.065,.045,.1,x,1.101,-6.529,paper)
  }
 }
 function tunnel(p,wall){

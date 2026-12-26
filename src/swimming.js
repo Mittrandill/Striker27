@@ -3,6 +3,8 @@ import {onBeach,beachDepth,sandHeight,shore,waveHeight,poolLevel,seaLevel,swimBo
 import {sound} from './audio.js'
 import {extension} from './lots.js'
 import {launch} from './open-water.js'
+import {landing} from './voyage.js'
+import {dampness} from './rain-kit.js'
 
 // Keep the pool obstacles in the routing grid. Entering the water switches
 // the swimmer to the inside of the coping without opening a path for NPCs.
@@ -14,7 +16,7 @@ export function quay(world){
  const q=group(world.static),iron='#263336',steel=finish('polished','#c4d0ce')
  for(const [x,w] of [[-61.25,7.5],[20,95]])box(q,w,1.47,.38,x,-.74,25.61,finish('masonry','#9b917e',w*.48,1))
  for(let x=-65;x<=65;x+=2.5){
-  if(x>=-57.5&&x< -27.5)continue
+  if(x>=-57.5&&x< -27.5||x<=landing.x&&landing.x<x+2.5)continue
   const gap=seaLadders.includes(x)
   if(!gap)cyl(q,.047,.06,1.1,x,.53,25.75,iron)
   const a=x+(gap?.77:0),b=x+2.5-(seaLadders.includes(x+2.5)?.77:0)
@@ -32,7 +34,8 @@ export function quay(world){
   for(let j=0;j<5;j++)box(q,1.46,.066,.22,x,-.05-j*.29,26.19,steel)
   mesh(q,new T.TorusGeometry(.31,.078,7,26),'#e25726',x+1.56,.69,25.6)
   for(const s of [-1,1])for(const k of [-1,1])box(q,.16,.083,.16,x+1.56+s*.22,.69+k*.22,25.6,'#fff4da').rotation.z=s*k*PI/4
-  label(q,'YÜZME',1.26,.31,x-1.58,.76,25.69,'#194958','#fff7cf',PI)
+  box(q,1.3,.343,.054,x-1.58,.76,25.75,steel)
+  for(const side of [-1,1])label(q,'YÜZME',1.26,.31,x-1.58,.76,25.75+.03*side,'#194958','#fff7cf',side<0?PI:0)
  }
  const floats=new T.InstancedMesh(new T.SphereGeometry(.18,9,6),flat('#ffc053'),41)
  const m=new T.Matrix4()
@@ -52,18 +55,16 @@ export function quay(world){
 }
 
 function clothes(avatar){
- const layers=[]
- avatar.actor?.traverse(o=>{
-  if(o.isMesh&&o.material.name.endsWith('_body')){
-   const mat=o.material
-   layers.push({mat,dry:mat.color.clone(),rough:mat.roughness})
-  }
- })
+ const dry=new WeakMap()
  return wet=>{
-  for(const {mat,dry,rough} of layers){
-   mat.color.copy(dry).multiplyScalar(1-.47*wet)
-   mat.roughness=rough*(1-.54*wet)
-  }
+  avatar.actor?.traverse(o=>{
+   if(!o.isMesh||o.userData.shelved||!o.material.name.endsWith('_body'))return
+   const mat=o.material
+   if(!dry.has(mat))dry.set(mat,{color:mat.color.clone(),rough:mat.roughness})
+   const base=dry.get(mat)
+   mat.color.copy(base.color).multiplyScalar(1-.47*wet)
+   mat.roughness=base.rough*(1-.54*wet)
+  })
  }
 }
 
@@ -249,10 +250,13 @@ export class Swimming{
    c.wetness=1
   }else{
    this.drive*=Math.exp(-dt*8)
-   c.wetness=max(0,(c.wetness||0)-dt*(.014+.011*atmosphere.daylight))
+   c.wetness=dampness(c.wetness,dt,atmosphere.daylight,w.exposure||0,w.umbrella?.cover,w.grasp.outfit==='rain')
   }
   this.spray?.step(dt)
-  if(this.lastWet!==c.wetness)this.clothes(this.lastWet=c.wetness)
+  if(this.lastWet!==c.wetness||this.lastLayer!==w.grasp.outfit){
+   this.lastLayer=w.grasp.outfit
+   this.clothes(this.lastWet=c.wetness||0)
+  }
  }
  footprint(dt,angle,step,side){
   const w=this.world,c=w.c

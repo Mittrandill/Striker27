@@ -54,12 +54,14 @@ export class Climate{
   if(Number.isFinite(c.snowCover))this.cover=Math.max(0,Math.min(1,c.snowCover))
  }
  reset(c){
-  this.now=forecast(c)
+  this.current=forecast(c)
+  this.now={...this.current}
   this.wet=this.now.rain
   this.cover=this.now.snow
  }
  update(c,dt){
   const f=forecast(c),v=this.now
+  this.current=f
   this.age+=dt
   for(const k of channels)v[k]+=(f[k]-v[k])*(1-Math.exp(-dt*.59))
   v.phase=f.phase

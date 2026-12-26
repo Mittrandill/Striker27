@@ -1,26 +1,13 @@
 import {glassPane} from './surfaces.js'
-import {T,PI,mesh,canvasMat,tex,floor,poster,flat,finish,group,box,ell,beam,cyl,glow,batch,blob,random,sin,cos,label} from './engine.js'
+import {T,PI,mesh,canvasMat,tex,floor,poster,flat,finish,group,box,ell,beam,cyl,glow,batch,blob,sin,cos,label} from './engine.js'
 import {colors} from './data.js'
 import {palm,shrub} from './foliage.js'
+import {pastryCase} from './bakery.js'
+import {coffeeArt} from './coffee-art.js'
+import {coffeeShelf,tulips} from './coffee-shelf.js'
+import {espressoMachine} from './espresso-machine.js'
 
 const coal='#1b2221',brass='#d1a564',milk='#f0e1c6'
-function cup(q,x,y,z,drink=true){
- const china=finish('enamel',milk)
- cyl(q,.096,.063,.018,x,y+.009,z,china,20)
- cyl(q,.053,.039,.085,x,y+.059,z,china,20)
- cyl(q,.046,.045,.003,x,y+.103,z,drink?'#623617':'#cec3a4',20)
- const ear=new T.Mesh(new T.TorusGeometry(.026,.006,5,12),china)
- ear.position.set(x+.051,y+.065,z);q.add(ear)
-}
-function flower(q,x,y,z){
- const vase=finish('enamel','#384e40')
- cyl(q,.056,.07,.143,x,y+.073,z,vase,16)
- for(let j=0;j<6;j++){
-  const v=[x+.083*sin(j),y+.214+.093*random(j),z+.076*cos(j)]
-  beam(q,[x,y+.122,z],v,.004,'#315233',5)
-  ell(q,.033,.043,.033,...v,j%2?'#c95a46':'#f4ce89',7)
- }
-}
 function menuBoard(p,x,z){
  const q=group(p,x,0,z)
  q.rotation.y=-.35
@@ -65,7 +52,7 @@ function canopy(p,s){
  }
  batch(q)
 }
-function bistro(p,x,z){
+function bistro(p,x,z,detail,far){
  const q=group(p,x,0,z),m=finish('bronze','#625743'),top=finish('walnut','#f8dfc7')
  cyl(q,.566,.566,.054,0,.746,0,top,40)
  cyl(q,.57,.562,.014,0,.717,0,finish('bronze',brass),40)
@@ -85,10 +72,12 @@ function bistro(p,x,z){
   blob(chair,0,.019,0,.98,.89,.69)
  }
  blob(q,0,.021,0,1.67,1.57,.85)
- cup(q,.325,.773,.027);flower(q,-.069,.773,-.035)
+ tulips(detail,x+.014,.773,z+.213,x+z,far)
  batch(q,true)
 }
-export function coffeeHouse(p){
+export function coffeeHouse(p,{fine,far}){
+ coffeeShelf(fine,far,p)
+ espressoMachine(fine,far,p)
  const q=group(p),m=finish('bronze',brass),g=finish('enamel','#103d31')
  const glowLine=flat('#ffcc83',2.2)
  for(const s of [-1,1]){
@@ -114,7 +103,7 @@ export function coffeeHouse(p){
    for(let k=0;k<4;k++)shrub(q,center+(k-1.5)*.33,.36,.32,.178,.24,30,j*17+k*7,true)
   }
   palm(q,s*1.62,.89,1.07)
-  for(const z of [2.1,-2.19,-5.31])bistro(q,s*5,z)
+  for(const z of [2.1,-2.19,-5.31])bistro(q,s*5,z,fine,far)
   const lamp=group(q,.84*s,2.984,.481)
   beam(lamp,[0,0,-.42],[0,.08,0],.029,m)
   cyl(lamp,.069,.165,.106,0,.035,0,m,24)
@@ -148,24 +137,19 @@ export function coffeeHouse(p){
  const glass=glassPane({color:0xcde9f2,transparent:true,opacity:.15,metalness:.7,roughness:.08,depthWrite:false})
  box(cabinet,1.83,.58,.656,0,.285,0,glass).castShadow=false
  for(const s of [-1,1])for(const a of [-1,1])box(cabinet,.022,.58,.023,.907*s,.279,.317*a,m)
+ for(let j=0;j<3;j++)box(cabinet,1.86,.027,.67,0,j*.281,0,j===1?m:finish('walnut'))
+ pastryCase(group(q,2.303,1.14,-4.96))
+ const {wrapper}=coffeeArt()
  for(let j=0;j<3;j++){
-  box(cabinet,1.86,.027,.67,0,j*.281,0,j===1?m:finish('walnut'))
-  if(j<2)for(let i=0;i<6;i++){
-   const x=(i-2.5)*.28
-   for(let k=0;k<3;k++){
-    const y=.069+j*.281,z=.148-k*.139
-    ell(cabinet,.124,.059,.065,x,y,z,j?'#bb642e':'#dda055',10)
-    for(const f of [-1,0,1])ell(cabinet,.027,.048,.063,x+f*.057,y+.014,z,'#f4c17d',7).rotation.z=f*.32
-   }
+  const x=.71+j*.19,z=.048+.04*sin(j*3.6)
+  for(let i=0;i<4-j;i++){
+   cyl(bar,.053,.043,.123,x,1.182+.021*i,z,milk,32)
+   cyl(bar,.055,.055,.009,x,1.246+.021*i,z,'#ffedc2',32)
   }
+  cyl(bar,.049,.049,.002,x,1.248+.021*(3-j),z,'#855a3e',32)
+  mesh(bar,new T.CylinderGeometry(.052,.047,.071,32,1,true),wrapper,x,1.175,z).rotation.y=.24*j
  }
- for(let j=0;j<5;j++){
-  const x=.24+j*.198
-  cyl(bar,.053,.046,.122,x,1.19,.179,milk,16)
-  cyl(bar,.055,.056,.021,x,1.254,.179,'#413024',16)
-  cyl(bar,.054,.051,.061,x,1.186,.179,'#285143',16)
- }
- flower(bar,-1.61,1.12,.13)
+ tulips(fine,-1.61,1.12,-4.84,2,far)
  for(const x of [-2.76,-2.32]){
    cyl(bar,.176,.17,.362,x,1.31,0,finish('enamel',x<-2.5?coal:milk),22)
    cyl(bar,.18,.18,.049,x,1.513,0,m,22)

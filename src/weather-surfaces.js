@@ -11,10 +11,11 @@ export function setAtmosphere(v,climate,indoors){
 export function exposedSurface(m,kind,quality){
  if(!['stone','plaza','road','lawn','tiles','highland'].includes(kind))return
  const compile=m.onBeforeCompile
+ const reflective=['stone','plaza','road'].includes(kind)
  const response=kind==='road'?.62:kind==='tiles'?.94:kind==='lawn'?1:.86
  m.onBeforeCompile=shader=>{
   compile(shader)
-  shader.uniforms.air=air;shader.uniforms.weather=water;shader.uniforms.catchment={value:response}
+  shader.uniforms.air=air;shader.uniforms.weather=water;shader.uniforms.catchment={value:response};shader.uniforms.reflection={value:reflective&&quality?1:0}
   shader.vertexShader='varying vec3 worldPoint; varying float facing;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    mat4 surfaceModel=modelMatrix;
@@ -26,7 +27,7 @@ export function exposedSurface(m,kind,quality){
   `)
   shader.fragmentShader=`
    uniform vec4 weather,air;
-   uniform float catchment;
+   uniform float catchment,reflection;
    varying vec3 worldPoint;
    varying float facing;
   `+shader.fragmentShader.replace('#include <color_fragment>',`
@@ -44,12 +45,17 @@ export function exposedSurface(m,kind,quality){
     flake=smoothstep(.025,.34,snow*catchment-(.38*waves+.135*grain));
     diffuseColor.rgb*=1.-.29*wet;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.84,.92)*(.93+stain*.16),flake);
-    diffuseColor.rgb+=vec3(.075,.119,.151)*puddle*(.2+.8*weather.w);
+    diffuseColor.rgb+=vec3(.075,.119,.151)*puddle*(.2+.8*weather.w)*(1.-reflection*.68);
    }
   `)
   if(quality)shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
    roughnessFactor=mix(mix(roughnessFactor,max(.19,roughnessFactor*.58-.31*puddle),wet),.92,flake);
+  `).replace('#include <opaque_fragment>',`
+   #include <opaque_fragment>
+   // These materials are opaque. The post pass reads only this coverage.
+   float skin=clamp(.18*wet+.95*puddle,0.,1.)*(1.-flake);
+   gl_FragColor.a=1.-reflection*skin;
   `)
  }
 }

@@ -2,44 +2,7 @@ import {jumpDuration} from './stride.js'
 import {followPath} from './pedestrians.js'
 import {T,group,box,ell,cyl,beam,blob,batch,finish,PI,hypot,cos,sin,random,min,max,arc} from './engine.js'
 
-function tabby(t){
- const p=group(t.root,-5.64,0,-16.28)
- p.userData.moving=true
- const coat='#d78642',bib='#f7dfbd',stripe='#925027'
- const tail=group(p,0,.256,-.224)
- beam(tail,[0,0,0],[0,.259,-.086],.024,coat)
- beam(tail,[0,.255,-.085],[.075,.331,-.096],.021,bib)
- ell(p,.097,.122,.252,0,.212,0,coat)
- ell(p,.085,.114,.108,0,.236,.14,bib)
- for(let j=-2;j<=2;j++)ell(p,.091,.091,.021,0,.252,j*.061,stripe,7)
- const head=group(p,0,.352,.197)
- ell(head,.106,.095,.101,0,0,0,coat)
- ell(head,.065,.049,.043,0,-.026,.073,bib)
- ell(head,.015,.011,.013,0,-.004,.115,stripe)
- for(const s of [-1,1]){
-  cyl(head,.003,.046,.106,.065*s,.082,-.017,coat,4).rotation.z=-s*.245
-  ell(head,.012,.015,.01,.042*s,.018,.092,'#142211')
-  for(const d of [-1,1]){
-   cyl(p,.038,.028,.162,.051*s,.107,.142*d,coat,7)
-   ell(p,.031,.028,.049,.051*s,.029,.149*d,bib,7)
-  }
- }
- blob(p,0,.015,0,.59,.928,.77);batch(p,true)
- t.world.hotSpot(p.position.x,p.position.z,'cat','Tarçın’ı sev',1.83)
- return (time,dt,c)=>{
-  const dx=c.x-p.position.x,dz=c.z-p.position.z,dist=hypot(dx,dz)
-  p.visible=dist<24
-  const pose=t.world.recovery,pet=pose?.id==='cat'
-  const yaw=pet?pose.yaw+PI:Math.atan2(dx,dz)
-  // Turn with the player instead of twisting the neck all the way around.
-  if(pet)p.rotation.y=yaw
-  else if(dist<3)p.rotation.y+=arc(p.rotation.y,yaw)*(1-Math.exp(-dt*5.4))
-  head.rotation.y=pet?.13*sin(14*pose.progress):dist<3?max(-.84,min(.84,arc(p.rotation.y,yaw))):sin(time*.82)*.5
-  head.rotation.x=pet?-.36+.14*sin(27*pose.progress):dist<3?-.29:.04
-  head.position.y=.352+(pet?.015*sin(27*pose.progress):0)
-  tail.rotation.z=(pet?.79:.44)*sin(time*(pet?6:1.94))
- }
-}
+import {catAt} from './cat-view.js'
 function dove(t,j){
  const p=group(t.root),tone=['#857977','#565c60','#ede6d8','#6a7686'][j%4]
  p.userData.moving=true
@@ -104,7 +67,7 @@ export function residents(t){
   }
   return {q,o,path,j:1,rest:i*.28,rate:i===4?3.76:i===7?3.09:.89+.36*random(i)}
  })
- const cat=tabby(t),doves=Array.from({length:9},(_,i)=>dove(t,i))
+ const cat=catAt(t.world,t.root),doves=Array.from({length:9},(_,i)=>dove(t,i))
  return (dt,time,c)=>{
   cat(time,dt,c)
   for(const bird of doves)bird(time,dt,c)

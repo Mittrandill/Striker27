@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import {createCareer,makePlayer,homeArrival,homeDestination,meet,valid} from '../src/career.js'
+import {createCareer,makePlayer,homeArrival,homeDestination,meet,valid,afterSleep,rest,restDuration} from '../src/career.js'
+import {alarmTimes} from '../src/alarm.js'
+import {fine,lastStart,nextSession,restConflict} from '../src/training.js'
 import {catalog} from '../src/data.js'
 import {starterLot,studio} from '../src/starter-layout.js'
 
@@ -49,4 +51,31 @@ assert.deepEqual(homeDestination(previous),['home','Bahçeli ev',-28,.65])
 assert.deepEqual(homeArrival(previous,'street'),{place:'street',x:-28,z:1.52,yaw:Math.PI})
 assert.deepEqual(homeArrival(previous,'home'),{place:'home',x:0,z:2.67,yaw:0})
 assert.ok(valid(previous,['ball',-3.7,3,0,4],-1),'old editor keeps its full floor')
-console.log('First home, garden entrance, starter inventory and Riva 27 saves passed')
+for(const date of [511.3,1070,1126.91,1394.5,1934,3594.1,3959.9,3960]){
+ const save=Object.assign(createCareer(),{date,food:12,energy:4,mood:31,water:19})
+ const {min,max,start,presets}=alarmTimes(save)
+ assert.ok(min>=date&&max<=save.next&&max-date<=720)
+ assert.ok(min<=start&&start<=max)
+ for(const [at] of [[min],[max],[start],...presets]){
+  const before=structuredClone(save),m=at-date
+  const prediction=afterSleep(save,m)
+  assert.deepEqual(save,before,'preview must not advance attendance')
+  assert.ok(m>=0&&m<=720)
+  rest(before,'sleep',m)
+  for(const key of ['food','water','mood','energy','date'])assert.equal(prediction[key],before[key],key)
+  assert.equal(before.date,at)
+ }
+}
+const nap=Object.assign(createCareer(),{date:804.54})
+const latest=lastStart(nap,nextSession(nap))-nap.date
+assert.ok(!restConflict(nap,latest))
+assert.ok(restConflict(nap,latest+1))
+assert.equal(restDuration(nap,'sleep',-3),0)
+assert.equal(restDuration(nap,'sleep',NaN),0)
+assert.equal(restDuration(nap,'sleep',930),720)
+assert.equal(restDuration(nap,'sleep'),480)
+rest(nap,'sleep')
+rest(nap,'sleep',15)
+assert.equal(nap.training.absences,1)
+assert.equal(nap.training.deduction,fine(nap))
+console.log('First home, entry, Riva 27 saves, alarm presets, wake-up stats, fixture cutoff and attendance passed')

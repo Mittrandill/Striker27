@@ -1,5 +1,7 @@
 import {PI,T,box,ell,beam,cyl,finish,flat,glow,canvasMat,floor,cos,sin,quality,random,mesh} from './engine.js'
 
+import {teaSet,tiledWall} from './kitchen-detail.js'
+import {pillow,quilt} from './linen.js'
 // Both pieces fit the catalogue footprints, including the blanket drape,
 // kettle handles and wall tiles. They can be turned or put in storage.
 export function ironCot(q,colour){
@@ -16,36 +18,17 @@ export function ironCot(q,colour){
   for(const y of [.331,h-.043])beam(q,[-.498,y,z],[.498,y,z],.023,iron)
  }
  box(q,.979,.18,1.987,0,.427,0,finish('canvas','#d6c9b1'),.061)
- box(q,.749,.148,.416,-.041,.576,-.754,finish('canvas','#e7dabc'),.079).rotation.y=.081
- // Let one edge slip over the mattress. Each stripe follows the creases.
- const surface=(u,v)=>{
-  const tail=Math.max(0,(Math.abs(u)-.791)*4.78)
-  return [u*.592-Math.sign(u)*tail*.071,
-   .549+.015*sin(14*u+v*3)+.008*sin(u*32-v*7)+.014*cos(v*17+u*.75)-tail*tail*.196,
-   -.494+1.434*v+.029*sin(u*4)]
- }
- function cloth(a,b,tint){
-  const g=new T.PlaneGeometry(1,1,30,Math.max(1,Math.round(22*(b-a)))),verts=g.attributes.position
-  for(let i=0;i<verts.count;i++)verts.setXYZ(i,...surface(2*verts.getX(i),a+(b-a)*(.5-verts.getY(i))))
-  g.computeVertexNormals()
-  mesh(q,g,finish('canvas',tint),0,0,0)
- }
- let start=0
- for(const [v,tint] of [[.052,'#c3ae87'],[.72,colour],[.737,'#e3cfad'],[.76,colour],[.805,'#e3cfad'],[.83,colour],[.847,'#e3cfad'],[1,colour]]){
-  cloth(start,v,tint);start=v
- }
- for(let j=0;j<30;j++){
-  const [x,y,z]=surface(j/14.5-1,1)
-  beam(q,[x,y,z],[x,y-.052,z+.033],.004,'#d7c599',4)
- }
+ pillow(q,-.031,.581,-.743,false)
+ quilt(q,colour)
 }
 
 export function compactKitchen(q,colour){
  const paint=finish('clapboard',colour),edge=finish('timber','#84533b')
  const tin=finish('polished','#b7b9ae'),iron=finish('enamel','#192623')
- const china=finish('enamel','#eadfc5'),clay=finish('enamel','#a7422e')
+ const china=finish('enamel','#eadfc5')
  box(q,2.15,.787,.6,0,.439,-.037,edge)
- box(q,2.19,.499,.055,0,1.091,-.322,finish('ceramic','#f0ddad',.59,.128))
+ box(q,2.19,.499,.055,0,1.091,-.322,china)
+ tiledWall(q,2.19,.499,1.091,-.293)
  box(q,2.21,.068,.702,0,.843,0,china,.02)
  for(let j=0;j<4;j++){
   const x=(j-1.5)*.533
@@ -69,19 +52,7 @@ export function compactKitchen(q,colour){
   cyl(q,.09,.088,.03,x,.961,.053,iron,16)
   cyl(q,.023,.021,.031,x,.908,.301,china).rotation.x=PI/2
  }
- for(let j=0;j<2;j++){
-  const y=.979+j*.186,r=j?.076:.095,m=j?clay:tin
-  cyl(q,r*.79,r,.151,.774,y+.084,.074,m,16)
-  cyl(q,r,r*.91,.018,.774,y+.165,.074,m,16)
-  beam(q,[.726,y+.056,.074],[.611,y+.15,.074],.019,m)
-  for(const dh of [.04,.128])beam(q,[.834,y+dh,.074],[.914,y+dh,.074],.013,iron)
-  cyl(q,.014,.014,.111,.914,y+.084,.074,iron)
- }
- ell(q,.025,.022,.025,.774,1.36,.074,iron,8)
- for(const x of [.033,.178]){
-  cyl(q,.065,.048,.114,x,.936,-.12,x<.1?clay:china)
-  cyl(q,.052,.052,.003,x,.994,-.12,iron)
- }
+ teaSet(q)
 }
 
 // The border runs all the way around one piece of cloth. A single atlas per

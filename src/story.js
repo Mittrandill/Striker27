@@ -1,4 +1,5 @@
 import {clamp} from './data.js'
+import {remember} from './letters.js'
 
 export const chapters=[
  ['Defne’yi bul','Çocukluk arkadaşın eski bir fotoğraf bulmuş. Sahilde onunla yüz yüze konuş.',1],
@@ -40,7 +41,7 @@ export function choose(c,i,choice){
  if(!lines||![1,2].includes(choice))return
  const step=stage(c)
  const reply=step===0?'Emir’e söyle, topu getirsin.':step===1?'Çamlı Yol’dan batıya dön. Kulübün güney kalesinde kaleci seni bekliyor.':choice===1?'Mahalle yıllardır bu fotoğrafı bekliyordu.':'İlk iş yeni kale direklerini alıyorum.'
- c.chats[i].push([lines[0],lines[choice],reply])
+ remember(c,i,lines[0],lines[choice],reply)
  if(step===0){
   c.storyTeam=choice===2
   c.bonds[1]=clamp(c.bonds[1]+6)

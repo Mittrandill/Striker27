@@ -1,4 +1,6 @@
 import {homeDestination} from './career.js'
+import {shoreStops} from './shore.js'
+import {landing} from './voyage.js'
 import {blocks} from './training.js'
 import {swimStops} from './swimming.js'
 import {circuit} from './open-water.js'
@@ -6,110 +8,304 @@ import {course} from './cycle-trial.js'
 import {bikeDestination} from './bicycle.js'
 import {carDestination} from './driving.js'
 import {stops as roadside} from './maintenance.js'
-import {merchants,opening,trading,localPoint} from './shops.js'
+import {merchants,opening,trading} from './shops.js'
+import {atHome} from './cat-care.js'
 import {district,courts} from './lots.js'
 import {sites,visits} from './world.js'
 import {stops} from './town.js'
 import {roadPoints} from './streets.js'
 import {coastPath} from './coast-road.js'
 import {rows as coastBlocks} from './coast-frontage.js'
-import {contacts} from './data.js'
-import {title,box,icon,back} from './ui.js'
+import {contacts,clamp} from './data.js'
+import {keywords,matches,category,routeLength} from './wayfinding.js'
+import {icon,btn} from './ui.js'
 
 export const destinations=[
  ...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
  ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
  ['igde','İğde Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
- ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z]
+ ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,
+ ['ferry','Bebek İskelesi · Kıyı 27',landing.x,landing.z]
 ]
 export function addresses(c){
- return destinations.map(p=>p[0]==='home'?homeDestination(c):p[0]==='cycle'?bikeDestination(c):p[0]==='car'?carDestination(c):p)
+ return destinations.map(p=>p[0]==='home'?homeDestination(c):p[0]==='cycle'?bikeDestination(c):p[0]==='car'?carDestination(c):
+  p[0]==='cat'&&c.tabby&&atHome(c)?['cat','Tarçın · Evim',...homeDestination(c).slice(2)]:p)
 }
-export function townMap(world,c,goal){
- const destinations=addresses(c)
- const loc=world.home?homeDestination(c).slice(2):[c.x,c.z]
- const pos=(x,z)=>'left:'+((x+174)/348*100)+'%;top:'+((z+141)/197*100)+'%'
- let v=title('Boğaz kıyısı','Bebek')+'<div class="map">'
+// Small pen-and-ink details on the paper. The routes and markers above
+// this layer always use the same metres as the town's collision grid.
+function margins(w){
+ let trees=''
+ const grove=(x,z,n,dx,dz,r=1.22)=>{
+  for(let i=0;i<n;i++){
+   const u=(x+dx*i+.53*Math.sin(i*78)).toFixed(1),v=(z+dz*i+.74*Math.cos(i*12)).toFixed(1)
+   const size=(r*(.86+.16*Math.sin(x+15*i))).toFixed(2)
+   trees+='<use href="#fig" transform="translate('+u+' '+v+') scale('+size+')" fill="'+(i%2?'#477858':'#649362')+'"/>'
+  }
+ }
+ grove(-60,18,24,4.96,0)
+ grove(-56,-14,11,0,-3.3)
+ grove(55,-44,11,0,3.3)
+ for(const s of [-1,1]){
+  grove(s*65,-122,21,s*4,0,2.41)
+  grove(s*68,-128,19,s*4,0,2.22)
+  grove(s*88,-134,14,s*4,0,1.83)
+  grove(s*62,-112,11,0,4.74,1.46)
+  grove(s*34,-30,5,0,3,1.41)
+ }
+ grove(78,-62,15,4.72,-.66,1.71)
+ grove(96,-52,12,3.82,-.82,2.44)
+ grove(120,-18,7,3.87,0,1.5)
+ grove(121,3,6,4.27,0,1.4)
+ const boat=w.harbour?.ferry.position.x??-25
+ return '<defs><g id="fig"><circle cx=".55" cy=".57" r="1.3" fill="#20382c" opacity=".31"/><circle r="1.28" stroke="#355735" stroke-width=".12"/>'+
+  '<path d="M-.95 .07Q-.81-.98 .26-1" fill="none" stroke="#bbcb87" stroke-width=".24"/></g></defs>'+
+  '<g>'+trees+'</g><path stroke="#ede3bf" opacity=".59" stroke-width=".57" d="M-148 36h40m14 7h23m-86-1h17M108 43h21m-4-5h17"/>'+
+  '<g transform="translate('+boat+' 43)"><path fill="#fbf1d4" d="M-7-4h14V0H-7zm-2 4H9l-2 4H-6z"/>'+
+  '<path fill="#19484b" d="M-9 0H9L6 4H-6ZM-8-4H8v1H-8Zm5-3h2v3h-2zm5 0h2v3H2z"/>'+
+  '<path stroke="#f8d09e" stroke-width=".7" d="M-7 2H7"/><path stroke="#1f5658" stroke-width="1.14" stroke-dasharray="1 1" d="M-6-1.6H6"/></g>'+
+  '<g transform="translate(-155 -29)" fill="#396a50" stroke="#335f50" stroke-width=".35">'+
+  '<circle r="10.1" fill="none"/><circle r="8.6" fill="none"/><path d="M-3.6 6 0-14 3.6 6 0 3Z"/><path d="M0 3 0-14 3.6 6Z" fill="#f8eec9"/>'+
+  '<text y="-16" text-anchor="middle" font-family="Georgia" font-size="5">K</text></g>'
+}
+function survey(world,c,goal){
  const path='M'+roadPoints.map(p=>p.join(' ')).join(' L')+' Z'
- v+='<svg viewBox="-174 -141 348 197" preserveAspectRatio="none" aria-hidden="true">'+
- '<path fill="#1a5972" d="M-174 26H174V56H-174Z"/><path stroke="#97caba" stroke-width=".6" d="M-64 26H166"/>'+
- '<rect x="62" y="-37" width="104" height="62.8" fill="#345643"/><rect x="70" y="-20" width="46" height="25.3" fill="#727573"/>'+
- '<rect x="118" y="-19.5" width="28" height="24" fill="#497e50" rx="2"/>'+
- '<path d="M130-20V5M119-8H143M139-8V-14M124-8V-4M62 14.6H155M61-21H67" stroke="#b9ad90" stroke-width="1.6"/>'+
+ let v='<svg class="survey" viewBox="-174 -141 348 197" aria-hidden="true">'+
+ '<defs><pattern id="bayWaves" patternUnits="userSpaceOnUse" width="11" height="5"><path stroke="#b8ddc8" opacity=".58" stroke-width=".3" d="M0 2q2-1.5 4 0t4 0" fill="none"/></pattern></defs>'+
+ '<path d="M-500 27H500V340H-500Z" fill="#488d92"/>'+
+ '<path fill="#488d92" d="M-174 26H174V56H-174Z"/><path stroke="#fff0cb" stroke-width=".6" d="M-64 26H166"/>'+
+ '<rect x="62" y="-37" width="104" height="62.8" fill="#8ab990"/><rect x="70" y="-20" width="46" height="25.3" fill="#dad0b4"/>'+
+ '<rect x="118" y="-19.5" width="28" height="24" fill="#78ae77" rx="2"/>'+
+ '<path d="M130-20V5M119-8H143M139-8V-14M124-8V-4M62 14.6H155M61-21H67" stroke="#f4e1b8" stroke-width="1.6"/>'+
  '<circle cx="134.7" cy="-7.8" r="1.35" fill="#72cce9"/><rect x="136.65" y="-15.9" width="5.1" height="4" fill="#c68d56"/>'+
- '<g fill="none"><path stroke="#475b65" stroke-width="7.6" d="'+coastPath+'"/><path stroke="#ddc988" stroke-dasharray="1.4 1" stroke-width=".42" d="'+coastPath+'"/></g>'+
+ '<g fill="none"><path stroke="#bcaa8a" stroke-width="7.6" d="'+coastPath+'"/><path stroke="#fbf3d3" stroke-dasharray="1.4 1" stroke-width=".42" d="'+coastPath+'"/></g>'+
  '<rect x="74" y="-8" width="16" height="11" fill="#328b83"/><rect x="75" y="-18" width="14" height="5.5" fill="#609598"/><rect x="96" y="-17.7" width="16" height="10.4" fill="#cf7847"/>'+
- '<rect x="-168" y="-117.5" width="106" height="118.5" fill="#294f42"/>'+
+ '<rect x="-168" y="-117.5" width="106" height="118.5" fill="#699c7c"/>'+
  '<path d="M-65-92H-83V-17H-65M-60-54H-83M-65-21H-83" fill="none" stroke="#b9ad8f" stroke-width="2"/>'+
- '<g stroke="#b9e2bc" stroke-width=".55" fill="none"><rect x="-154" y="-110.5" width="68" height="105" fill="#3e8356"/><path d="M-154-58H-86M-140-110V-94H-100V-110M-140-6V-22H-100V-6"/><circle cx="-120" cy="-58" r="9.15"/></g>'+
+ '<g stroke="#b9e2bc" stroke-width=".55" fill="none"><rect x="-154" y="-110.5" width="68" height="105" fill="#50845f"/><path d="M-154-58H-86M-140-110V-94H-100V-110M-140-6V-22H-100V-6"/><circle cx="-120" cy="-58" r="9.15"/></g>'+
  '<rect x="-80" y="-78" width="12" height="19" fill="#be7657"/><rect x="-165" y="-77" width="6" height="38" fill="#627d8e"/>'+
- '<path fill="#325144" d="M-58 15h116v9H-58ZM21-31h14v15H21ZM-36-30h14v15H-36Z"/>'+
- '<path d="'+path+'" fill="none" stroke="#435768" stroke-linejoin="round" stroke-width="7"/>'+
- '<path d="'+path+'" fill="none" stroke="#728794" stroke-width=".31" stroke-dasharray="1.2 1.5"/>'+
- '<rect x="-21" y="-32" width="42" height="22" rx="2" fill="#584f41"/>'+
- '<g fill="#7e8f99" stroke="#2e4252" stroke-width=".3">'
+ '<path fill="#83a271" d="M-58 15h116v9H-58ZM21-31h14v15H21ZM-36-30h14v15H-36Z"/>'+
+ '<path d="'+path+'" fill="none" stroke="#f9edce" stroke-linejoin="round" stroke-width="7"/>'+
+ '<path d="'+path+'" fill="none" stroke="#b2a387" stroke-width=".31" stroke-dasharray="1.2 1.5"/>'+
+ '<rect x="-21" y="-32" width="42" height="22" rx="2" fill="#d6b78d"/>'+
+ '<g fill="#bb8269" stroke="#77513d" stroke-width=".3">'
  for(const block of coastBlocks)for(const [x,width] of block)
-  v+='<rect x="'+(x-width/2)+'" y="-35.15" width="'+width+'" height="5.5" rx=".5" fill="#ae7155"/>'
+  v+='<rect x="'+(x-width/2)+'" y="-35.15" width="'+width+'" height="5.5" rx=".5" fill="#b67653"/>'
  for(const [id,,x,z] of sites)if(id!=='home')v+='<rect x="'+(x-7)+'" y="'+(z-9)+'" width="14" height="9" rx=".8"/>'
  for(const {x,z,width,depth,angle} of merchants){
   v+='<g transform="translate('+x+' '+z+') rotate('+(-angle*180/Math.PI)+')">'+
    '<rect x="'+(-width/2)+'" y="'+(-depth)+'" width="'+width+'" height="'+depth+'" rx=".4" fill="#d7a14b"/></g>'
  }
- v+='<path d="M-60-92H60M0-57V-132M-60-119H60" stroke="#526371" stroke-width="3.7"/>'
+ v+='<path d="M-60-92H60M0-57V-132M-60-119H60" stroke="#efe3c5" stroke-width="3.7"/>'
  for(const {x,z} of courts)v+='<rect x="'+(x-4.36)+'" y="'+(z-7.5)+'" width="8.72" height="15" fill="#548457"/>'
  for(const {u:x,v:z,w,d,len,frontage:width,villa,angle} of district){
   v+='<g transform="translate('+x+' '+z+') rotate('+(-angle*180/Math.PI)+')">'+
-   '<rect x="'+(-width/2)+'" width="'+width+'" height="'+len+'" fill="#467455"/>'+
+   '<rect x="'+(-width/2)+'" width="'+width+'" height="'+len+'" fill="#94ac7d"/>'+
    (villa?'<rect x="1.75" y="2.87" width="5.6" height="3.35" fill="#4dd6ee"/>':'')+
    '<rect x="-.65" width="1.3" height="'+len+'" fill="#c0b794"/>'+
-   '<rect x="'+(-w/2)+'" y="'+(-d)+'" width="'+w+'" height="'+d+'" rx=".44" fill="#ae7155"/></g>'
+   '<rect x="'+(-w/2)+'" y="'+(-d)+'" width="'+w+'" height="'+d+'" rx=".44" fill="#b67653"/></g>'
  }
  v+='<rect x="-2.8" y="-37.8" width="5.6" height="5.6"/><path d="M0-32V-47" stroke="#efd0a1" stroke-width="2.7"/><circle cy="-20.6" r="2.42" fill="#75bcd3"/></g>'+
- '<path fill="#dcbe82" d="M-57.5 15.5H-27.5V31Q-36 28-43 31T-57.5 30Z"/>'+
- '<path d="M-62-134H62" stroke="#9d927e" stroke-width="2.6" stroke-dasharray=".7 .42"/><rect x="-9" y="-131" width="18" height="8" fill="#b5755a"/>'+
+ '<path fill="#edd08a" d="M-57.5 15.5H-27.5V31Q-36 28-43 31T-57.5 30Z"/>'+
+ '<path d="M-62-134H62" stroke="#826954" stroke-width="2.6" stroke-dasharray=".7 .42"/><rect x="-9" y="-131" width="18" height="8" fill="#b35238"/>'+
  '<path d="M-57 49H54" stroke="#efc164" stroke-dasharray="1.1 2"/>'
+ v+='<rect x="-370" y="31" width="740" height="137" fill="url(#bayWaves)"/>'+
+  '<g fill="#315847" font-family="Georgia" font-size="4" font-weight="bold" font-style="italic" text-anchor="middle">'+
+  '<text x="-119" y="-121">Bebek SK</text><text x="104" y="-45">Yamaç Caddesi</text>'+
+  '<text x="-33" y="-72">Sedir</text><text x="34" y="-70">Kiremit</text>'+
+  '<text fill="#fcf6d6" x="63" y="45" letter-spacing="2">BOĞAZ</text></g>'
+ v+=margins(world)
  if(world.cycleTrial?.active){
   const {next,target}=world.cycleTrial
   const line=next?[[c.x,c.z]]:world.paths.route(c.x,c.z,target)
   for(const p of course.slice(next||1))line.push([p.x,p.z])
-  v+='<polyline points="'+line.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#bcfb3d" stroke-width=".95" stroke-dasharray="1.4 .7"/>'
-  for(const p of course.slice(next))v+='<circle cx="'+p.x+'" cy="'+p.z+'" r="1.65" fill="'+(p===target?'#bcfb3d':'#ffb046')+'"/>'
+  v+='<polyline points="'+line.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#da491f" stroke-width=".95" stroke-dasharray="1.4 .7"/>'
+  for(const p of course.slice(next))v+='<circle cx="'+p.x+'" cy="'+p.z+'" r="1.65" fill="'+(p===target?'#da491f':'#ffb046')+'"/>'
  }else if(world.trial?.active){
   const line=[c,...circuit.slice(world.trial.next)]
-  v+='<polyline points="'+line.map(p=>p.x+','+p.z).join(' ')+'" fill="none" stroke="#bcfb3d" stroke-width=".85" stroke-dasharray="1.4 .7"/>'
-  for(const p of circuit.slice(0,3))v+='<circle cx="'+p.x+'" cy="'+p.z+'" r="1.4" fill="'+(p===world.trial.target?'#bcfb3d':'#ff843b')+'"/>'
+  v+='<polyline points="'+line.map(p=>p.x+','+p.z).join(' ')+'" fill="none" stroke="#da491f" stroke-width=".85" stroke-dasharray="1.4 .7"/>'
+  for(const p of circuit.slice(0,3))v+='<circle cx="'+p.x+'" cy="'+p.z+'" r="1.4" fill="'+(p===world.trial.target?'#da491f':'#ff843b')+'"/>'
  }else if(!world.home&&(goal||c.swim)){
   const exit=c.swim&&world.swimming.ladder()
-  const line=exit?[[c.x,c.z],[exit.x,exit.z]]:world.paths.route(c.x,c.z,world.access.target(c,goal))
-  v+='<polyline points="'+line.map(([x,z])=>x+','+z).join(' ')+'" fill="none" stroke="#c1f940" stroke-dasharray="1.4 .7" stroke-width=".75" stroke-linecap="round"/>'
+  const line=exit?[[c.x,c.z],[exit.x,exit.z]]:goal?world.paths.route(c.x,c.z,world.access.target(c,goal)):[[c.x,c.z]]
+  v+='<polyline points="'+line.map(([x,z])=>x+','+z).join(' ')+'" fill="none" stroke="#b44124" stroke-dasharray="1.4 .7" stroke-width=".75" stroke-linecap="round"/>'
  }
  v+='<path stroke="#94aaac" stroke-width=".78" d="M-62-117V-57M-62-51V1"/>'+
- '<g transform="translate(-63 -54)"><circle r="3.5" fill="#143043"/><path d="M-2-1H2V1H-2ZM-1-.9V-1.6a1 1 0 1 1 2 0V-1" stroke="#ecbd65" stroke-width=".7" fill="none"/></g></svg>'
- // Deconflict adjacent pins in map metres without moving destinations.
- const occupied=[loc]
- const pin=(x,z)=>{
-  const clearance=innerWidth<550?11.8:8.4
-  for(let i=0;i<55;i++){
-   const r=Math.sqrt(i)*2.82,u=x+r*Math.sin(i*2.4),v=z+r*Math.cos(i*2.4)
-   if(v< -135||u>166||occupied.some(([a,b])=>Math.abs(u-a)<clearance&&Math.abs(v-b)<clearance))continue
-   occupied.push([u,v]);return pos(u,v)
-  }
-  return pos(x,z)
- }
- destinations.forEach(([id,n,x,z],j)=>{
-   const shop=merchants.find(s=>s.id===id)
-   const point=shop?localPoint(shop,0,-4):[x,j<5?(id==='home'?z-5:z-3):id==='clock'?-27.7:z]
-   v+='<button class="pin" style="'+pin(...point)+'" data-act="target:'+id+'" aria-label="'+n+'" title="'+n+'">'+(j+1)+'</button>'
+  '<g transform="translate(-63 -54)"><circle r="3.5" fill="#143043"/><path d="M-2-1H2V1H-2ZM-1-.9V-1.6a1 1 0 1 1 2 0V-1" stroke="#ecbd65" stroke-width=".7" fill="none"/></g><path class="previewRoute"/></svg>'
+ return v
+}
+
+const categories={all:'Tümü',life:'Günlük',sport:'Spor',go:'Ulaşım',town:'Semt',friends:'Dostlar'}
+
+function directory(c,loc){
+ const rows=addresses(c).map(([id,name,x,z],i)=>{
+  const shop=merchants.find(s=>s.id===id)
+  const hours=shop?opening(shop):['fruit','juice','grocer'].includes(id)?'07.00–20.00':''
+  const closed=shop?!trading(shop,c.date):!!hours&&(c.date%1440<420||c.date%1440>=1200)
+  const hoursLine=hours?(closed?'Kapalı · ':'Açık · ')+hours:''
+  return {id,name,x,z,closed,info:hoursLine,type:category(id),key:'target:'+id,pin:String(i+1),text:keywords(id,name)}
  })
  visits.forEach((p,i)=>{
-   const [x,z]=c.positions[i]||p
-   v+='<button class="mapFriend" style="'+pin(x,z+1.7)+'" title="'+contacts[i][0]+'" data-act="find:'+i+'">'+contacts[i][0][0]+'</button>'
+  const [x,z]=c.positions[i]||p,[name,info]=contacts[i]
+  rows.push({id:'friend'+i,x,z,name,info,type:'friends',key:'find:'+i,pin:name[0],text:keywords('',name+' '+info)})
  })
- v+='<i class="me" style="'+pos(...loc)+'"></i></div><small>Yeşil nokta sensin. Harfler arkadaşlarını gösteriyor.</small><div class="routes">'
- for(const [j,[id,name,x,z]] of destinations.entries()){
-  const shop=merchants.find(s=>s.id===id)
-  const hint=shop&&!trading(shop,c.date)?'Kapalı · '+opening(shop):(id==='fruit'||id==='juice')&&(c.date%1440<420||c.date%1440>=1200)?'Kapalı · 07.00–20.00':Math.round(Math.hypot(loc[0]-x,loc[1]-z))+' m · Yönü göster'
-  v+=box('target:'+id,(j+1)+'　'+name,hint,icon('pin'))
+ for(const e of rows)e.distance=Math.round(Math.hypot(loc[0]-e.x,loc[1]-e.z))
+ return rows.sort((a,b)=>a.distance-b.distance)
+}
+
+// Labels find the nearest open patch of paper in screen pixels. Fine leader
+// lines end at the exact world coordinate even after zooming or dragging.
+function locator(p,x,y,gap,w,h,occupied){
+ for(let j=0;j<105;j++){
+  const r=Math.sqrt(j)*gap*.74,dx=x+r*Math.sin(j*2.4),dy=y+r*Math.cos(j*2.4)
+  if(dx<gap*.51||dx>w-gap*.51||dy<gap*.51||dy>h-gap*.51||
+   occupied.some(([a,b])=>Math.abs(a-dx)<gap&&Math.abs(b-dy)<gap))continue
+  occupied.push([dx,dy])
+  p.style.left=dx+'px';p.style.top=dy+'px'
+  p.hidden=false
+  return j?'<path d="M'+x+' '+y+'L'+dx+' '+dy+'"/><circle cx="'+x+'" cy="'+y+'" r="1.6"/>':''
  }
- return v+'</div>'+back('phone')
+ p.hidden=true
+ return ''
+}
+
+export function townMap(overlay,w,c,goal,canClear){
+ const loc=w.home?homeDestination(c).slice(2):[c.x,c.z],places=directory(c,loc)
+ const pins=places.map((p,j)=>'<button data-place="'+j+'" data-act="'+p.key+'" tabindex="-1" class="pin '+p.type+(p.closed?' shutShop':'')+'" aria-label="'+p.name+'" title="'+p.name+'">'+p.pin+'</button>').join('')
+ const list=places.map((p,j)=>'<button data-place="'+j+'" data-act="'+p.key+'" class="mapRow '+p.type+(p.closed?' shutShop':'')+'">'+
+  '<b>'+p.pin+'</b><span>'+p.name+(p.info?'<small>'+p.info+'</small>':'')+'</span><i>~'+p.distance+' m</i></button>').join('')
+ const tabs=Object.entries(categories).map(([id,n])=>'<button data-filter="'+id+'" aria-pressed="'+(id==='all')+'">'+n+'</button>').join('')
+ const surveyLine=goal?goal.name:(w.home?'Evinin kapısı':w.location())
+ overlay.innerHTML='<article id="atlas" aria-label="Bebek haritası"><div class="chartTitle"><b>Bebek <i>·</i> <span>Semt haritası</span></b>'+
+  '<div>'+btn('phone',icon('phone'),'','Telefon')+btn('close',icon('close'),'','Haritayı kapat')+'</div></div>'+
+  '<div class="chartLayout"><section class="places"><div class="placeQuery">'+icon('pin')+
+  '<input type="search" autocomplete="off" id="searchTown" aria-label="Semtte ara" placeholder="Mekân, kişi veya etkinlik ara" maxlength="60"/></div>'+
+  '<div class="filters">'+tabs+'</div><div class="gazetteer">'+list+'<p class="emptyMap" hidden>Burada bir sonuç yok. Başka bir sözcük veya kategori dene.</p></div></section>'+
+  '<div class="openMap"><div class="map">'+survey(w,c,goal)+'<svg class="leaders" aria-hidden="true"></svg>'+pins+
+  '<i class="me" title="Konumun" style="--bearing:'+w.yaw+'rad"></i></div>'+
+  '<div class="zoom"><button data-scale="1" aria-label="Yaklaş">+</button><button data-scale="-1" aria-label="Uzaklaş">−</button>'+
+  '<button data-scale="home" aria-label="Konumuma git">'+icon('target')+'</button><button data-scale="fit" aria-label="Tüm semti göster">'+icon('full')+'</button></div>'+
+  '<div class="mapUnder"><span>'+icon('pin')+'<b class="mapLine">'+surveyLine+'</b></span>'+
+  (canClear?btn('endRoute','Rotayı kaldır','endRoute'):'<small>Bir nokta seç</small>')+
+  '</div></div></div></article>'
+ const root=overlay.querySelector('#atlas'),query=root.querySelector('input'),area=root.querySelector('.map')
+ const paper=area.querySelector('.survey'),leads=area.querySelector('.leaders'),here=area.querySelector('.me')
+ const rows=[...root.querySelectorAll('.mapRow')],labels=[...area.querySelectorAll('.pin')]
+ const empty=root.querySelector('.emptyMap'),title=root.querySelector('.mapLine'),path=area.querySelector('.previewRoute')
+ let scale=1,cx=0,cz=-42.5,filter='all',selected=-1,drag,visible=places.map((_,i)=>i)
+ const factor=()=>Math.min(area.clientWidth/348,area.clientHeight/197)*scale
+ const reset=()=>{scale=1;cx=0;cz=-42.5}
+ function render(){
+  const width=area.clientWidth,height=area.clientHeight
+  if(!width||!height)return
+  const zoom=factor(),dx=width/zoom,dz=height/zoom
+  const px=(x,z)=>[(x-cx)*zoom+width/2,(z-cz)*zoom+height/2]
+  cx=clamp(cx,-Math.max(0,181-dx/2),Math.max(0,181-dx/2))
+  const span=Math.max(0,105-dz/2)
+  cz=clamp(cz,-42.5-span,-42.5+span)
+  paper.setAttribute('viewBox',[cx-dx/2,cz-dz/2,dx,dz].join(' '))
+  const [x,y]=px(...loc),occupied=[[x,y]]
+  here.style.left=x+'px';here.style.top=y+'px'
+  const gap=width<450?20:24
+  let lines=''
+  for(const i of visible){
+   const p=places[i],pin=labels[i],[u,v]=px(p.x,p.z)
+   if(u<0||u>width||v<0||v>height){pin.hidden=true;continue}
+   lines+=locator(pin,u,v,gap,width,height,occupied)
+  }
+  leads.innerHTML=lines
+ }
+ function hover(i){
+  if(selected===i)return
+  if(selected>=0){
+   labels[selected].classList.remove('picked')
+   rows[selected].classList.remove('picked')
+   rows[selected].querySelector('i').textContent='~'+places[selected].distance+' m'
+  }
+  selected=i
+  const place=places[i]
+  let line=null
+  if(place){
+   labels[i].classList.add('picked');rows[i].classList.add('picked')
+   if(!w.home&&!c.swim&&!w.cycleTrial?.active&&!w.trial?.active){
+    line=w.paths.route(c.x,c.z,w.access.target(c,place))
+   }
+  }
+  const metres=line?Math.round(routeLength(line))+' m':''
+  if(line)rows[i].querySelector('i').textContent=metres
+  path.setAttribute('d',line?'M'+line.map(p=>p.join(' ')).join('L'):'')
+  paper.classList.toggle('previewing',!!line)
+  title.textContent=place?place.name+(line?' · '+metres:''):surveyLine
+ }
+ function search(){
+  hover(-1);visible=[]
+  places.forEach((p,i)=>{
+   const yes=(filter==='all'||p.type===filter)&&matches(p.text,query.value)
+   rows[i].hidden=!yes;labels[i].hidden=!yes
+   if(yes)visible.push(i)
+  })
+  empty.hidden=visible.length>0
+  empty.parentElement.scrollTop=0
+  reset()
+  if(visible.length===1){
+   const place=places[visible[0]]
+   cx=place.x;cz=place.z;scale=2.2
+  }
+  render()
+  if(visible.length===1)hover(visible[0])
+ }
+ function zoom(delta,x=0,y=0){
+  const before=factor()
+  scale=clamp(scale*1.58**delta,1,6.24)
+  if(scale===1)reset()
+  else{cx+=x*(1/before-1/factor());cz+=y*(1/before-1/factor())}
+  render()
+ }
+ root.onclick=e=>{
+  const el=e.target.closest('button')
+  if(!el)return
+  const {filter:key,scale:by}=el.dataset
+  if(key){
+   filter=key
+   for(const item of root.querySelectorAll('[data-filter]'))item.setAttribute('aria-pressed',item===el)
+   search()
+  }
+  if(by==='fit'){reset();render()}
+  else if(by==='home'){[cx,cz]=loc;scale=3.6;render()}
+  else if(by)zoom(+by)
+ }
+ root.onpointerover=e=>{
+  const b=e.target.closest('[data-place]')
+  if(b)hover(+b.dataset.place)
+  else if(!drag)hover(visible.length===1?visible[0]:-1)
+ }
+ root.onfocusin=e=>{if(e.target.matches('.mapRow'))hover(+e.target.dataset.place)}
+ root.onkeydown=e=>{
+  if(e.key==='Enter'&&e.target===query){e.preventDefault();rows[visible[0]]?.click()}
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&(e.target===query||e.target.matches('.mapRow'))){
+   e.preventDefault()
+   const j=visible.indexOf(+e.target.dataset.place)+(e.key==='ArrowDown'?1:-1)
+   if(j<0)query.focus()
+   else rows[visible[Math.min(j,visible.length-1)]]?.focus()
+  }
+ }
+ query.oninput=search
+ area.onwheel=e=>{
+  e.preventDefault()
+  const rect=area.getBoundingClientRect()
+  zoom(-Math.sign(e.deltaY),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)
+ }
+ area.onpointerdown=e=>{
+  if(e.target.closest('button')||scale===1)return
+  drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+  area.setPointerCapture(e.pointerId)
+ }
+ area.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  cx-=(e.clientX-drag.x)/factor();cz-=(e.clientY-drag.y)/factor()
+  drag.x=e.clientX;drag.y=e.clientY
+  render()
+ }
+ area.onlostpointercapture=()=>{drag=null}
+ root.reflow=render
+ render()
 }

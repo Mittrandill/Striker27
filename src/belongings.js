@@ -1,26 +1,35 @@
 import {catalog,food} from './data.js'
 import {update} from './career.js'
+import {recipeFor,bagName} from './shore.js'
 
-export const espresso=7
+import {coffees,espresso} from './drinks.js'
+export {espresso}
 export const capacity=6
 export function held(c){
  if(c.hand==null)return null
- return c.hand===espresso?{id:espresso,sips:c.sips??2}:{id:c.hand}
+ if(c.portion?.id===c.hand)return c.portion
+ return c.hand===espresso?{id:espresso,sips:c.sips??2,...(c.brew?{brew:c.brew}:{})}:{id:c.hand}
 }
 export function hold(c,item){
  c.hand=item?.id??null
+ if(item?.grade!=null)c.portion=item
+ else delete c.portion
  if(c.hand===espresso)c.sips=item.sips??2
  else delete c.sips
+ if(c.hand===espresso&&item.brew&&coffees[item.brew])c.brew=item.brew
+ else delete c.brew
 }
 export function itemName(item){
  if(item.goods)return catalog[item.goods][0]
- if(item.id===espresso)return ['Boş bardak','Yarım espresso','Çift espresso'][item.sips]
+ if(item.id===espresso)return item.sips&&item.brew?(item.sips===1?'Yarım ':'')+coffees[item.brew].name:
+  ['Boş bardak','Yarım espresso','Çift espresso'][item.sips]
+ if(recipeFor(item))return bagName(item)
  return food[item.id][0]
 }
 export function sip(c){
  if(c.hand!==espresso||!held(c).sips)return false
  c.sips=held(c).sips-1
- const effect=food[espresso][3]
+ const effect=coffees[c.brew||0].effect
  update(c,Object.fromEntries(Object.entries(effect).map(([key,value])=>[key,value/2])))
  return true
 }

@@ -140,6 +140,9 @@ export function movement(root,actor,bones,aim){
   for(let p=l.palm.parent;p&&p!==root;p=p.parent)rotation.premultiply(p.quaternion)
   l.palm.quaternion.slerp(delta.premultiply(rotation.invert()),weight)
   for(const {bone,open,closed} of l.fingers){
+   // Prop grips can use a different Euler order. Restore the wrist's
+   // flexion axis before blending back from a phone, cup or handlebar.
+   if(bone.rotation.order!=='XYZ')bone.rotation.reorder('XYZ')
    const angle=mix(open,closed,clamp(flex))
    bone.rotation.z+=Math.atan2(sin(angle-bone.rotation.z),cos(angle-bone.rotation.z))*weight
   }

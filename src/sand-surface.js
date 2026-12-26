@@ -90,6 +90,21 @@ export function sandSurface(world,parent){
   g.attributes.uv.setXY(i,(x+57.5)/30,(z-15.5)/20)
  }
  g.setAttribute('distanceToSea',new T.BufferAttribute(distance,1));g.computeVertexNormals()
+ // Reuse the shoreline, UVs and erosion field at both distances. Only
+ // change which grid intersections are drawn outside walking range.
+ const dense=g.index.array,{widthSegments:w,heightSegments:h}=g.parameters
+ const stride=quality?5:3
+ const distant=new dense.constructor(dense.length+6*(w/stride)*(h/stride))
+ distant.set(dense)
+ let k=dense.length
+ for(let j=0;j<h;j+=stride)for(let i=0;i<w;i+=stride){
+  const a=j*(w+1)+i,b=a+stride*(w+1)
+  distant[k++]=a;distant[k++]=b;distant[k++]=a+stride
+  distant[k++]=b;distant[k++]=b+stride;distant[k++]=a+stride
+ }
+ g.setIndex(new T.BufferAttribute(distant,1))
+ g.setDrawRange(0,dense.length)
+ g.userData.coarse={range:quality===2?36:quality?26:18,start:dense.length,count:k-dense.length}
  mesh(parent,g,mat,0,0,0,false)
  bed.animate=(dt,time,v,angle,step,speed,snow,side)=>{
   age.value=time;wind.value=v.wind;rain.value=v.rain

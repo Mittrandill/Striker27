@@ -1,6 +1,8 @@
-import {T,scene,group,PI,sin,cos,random,beam,batch,box,flat,finish,quality} from './engine.js'
+import {T,scene,cam,group,PI,sin,cos,random,beam,batch,box,flat,finish,quality} from './engine.js'
 import {woodland} from './woodland.js'
 import {surface} from './harbour.js'
+import {terrace,waterside} from './waterside.js'
+import {steelwork} from './strait.js'
 
 // A shared hipped roof with a real overhang and a ridge. The local UVs
 // run down each slope so that the terracotta courses meet at the hips.
@@ -35,7 +37,9 @@ export function scenery(home){
  const root=group(),water=home?surface(true):null
  if(home){root.rotation.y=PI;root.position.set(-11,-2.6,16)}
  const {canopy,foliage,weather}=woodland(),lights=new T.MeshBasicMaterial()
- const blocks=[],timber=[],trees=[],roofs=[],windows=[],lit=[],stacks=[],fences=[],trim=[],stonework=[]
+ const blocks=[],timber=[],trees=[],roofs=[],windows=[],lit=[],stacks=[],fences=[],trim=[],stonework=[],lamps=[]
+ const shadows=[]
+ const quays=home?null:waterside(root,instances,{stonework,trim,lamps,trees})
  const ground=finish('highland')
  ground.vertexColors=true
  const stone=['#e5bf99','#f7e9cd','#eacebf','#fff3ce','#cd9070','#c6c8c4','#e4e1ce']
@@ -48,8 +52,14 @@ export function scenery(home){
    mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,color.set(tint))
   }
   root.add(mesh)
+  if(!home&&quality&&list!==trees&&list!==windows&&list!==lit&&list!==lamps&&!mat.transparent){
+   mesh.receiveShadow=true
+   if(!shape.userData.leaves)shadows.push(mesh)
+  }
+  return mesh
  }
  function villa(x,y,z,w,levels,i,shore){
+  const quay=quays&&shore&&Math.abs(x-8)<76
   const angle=(random(i+154)-.5)*(shore?.12:.45)
   const d=w*(.66+.19*random(i-122)),h=2.69*levels
   const ivory='#f5e8cf',accent=['#4f715e','#283e52','#7a3c2c','#356c7a'][i%4]
@@ -67,18 +77,21 @@ export function scenery(home){
   part(stacks,w*.29,h+1.19,d*.07,.53,1.95,.62,'#bda98e')
   part(trim,w*.29,h+2.15,d*.07,.65,.127,.73,'#5d4339')
   const width=Math.min(1.22,w*.16)
+  if(quay)quays.yard(x,y,z,angle,w,d,i,accent,part)
   for(let j=0;j<levels;j++){
    const sill=.73+2.69*j
    part(trim,0,sill-.348,0,w+.16,.156,d+.23,ivory)
    // Street windows are individual planes. Lit rooms and cold glazing are
    // separate batches, so dusk can warm the occupied rooms in one update.
    for(let k=-1;k<=1;k++){
+    if(quay&&!k&&!j)continue
     const u=k*w*.312,at=sill+.718,front=-d/2
     const glow=random(i*157+k*3+j+9)>.59
     // Thin frames and rails present only their front face at this distance.
     // Put them in the glass batch, keeping the heavier geometry for slabs.
     part(windows,u,at,front-.076,width+.218,1.66,1,ivory,PI)
-    part(glow?lit:windows,u,at,front-.118,width,1.43,1,glow?lightTones[(i+j)%3]:'#355361',PI)
+    if(quay)quays.windows(x,y,z,angle,u,at,front,width,glow)
+    else part(glow?lit:windows,u,at,front-.118,width,1.43,1,glow?lightTones[(i+j)%3]:'#355361',PI)
     if(shore){
      for(const s of [-1,1]){
       if(i%3!==1)part(windows,u+s*(width*.5+.187),at,front-.15,.242,1.49,1,accent,PI)
@@ -115,7 +128,8 @@ export function scenery(home){
    const side=(length*.5-Math.abs(u))/taper
    const fade=Math.max(0,Math.min(1,side,woodDepth>80?(124-v)/26:1))
    const relief=(1-Math.exp(-s/(far?48:64)))*rise*spine+crag*Math.min(1,s*.079)
-   return -.61+relief*fade*fade*(3-2*fade)
+   const slope=far?terrace(u,s,relief):relief
+   return -.61+slope*fade*fade*(3-2*fade)
   }
   const edge=u=>2.01*sin(.072*u+seed)+1.371*cos(.12*u)
   const cols=Math.ceil(length/(quality?3.17:4.6)),rows=quality?35:20
@@ -251,7 +265,7 @@ export function scenery(home){
  bridge.rotation.y=-.146
  bridge.name='Boğaz Köprüsü'
  const steel='#9aabae',cable='#3b4856'
- const lamps=[],illumination=new T.MeshBasicMaterial()
+ const illumination=new T.MeshBasicMaterial()
  for(const side of [-1,1]){
   box(bridge,288,.135,.14,0,10.89,side*2.59,steel)
   box(bridge,288,.18,.17,0,9.54,side*2.76,steel)
@@ -264,13 +278,12 @@ export function scenery(home){
    }
   }
  }
- for(let x=-120;x<=120;x+=5){
-  const z=-2.62
+ for(let x=-120;x<=120;x+=5)for(const z of [-2.62,2.62]){
   lamps.push([10+x*cos(-.146)+z*sin(-.146),10.98,91+z*cos(-.146)-x*sin(-.146),.26,.165,.185,'#fff0c5',-.146])
  }
  box(bridge,290,.91,5.53,0,9.87,0,cable)
  for(const x of [-43,43]){
-  for(const j of [-1,1])box(bridge,1.31,29,1.35,x,13.42,2.41*j,steel)
+  for(const j of [-1,1])box(bridge,1.31,29,1.31,x,13.42,2.681*j,steel)
   for(const y of [24.9,27.36])box(bridge,1.28,.636,5.63,x,y,0,steel)
   box(bridge,2.94,2.98,8.15,x,.279,0,'#828482')
   box(bridge,.68,.48,5.11,x,28.02,0,flat('#fb4141',2))
@@ -295,8 +308,12 @@ export function scenery(home){
   second.position.z=2.49
   bridge.add(second)
  }
+ const traffic=home?null:steelwork(bridge)
  batch(bridge)
- bridge.traverse(o=>o.castShadow=false)
+ bridge.traverse(o=>{
+  o.castShadow=false
+  if(!home&&quality&&o.isMesh&&!o.isInstancedMesh&&!o.material.isMeshBasicMaterial)shadows.push(o)
+ })
  const cube=new T.BoxGeometry(),pane=new T.PlaneGeometry()
  instances(cube,lamps,illumination)
  instances(cube,blocks,finish('limewash','#ffffff',3,4))
@@ -308,6 +325,7 @@ export function scenery(home){
  instances(roofShape(),roofs,finish('tiles','#ffffff',4,1.5))
  instances(pane,windows,new T.MeshLambertMaterial({emissive:0x010308}))
  instances(pane,lit,lights)
+ quays?.complete()
  root.traverse(o=>o.layers.enable(2))
  if(!home){
   // A headland is very wide and shallow. Its bounding sphere often reaches
@@ -323,6 +341,10 @@ export function scenery(home){
   const dusk=1-v.daylight*(1-.48*v.cloud)
   lights.color.setScalar(.115+dusk*dusk*2.95)
   illumination.color.setScalar(.22+dusk*dusk*4.8)
+  const near=cam.position.z>53
+  for(const o of shadows)o.castShadow=near
+  traffic?.(w.age,dusk)
+  quays?.update(v,w)
   if(water){
    const u=water.material.uniforms
    u.uLight.value=v.daylight;u.uClock.value=w.age;u.uWind.value=v.wind

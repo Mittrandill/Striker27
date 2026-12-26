@@ -1,4 +1,4 @@
-import {T,mesh,quality,random} from './engine.js'
+import {T,mesh,quality,random,scene} from './engine.js'
 import {surfaceWeather} from './weather-surfaces.js'
 
 // One atlas for the whole town. Rows are sitting room, bedroom, kitchen
@@ -161,7 +161,8 @@ function interiors(){
 // Each pane is just two triangles. Intersect the eye ray with the room
 // bounds and two furniture planes, keeping the glass reflection at the sash.
 export function glazing(){
- const material=new T.MeshStandardMaterial({map:interiors(),roughness:.16,envMapIntensity:.79})
+ const atlas=scene.userData.interiorAtlas??=interiors()
+ const material=new T.MeshStandardMaterial({map:atlas,roughness:.16,envMapIntensity:.79})
  material.userData.surface='roomPane'
  material.customProgramCacheKey=()=>'furnishedWindows'
  material.onBeforeCompile=shader=>{
@@ -225,6 +226,6 @@ export function glazing(){
   const params=new Float32Array(16)
   for(let i=0;i<4;i++)params.set([w,h,index,lit?1:0],i*4)
   geo.setAttribute('room',new T.BufferAttribute(params,4))
-  mesh(p,geo,material,x,y,z,false)
+  return mesh(p,geo,material,x,y,z,false)
  }
 }

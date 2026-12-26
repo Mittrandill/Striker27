@@ -1,6 +1,8 @@
 import {issueCard} from './club-access.js'
+import {jot} from './diary.js'
 import {blocks,venues,prepareSchedule,nextSession,signIn,takesAttendance,overdue,fine,trustCost} from './training.js'
 import {clubs,roles,catalog,food,furniture,contacts,clamp,cash,skills} from './data.js'
+import {remember,finishLetter} from './letters.js'
 import {starterLot,studio,starterKit} from './starter-layout.js'
 export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>({
  name,role,club,num,skin,hair,clubCard:issueCard({name,club,num}),stats:[...roles[role][2]],xp:0,sp:2,level:1,age:19,
@@ -23,6 +25,7 @@ export function homeArrival(c,place){
 export function createCareer(...args){
  const c=makePlayer(...args)
  c.starter=true
+ c.outfit='ferry'
  prepareSchedule(c)
  c.home=structuredClone(starterKit)
  c.news[0]='İlk maaşın hesabında. Kiremit Sokak 3’teki küçük evin anahtarını teslim aldın.'
@@ -44,16 +47,21 @@ export function gain(c,amount){
  while(c.xp>=100){c.xp-=100;c.level++;c.sp+=3;record(c,'Seviye '+c.level+' · 3 yeni gelişim puanı kazandın.')}
 }
 export function record(c,msg){c.news.unshift(msg);c.news.length=Math.min(16,c.news.length);return msg}
-export function advance(c,minutes,sleep=false){
- const m=Math.min(before(c),minutes),h=m/60
- c.date+=m
+function needsOverTime(c,minutes,sleep){
+ const h=minutes/60
  update(c,{food:-h*(sleep?1.7:3.1),water:-h*(sleep?2:4),energy:h*(sleep?9:-2.8),mood:-h*(c.food<20||c.water<20?3:.35)})
+}
+export function advance(c,minutes,sleep=false){
+ const m=Math.min(before(c),minutes)
+ c.date+=m
+ needsOverTime(c,m,sleep)
  if(c.date>=c.until)c.guest=-1
  if(c.training)for(const s of overdue(c)){
   c.training.missed.push(s.venue)
   c.training.absences++
   c.training.deduction+=fine(c)
   update(c,{trust:-trustCost})
+  jot(c,'calendar','İdmanı kaçırdım',venues[s.venue]+' · −'+cash(fine(c)))
   record(c,venues[s.venue]+' · Devamsızlık · Güven −'+trustCost+' · Maç ücretinden −'+cash(fine(c)))
  }
 }
@@ -70,11 +78,22 @@ export function eat(c,i){
 }
 export const delta=d=>Object.entries(d).map(([k,v])=>({water:'Su',energy:'Enerji',food:'Tokluk',mood:'Moral',trust:'Güven',fans:'Taraftar'}[k]||k)+' '+(v>0?'+':'')+v).join('  ·  ')
 const recovery={rest:[60,19,4,0],watch:[70,6,10,7],study:[65,-5,1,24],games:[90,-2,18,6],brew:[15,13,3,0],touch:[40,-9,4,19]}
-export const restDuration=(c,kind)=>kind==='sleep'?Math.min(480,before(c)):recovery[kind]?.[0]
-export function rest(c,kind){
+export const restDuration=(c,kind,minutes=480)=>kind==='sleep'?
+ clamp(Number.isFinite(minutes)?minutes:0,0,Math.min(720,before(c))):recovery[kind]?.[0]
+const goodSleep=minutes=>({mood:Math.min(6,minutes/80)})
+export function afterSleep(c,minutes){
+ const m=restDuration(c,'sleep',minutes)
+ const wake={water:c.water,energy:c.energy,food:c.food,mood:c.mood,date:c.date+m}
+ needsOverTime(wake,m,true)
+ update(wake,goodSleep(m))
+ return wake
+}
+export function rest(c,kind,minutes){
  if(kind==='sleep'){
-   if(!before(c))return 'Maç vakti geldi.'
-   advance(c,restDuration(c,kind),true);update(c,{mood:6})
+   const m=restDuration(c,kind,minutes)
+   if(!m)return 'Maç vakti geldi.'
+   advance(c,m,true);update(c,goodSleep(m))
+   jot(c,'home','Uyandım',duration(m)+' uyku · Enerji '+Math.round(c.energy))
    return before(c)?'Uyandın. Su içmeyi unutma.':'Maç vakti geldi.'
  }
  const [m,e,mood,xp]=recovery[kind]
@@ -105,7 +124,11 @@ export function trainingError(c,id,venue){
 export function completeTraining(c,id,venue,score){
  const error=trainingError(c,id,venue)
  if(error)return error
- if(id==='touch'||id==='study')return record(c,blocks[id].name+' · '+rest(c,id))
+ if(id==='touch'||id==='study'){
+  const result=record(c,blocks[id].name+' · '+rest(c,id))
+  jot(c,'book',blocks[id].name,duration(blocks[id].minutes))
+  return result
+ }
  // Mark the last block before advancing the clock. Finishing on the
  // deadline counts. The attempt itself lives only in the live scene.
  const attendance=signIn(c,id,venue,score)
@@ -121,6 +144,7 @@ export function completeTraining(c,id,venue,score){
   const label={bike:'tempo',lift:'form',slalom:'kontrol',rondo:'pas kalitesi',drill:'gol'}[id]
   result=exercise(c,skill,clamp(Math.round(score),0,5),minutes,label)
  }
+ jot(c,'calendar',name,(venues[venue]||'Bireysel çalışma')+' · '+duration(minutes))
  if(attendance==='complete'){
   update(c,{trust:2})
   record(c,venues[venue]+' · İdman tamamlandı · Güven +2')
@@ -145,7 +169,7 @@ export function chat(c,i,option){
  const story=contacts[i][4][step]
  if(!story||!available(c,'chat'+i))return 'Yarın tekrar konuş.'
  const error=pay(c,0,15);if(error)return error
- const [line,b,bonus]=story[option]
+ const [line,b,bonus,reply]=story[option]
  c.dates['chat'+i]=day(c)
  c.bonds[i]=clamp(c.bonds[i]+b);c.talked[i]++
  const perk={pas:2,shot:1,fit:4}[bonus]
@@ -157,7 +181,7 @@ export function chat(c,i,option){
    const d={star:{fans:180},mood:{mood:12},coach:{trust:7},rest:{energy:15}}[bonus]
    update(c,d);result=delta(d)
  }
- c.chats[i].push([story[0],line,b>0?'Güzel, anlaştık.':'Peki, sonra konuşuruz.'])
+ remember(c,i,story[0],line,reply)
  return record(c,contacts[i][0]+' '+(b>0?'+':'')+b+'  ·  '+result)
 }
 export const meetTypes=[
@@ -166,7 +190,7 @@ export const meetTypes=[
  ['Eve davet et',155,40,16,{mood:15,food:22}],
  ['Birlikte idman yap',0,80,12,{mood:6,energy:-18,water:-18,food:-10,trust:3}],
  ['Forma hediye et',650,10,10,{mood:4}]]
-export function meet(c,i,k,trained=false){
+export function meet(c,i,k,trained=false,story){
  const [title,price,min,bond,d]=meetTypes[k]
  if(!available(c,'meet'+i))return 'Bugün buluştunuz. Yarın yeni plan yapabilirsin.'
  if(k===2&&c.bonds[i]<30)return 'Davet için 30 yakınlık gerekiyor.'
@@ -182,8 +206,11 @@ export function meet(c,i,k,trained=false){
  c.bonds[i]=clamp(c.bonds[i]+bond)
  const effect=trained?{mood:6,trust:3}:d
  update(c,effect);if(k===3)gain(c,38)
- c.chats[i].push(['Bugüne ne dersin?',title,['Deniz havası iyi geldi.','Bir dahaki sefere benden!','Salonun çok güzel olmuş.','Beraber daha iyi çalışıyoruz.','İlk maçta bunu giyeceğim.'][k]])
- return record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(effect))
+ jot(c,'people',contacts[i][0],['Sahil yürüyüşü','Kıyı Kahve’de yemek','Evde misafir','Birlikte idman','Forma hediyesi'][k])
+ if(story)remember(c,i,story.line,story.answer,story.reply)
+ else remember(c,i,'Bugüne ne dersin?',title,['Deniz havası iyi geldi.','Bir dahaki sefere benden!','Çayın kokusu hâlâ üstümde.','Beraber daha iyi çalışıyoruz.','İlk maçta bunu giyeceğim.'][k])
+ const note=record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(effect))
+ return note+(i===2&&k===0?finishLetter(c,'bench'):i===4&&k===1?finishLetter(c,'cafe'):'')
 }
 export function schedule(round){
  const list=[0,1,2,3,4,5,6,7]
@@ -237,6 +264,7 @@ export function settle(c,result){
  c.results.unshift({...result,foe,round:c.round})
  c.goals+=goals;c.assists+=assists;c.apps++;c.round++
  c.date=c.next+120;c.next+=4*1440
+ jot(c,'cup',clubs[c.club][0]+'  '+score.join(' – ')+'  '+clubs[foe][0],goals+' gol · '+assists+' asist · '+note.toFixed(1)+' puan')
  if(c.training)prepareSchedule(c)
  c.cash+=income;c.earned+=income
  update(c,{energy:-34,water:-29,food:-22,mood:w?16:lose?-11:2,trust:Math.round((note-5.9)*4)+(w?4:-1),fans})

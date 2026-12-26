@@ -26,7 +26,7 @@ let materials={},shapes={},textures={},loader=new T.TextureLoader(),optics
 export let quality=1
 const budget=new FrameBudget()
 let scale=1,shadowTime=0
-const lastView=new T.Vector3()
+const lastView=new T.Vector3(),lastRotation=new T.Quaternion()
 export function draw(ms,adaptive=true){
  if(ms!=null){
   scale=budget.sample(ms,adaptive)
@@ -40,16 +40,25 @@ export function draw(ms,adaptive=true){
   // Limit the extra directional pass during sustained GPU load. Redraw
   // immediately on camera cuts and on any manually requested still.
   const shadow=renderer.shadowMap
-  shadow.autoUpdate=scale===1||ms==null
-  const interval=scale<=.75?72:scale<=.8?48:32
-  if(!shadow.autoUpdate&&(!shadowTime||ms-shadowTime>=interval||cam.position.distanceToSquared(lastView)>1.6)){
-   shadow.needsUpdate=true;shadowTime=ms;lastView.copy(cam.position)
+  // In town the sun covers many streets at once. Reuse the depth texture
+  // briefly on very fast frames. Still render a fresh one for turns and cuts.
+  shadow.autoUpdate=scale===1&&!scene.userData.town||ms==null
+  const interval=scale<=.75?72:scale<=.8?48:scale<1?32:21
+  if(!shadow.autoUpdate&&(!shadowTime||ms-shadowTime>=interval||cam.position.distanceToSquared(lastView)>.36||Math.abs(cam.quaternion.dot(lastRotation))<.9986)){
+   shadow.needsUpdate=true;shadowTime=ms;lastView.copy(cam.position);lastRotation.copy(cam.quaternion)
   }
  }
- renderScale(scale)
+ const resolution=ms==null?1:scale
+ renderScale(resolution)
  detailAtCamera(scene,cam,quality)
- if(quality)scene.userData.water?.draw(renderer,cam,quality,scale,ms)
- optics.draw(renderer,scene,cam,scale)
+ if(scene.userData.arriving){
+  scene.userData.arriving=false
+  // Issue shader links together before the first draw asks for uniforms.
+  // Include the reverse view and interiors to avoid pauses on a turn.
+  if(renderer.extensions.has('KHR_parallel_shader_compile'))prepareModels(scene)
+ }
+ if(quality)scene.userData.water?.draw(renderer,cam,quality,resolution,ms)
+ optics.draw(renderer,scene,cam,resolution)
 }
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 export function setup(q=1){
@@ -75,13 +84,27 @@ export function setup(q=1){
      if(o.isInstancedMesh)o.dispose()
      if(o.isSkinnedMesh)o.skeleton.dispose()
      if(o.geometry&&!done.has(o.geometry)){o.geometry.dispose();done.add(o.geometry)}
-     if(o.material&&!done.has(o.material)){if(o.material.map&&!o.material.map.userData.keep)o.material.map.dispose();o.material.dispose();done.add(o.material)}
+     if(o.material&&!done.has(o.material)){
+       for(const map of [o.material.map,o.material.bumpMap])if(map&&!map.userData.keep)map.dispose()
+       o.material.dispose();done.add(o.material)
+     }
    })
  }
  materials={};shapes={}
  scene=new T.Scene()
  lightingEnvironment(renderer,scene,q)
  cam=new T.PerspectiveCamera(58,1,.05,370);resize()
+}
+// The target must match the colour space of the main pass. Late arriving
+// vehicles use a temporary traversal list without reparenting any meshes.
+export function prepareModels(level,models){
+ if(level!==scene||!renderer||renderer.getContext().isContextLost())return
+ const pending=models?new T.Group():scene,previous=renderer.getRenderTarget()
+ if(models)pending.children.push(...models)
+ try{
+  renderer.setRenderTarget(quality?optics.color:null)
+  renderer.compile(pending,cam,scene)
+ }finally{renderer.setRenderTarget(previous)}
 }
 export function resize(){
  if(!renderer||!cam)return

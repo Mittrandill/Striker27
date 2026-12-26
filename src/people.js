@@ -5,6 +5,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {teamKit,gloveWeights} from './team-kit.js'
+import {layers} from './tailor.js'
 import {appearance,dress,portrait,hairMesh,faceControls} from './identity.js'
 import {athleticBuild,registerDetail} from './human-detail.js'
 import striker from '../models/people/Sports_Male_02.glb'
@@ -89,6 +90,7 @@ const {sin,cos,PI,min,max}=Math
 export function person(parent,config){
  const {look,serial=0}=config
  const identity=appearance(config)
+ identity.street=!!(config.street&&config.hero)
  const id=look||'striker'
  const template=cast.get(id)
  if(!template)return null
@@ -128,7 +130,7 @@ export function person(parent,config){
  registerDetail(parent,root,[...costume,...faceParts],config.portrait)
  const sides=['L','R'].map(s=>['Thigh','Calf','Foot','UpperArm','Forearm','Hand'].map(b=>bones[s+b]))
  const mixer=new T.AnimationMixer(actor)
- const idle=mixer.clipAction(!config.onPitch&&serial%3===2?library.idle_look_around:library.idle).play()
+ const idle=mixer.clipAction(!config.onPitch&&!config.friend&&serial%3===2?library.idle_look_around:library.idle).play()
  idle.time=(serial*.519)%idle.getClip().duration
  const walk=mixer.clipAction(library.walk).setEffectiveWeight(0).play()
  const seat=mixer.clipAction(library.sit_chair_idle).setEffectiveWeight(0).play()
@@ -223,7 +225,7 @@ export function person(parent,config){
   if(!rest.size)for(const b of [...sides.flat(),...gait.tracked,bones.LToe0,bones.RToe0,bones.Pelvis,bones.Spine1,head])if(b)rest.set(b,b.quaternion.clone())
   const time=clock+identity.seed*.693
   const cycle=time%(3.83+.92*identity.brow)
-  const lid=config.portrait?0:max(0,1-Math.abs(cycle-.076)/(cycle<.076?.073:.124))
+  const lid=config.portrait?0:max(motion.shut||0,1-Math.abs(cycle-.076)/(cycle<.076?.073:.124))
   // Both eyes use the same small rotation relative to their own sockets.
   // The captured idle clip scans to the sides even while tracking a ball.
   const responseEyes=1-Math.exp(-dt*26)
@@ -332,6 +334,7 @@ export function person(parent,config){
  root.add(hand)
  animate(0)
  return {root,head,body,hand,animate,actor,motion,bones,aim,reach,faceParts,identity,faceControls:expression,tilt:gait.tilt,plantFoot:gait.plantFoot,
+  changeLayer:config.street&&config.hero&&costume.length?layers(parent,root,costume[0],cast,identity):null,
   jointInRoot:gait.point,wrist:gait.wrist,finishMotion:gait.finishMotion,
   trackJoint(b){if(!rest.has(b))rest.set(b,b.quaternion.clone())},
   get support(){return phase<.5?1:-1}}

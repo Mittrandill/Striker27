@@ -38,7 +38,7 @@ function hinge(local,{pivot,lid},car){
     cup.position.y=.074
    }
    if(item.goods==='ball'&&!football)football=ball(spot,0,.112,0,.112)
-   if(cup){cup.visible=item.id===espresso;cup.fill(item.sips)}
+   if(cup){cup.visible=item.id===espresso;cup.fill(item.sips,0,0,item.brew)}
    if(football)football.visible=item.goods==='ball'
    q.visible=item.goods!=='ball'&&item.id!==espresso
   }

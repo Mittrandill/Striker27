@@ -25,7 +25,7 @@ export class Weather{
    this.thunder-=dt
    if(this.thunder<=0)sound('thunder')
   }
-  windNoise(v.gust,v.rain,home||inside||c.driving)
+  windNoise(v.gust,v.rain,home||inside||c.driving,scene.userData.umbrella?.w||0)
   this.dome(v,w)
   for(const {surface,pool} of scene.userData.water?.planes||[])if(pool){
    const u=surface.material.uniforms
@@ -35,6 +35,7 @@ export class Weather{
   this.land?.(v,w)
   this.precipitation(v,w)
   setAtmosphere(v,w,home||this.stadium)
+  scene.userData.puddles=!home&&!this.stadium&&w.wet>.072?w:null
   const light=v.daylight*(1-.58*v.cloud)
   if(this.stadium)return v
   const {sun,hemi,offset}=rig

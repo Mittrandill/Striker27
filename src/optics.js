@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js'
 import {headProjection} from './head-view.js'
+import {reflections} from './puddles.js'
 
 const vertexShader=`
  varying vec2 coords;
@@ -41,7 +42,7 @@ const space=`
     // A half-size AO pixel otherwise straddles four depth texels. Round to
     // one consistent pixel centre for both depth reads and unprojection.
     uv=(floor(uv/px+0.001)+0.5)*px;
-    float d=texture2D(depth,uv).r;
+    float d=textureLod(depth,uv,0.).r;
     vec4 q=invProjection*vec4(uv*2.-1.,d*2.-1.,1.);
     return q.xyz/q.w;
  }
@@ -104,7 +105,8 @@ const resolve=`
  }
 `
 const composite=space+`
- uniform sampler2D base,sheen,contact;
+ uniform sampler2D base,sheen,contact,mirror;
+ uniform bool rainy;
 `+resolve+`
  uniform float exposure;
  uniform vec2 stepAO;
@@ -138,6 +140,11 @@ const composite=space+`
    vec2 uv=samplePoint();
    vec3 c=reconstruct(uv);
    float ao=ambientTerm(uv);
+   if(rainy){
+     float coverage=1.-texture2D(base,uv).a;
+     vec4 tint=texture2D(mirror,uv);
+     c=mix(c,tint.rgb,tint.a*coverage);
+   }
    vec3 sum=texture2D(sheen,uv).rgb;
    vec2 r=coords-.5;
    c=film((c*ao+sum*.145)*exposure*(1.-.33*dot(r,r)));
@@ -147,7 +154,7 @@ const composite=space+`
 `
 function quad(fragmentShader,uniforms,q){
  return new FullScreenQuad(new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,
-  defines:{SAMPLES:q===2?18:10},depthTest:false,depthWrite:false}))
+  defines:{SAMPLES:q===2?18:10,STEPS:q===2?20:13},depthTest:false,depthWrite:false}))
 }
 function resolveLens(u,cam,scale){
  u.headLens.value=cam.userData.headLens||0
@@ -169,7 +176,10 @@ export class Optics{
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
    const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
    this.contact=quad(ambient,view,q)
-   this.lens=quad(composite,{...view,base,headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.mirror=this.small.clone()
+   this.puddles=quad(space+reflections,{...view,base,world:{value:null},projection:{value:null},
+    up:{value:new T.Vector3()},rain:{value:new T.Vector2()},roof:{value:null}},q)
+   this.lens=quad(composite,{...view,base,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
    this.size=new T.Vector2()
  }
  draw(renderer,scene,cam,scale=1){
@@ -185,6 +195,19 @@ export class Optics{
    resolveLens(u,cam,scale)
    u.exposure.value=scene.userData.exposure??1
    renderer.setRenderTarget(this.color);renderer.render(scene,cam)
+   const air=scene.userData.puddles
+   u.rainy.value=!!air
+   if(air){
+    const v=this.puddles.material.uniforms
+    const ratio=(this.q===2?.531:.359)*(scale<.9?.842:1)
+    this.mirror.setSize(Math.ceil(w*ratio),Math.ceil(h*ratio))
+    v.world.value=cam.matrixWorld
+    v.projection.value=cam.projectionMatrix
+    v.roof.value=scene.userData.roof
+    v.up.value.set(0,1,0).transformDirection(cam.matrixWorldInverse)
+    v.rain.value.set(air.age,air.now.rain)
+    renderer.setRenderTarget(this.mirror);this.puddles.render(renderer)
+   }
    renderer.setRenderTarget(this.ao);this.contact.render(renderer)
    renderer.setRenderTarget(this.small);this.bright.render(renderer)
    const blur=this.blur.material.uniforms
@@ -195,8 +218,8 @@ export class Optics{
    renderer.setRenderTarget(null);this.lens.render(renderer)
  }
  dispose(){
-   for(const rt of [this.color,this.small,this.temp,this.ao])rt.dispose()
-   for(const q of [this.bright,this.blur,this.lens,this.contact]){q.material.dispose();q.dispose()}
+   for(const rt of [this.color,this.small,this.temp,this.ao,this.mirror])rt.dispose()
+   for(const q of [this.bright,this.blur,this.lens,this.contact,this.puddles]){q.material.dispose();q.dispose()}
  }
 }
 

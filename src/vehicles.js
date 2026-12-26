@@ -174,11 +174,47 @@ export function movingLights(parent,head,tail){
  return q
 }
 
+// A 2048 sun map covers forty metres. Keep the traffic silhouette, but
+// don't render the seats, hubcaps, plates and tyre treads into it again.
+// The player's own car has movable parts and continues to cast them all.
+const silhouettes=new WeakMap()
+function trafficShadow(group,template){
+ let geo=silhouettes.get(template)
+ if(!geo){
+  template.updateWorldMatrix(false,true)
+  const vertices=[],indices=[],p=new T.Vector3()
+  template.traverse(o=>{
+   if(!o.castShadow||!o.isMesh)return
+   const {index,attributes:{position}}=o.geometry
+   const base=vertices.length/3
+   for(let i=0;i<position.count;i++){
+    p.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld)
+    vertices.push(p.x,p.y,p.z)
+   }
+   for(let i=0;i<(index?.count||position.count);i++)indices.push(base+(index?index.getX(i):i))
+  })
+  if(!vertices.length)return
+  geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.setIndex(indices);geo.computeBoundingSphere()
+  silhouettes.set(template,geo)
+ }
+ group.traverse(o=>{o.castShadow=false})
+ const occluder=new T.InstancedMesh(geo,new T.MeshBasicMaterial(),1)
+ occluder.boundingSphere=geo.boundingSphere
+ occluder.castShadow=true
+ // Only submit the instance in the directional light's depth pass.
+ occluder.count=0
+ occluder.onBeforeShadow=()=>{occluder.count=1}
+ occluder.onAfterShadow=()=>{occluder.count=0}
+ group.add(occluder)
+}
+
 export function car(parent,index,parked=false,owner=false){
  const q=group(parent),[id,color]=fleet[index],spec=models[id],taxi=index===2
  const {length,width}=spec
  q.name=id
- q.userData={wheels:[],length,width,parked}
+ q.userData={wheels:[],length,width,parked,taxi}
  blob(q,0,.003,0,length*1.46,width*1.57,.95)
  const local=group(q)
  q.userData.ready=Promise.all([loadModel(spec),loadModel(distant[id])]).then(([template,proxy])=>{
@@ -229,6 +265,7 @@ export function car(parent,index,parked=false,owner=false){
    q.userData.lights=movingLights(q,head,tail)
   }
   local.add(model)
+  if(quality===1&&!owner)trafficShadow(local,proxy)
  })
  return q
 }

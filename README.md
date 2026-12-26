@@ -20,6 +20,8 @@ Aynı klasörde Node.js ile `npm start` komutunu çalıştırarak da [yerel oyun
 | Yüksek | Varsayılan ayar. HDR çevre ışığı, yüzey kabartıları, temas gölgeleri, ışık parlaması ve yakın plan çim kullanır. Kuru kaldırım ve asfalt mat kalırken otomobil boyası, cam ve metal yüzeyler çevre ışığını yansıtır. |
 | Ultra | Gölge haritasını 2048’den 4096 piksele, yakındaki çim sayısını 29 binden 61 bine çıkarır. Daha yüksek çözünürlükte çizime izin verir. |
 
+**Yağmur yansımaları** Yüksek ve Ultra ayarlarında ıslak asfaltı ve kaldırımları etkiler. Yansımalar ekrandaki renk ve derinlikten hesaplanır. Görüş alanından çıkan nesneler kenarlarda kaybolur. Kuru zeminde bu ek işlem kapanır.
+
 **Su yansımaları** Yüksek ve Ultra ayarlarında kıyıya ve havuzlara yaklaştığında devreye girer. Gökyüzü, köprü, vapur veya havuzun yanındaki ev ters açıdan çizilir. Tek bir yansıma kamerası, görünür ve en yakın su yüzeyi için kullanılır. Performans modunda dalgalar ve ışık parlaması sürer, ek kamera kapalıdır.
 
 **Uyarlanabilir çözünürlük** varsayılan olarak açık. Kare hızı iki ölçüm aralığı boyunca 49 FPS’nin altında kalırsa oyun 3B görüntünün çözünürlüğünü bir kademe düşürür. Arka arkaya beş kare en az 55 milisaniye sürerse çözünürlük daha hızlı düşer. Altı aralık boyunca 57 FPS’nin üzerine çıkarsa ayrıntıyı geri getirir. Her aralık yaklaşık 0,85 saniye sürer. **F3** ile FPS ve seçilen grafik ayarının çözünürlük yüzdesini görebilirsin. Yazılar ve menüler bu ayardan etkilenmez.
@@ -46,11 +48,38 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 ## İlk gün
 
 1. **Yeni Kariyer** seç. Adını, mevkini, forma numaranı, görünüşünü ve ilk kulübünü belirle.
-2. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Kıyı Kafe’yi işaretle. Kıyı Kahve’nin açık kapısından **W** ile gir. Tezgâha yaklaşınca **E** ile sipariş ver. Ürün eline gelir. **F** ile ye veya iç. Harcama sipariş verirken, besin etkisi tüketirken gerçekleşir.
+2. **Tab → Kıyı Defteri** ile ajandana bak. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Kıyı Kahve’yi işaretle. Açık kapıdan **W** ile gir. Tezgâhta **E** ile sipariş ver. **F** ile ye veya iç. Kafede kahve ya da yemek tutarken **C** ile masaya da oturabilirsin.
 3. **Tab** ile telefonu aç. **Yamuk Kale** hikâyesini seçip Defne’nin konumunu işaretle. Sahile yürü, Defne’nin yanında **E** ile konuş. Fotoğrafın öyküsünü Emir’le devam ettir.
 4. **Tab → Antrenman programı** ekranında ilk çalışmayı seç. Yol tarifi seni Pulse Spor Salonu’na götürür. Minderde dört esneme hareketi, ardından halterle beş squat yap. İkinci gün kulüp sahasında çalışacaksın.
 5. Mobilya almak için Form Ev’e girip teşhir alanının ortasına yürü. İlk evin Kiremit Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riva 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
 6. Boğaz Arena’nın girişinden içeri yürü. Turnikelerde **E** ile maç ekranını aç. Önceki günlerdeki hazırlığın, teknik direktörün güveni ve ilişkin ilk 11 kararını etkiler. Maç gününe erken gelirsen kalan süreyi kampta geçirirsin.
+
+## Kıyı Defteri
+
+**Tab** ile telefonu aç. **Kıyı Defteri** içindeki ajanda antrenmana en geç ne zaman başlayabileceğini, vardiyayı, vapuru ve maç saatini gösterir. **Günlük** son yedi günün her biri için en fazla 24 anı saklar. Albümdeki fotoğraflar çekildikleri güne eklenir. **M** ile haritayı açıp yer veya etkinlik ara. Yakınlaştırmak için tekerleği kullan, sürükleyerek gezin. Defterdeki yol tarifi düğmeleri de rota çizer.
+
+### Rıhtımdan eve
+
+1. Saffet Reis’in yanında oltayı **E** ile al. Atış için **Boşluk** tuşunu basılı tutup yeşilde bırak. Şamandıra batınca tekrar bas. Misina fazla gerilirse tuşu bırakıp gevşet, sonra yeniden sar. Balığı satabilir, denize bırakabilir veya mutfak için ayırabilirsin.
+2. Evdeki fesleğeni sula. Oyun içinde sekiz saat sonra hasat edebilirsin. Sebze, yumurta, limon ve kedi mamasını Dalından’da bulursun.
+3. Mutfakta **E** ile tarif seç. Her aşamada **Boşluk** tuşunu basılı tutup yeşil aralıkta bırak. İlk gün menemen malzemen hazır. Limonlu tavayı en az ev usulü pişirdiğinde buğulama açılır.
+4. Yemeği eline alıp **F** ile yiyebilir veya sefer tasına koyabilirsin. Rıhtımdaki iki kişilik masada **E** ile bir arkadaşını davet et. Sofra fotoğrafını eve döndüğünde görebilirsin.
+
+### Mahallede bir gün
+
+- **H** ile hava tahminini ve sıradaki vapur seferini kontrol et. Şemsiyenin rengini seçebilir ya da evde bırakabilirsin. Yağmurda sol elin boşsa şemsiye otomatik açılır. Kahveni sağ elinde taşıyabilirsin. Üstü kapalı alanlarda şemsiye kapanır. Tribün Spor’daki mont ıslanmayı azaltır.
+- **Kıyı Kahve** tezgâhında sipariş verebilir veya 07.00–20.45 arasında vardiya alabilirsin. **A / D** ile musluğu seç, **Boşluk** ile doldur, **E** ile sun. Her servis 15 oyun dakikası sürer. Günde üç müşteriye kadar ücret ve bahşiş alırsın. Kendine aldığın beş kahveden sonra altıncısı ikram.
+- Çınar Meydanı’nda **E** ile Tarçın’ı sev, **T** ile mama ver. Üç farklı gün ilgilendikten sonra evde **Kıyı Defteri → Tarçın** üzerinden minderini yerleştir. Akşam 18.00 ile sabah 07.00 arasında evine uğrar.
+- **Tab → Kamera** ile kareyi ayarla, **Boşluk** ile çek ve sakla. Albüm sekiz fotoğraf alır. Defne’nin listesindeki üç farklı konuyu çekince Limon Kitabevi’nde **C** ile sergiyi açabilirsin. **Mesajlar** üzerinden arkadaşlarına da kartpostal gönderebilirsin.
+- **Bebek İskelesi** gişesinde **E** ile tek veya çift bilet al. Seferler 07.00–21.00 arasında saat başı kalkar. Bilet kişi başı ₺75, yolculuk 40 oyun dakikası. Bekleme ve tur süresi bilet alınca işlenir. Fırtınada sefer yapılmaz. **A / D** ile yer değiştir, sürükleyerek etrafına bak, **F** ile martılara simit at, **E** ile arkadaşınla konuş, **1 / 2** ile yanıtla. **Boşluk** fotoğraf çeker. **Esc** önizlemeyi kapatır veya iskeleye döndürür.
+- Evde askının yanında **E** ile, Tribün Spor’da **C** ile kıyafet dene. Sağ ve sol oklarla seçim yap, **A / D** ile dön, **V** ile yakından bak. Balık bırakmak, ilk sofranı kurmak ve üç mahalle pulu toplamak yeni kıyafetler açar.
+- Yatağın yanında **E** ile sekiz saat uyu veya **C** ile alarm kur. Oklar saati 15 dakika değiştirir. Uyanış tahminini kontrol edip **Enter** ile onayla. Antrenmanı kaçıracaksan oyun önce uyarır.
+
+### Arkadaşlarla buluşma
+
+- Arkadaşının yanına gidip **E** ile konuş. **Buluşma** sekmesinden sahili seçersen birlikte banka yürü. Arkadaşının yetişmesini bekle ve **E** ile otur. **1 / 2** ile yanıtla, ardından **E** ile çaydan bir yudum al. Yakınlığın 30’a ulaştığında evden **Tab → Mesajlar → Buluşma** ile çaya davet edebilirsin. Konuşmaların geçmişi telefonda kalır.
+- **Forma hediye et** seçeneğinde **1 / 2** ile arkadaşının adını ya da kendi soyadını seç. **E** ile formayı uzat. Arkadaşın formayı açınca ₺650 ödersin ve 10 oyun dakikası geçer. **Boşluk** ile bu anın fotoğrafını çek. Teslim tamamlanmadan **Esc** ile vazgeçersen para ve zaman harcamazsın.
+- Aynı arkadaşla her oyun gününde bir kez buluşabilirsin. Yemek, yürüyüş, birlikte antrenman, hediye ve vapur davetini planlarken bunu hesaba kat.
 
 ## Antrenman programı
 
@@ -215,7 +244,7 @@ Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki b
 - **Kıyı 27** pompalarının arasında Emre’den benzin alabilirsin. Arkadaki marketin ortasındaki girişten geçip kasadaki Derya’dan maden suyu, limonata veya peynirli açma al. **F** ile tüket.
 - **Çarpışmanın izlerini** arabanın üzerinde görürsün. Kaput gevşer, ön plaka eğilir ve sert darbelerde aynalar kopabilir. Radyatör hasarı dumana, hararete ve motor arızasına yol açabilir. **Y** ile parça durumunu incele. Sahil Oto’nun sarı çizgilerine park edip Cem Usta’ya **E** ile tek parça onarımı veya tam bakım yaptırabilirsin. Motor durursa arabayı itip çekebilir veya **Y → Çekici çağır** üzerinden ücretsiz olarak servise ya da benzinliğe gidebilirsin.
 - Yiyecek ve içecekleri elinde taşırken **V** ile birinci kişiye geçebilir, **F** ile yiyip içebilirsin. Karakter kâseyi sol elinde tutup sağ eliyle kaşığı kullanır. Bardak ve şişede kalan sıvı yudumla azalır.
-- **Çift espresso** için Kıyı Kafe’de kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
+- **Çift espresso** için Kıyı Kahve’de kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
 - **Çamlı Yol durağı** ile **Bebek Garı** arasında 27G her iki yönde ücretsiz çalışır. Yolculuk oyun saatinde beş dakika sürer. Banliyö treni her yarım saatte perona gelir, on dakika bekler. Tren çevre animasyonudur.
 - **Kartlı giriş** • **M** ile kulübü veya şut antrenmanını seç. Rota önce ana kapıya yönlendirir. Bisikletten in, arkadaşınla yürüyüşünü bitir ve **E** ile kartını okut. Yeşil ışık yanınca içeri gir. Kapı tek geçişten sonra kilitlenir. İçeriden çıkış serbesttir. Bina kapıları yaklaşınca açılır. Yeni ve eski profesyonel kariyerlerin sporcu kartı **Tab** ekranında görünür, transferde yenilenir.
 - **Bebek Spor Kulübü** batıda, Defne Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Kadro masasından da maç ekranını açabilirsin. Lig maçları Boğaz Arena’da oynanır.
@@ -269,9 +298,10 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
 - `npm run browser -- --routes` eski kayıtların taşınmasını, şehir içi rotaları, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.
 - `npm run browser -- --routes --training` programı, erken bırakmayı, dokunmatik kontrolleri, kayıt yüklemeyi, kulüp girişini, salonu, slalomu, şutları, taktik çalışmasını, devamsızlık uyarısını ve maç sonu kesintilerini sınar.
+- `npm run browser -- --routes --shore --gpu` eski ve yeni evleri, kıyafetleri, Tarçın’ı, kamerayı, mesajları, balıkçılığı, mutfağı, sofrayı, kahve vardiyasını, alarmı, bilet kontrolünü ve vapur turunu ayrı bir tarayıcı kaydında sınar.
 - `npm run browser -- --routes --journey --high` bisikleti, gar aktarmasını, kart kontrolünü, yan çitleri, kumsaldaki hareketi, kulüp etkileşimlerini, altı havuzu, merdiveni, kumsaldan yüzmeyi, ayak izlerini, kurumayı, şamandıra turunu ve rekor kaydını dener.
 - `npm run browser -- --routes --snow` kışın görüşü, adımları, bisiklet ve otomobil izlerini, freni ve erimeyi kontrol eder. `--fast` veya `--ultra` ekleyerek diğer kalite seviyelerinde de çalışır.
-- `npm run browser -- --routes --bench --timing --gpu --high` 1920 × 1080 tarayıcı penceresinde beş sabit açıdan, kumda yürürken ve denizde yüzerken kare hızını ve gerçek çizim çözünürlüğünü ölçer. Uyarlanabilir çözünürlük bu ölçümde kapalıdır. Tipide yürürken ve bisiklet sürerken ölçüm almak için `--winter` ekle. Kurulu Chromium’un yolunu belirtmek için `CHROMIUM_PATH` kullanabilirsin.
+- `npm run browser -- --routes --bench --timing --gpu --high` 1920 × 1080 tarayıcı penceresinde beş sabit açıdan, kumda yürürken ve denizde yüzerken kare hızını ve gerçek çizim çözünürlüğünü ölçer. Uyarlanabilir çözünürlük bu ölçümde kapalıdır. Tipide yürürken ve bisiklet sürerken ölçüm almak için `--winter` ekle. Yağmurda beş sabit açıdan ve şemsiyeyle yürürken ölçüm almak için `--rain` ekle. Yağmur testi her konumda ısınmanın ardından yaklaşık altı saniye sürer. `p95` kare sürelerinin yüzde 95’inin altında kaldığı eşiği milisaniye cinsinden, `over80` ise 80 ms’yi aşan karelerin sayısını gösterir. Kurulu Chromium’un yolunu belirtmek için `CHROMIUM_PATH` kullanabilirsin.
 - `npm run browser -- --routes --bench` Performans modunda altı sabit açıdan 800 × 500 pikselde çizim çağrılarını ve üçgenleri sayar. `--profile` sahne bölümlerini ayrı gösterir. `--high` ile Yüksek ayarındaki bütün render geçişleri sayılır. Bu ölçümler donanımdaki FPS değerini vermez.
 - `npm run browser -- --interior` bitki ve top yerleşimini, eşya taşıma ve döndürmeyi, duvar ve zemin seçimini kontrol eder.
 - `npm run browser -- --garden` internet kapalıyken yerel dosyayı açıp evin girişini ve bahçeye dönüşü kontrol eder.
@@ -286,17 +316,32 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 
 ## Çizim yükü
 
-Ölçümler Chromium’da 800 × 500 pikselde ve Performans ayarında alındı. İlk dört satırda önceki sürümle aynı kamera açıları kullanıldı. Son iki konum mahalle genişletmesiyle eklendi. Her satır tek bir kareyi gösterir. Trafik ve yayaların konumuna göre küçük farklar olabilir. Bu sayaçlar FPS veya GPU süresini ölçmez.
+Chromium’da 800 × 500 piksellik pencereyle altı sabit açıdan birer kare alındı. Önceki sürüm (`c7a9cf0`) ve Kıyı Defteri için aynı kamera konumları ve yolda aynı aralıklarla yerleştirilmiş araçlar kullanıldı. İlk dört sayı Performans ayarına aittir. Son sütun Yüksek ayarında gölge ve yansıma geçişlerini de içerir. Yayaların hareketleri küçük farklılıklar yaratabilir. Bu sayaçlar doğrudan kare hızını ölçmez.
 
-| Konum | Önceki çizim çağrısı | Güncel çizim çağrısı | Önceki üçgen | Güncel üçgen |
-| --- | ---: | ---: | ---: | ---: |
-| Sokak | 561 | 542 | 340.984 | 327.616 |
-| Meydan | 490 | 467 | 306.921 | 294.549 |
-| Sahil | 699 | 678 | 623.340 | 607.858 |
-| Riva 27 | 516 | 503 | 379.828 | 367.390 |
-| Sedir Evleri | — | 132 | — | 125.336 |
-| Emek Avlusu | — | 99 | — | 99.874 |
+| Konum | Önceki çağrı | Güncel çağrı | Önceki üçgen | Güncel üçgen | Yüksek, güncel çağrı |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sokak | 567 | 592 | 403.683 | 408.567 | 959 |
+| Meydan | 462 | 493 | 314.970 | 347.676 | 883 |
+| Sahil | 658 | 669 | 444.564 | 448.152 | 1.067 |
+| Riva 27 | 450 | 457 | 294.756 | 290.228 | 646 |
+| Sedir Evleri | 159 | 167 | 120.310 | 122.850 | 318 |
+| Emek Avlusu | 169 | 172 | 133.938 | 134.806 | 313 |
 
-Yüksek ayarda, gölge ve yansıma geçişleri de sayıldığında aynı konumlardaki çizim çağrıları sırasıyla 861, 774, 975, 736, 284 ve 195 oldu. Ek aydınlatma ve su yansımaları bu ayarda daha fazla işlem gerektirir.
+Yeni dükkânlar, sahil ve meydan ayrıntıları altı açıda da çizim çağrılarını artırıyor. Sahil ve sokakta çizilen üçgen sayısındaki artış yüzde 2’nin altında. Meydanda bu fark yaklaşık yüzde 10.
 
-Sabit yapıların dünya koordinatları önceden hesaplanır. Duvarların tamamen arkasında kalan nesneler çizimden çıkarılır. Gölge oluşturan yakın nesneler korunur. Uzaktaki yaprakların silueti daha az üçgenle çizilir. Hareket güncellemeleri sürerken uzaktaki yayaların iskeletleri daha seyrek hesaplanır. Uzak otomobiller sade modeller kullanır. Düşük kare hızında ek gölge geçişinin sıklığı da sınırlandırılır. Gerçek kare hızını bilgisayarında **F3** ile görebilirsin.
+Kafe vitrini ve fırın tepsileri, kameranın uzaklığına ve yakınlaştırmaya göre ayrıntı değiştirir. Vitrinin içi uzaktan da görünür. Kumda uzak bölümler daha az üçgenle çizilir. Duvarların tamamen arkasında kalan nesneler elenir. Yakındaki gölgeler korunur. Uzaktaki yayaların iskeletleri daha seyrek hesaplanır. Yüksek ayarında trafikteki araçların gölgeleri için sade modeller kullanılır. Kare hızı düştüğünde gölgeler daha seyrek güncellenir. Kendi bilgisayarındaki kare hızını **F3** ile görebilirsin.
+
+### Yağmurda kare süreleri
+
+Chromium’da GeForce RTX 3050 ile Yüksek ayarında, uyarlanabilir çözünürlük kapalıyken ölçüldü. 1920 × 1080 pencerede çizim çözünürlüğü 1800 × 1012 idi. Her açı için 45 kare ısınmadan sonra yaklaşık 6,1 saniyelik bir kesit alındı.
+
+| Sahne | Ortalama FPS | Kare süresi, 95. yüzdelik | 80 ms’yi aşan kare |
+| --- | ---: | ---: | ---: |
+| Kafe | 68,8 | 20,9 ms | 1 |
+| Cadde | 62,9 | 20,9 ms | 0 |
+| Manav | 89,8 | 14,0 ms | 0 |
+| Meydan | 73,1 | 20,9 ms | 0 |
+| İskele | 129,8 | 13,9 ms | 0 |
+| Şemsiyeyle yürüyüş | 81,6 | 20,8 ms | 0 |
+
+Bu ölçüm 3.088 kareyi kapsıyor. Açılış ve sahneye ilk geçiş bu sürelere dahil değil. Grafik programları ilk kez derlenirken kısa takılmalar olabilir. Sonuçlar donanıma, sürücüye ve anlık yüke göre değişir.

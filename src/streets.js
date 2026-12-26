@@ -1,4 +1,4 @@
-import {T,group,scene,box,batch,finish,flat,mesh,PI,cos,sin,abs,arc,hypot,min,max} from './engine.js'
+import {T,group,scene,box,batch,prepareModels,finish,flat,mesh,PI,cos,sin,abs,arc,hypot,min,max} from './engine.js'
 import {cruise} from './snow.js'
 import {car,showCar} from './vehicles.js'
 import {contact} from './contacts.js'
@@ -68,6 +68,11 @@ export class Streets{
   this.traffic=[11,23,45,58,86,116,151,185,218,260].map((d,i)=>({
     d:d*this.length/280,dir:i%2?-1:1,speed:3,model:car(scene,i)
   }))
+  // The taxi uses its own paint program even though the body is shared.
+  const level=scene,fleet=new Map()
+  for(const {model} of this.traffic)fleet.set(model.userData.taxi?'taxi':model.name,model)
+  const models=[...fleet.values()]
+  Promise.all(models.map(m=>m.userData.ready)).then(()=>prepareModels(level,models))
  }
  update(c,dt,darkness=0,snow){
   for(const p of this.parked){

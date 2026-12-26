@@ -19,6 +19,10 @@ export async function checkTown(page,pic){
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--shore')){
+  const {shore}=await import('./shore-browser.mjs')
+  return shore(page,pic)
+ }
  if(process.argv.includes('--training')){
   const {training}=await import('./training-browser.mjs')
   return training(page,pic)
@@ -43,11 +47,12 @@ export async function checkTown(page,pic){
   const high=process.argv.includes('--high')
   const timing=process.argv.includes('--timing')
   const winter=process.argv.includes('--winter')
+  const rain=process.argv.includes('--rain')
   await page.setViewportSize(timing?{width:1920,height:1080}:{width:800,height:500})
   await page.evaluate(({c,high})=>{
     localStorage.setItem('s27.options',JSON.stringify({quality:high?1:0,sound:false,adaptive:false}))
     localStorage.setItem('s27.career',JSON.stringify(c))
-  },{high,c:{...makePlayer(),...(winter?{climate:{season:3,sky:6,time:1}}:{}),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
+  },{high,c:{...makePlayer(),...(winter?{climate:{season:3,sky:6,time:1}}:rain?{climate:{season:1,sky:3,time:1}}:{}),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
   await page.reload()
   trace('Save loaded')
   await page.locator('[data-act="resume"]').click()
@@ -62,29 +67,43 @@ export async function checkTown(page,pic){
     const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
     const stats={gpu,weather:world.weather.climate.now.index,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
     const snowy=c.climate?.sky===6
-    const views=snowy?[['square',5.6,-13.3,-.39],['street',20.1,7.73,-.904],['bay',0,22,Math.PI],['walking',-7,23.7,Math.PI/2],['riding',7.55,-94.47,Math.PI/2]]:
+    const wet=c.climate?.sky===3
+    const views=wet?[
+     ['cafe',3.072,11.081,.01],['street',20.1,7.73,-.904],['market',-15.2,-10.91,0],
+     ['square',5.6,-13.3,-.39],['pier',61.15,22.5,Math.PI],['walking',3.31,3.63,-1.511]
+    ]:snowy?[['square',5.6,-13.3,-.39],['street',20.1,7.73,-.904],['bay',0,22,Math.PI],['walking',-7,23.7,Math.PI/2],['riding',7.55,-94.47,Math.PI/2]]:
      [['square',5.6,-13.3,-.39],['beach',-42.5,21,Math.PI],['street',20.1,7.73,-.904],['club',-157,-58,Math.PI/2],['gate',-58,-54,-Math.PI/2],['sand',-48,24.9,Math.PI/2],['swim',-42.5,38,Math.PI]]
     for(const [name,x,z,yaw] of views){
      Object.assign(c,{x,z,yaw})
      Object.assign(world,{yaw,ready:false})
+     if(wet)world.pov=name==='cafe'||name==='market'
      if(name==='riding')world.bicycle.toggle()
      if(name==='swim'||name==='sand'||name==='walking'||name==='riding'){
       world.player.root.rotation.y=Math.PI-yaw
       window.inspectTown().keys.KeyW=true
      }
-     let t0,elapsed=0,n=0
+     let t0,elapsed=0,n=0,prev
+     const spans=[]
      const warm=gpu.includes('SwiftShader')?5:45
-     for(let i=0;i<500;i++){
+     for(let i=0;i<(wet?1600:500);i++){
       const t=await new Promise(requestAnimationFrame)
-      if(i===warm)t0=t
+      if(i===warm)prev=t0=t
       if(i<=warm)continue
+      if(wet){spans.push(t-prev);prev=t}
       elapsed=t-t0;n++
-      if(elapsed>2000&&n>=12)break
+      if(elapsed>(wet?6100:2000)&&n>=12)break
      }
      if(name==='sand'&&(!world.sand.marked||c.x<-46))throw Error('No sand marks')
      if(name==='swim'&&(!world.swimming.active||c.z<=39))throw Error('Swimmer did not move')
      if(name==='riding'&&(!c.riding||c.x<=9))throw Error('Bicycle did not move')
      stats[name]={frames:n,ms:Math.round(elapsed),fps:+(1000*n/elapsed).toFixed(2)}
+     if(wet){
+      if(!window.inspectTown().scene.userData.puddles||world.weather.climate.wet<.8)throw Error('Road never wet')
+      if(name==='walking'&&(c.x>=2||!world.umbrella?.visible))throw Error('No walk in the rain')
+      spans.sort((a,b)=>a-b)
+      stats[name].p95=+spans[Math.floor(n*.95)].toFixed(1)
+      stats[name].over80=spans.filter(x=>x>80).length
+     }
     }
     return stats
    })
@@ -96,7 +115,13 @@ export async function checkTown(page,pic){
   trace('Maps ready')
   const data=await page.evaluate(async profile=>{
    const {world:w,c,renderer,draw,scene}=window.inspectTown()
-   await Promise.all(w.streets.parked.map(p=>p.userData.ready))
+   // Loading time used to decide which side of a detail threshold a car
+   // occupied. Compare fixed gaps on the same road once every model is ready.
+   const {traffic,parked,length}=w.streets
+   const cars=[...parked,...traffic.map(v=>v.model)]
+   await Promise.all(cars.map(p=>p.userData.ready))
+   for(const p of cars)p.userData.far.visible=false
+   traffic.forEach((v,i)=>Object.assign(v,{d:length*(i+.5)/traffic.length,speed:3,offset:0}))
    const results=[]
    renderer.info.autoReset=false
    let groups
@@ -133,6 +158,26 @@ export async function checkTown(page,pic){
    const size=renderer.domElement.width
    scale(.7);draw(performance.now(),true);scale(1)
    if(renderer.domElement.width!==size)throw Error('Scaler resized the back buffer')
+   // The pastry trays retain the same instanced positions behind the glass.
+   // Approaching on foot and taking a telephoto shot both reveal the braid.
+   const {cam}=window.inspectTown()
+   function storefront(z,fov,fine){
+    Object.assign(c,{x:0,z,yaw:0})
+    Object.assign(w,{yaw:0,ready:false,pov:true})
+    cam.fov=fov;cam.updateProjectionMatrix()
+    w.update(.001,{},2);draw()
+    if(w.cafeStock.fine.visible!==fine||w.cafeStock.far.visible===fine)throw Error('Wrong cafe detail')
+   }
+   storefront(-2,58,true)
+   const trays=[]
+   w.static.traverseVisible(o=>{
+    if(o.isInstancedMesh&&o.geometry.userData.distant)trays.push([o,o.geometry])
+   })
+   if(trays.length!==2)throw Error('Missing pastry display')
+   for(const [fov,fine] of [[58,false],[19,true],[58,false]]){
+    storefront(7.4,fov,fine)
+    for(const [o,g] of trays)if(o.geometry!==(fine?g:g.userData.distant))throw Error('Pastry lens detail')
+   }
    return results
   },process.argv.includes('--profile'))
   console.log(high?'High preset, 800x500':'Performance preset, 800x500',JSON.stringify(data))
@@ -469,8 +514,12 @@ export async function checkTown(page,pic){
   assert(move(-5,-16.2)==='cat','cat')
   const mood=c.mood
   interaction();interaction();assert(c.mood===mood&&w.pose==='pet','crouch and pet first')
-  updateLife(3.96);interaction()
-  assert(c.mood===mood+6&&!w.pose,'one daily reward')
+  updateLife(3.96)
+  assert(c.mood===mood+6&&!w.pose&&c.tabby.visits===1,'petting reward')
+  interaction()
+  assert(w.pose==='pet'&&c.mood===mood+6,'pet again for the animation')
+  updateLife(3.96)
+  assert(c.mood===mood+6&&!w.pose&&c.tabby.visits===1,'one daily reward')
   assert(move(-11.65,-34.52)==='bike','training')
   assert(move(14,-35)==='store','furniture shop')
   assert(move(28,-3.34)==='stadium','stadium')

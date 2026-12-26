@@ -17,8 +17,13 @@ export async function drive(page,pic){
   const check=(ok,name)=>{if(!ok)throw Error(name+' at '+c.x+','+c.z+' · '+w.spot()?.id)}
   const use=id=>{check(w.spot()?.id===id,id);interaction()}
   use('cafe');action('buy:7')
-  check(c.hand===7&&c.sips===2&&c.cash===7220,'order')
+  check(c.hand==null&&c.cash===7300&&w.pastime?.type==='coffee','order placed, not yet delivered')
   window.carTest={w,c,check,use,setHUD,draw,cam,action}
+ })
+ await page.waitForFunction(()=>!window.carTest.w.pastime)
+ await page.evaluate(()=>{
+  const {check,c}=window.carTest
+  check(c.hand===7&&c.sips===2&&c.cash===7220&&c.kahve.beans===1,'order, payment and stamp')
  })
  await page.keyboard.press('f')
  await page.waitForFunction(()=>!window.carTest.w.pose)
@@ -31,7 +36,7 @@ export async function drive(page,pic){
   Object.assign(window.carTest,{frame,go})
   check(c.sips===1,'half')
   go(5,-1.16)
-  use('putCup');frame()
+  use('putCup');frame(22)
   check(!c.hand&&c.cups[0].sips===1,'place on table')
   cam.position.set(4.1,1.36,-1.26);cam.lookAt(4.77,.84,-1.99);draw()
  })
@@ -114,7 +119,15 @@ export async function drive(page,pic){
   check(c.sips===0&&c.hand===7,'empty')
   w.pose=''
   go(-2.94,2.67)
-  use('dispose');frame()
+  use('dispose')
+  const {updateLife}=window.inspectTown()
+  updateLife(.31)
+  check(c.hand===7&&w.grasp.drop&&!w.grasp.drop.flight,'cup still in hand')
+  updateLife(.37)
+  check(c.hand===7&&w.grasp.drop.flight>0&&!w.grasp.drop.landed,'in flight')
+  updateLife(.48)
+  check(w.grasp.drop.landed&&!w.grasp.current.o.visible,'cup fell inside bin')
+  updateLife(.08);frame()
   const save=JSON.parse(localStorage.getItem('s27.career'))
   check(c.hand===null&&!c.cups.length&&!save.car.cargo.length&&save.car.x===p.x&&save.hand===null,'save')
  })

@@ -2,10 +2,8 @@ import {T,cam,PI,arc} from './engine.js'
 import {relative,carPoint} from './driving.js'
 import {sound} from './audio.js'
 
-export function smooth(t,start,end){
- const x=Math.min(1,Math.max(0,(t-start)/(end-start)))
- return x*x*(3-2*x)
-}
+import {smooth} from './data.js'
+export {smooth}
 const mix=(a,b,t)=>a+(b-a)*t
 
 // Reverse the same motion on exit. Gameplay and saves always have a

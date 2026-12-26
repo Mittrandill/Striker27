@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {merchants} from './shops.js'
 import {district} from './lots.js'
+import {table} from './shore.js'
 
 // Coordinates are world XZ. Roof masks cut precipitation off at the eaves,
 // including when looking from indoors through the doors and windows.
@@ -19,6 +20,8 @@ function shelter(home,stadium){
   for(const z of [-46,-70])cover(-83.6,z,1.8,6,2.2)
   cover(-162,-58,6.5,38,5.9)
   cover(0,-126,17,6.4,4);cover(-36,-52.3,5,1.9,2.6)
+  cover(0,-130.422,37.12,3.52,3.52)
+  cover(63.75,25.52,3.38,2.16,3.31)
   for(const {u,v,a,b,d,w,h} of district)cover(u-a*d*.5,v-b*d*.5,(a?d:w)+.6,(a?w:d)+.6,h+1.45)
   for(const s of merchants){
    const d=s.depth/2-.45
@@ -27,6 +30,8 @@ function shelter(home,stadium){
   for(const [x,z] of [[-14,-33],[14,-33],[0,0],[28,0]])cover(x,z-4.3,14.22,9.4)
   cover(0,1,14,2,3.1);cover(0,-35,4.6,4.6,13)
   for(const x of [-14,14])cover(x,-18.1,4.64,2.44,3.12)
+  cover(table.x,table.z+.57,2.59,2.62,2.43)
+  cover(26.56,24.78,2.38,1.74,2.23)
  }
  const map=new T.DataTexture(px,n,n,T.RedFormat)
  map.needsUpdate=true
@@ -36,6 +41,7 @@ function shelter(home,stadium){
 export function precipitation(scene,quality,home,stadium){
  const roof=shelter(home,stadium)
  scene.userData.roof=roof
+ const umbrella={value:scene.userData.umbrella=new T.Vector4(0,0,0,0)}
  let seed=27
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const time={value:0},breeze={value:0},shift={value:0},sun={value:1}
@@ -46,10 +52,11 @@ export function precipitation(scene,quality,home,stadium){
   const data=new Float32Array(n*4)
   for(let i=0;i<data.length;i++)data[i]=rand()
   geo.setAttribute('seed',new T.InstancedBufferAttribute(data,4))
-  const mat=new T.ShaderMaterial({defines:{LAYER:k},uniforms:{roof:{value:roof},time,breeze,shift,sun},
+  const mat=new T.ShaderMaterial({defines:{LAYER:k},uniforms:{roof:{value:roof},time,breeze,shift,sun,umbrella},
    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
    vertexShader:`
     uniform sampler2D roof;
+    uniform vec4 umbrella;
     uniform float time,breeze,shift,sun;
     attribute vec4 seed;
     varying vec2 coord;
@@ -76,6 +83,11 @@ export function precipitation(scene,quality,home,stadium){
      p.xz=cameraPosition.xz+mod(pos-cameraPosition.xz+span*.5,span)-span*.5;
      if(p.z>25.7&&p.y<.04)p.y=-.46;
      float mask=texture2D(roof,p.xz/384.+.5).r*15.94;
+     #if LAYER!=1
+      // Trace the short path of each drop up to the moving canopy.
+      vec2 gap=p.xz-umbrella.xz-vec2(.31,-.108)*breeze*max(0.,umbrella.y-p.y);
+      if(dot(gap,gap)<umbrella.w*umbrella.w)mask=max(mask,umbrella.y-.07);
+     #endif
      float range=distance(cameraPosition,p);
      alpha=smoothstep(.56,1.6,range)*(1.-smoothstep(12.,18.,range))*step(mask,max(p.y,0.))*(.65+.35*sun);
      vec4 mv=viewMatrix*vec4(p,1.);
@@ -89,8 +101,8 @@ export function precipitation(scene,quality,home,stadium){
       alpha*=.68+.32*cos(time*4.+seed.w*45.);
      #else
       float t=fract(time*2.31+seed.w);
-      mv.xyz+=mat3(viewMatrix)*vec3(position.x,0.,position.y)*(.026+.31*t);
-      alpha*=(1.-t)*.62;
+      mv.xyz+=mat3(viewMatrix)*vec3(position.x,0.,position.y)*(.017+.218*t);
+      alpha*=(1.-t)*.214;
      #endif
      gl_Position=projectionMatrix*mv;
     }`,
@@ -104,7 +116,8 @@ export function precipitation(scene,quality,home,stadium){
      #elif LAYER==1
       v*=1.-smoothstep(.18,.5,length(coord));
      #else
-      v*=1.-smoothstep(.018,.078,abs(length(coord)-.37));
+      float d=length(coord);
+      v*=1.-smoothstep(.009,.057,abs(d-.37))+.34*(1.-smoothstep(.011,.074,abs(d-.237)));
      #endif
      gl_FragColor=vec4(.8,.9,1.,v);
      #include <colorspace_fragment>

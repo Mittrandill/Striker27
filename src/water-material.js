@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {waveModes} from './waves.js'
+import {waveModes,waveHeight} from './waves.js'
 
 // Non-uniform tessellation concentrates vertices near the quay. Beyond
 // the swimming lane, normals and highlights carry the high frequencies.
@@ -13,6 +13,30 @@ export function waveGrid(pool,quality){
  }
  return geo
 }
+// Small floating objects need the rendered triangle, especially with a
+// low quality grid. Interpolate the same three displacements as the GPU.
+export function seaSampler(water){
+ const {position:p,scale,geometry:g}=water,a=g.attributes.position
+ const {widthSegments:w,heightSegments:h}=g.parameters
+ const x=Float32Array.from({length:w+1},(_,i)=>p.x+scale.x*a.getX(i))
+ const z=Float32Array.from({length:h+1},(_,i)=>p.z-scale.y*a.getY(i*(w+1)))
+ function cell(axis,q){
+  let l=0,r=axis.length-1
+  while(r-l>1){
+   const i=l+r>>1
+   if(axis[i]<q)l=i
+   else r=i
+  }
+  return l
+ }
+ return (u,v,t,wind)=>{
+  const i=cell(x,u),j=cell(z,v)
+  const dx=(u-x[i])/(x[i+1]-x[i]),dz=(v-z[j])/(z[j+1]-z[j])
+  const left=waveHeight(false,x[i],z[j+1],t,wind),right=waveHeight(false,x[i+1],z[j],t,wind)
+  if(dx+dz<1)return p.y+left*dz+right*dx+(1-dx-dz)*waveHeight(false,x[i],z[j],t,wind)
+  return p.y+left*(1-dx)+right*(1-dz)+(dx+dz-1)*waveHeight(false,x[i+1],z[j+1],t,wind)
+ }
+}
 export function waterMaterial(pool,quality){
  const material=new T.ShaderMaterial({
   // Let the sand show through the last centimetres of the incoming wave.
@@ -20,7 +44,9 @@ export function waterMaterial(pool,quality){
   transparent:!pool,depthWrite:true,
   defines:{...(pool?{POOL:1}:{}),...(quality?{DETAIL:1}:{})},
   uniforms:{uClock:{value:0},uLive:{value:0},uWind:{value:0},uDusk:{value:0},uLight:{value:1},uCloud:{value:0},
-    waves:{value:waveModes(pool).map(v=>new T.Vector4(...v))},boat:{value:400},
+    waves:{value:waveModes(pool).map(v=>new T.Vector4(...v))},
+    boat:{value:new T.Vector4(400,62,1,0)},throttle:{value:0},
+    wash:{value:Array.from({length:6},()=>new T.Vector2())},
     wake:{value:Array.from({length:5},()=>new T.Vector4(0,0,-100,0))}},
   vertexShader:`
    varying vec3 wp;
@@ -46,7 +72,9 @@ export function waterMaterial(pool,quality){
    varying vec3 wp;
    varying vec2 slope;
    varying float crest;
-   uniform float uLight,uClock,uLive,uWind,uDusk,uCloud,boat;
+   uniform float uLight,uClock,uLive,uWind,uDusk,uCloud,throttle;
+   uniform vec4 boat;
+   uniform vec2 wash[6];
    uniform vec4 wake[5];
    uniform mat4 uProjection;
    uniform sampler2D uMirror;
@@ -93,13 +121,31 @@ export function waterMaterial(pool,quality){
      }
     }
     #ifndef POOL
-     float aft=p.x-boat;
-     float keel=abs(p.y-62.);
-     float trail=(1.-smoothstep(4.,38.,aft))*smoothstep(-10.,-6.,aft);
-     float wakeLine=keel-(3.4+aft*.24);
-     float turbulence=trail*exp(-abs(wakeLine)*1.08);
-     grad.y+=turbulence*.23*sin(7.*wakeLine+uClock*3.);
-     foam+=turbulence*(fine+.21)+smoothstep(8.,11.,aft)*trail*(1.-smoothstep(1.,4.,keel))*h;
+     vec2 local=p-boat.xy;
+     if(dot(local,local)<2116.&&throttle>.001){
+      vec2 side=vec2(-boat.w,boat.z);
+      float aft=dot(local,boat.zw),keel=abs(dot(local,side));
+      float wakeLine=keel-(3.55+aft*.224)+.31*(swell.x-.5);
+      float trail=(1.-smoothstep(2.,22.,aft))*smoothstep(-10.5,-8.,aft);
+      float bow=throttle*trail*exp(-abs(wakeLine)*1.5);
+      grad+=side*bow*.269*sin(7.*wakeLine+uClock*3.);
+      foam+=bow*(fine+.29);
+      // Interpolate the actual path of the stern, including the turns.
+      float turbulence=0.;
+      for(int i=1;i<6;i++){
+       vec2 initial=wash[i-1],d=wash[i]-initial;
+       float u=clamp(dot(p-initial,d)/max(dot(d,d),.001),0.,1.);
+       float age=(float(i)-1.+u)*.2;
+       vec2 delta=p-initial-d*u;
+       float r=length(delta);
+       float band=abs(r-1.8-age*6.2+.43*swell.x);
+       float fringe=.49*exp(-band*1.49);
+       float core=(1.-smoothstep(1.,3.3+age*4.,r))*(1.-age);
+       turbulence=max(turbulence,(core+fringe)*(1.-age));
+      }
+      grad+=throttle*turbulence*micro*1.36;
+      foam+=throttle*turbulence*(fine*.74+h*.72);
+     }
      float beach=smoothstep(-57.8,-56.6,p.x)*(1.-smoothstep(-28.4,-27.3,p.x));
      float shore=30.4+1.04*sin(.37*p.x)+.49*sin(.72*p.x);
      float sand=p.y-shore+crest*6.3;
@@ -135,6 +181,7 @@ export function waterMaterial(pool,quality){
      bank=mix(bank,texture2D(uMirror,clamp(uv,.001,.999)).rgb,inside);
     }
     vec3 water;
+    float occlusion=0.;
     #ifdef POOL
      vec2 bed=(p-grad*1.36-v.xz*.62)*6.5;
      vec2 tile=abs(fract(bed)-.5);
@@ -150,11 +197,26 @@ export function waterMaterial(pool,quality){
      water=mix(water,vec3(.36,.291,.18),beach*(1.-smoothstep(-.14,.56,sand)));
      water*=.72+.44*h+.34*swell.y;
      water+=vec3(.018,.146,.127)*max(0.,crest*3.8)*(.46+.54*uLight);
+     // Project the deck and the flared hull onto the moving water. Keep the
+     // reflected bank intact. Only direct sky glints and the water below
+     // the surface lose light in the shadow.
+     if(boat.x<300.){
+      vec2 sunOffset=uSun.xz/max(.193,uSun.y);
+      vec2 bridge=p+sunOffset*(9.63-wp.y)-vec2(10.,91.);
+      float crossDist=abs(dot(bridge,vec2(-.14548,.98936)));
+      float under=1.-smoothstep(2.34,3.39,crossDist+.19*(swell.x-.5));
+      vec2 deck=local+sunOffset*(1.24-wp.y);
+      vec2 hull=abs(vec2(dot(deck,boat.zw),dot(deck,vec2(-boat.w,boat.z))));
+      float radius=2.44-.98*smoothstep(5.3,9.45,hull.x);
+      float keelShade=1.-smoothstep(-.35,.63,max(hull.x-9.,hull.y-radius));
+      occlusion=max(under,keelShade)*(.24+.76*smoothstep(.023,.254,uSun.y))*(1.-.82*uCloud);
+      water*=1.-.51*occlusion;
+     }
     #endif
     vec3 col=mix(water*tint,bank,.1+.805*fresnel);
     float light=max(0.,dot(reflected,uSun));
     float glint=pow(light,342.)*2.25+pow(light,26.)*.172;
-    col+=glint*mix(vec3(.26,.41,.71),vec3(1.,.85,.59),uLight)*(1.-uCloud);
+    col+=glint*mix(vec3(.26,.41,.71),vec3(1.,.85,.59),uLight)*(1.-uCloud)*(1.-occlusion);
     col=mix(col,vec3(.76,.89,.91)*tint,clamp(foam,0.,.87));
     gl_FragColor=vec4(col,coverage);
     #include <tonemapping_fragment>

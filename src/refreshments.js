@@ -1,6 +1,10 @@
 import {T,group,mesh,cyl,ell,beam,finish,batch,PI} from './engine.js'
 import {coffeeCup} from './coffee.js'
 import {liquid} from './liquid.js'
+import {packedLunch,lemon as lemonSlice} from './meals.js'
+import {pastry} from './bakery.js'
+import {apple} from './market-goods.js'
+import {cafePlate} from './cafe-food.js'
 
 function ring(o,r,t,y,color){
  const q=mesh(o,new T.TorusGeometry(r,t,10,40),color,0,y,0)
@@ -29,37 +33,12 @@ function glass(o,id){
   roughness:.17,transparent:!lemon,opacity:lemon?1:.67,depthWrite:lemon})
  const {surface,level}=bottle?liquid(o,-.071,.056,.029,.029,clear):liquid(o,-.052,.059,.031,.037,clear)
  if(lemon){
-  const slice=group(surface,0,0,0)
-  slice.rotation.x=.38
-  cyl(slice,.026,.026,.006,0,0,0,'#ff9f16',24)
-  cyl(slice,.023,.023,.007,0,0,0,'#fff696',24)
-  for(let i=0;i<3;i++)ell(surface,.013,.002,.006,.013*i-.012,.006,.008*i-.01,'#5c973f').rotation.y=i*2
+  lemonSlice(surface,-.004,.0002,0,.16).scale.setScalar(.82)
+  for(let i=0;i<3;i++)ell(surface,.009,.002,.004,.022-.002*i,.005,.009*i-.01,'#5c973f').rotation.y=i*2
  }
  o.fill=(sips,amount,sway)=>{
   level((bottle?.95:.81)*(1-amount),sway)
  }
-}
-
-function bakery(o,id){
- if(id===9){
-  for(let i=0;i<5;i++){
-   const t=2*PI*i/5
-   ell(o,.031,.039,.031,.011*Math.cos(t),.002,.011*Math.sin(t),i%2?'#c82a18':'#d8351d',18)
-  }
-  beam(o,[0,.034,0],[.006,.054,0],.0024,'#62422b')
-  ell(o,.018,.003,.008,.018,.05,0,'#5c9132').rotation.z=.18
- }else{
-  const sesame=id===5,r=sesame?.057:.037
-  const bread=group(o,0,0,-r)
-  bread.rotation.z=.36
-  ring(bread,r,sesame?.018:.028,0,sesame?'#b95217':'#d48236')
-  for(let i=0;i<(sesame?48:14);i++){
-   const a=PI*2*i/(sesame?48:14),t=r+.008*Math.sin(i*6.7)
-   ell(bread,sesame?.002:.012,sesame?.0016:.005,sesame?.004:.023,t*Math.sin(a),sesame?.017:.025,t*Math.cos(a),
-    sesame?'#f8d596':'#e7a65b',7).rotation.y=a+.51
-  }
- }
- batch(o,true)
 }
 
 function lunch(o,id){
@@ -69,31 +48,34 @@ function lunch(o,id){
  ring(dish,.058,.003,-.026,'#e5ddc5')
  const base=id===2?'#f3b532':'#fff3db'
  ell(dish,.084,.021,.084,0,.021,0,base,24)
- const garnish={1:['#ffda71','#ffe694'],2:['#458942','#cf3717'],3:['#d19a60','#ebbc7c'],6:['#753b1a','#73351a']}[id]
+ const garnish={1:['#ffda71','#ffe694'],2:['#458942','#cf3717'],3:['#d19a60','#ebbc7c']}[id]
  for(let i=0;i<11;i++){
   const a=i*2.4,r=.019*Math.sqrt(i)
-  const piece=ell(dish,id===2?.009:.015,id===6?.012:.007,id===6?.022:.013,
+  const piece=ell(dish,id===2?.009:.015,.007,.013,
    Math.sin(a)*r,.043-r*.08,Math.cos(a)*r,garnish[i%2])
   piece.rotation.y=a
  }
  const steel=finish('polished','#bdc6c9')
  beam(spoon,[-.052,0,.026],[.122,0,-.061],.004,steel)
  ell(spoon,.029,.004,.018,.134,0,-.067,steel).rotation.y=.46
- const bite=ell(spoon,.019,.009,.014,.134,.008,-.067,id===6?garnish[0]:base)
+ const bite=ell(spoon,.019,.009,.014,.134,.008,-.067,base)
  batch(dish)
  return {dish,spoon,bite}
 }
 
 // Origin is the grasp, tip is the point that touches the lower lip.
-export function refreshment(parent,id){
+export function refreshment(parent,id,herb=false){
  const o=id===7?coffeeCup(parent):group(parent)
  o.name='held-'+id
- if([1,2,3,6].includes(id))return {o,...lunch(o,id)}
+ if(id>=11)return {o,...packedLunch(o,id,herb)}
+ if(id===6)return {o,...packedLunch(o,id,false,cafePlate)}
+ if([1,2,3].includes(id))return {o,...lunch(o,id)}
+ if(id===5||id===10)return {o,radius:id===5?.021:.029,tip:pastry(o,id===5)}
  if(id===7)o.scale.setScalar(.78)
  else if([0,4,8].includes(id))glass(o,id)
- else bakery(o,id)
+ else if(id===9)apple(o)
  const drink=[0,4,7,8].includes(id)
- const radius=({4:.031,5:.021,7:.041,9:.04,10:.029})[id]||.036
- const tip=drink?[0,id===4?.122:.062,id===4?-.012:-.038]:[0,.018,id===5?-.127:id===10?-.095:-.035]
+ const radius=({4:.031,7:.041,9:.04})[id]||.036
+ const tip=drink?[0,id===4?.122:.062,id===4?-.012:-.038]:[0,.018,-.035]
  return {o,radius,tip,drink}
 }

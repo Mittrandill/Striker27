@@ -7,6 +7,8 @@ import {lots} from './lots.js'
 import {merchants,shopStops} from './shops.js'
 import {storefront} from './storefront.js'
 import {residents} from './life.js'
+import {produce} from './shore.js'
+import {marketGoods} from './market-goods.js'
 import {gardens,pavingRing} from './garden.js'
 import {passage,avenues} from './passage.js'
 const cream='#ebd9b4',copper='#407266',iron='#233437',wood='#83512d'
@@ -151,19 +153,7 @@ function market(t,s){
  for(let i=-10;i<=10;i++)box(q,.183,.762,.061,i*.207,.452,1.037,post)
  box(q,4.53,.094,1.07,0,.902,.65,post)
  label(q,s===-1?'DALINDAN   •   MANAV':'TAZE   LİMONATA',3.44,.38,0,2.214,1.11,'#244335',cream)
- for(const i of [-1,0,1]){
-  const u=i*1.435
-  box(q,1.37,.19,.806,u,1,.667,wood)
-  for(let k=0;k<27;k++){
-   const r=k%9
-   const color=(s<0?['#d54c30','#ed9f2e','#8cb33c']:['#eac12d','#f59819','#d3b227'])[i+1]
-   ell(q,.078,.09,.077,u+(r-4)*.141,1.108+random(k)*.088,.46+.195*Math.floor(k/9),color,7)
-  }
- }
- if(s>0)for(const i of [-1,1]){
-   cyl(q,.156,.169,.414,i*1.946,1.352,.27,'#e0b938',14)
-   cyl(q,.172,.179,.043,i*1.946,1.564,.27,cream,14)
- }
+ marketGoods(q,s)
  blob(q,0,.012,0,7.5,4,.67);batch(q)
  const shutter=group(q)
  box(shutter,4.32,1.625,.049,0,1.687,1.23,'#335858')
@@ -175,6 +165,10 @@ function market(t,s){
  t.world.hotSpot(x,z+1.317,s===-1?'fruit':'juice',s===-1?'Elma al · ₺35':'Limonata al · ₺65',1.96)
  const spot=t.world.hot.at(-1)
  spot.open=()=>t.open
+ if(s<0){
+  t.world.hotSpot(produce.x,z+1.317,'grocer','Mutfak alışverişi',1.93)
+  t.world.hot.at(-1).open=spot.open
+ }
  return {o,shutter}
 }
 function plaza(t){

@@ -6,6 +6,8 @@ import {pitchedRoof} from './cottage-roof.js'
 import {awning,flowers} from './townhouse.js'
 import {localPoint,trading,opening} from './shops.js'
 import {Blossoms} from './blossoms.js'
+import {sportsCounter} from './outfitter.js'
+import {morningBread} from './bakery.js'
 
 const ivory='#fae8c8',oak='#91613d',gold='#dfa45b',iron='#293335'
 const covers=['#455d50','#b3352e','#dba55e','#21426b','#ede0bc','#205b5f','#7a2820']
@@ -79,7 +81,8 @@ function goods(q,id,x,y,z,width,seed){
    }
   }
  }else if(id==='bakery'){
-  for(let j=0;j<Math.floor(width/.365);j++)bread(q,x-width*.5+.21+.353*j,y+.102,z,seed+j)
+  if(seed!==3)morningBread(q,x,y,z,width,seed)
+  else for(let j=0;j<Math.floor(width/.365);j++)bread(q,x-width*.5+.21+.353*j,y+.102,z,seed+j)
  }else if(id==='books'){
   books(q,x,y,z,width,seed)
  }else if(id==='florist'){
@@ -107,7 +110,7 @@ function display(q,s,width,x,z){
   goods(q,s.id,x,h+.026,z+.071,width,h<1?1:4)
  }
 }
-function counter(q,s){
+function counter(q,s,career){
  const w=s.width>5?4.26:s.width-1.034
  const board=finish('clapboard','#f2d8b1')
  clad(q,w,.959,.674,0,.475,-2.88,board)
@@ -126,19 +129,11 @@ function counter(q,s){
  }
  const back=s.depth-.298
  box(q,w,2.35,.267,0,1.212,-back,s.color)
- for(let j=0;j<4;j++){
+ if(s.id==='sports')sportsCounter(q,s,career)
+ else for(let j=0;j<4;j++){
   const h=.408+j*.5
   box(q,w,.051,.382,0,h,-back+.114,oak)
-  if(s.id==='sports'&&j>=2)continue
   goods(q,s.id,0,h+.03,-back+.154,w-.233,j+1)
- }
- if(s.id==='sports'){
-  for(let j=-1;j<=1;j++){
-   const x=j*.72,mat=[ivory,'#ae2535','#1a3d66'][j+1]
-   box(q,.439,.598,.048,x,1.851,-back+.216,mat)
-   for(const dir of [-1,1])box(q,.158,.242,.051,x+dir*.244,2.017,-back+.221,mat).rotation.z=dir*.51
-   label(q,['7','10','27'][j+1],.294,.377,x,1.88,-back+.248,null,j===-1?s.color:ivory)
-  }
  }
  for(const side of [-1,1]){
   const x=side*w*.31
@@ -172,7 +167,7 @@ export function storefront(t,s,i){
  wall(0,-d+.08,w,.19)
  const detail=group(root)
  detail.userData.near=20
- counter(detail,s)
+ counter(detail,s,t.world.c)
  const glass=glassPane({color:'#73969a',roughness:.19,metalness:.42,transparent:true,opacity:.19,depthWrite:false})
  for(const side of [-1,1]){
   const x=side*(w*.5-.083),mid=side*(halfDoor+sideSpan/2)
