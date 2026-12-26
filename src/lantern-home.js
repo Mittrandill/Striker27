@@ -57,11 +57,15 @@ export function castLight(){
  }}
 }
 
-export function hallHook(w){
+export function hallMount(w){
  const tiny=w.c.starter
  const x=tiny?1.899:2.326,z=tiny?room.z:4.925,y=1.966
  const q=group(undefined,x,y,z-.013)
  q.rotation.y=PI
+ return {q,x,y,z}
+}
+export function hallHook(w){
+ const {q,x,y,z}=hallMount(w)
  const back=group(q)
  const teak=finish('walnut','#89512c')
  const bronze=finish('bronze','#bd9451')

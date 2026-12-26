@@ -105,6 +105,7 @@ export function person(parent,config){
  body.position.y=.96
  const female=women.has(id),library=clips.get(female?'f':'m')
  const bones={},faceParts=[],costume=[]
+ let changeBib
  actor.traverse(o=>{
   if(o.isBone)bones[o.name.replace(/^Bip01[ _]/,'').replaceAll('_','')]=o
   if(o.isSkinnedMesh)o.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.44)
@@ -112,7 +113,16 @@ export function person(parent,config){
   else if(o.isMesh&&!look){
    if(o.isSkinnedMesh&&o.material.name==='m301_body')athleticBuild(o,identity,config)
    if(config.gloves&&o.isSkinnedMesh&&o.material.name.endsWith('_body'))gloveWeights(o)
-   o.material=preserveDetail(teamKit(o.material,{...config,skin:identity.skin}))
+   const base=o.material
+   o.material=preserveDetail(teamKit(base,{...config,skin:identity.skin}))
+   if(config.underBib&&base.name.endsWith('_body')){
+    const bib=o.material
+    let home
+    changeBib=show=>{
+     if(!show&&!home)home=preserveDetail(teamKit(base,{...config,...config.underBib,skin:identity.skin}))
+     o.material=show?bib:home
+    }
+   }
   }
   if(o.isSkinnedMesh&&o.material.name.endsWith('_body'))costume.push(o)
  })
@@ -333,7 +343,7 @@ export function person(parent,config){
  }
  root.add(hand)
  animate(0)
- return {root,head,body,hand,animate,actor,motion,bones,aim,reach,faceParts,identity,faceControls:expression,tilt:gait.tilt,plantFoot:gait.plantFoot,
+ return {root,head,body,hand,animate,actor,motion,bones,aim,reach,faceParts,identity,changeBib,faceControls:expression,tilt:gait.tilt,plantFoot:gait.plantFoot,
   changeLayer:config.street&&config.hero&&costume.length?layers(parent,root,costume[0],cast,identity):null,
   jointInRoot:gait.point,wrist:gait.wrist,finishMotion:gait.finishMotion,
   trackJoint(b){if(!rest.has(b))rest.set(b,b.quaternion.clone())},

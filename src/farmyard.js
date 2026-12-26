@@ -94,6 +94,7 @@ function yard(w,p,detail){
   const inset=x===u?1:0
   for(let j=inset;j<=n-inset;j++){
    const a=x+(u-x)*j/n,b=z+(v-z)*j/n
+   if(b===-89.9&&Math.abs(a-403)<2.12)continue
    box(p,.141,h+.17,.141,a,.5*h+.087,b,wood)
    box(p,.158,.042,.158,a,h+.174,b,pale)
   }
@@ -108,19 +109,33 @@ function yard(w,p,detail){
  floor(p,36,5.34,408,.009,-85,finish('road',clay,11,2))
  floor(p,16.1,16.5,399.55,.003,-98.15,finish('lawn','#adb06f',4,4))
  floor(p,16.1,14.2,399.55,.003,-73.88,finish('lawn','#91ac54',4,4))
- floor(p,12.6,15.2,419.1,.003,-97.5,finish('road','#c7a875',5,5))
+ floor(p,12.6,15.2,419.1,.003,-97.5,finish('lawn','#dbab62',4,5))
+ // The hard-packed approach ends at the rail. A dry layer of litter
+ // and spilled kernels breaks up the turf where the hens scratch.
+ for(let i=0;i<342;i++){
+  const a=i*2.399,r=.702+3.74*random(703+i)
+  const x=419+r*cos(a),z=-90.94+r*sin(a)
+  if(z>-89.96)continue
+  const h=.039+.105*random(i+131)
+  const straw=box(detail,h,.004,.008,x,.009,z,['#e3b873','#b28d4e','#be9657','#f2c267'][i%4])
+  straw.rotation.y=a+.413*i
+  if(i%3===1)ell(detail,.009,.006,.006,x+.043,.011,z+.042,'#e4a936',5)
+ }
  pen(391.5,-106.4,407.6,-89.9)
  pen(391.5,-81,407.6,-66.7)
  pen(412.8,-105.1,425.4,-89.9,true)
+ // The front of the trough is part of the fence. Keep posts off
+ // the three feeding spots, where they would block the player's hand.
+ for(const s of [-1,1])box(p,.138,1.192,.14,403+2.161*s,.591,-89.9,wood)
  // Trough, with a shallow stone rim and a low bed of silage.
  for(const s of [-1,1]){
   box(p,4.31,.44,.067,403,.271,-90.43+s*.341,wood)
   box(p,.088,.53,.79,403+s*2.093,.27,-90.43,wood)
  }
- box(p,4.1,.26,.61,403,.234,-90.43,straw)
- for(let i=0;i<62;i++){
+ box(p,4.1,.254,.61,403,.188,-90.43,timber('#6d482e'))
+ for(let i=0;i<112;i++){
   const x=401.06+3.86*random(i),z=-90.66+.472*random(500+i)
-  box(detail,.164,.047,.057,x,.396,z,i%3?straw:'#a79441').rotation.y=i
+  box(detail,.128,.009,.009,x,.321,z,i%3?straw:'#a79441').rotation.y=i
  }
  w.hotSpot(403,-88.5,'feedCows','İnekleri besle',1.8)
  w.hotSpot(419,-88.5,'feedHens','Tavuklara yem ver',1.8)
@@ -135,7 +150,13 @@ function yard(w,p,detail){
  box(p,.97,.121,2.36,419,.317,-98.15,pale).rotation.x=.271
  for(let i=0;i<9;i++)box(p,1.01,.06,.112,419,.672-i*.066,-99.14+i*.239,wood)
  cyl(p,.69,.6,.1,419,.062,-90.94,rust,20)
- cyl(p,.62,.62,.021,419,.116,-90.94,straw,20)
+ cyl(p,.62,.62,.021,419,.116,-90.94,steel('#8f7c62'),32)
+ cyl(p,.681,.677,.028,419,.119,-90.94,steel('#8c4636'),32)
+ cyl(p,.636,.636,.022,419,.128,-90.94,steel('#827b67'),32)
+ for(let j=0;j<91;j++){
+  const d=.57*random(83+j)
+  ell(detail,.011,.006,.011,419+d*cos(j),.142,-90.94+d*sin(j),straw,5)
+ }
  // Sheep drinking trough and shade.
  const stone=finish('stonework','#a99578')
  for(const s of [-1,1]){
@@ -268,17 +289,32 @@ function ruminant(parent,sheep,tint,skin){
 function hen(parent,tint){
  const root=group(parent),body=group(root),head=group(body,0,.269,.115)
  const brown=hide(tint),gold=hide('#da8e1e'),red=hide('#b62317'),black=hide(ink)
+ const white=tint===milk
+ const feathers=white?['#e0cba9','#f1e4cc','#f8efdb']:tint==='#874920'?['#8e4520','#a45427','#b36932']:['#3f2c25','#61311c','#85451b']
+ const spine=hide(white?'#caac81':'#472918')
  const legs=[]
  ell(body,.136,.16,.241,0,.267,0,brown,10)
  for(const s of [-1,1]){
-  ell(body,.049,.099,.187,s*.105,.277,-.034,hide(s>0?'#ac5d2a':'#c48c47'),9).rotation.x=.23
-  ell(body,.047,.041,.158,s*.041,.371,-.214,black,8).rotation.x=.72
+  ell(body,.047,.102,.176,s*.108,.277,-.031,spine,13).rotation.x=.198
+  for(let j=0;j<6;j++){
+   const feather=ell(body,.022,.031,.115,s*(.113+.023*sin(j*.69)),.212+j*.024,-.092+.007*j,hide(feathers[j%3]),9)
+   feather.rotation.x=.45-.089*j
+   feather.rotation.y=-s*.271
+  }
+  for(let j=0;j<4;j++){
+   const tail=ell(body,.027,.034,.125+.012*j,s*(.012+.017*j),.34+.012*j,-.214+.01*j,white?hide(feathers[j%3]):j%2?black:hide('#44342d'),9)
+   tail.rotation.x=.4+.167*j
+   tail.rotation.y=-s*.145*j
+  }
   const leg=group(root,.049*s,.196,0)
   legs.push(leg)
   cyl(leg,.013,.009,.184,0,-.082,0,gold,6)
   for(const k of [-1,1])beam(leg,[0,-.17,0],[k*.028,-.18,.081],.008,gold,5)
   batch(leg)
-  ell(head,.014,.014,.014,s*.071,.244,.089,black,6)
+  ell(head,.016,.016,.016,s*.071,.244,.089,gold,8)
+  ell(head,.011,.013,.012,s*.081,.244,.09,black,8)
+  ell(head,.003,.003,.004,s*.091,.248,.093,hide(milk),6)
+  ell(head,.012,.043,.029,s*.06,.193,.105,red,9).rotation.x=.552
  }
  ell(head,.084,.156,.097,0,.139,.026,brown,9)
  ell(head,.088,.092,.093,0,.233,.047,brown,9)
@@ -289,7 +325,10 @@ function hen(parent,tint){
  blob(root,0,.017,0,.597,.88,.83)
  return {root,pose(age,step,speed,grazing){
   head.rotation.x=.14+grazing*(1.215+.18*sin(12*age))+.17*sin(2*step)*speed
-  head.rotation.y=.39*sin(age*2.3)
+  head.rotation.y=.287*sin(age*2.3)+.107*sin(age*.757)
+  head.position.z=.115+.026*sin(2*step)*speed
+  body.rotation.z=.037*cos(step)*speed
+  head.rotation.z=.106*sin(age*3.976)*(1-grazing)
   body.position.y=.017*speed*sin(2*step)
   legs[0].rotation.x=speed*.446*cos(step)
   legs[1].rotation.x=-legs[0].rotation.x
@@ -298,28 +337,30 @@ function hen(parent,tint){
 
 // Each animal has its own strip of pasture. A feeding call overrides
 // grazing until it has reached its own place beside the trough.
-function roam(animal,x,z,id,scale,feed,slotX,slotZ){
+function roam(animal,x,z,id,scale,feed,slotX,slotZ,lane=0,yaw=0){
  const {root,pose}=animal,bird=feed==='feedHens'
  root.position.set(x,.01,z)
  root.rotation.y=sin(id*4)*1.41
  root.scale.setScalar(scale)
+ const rhythm=.831+.33*random(id+417),eagerness=.974+.394*random(id*17+133)
  let angle=root.rotation.y,step=0,speed=0,grazing=.8
  return (time,dt,called)=>{
-  const pos=root.position,t=time+.971*id
-  const eating=feed&&called[feed]>time
+  const pos=root.position,t=time*rhythm+.971*id
+  const eating=feed&&called[feed][lane]>time
   const a=Math.floor(t/(bird?3.4:8.8))
   const u=eating?slotX:x+sin(a*2.4+id)*(bird?.73:.85)
   const v=eating?slotZ:z+cos(a+id)*(bird?1.13:1.6)
   const dx=u-pos.x,dz=v-pos.z,d=hypot(dx,dz)
   const moving=d>.094
   if(moving||eating){
-   const desired=moving?Math.atan2(dx,dz):0,limit=dt*(bird?4.8:2.06)
+   const look=bird?.159*sin(t*1.721):.027*sin(t)
+   const desired=moving?Math.atan2(dx,dz):yaw+look,limit=dt*(bird?4.8:2.06)
    angle+=max(-limit,min(limit,arc(angle,desired)))
    root.rotation.y=angle
   }
   let distance=0
   if(moving){
-   const pace=(eating?1.41:.47)*scale
+   const pace=(eating?1.32:.47)*scale*eagerness
    const facing=max(0,cos(angle-Math.atan2(dx,dz)))
    distance=min(d,pace*dt*facing)
    pos.x+=distance*sin(angle)
@@ -328,7 +369,9 @@ function roam(animal,x,z,id,scale,feed,slotX,slotZ){
   }
   const blend=min(1,dt*4)
   speed+=(min(1,distance/(.45*scale*dt)) -speed)*blend
-  const lower=moving?0:eating?(bird?.69:.625):(bird?.52:.446)*(1+sin(t*.945))
+  const checking=bird?max(0,sin(t*1.566+id*.291))**7:max(0,sin(t*.821+id*2))**11
+  const feeding=bird?.937+.082*sin(7.02*t)-.757*checking:.605+.028*sin(2.09*t)-.251*checking
+  const lower=moving?0:eating?feeding:(bird?.52:.446)*(1+sin(t*.945))
   grazing+=(lower-grazing)*blend
   pose(t,step,speed,grazing)
  }
@@ -339,14 +382,18 @@ export function farmyard(w,parent){
  barn(w,p);yard(w,p,detail)
  batch(p);batch(detail)
  const animals=[]
- const calls={feedCows:0,feedHens:0}
+ const calls={feedCows:[0,0,0],feedHens:[0,0,0]}
  const colors=[dark,'#895035','#4c3020']
  for(let i=0;i<3;i++){
   const tint=colors[i]
-  animals.push(roam(ruminant(herd,false,tint,coat(tint)),[395,401.7,404.4][i],[-99,-96,-94.2][i],i,1,'feedCows',401.49+i*1.53,-91.77))
+  animals.push(roam(ruminant(herd,false,tint,coat(tint)),[395,401.7,404.4][i],[-99,-96,-94.2][i],i,1,'feedCows',401.52+i*1.48,-91.77+.047*cos(i),i,.109*(1-i)))
  }
  for(let i=0;i<5;i++)animals.push(roam(ruminant(herd,true,i%2?dark:'#936141'),394+i*2.67,-73+(i%2?-3:2),i+3,i===3?.49:.64))
- for(let i=0;i<7;i++)animals.push(roam(hen(herd,[milk,'#874920','#542b21'][i%3]),414.5+i*1.48,-94.7-i%3,8+i,.92,'feedHens',417.89+i*.37,-91.38+.15*cos(i)))
+ for(let i=0;i<7;i++){
+  const theta=(3-i)*.502+(random(i+23)-.5)*.147,ring=.768+random(i*45+11)*.17,lane=i<2?0:i>4?2:1
+  animals.push(roam(hen(herd,[milk,'#874920','#542b21'][i%3]),414.5+i*1.48,-94.7-i%3,8+i,
+   .884+random(i+21)*.09,'feedHens',419-ring*sin(theta),-90.94-ring*cos(theta),lane,theta*.82))
+ }
  let time=0,elapsed=0
  function update(c,dt=0){
   const distance=hypot(c.x-409,c.z+96)
@@ -359,6 +406,6 @@ export function farmyard(w,parent){
   for(const move of animals)move(time,min(elapsed,.15),calls)
   elapsed=0
  }
- update.feed=id=>{calls[id]=time+17}
+ update.feed=(id,lane)=>{calls[id][lane]=time+17}
  return update
 }

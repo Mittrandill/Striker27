@@ -15,10 +15,10 @@ export function liquid(parent,base,rim,bottom,top,material){
  }
  const surface=group(parent)
  const up=new T.Vector3(0,1,0),gravity=new T.Vector3(),inverse=new T.Quaternion()
- return {surface,level(fraction,sway=0){
+ return {body,surface,level(fraction,sway=0,vertical=up){
   surface.visible=body.visible=fraction>.005
   if(!body.visible)return
-  gravity.copy(up).applyQuaternion(inverse.copy(parent.quaternion).invert())
+  gravity.copy(vertical).applyQuaternion(inverse.copy(parent.quaternion).invert())
   const dx=gravity.x+sway*.3,dz=gravity.z,dy=Math.max(.32,gravity.y)
   const slope=(top-bottom)/h
   for(const [i,u,v,cap] of ring){

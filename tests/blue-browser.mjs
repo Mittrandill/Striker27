@@ -589,7 +589,7 @@ export async function blue(page,pic){
  await click('coast:journal')
  await click('coast:blue')
  // The sign by the door also has a post button, behind the open book.
- await page.locator('#overlay .shoreBody [data-act="coast:post"]').click({timeout:6200})
+ await page.locator('#overlay .shoreBody [data-act="coast:post:shop"]').click({timeout:6200})
  await tick(18)
  await stage('post')
  assert.equal(await page.evaluate(()=>inspectTown().world.pastime.card.id),'books')

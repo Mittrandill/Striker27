@@ -1,12 +1,13 @@
 import {cam,PI,sin,cos} from './engine.js'
 import {moveOfficial} from './football-motion.js'
+import {familyCut,endCut} from './home-end.js'
 
 // Walk out from the west tunnel, then cut to the midfield presentation.
 // Only visual transforms change. Kickoff positions and the clock stay intact.
 export function ceremony(field,dt){
  field.pov.leave()
  const t=field.intro+=dt
- if(t>=11.6)return false
+ if(t>=11.6||field.greetingOnly&&t>=endCut)return false
  const {humans,officials,m,arena}=field,walk=t<7.1
  const narrow=cam.aspect<1
  const lead=-39.76+t*2.08
@@ -21,6 +22,15 @@ export function ceremony(field,dt){
   u.cheer.value=.26+.13*sin(t*2+i)
  }
  arena.sparkles.forEach((s,i)=>s.value=t+i)
+ field.familyView=!!arena.guests&&t>=familyCut&&t<endCut
+ if(field.familyView){
+  // Pitch actors are behind this camera and outside the stand's lighting.
+  // Skip their skeleton and shadow passes until the cut back to midfield.
+  for(const o of officials)o.root.visible=false
+  for(const o of humans)o.root.visible=false
+  arena.guests.shot(t,dt)
+  return true
+ }
  for(const [i,o] of officials.entries()){
   const z=(i===0?0:i===1?-1:1)
   o.root.visible=true
@@ -63,5 +73,6 @@ export function ceremony(field,dt){
   cam.position.set((18.4+(t-9.55)*1.12)*width,3.4+(t-9.55)*.9,0)
   cam.lookAt(0,1.03,0)
  }
+ arena.guests?.move(t,dt)
  return true
 }

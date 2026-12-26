@@ -1,5 +1,6 @@
 import {T,group,box,cyl,beam,mesh,flat,finish,tex,floor,quality,PI,batch,label,canvasMat,poster} from './engine.js'
 import {goal} from './drill.js'
+import {breakAt} from './sun-crew.js'
 import {exposedSurface} from './weather-surfaces.js'
 import {turfBlades} from './pitch.js'
 
@@ -173,6 +174,42 @@ function terrace(world,p){
  batch(q)
 }
 
+// This is outside the touchline. Leave both the running lane and
+// the path around the back of the shelter open.
+function drinksBox(world,q){
+ const red=finish('painted','#b84a24'),trim=finish('painted','#e8ddc6')
+ const h=group(q,-1.176,0,0)
+ box(h,.364,.456,.563,0,.586,0,red,.029)
+ for(const end of [-1,1]){
+  for(const leg of [-1,1]){
+   beam(h,[leg*.174,.019,end*.264],[-leg*.154,.386,end*.264],.016,navy)
+   cyl(h,.027,.029,.028,leg*.174,.018,end*.264,navy,8)
+   cyl(h,.019,.019,.028,leg*.103,.714,end*.283,trim,9).rotation.x=PI/2
+  }
+  box(h,.24,.048,.033,0,.694,end*.299,trim,.007)
+ }
+ box(h,.379,.022,.593,0,.355,0,navy,.009)
+ box(h,.378,.021,.589,0,.795,0,navy,.007)
+ box(h,.405,.064,.61,0,.837,0,trim,.017)
+ box(h,.363,.01,.54,0,.871,0,trim,.004)
+ label(h,'BEBEK  •  SPOR',.386,.104,-.184,.6,0,enamel,navy,-PI/2)
+ box(h,.037,.057,.068,-.187,.409,.197,trim,.009)
+ for(const s of [-1,1]){
+  const r=group(q,-.04,.531,s*2.496)
+  for(let i=0;i<3;i++){
+   box(r,.467,.059,.321,0,.04+i*.054,0,i===1?sea:trim,.023)
+   box(r,.472,.061,.024,0,.04+i*.054,.108,i===1?trim:gold,.009)
+  }
+  cyl(q,.054,.062,.249,-.127,.655,s*2.144,trim,13)
+  cyl(q,.054,.054,.034,-.127,.792,s*2.144,sea,13)
+  cyl(q,.016,.022,.03,-.127,.823,s*2.144,navy,12)
+ }
+ box(q,.035,.27,3.06,-1.075,2.089,0,navy)
+ label(q,'T A K I M    M O L A S I',2.48,.207,-1.098,2.09,0,navy,enamel,-PI/2)
+ world.wall(breakAt.x+.564,breakAt.z,.409,.617)
+ world.hotSpot(breakAt.x,breakAt.z,'teamBreak','Yedek kulübesi · Takım molası',1.46)
+}
+
 function dugout(world,p,z){
  const q=group(p,36.4,0,z)
  for(let i=-4;i<=4;i++){
@@ -186,10 +223,26 @@ function dugout(world,p,z){
   beam(q,[.68,1.71,u],[.29,2.16,u],.055,navy)
   beam(q,[.29,2.16,u],[-.99,2.21,u],.055,navy)
  }
- box(q,.1,1.68,6,.674,.84,0,navy)
+ // Solid end panels meet the back and roof inside the same footprint.
+ for(const side of [-1,1]){
+  box(q,1.404,2.164,.056,0,1.086,side*2.981,navy)
+  box(q,.047,2.128,.066,-.704,1.068,side*2.981,sea)
+  for(let i=0;i<4;i++){
+   const x=-.518+.32*i
+   box(q,.12,1.269,.012,x,.904,side*3.013,sea).rotation.z=-.129
+  }
+  box(q,1.33,.029,.073,0,1.728,side*2.981,gold)
+ }
+ box(q,.1,1.698,6,.674,.849,0,navy)
+ box(q,.047,.48,5.959,.344,1.925,0,navy)
+ // Upholstered panels follow the individual seat pitch.
+ const backing=finish('painted','#0d4157')
+ for(let j=-4;j<=4;j++)box(q,.086,.47,.618,.544,1.423,j*.635,backing,.024)
+ box(q,.046,.033,5.985,.478,1.671,0,gold)
  box(q,.623,.08,6,.48,1.933,0,sea).rotation.z=-.865
  box(q,1.37,.08,6.12,-.367,2.19,0,sea)
  box(q,.06,.13,6.16,-1.04,2.19,0,gold)
+ if(centre.z+z===breakAt.z)drinksBox(world,q)
  world.wall(centre.x+36.4,centre.z+z,1.48,6.05)
  batch(q)
 }

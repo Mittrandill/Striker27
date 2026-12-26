@@ -1,6 +1,6 @@
 import {T,group,scene,cam,cyl,box,ell,mat,finish,batch,blob,V,PI,sin,max,min,ease} from './engine.js'
 import {table,packedMeal} from './shore.js'
-import {dinnerLines,answerAtTable} from './shore-talk.js'
+import {dinnerLines,answerAtTable,freshBite} from './shore-talk.js'
 import {tulip} from './tulip.js'
 import {plate,spoon,rim} from './meals.js'
 import {smooth} from './boarding.js'
@@ -127,7 +127,7 @@ export function supper(w,i){
  }
  actor.pose='sit';actor.x=table.x+.7;actor.z=table.z
  const s={
-  i,meal,lines:dinnerLines(w.c,i),phase:'join',age:0,time:0,forward:0,
+  i,meal,firstBite:freshBite(i,meal),lines:dinnerLines(w.c,i),phase:'join',age:0,time:0,forward:0,
   go(p){this.time=0;this.phase=p},
   say(n){
    if(this.phase!=='talk')return

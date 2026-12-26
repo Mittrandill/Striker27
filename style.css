@@ -1978,3 +1978,183 @@ tr :first-child{text-align:left}
 @keyframes lightsOut{0%{background-color:transparent}65%,84%{background-color:#000}100%{background-color:transparent}}
 .trainingHalt .glass{padding:18px 26px;font-size:16px;max-width:90%;text-align:center}
 .trainingHalt strong{font:italic 900 34px Barlow;display:block;text-transform:uppercase;color:#ffb278}
+
+/* Güneş Çiftliği */
+.sunHUD{position:absolute;inset:0;--sun:#ffda84;--paper:#fff3d8;--leaf:#092f2c;touch-action:none;user-select:none;overflow:hidden}
+.sunHUD>header,.sunHUD>nav,.sunHUD>footer,.sunHUD>article,.sunRack{
+ display:flex;align-items:center;gap:12px;position:absolute;background:linear-gradient(107deg,#0c302cf8,#0b2627ec);
+ border:1px solid #fff2ca42;color:var(--paper);box-shadow:0 6px 26px #24150735;border-radius:15px;z-index:2}
+.sunHUD>header,.sunHUD>nav{top:max(12px,3vh,env(safe-area-inset-top));min-height:58px}
+.sunHUD>header{left:max(14px,2.1vw);right:auto;padding:10px 16px 10px 10px;gap:11px}
+.sunSeal{width:43px;height:43px;flex:none}
+.sunHUD>header b{display:block;font:700 clamp(19px,3vh,27px)/1.1 Georgia,serif;letter-spacing:-.025em}
+.sunHUD>header small{display:block;color:var(--sun);font-size:10.5px;font-weight:740;letter-spacing:.06em;margin-bottom:3px}
+.sunHUD>header em{display:flex;flex-direction:column;gap:2px;font-style:normal;text-align:center;line-height:1.2;color:#bfd1bc;font-size:11px;padding-left:15px;border-left:1px solid #fff7d330}
+.sunHUD>header strong{font:bold 16px/1.24 Inter,sans-serif;color:var(--paper);font-variant-numeric:tabular-nums}
+.sunHUD>nav{right:max(14px,2.1vw);margin:0;width:auto;padding:6px;gap:2px}
+.sunHUD>footer,.sunHUD>article{left:50%;bottom:max(13px,3.7vh,env(safe-area-inset-bottom));transform:translateX(-50%);gap:6px;padding:6px;white-space:nowrap}
+.sunHUD button:not([data-spot]){display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;padding:9px 12px;min-height:43px;font-size:13px;font-weight:690;touch-action:none}
+.sunHUD button:not([data-spot]) svg{width:18px;height:18px;flex:none}
+.sunHUD button:not([data-spot]):hover{background:#ccefd21c;color:#fff5db}
+.sunHUD button.picking,.sunHUD>article button,.sunHUD button.picking:hover,.sunHUD>article button:hover{
+ position:relative;isolation:isolate;color:var(--leaf);background:var(--paper);min-width:212px}
+/* Keep the moving fill inside the straight section of the button. This
+   avoids a new rounded clipping layer on the first press. */
+.sunHUD button.picking::before,.sunHUD button.picking i{position:absolute;inset:auto 11px 3px;height:3px;pointer-events:none}
+.sunHUD button.picking::before{content:"";background:#e7cc9d}
+.sunHUD button.picking i{background:#ad6514;transform-origin:left}
+.sunHUD button.picking kbd,.sunHUD>article button kbd{background:transparent;border:1px solid #0f3c3566;color:var(--leaf)}
+.sunHUD>article [data-act="farm:route"]{background:#b5e6bf}
+.sunHUD>article{max-width:min(92vw,690px);width:max-content;white-space:normal;text-wrap:pretty}
+.sunHUD>article p{margin:0 14px;padding:4px 0;color:inherit;font:530 clamp(13px,2.1vh,16px)/1.46 Inter,sans-serif}
+.sunHUD>article button,.sunHUD>article button:hover{min-width:125px;white-space:nowrap;min-height:51px}
+.pickRing button{position:absolute;left:50%;top:50%;border-radius:50%;translate:-50% -50%;will-change:transform;width:clamp(58px,10vh,95px);aspect-ratio:1;touch-action:none;color:white;display:grid;place-items:center;transition:none}
+.pickRing svg,.pickRing .rim{transition:stroke .19s}
+.pickRing svg{width:100%;height:100%;overflow:visible;fill:none;stroke:#fffeeaad;stroke-width:1;pointer-events:none}
+.pickRing .ready svg,.pickRing button:hover svg{stroke:#fff8d7}
+.pickRing .faint:not(.ready) svg{stroke:#fffeea21}
+.pickRing .faint:not(.ready) .rim{stroke:#28170613}
+.pickRing .rim{stroke:#28170670;stroke-width:2.2}
+.pickRing .ready .rim{stroke:#241710ab;stroke-width:3.3}
+.pickRing svg circle:last-child{stroke:var(--sun);stroke-width:2;stroke-dasharray:1;rotate:-90deg;transform-origin:center}
+@media(max-width:670px),(max-height:446px){
+ .sunHUD>header,.sunHUD>nav{min-height:44px;padding:4px 7px;gap:4px;top:10px}
+ .sunHUD>header{left:9px}.sunHUD>header small{font-size:9px;letter-spacing:0;margin:0}.sunHUD>header b{font-size:17px}
+ .sunHUD>header .sunSeal{width:31px;height:31px}.sunHUD>header em{font-size:10px;padding-left:6px}.sunHUD>header strong{font-size:13px}
+ .sunHUD>nav{right:9px;padding:2px}.sunHUD>nav span,.sunHUD>nav button:nth-child(2) kbd,.sunHUD>footer:not(.mixKeys)>button:not(.picking) kbd{display:none}
+ .sunHUD button:not([data-spot]){min-width:35px;min-height:39px;font-size:12px;gap:6px;padding:7px 9px}
+ .sunHUD>footer,.sunHUD>article{bottom:max(9px,env(safe-area-inset-bottom));gap:3px;padding:4px}
+ .sunHUD>article p{font-size:12px;margin:0 8px}
+ .sunHUD>article button:not([data-spot]){min-width:90px}.sunHUD>article button kbd{display:none}
+ .pickRing button{width:56px}
+}
+@media(max-width:365px){.sunHUD>header .sunSeal{display:none}}
+
+.sunHUD .blend{display:flex;gap:4px}
+.sunHUD .blend button[aria-pressed=true]{background:#1f5342;color:#ffe7ac}
+.sunHUD .blend button:disabled{color:#c3c7b8;cursor:default;opacity:.65}
+.sunHUD .blend svg{width:16px}
+.dose{width:224px;padding:4px 13px 8px;line-height:1.25;text-align:center}
+.dose small{font-size:12px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.dose div{margin-top:7px;height:6px;background:#eafdda22;position:relative;border-radius:5px}
+.dose i,.dose em{position:absolute;inset:0;border-radius:inherit}
+.dose i{transform-origin:left;background:#f8c858}
+.dose em{inset:-3px 10% -3px 76%;border:1.4px solid #bfffcb;background:#58df9e58;border-radius:2px}
+.dose.rightAmount small,.dose.rightAmount i{color:#adf3bf}
+.dose.rightAmount i{background:#71e99c}
+@media(max-width:600px){
+ .sunHUD>footer.mixKeys{flex-direction:column}
+ .sunHUD.mixHUD .picking{width:100%}
+ .sunHUD>article{flex-wrap:wrap;justify-content:center}
+ .sunHUD>article p{flex-basis:100%;text-align:center}
+}
+@media(max-width:345px){.mixHUD>header small{font-size:8px}}
+.dose u{position:absolute;left:0;top:-3px;width:100%;height:12px;pointer-events:none}
+.dose u:before{content:"";position:absolute;left:-1px;width:2px;height:100%;background:#fff7df;border-radius:1px}
+
+.breakHUD>footer{width:max-content;max-width:min(94vw,790px);white-space:normal;gap:10px;align-items:center}
+.breakHUD footer>div:not(.benchLine){display:flex;flex:none;gap:6px;align-items:center}
+.breakHUD footer button{white-space:nowrap}
+.breakHUD footer button.chosen{background:#2a5548;box-shadow:inset 0 0 0 1px #ffdf8f73;color:#ffd883}
+.breakHUD footer .picking{background:var(--paper);color:var(--leaf)}
+.breakHUD footer .buddies button{justify-content:start;text-align:left}
+.breakHUD footer small{display:block;font-size:11px;margin-top:4px;color:#cad7bf;font-weight:550}
+.breakHUD .benchLine{max-width:460px;padding:7px 11px;text-wrap:pretty}
+.breakHUD .benchLine small{font-weight:700;margin:0 0 3px;color:var(--sun)}
+.breakHUD .benchLine p{color:inherit;font-size:clamp(13px,2vh,16px);line-height:1.35;margin:0;font-weight:500}
+.breakHUD .benchLine b{display:block;font-size:12px;color:#d3e3c9;margin-top:6px}
+@media(max-width:790px){
+ .breakHUD>footer{flex-direction:column;gap:5px}
+ .breakHUD .benchLine{padding:6px;text-align:center}
+ .breakHUD .buddies button:not([data-spot]){padding:8px 6px}
+ .breakHUD footer>div.buddies{width:100%;gap:3px;display:grid;grid-template-columns:repeat(3,1fr)}
+ .breakHUD .buddies kbd{display:none}
+}
+@media(max-width:465px){
+ .breakHUD .buddies button:not([data-spot]){text-align:center;white-space:normal;line-height:1.17;height:100%}
+ .breakHUD .buddies small{font-size:10px}
+ .breakHUD .benchLine p{text-wrap:balance}
+ .breakHUD>header em{display:none}
+}
+@media(max-height:460px){
+ .breakHUD>footer{flex-direction:row}
+ .breakHUD footer .benchLine{padding:3px}
+ .breakHUD .benchLine p{font-size:12px}
+ .breakHUD .benchLine b{font-size:10px}
+ .breakHUD .buddies button{white-space:normal}
+ .breakHUD .buddies small{font-size:10px}
+ .breakHUD .offer>div:last-child,.breakHUD .finish>div:last-child{flex-direction:column;gap:1px}
+}
+
+.shoreVignette .groveArt{display:block;width:100%;height:100%;object-fit:cover}
+.shoreBook .sunSeal{width:43px;height:43px;flex:none}
+.shoreBook .groveLink .sunSeal{transform:rotate(-6deg)}
+.farmTabs,.farmStock{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.farmTabs{padding:4px;border:1px solid var(--bline);border-radius:10px;background:#8f62100b}
+.farmTabs button,.farmStock button{font-size:13px;font-weight:680;min-height:35px;color:var(--sea);padding:4px 5px;border-radius:7px}
+.farmTabs button.on{background:#174d43;color:#fff2ca}
+.farmList{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 9px}
+.farmList button{display:grid;grid-template-columns:1fr auto;text-align:left;row-gap:3px;padding:11px 13px;color:var(--sea);
+ border:1px solid #345f4d42;border-radius:10px;background:#fcf3d6aa}
+.farmList button.done{background:#96b0551a}
+.farmList b{font:700 18px/1.12 Georgia,serif;letter-spacing:-.3px}
+.farmList svg{width:18px;height:18px;color:var(--red)}
+.shoreBook .farmList small{grid-column:1/-1;line-height:1.25;margin:0}
+.farmList button>div{grid-column:1/-1;display:flex;align-items:center;gap:9px;font:680 11px/1.2 Inter,sans-serif;color:#99502d;margin-top:4px}
+.farmList button.done>div{color:#1e674b}
+.farmList i{display:flex;gap:3px}
+.farmList u{height:7px;width:7px;border-radius:50%;box-shadow:inset 0 0 0 1px #98795799}
+.farmList u.full{background:#c56224;box-shadow:none}
+.farmList .done u{background:#387456}
+.farmStock button{background:#9465440e}
+.farmStock{margin-top:11px}
+.kitStamp{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;color:#ffe6b2;
+ font:bold italic 18px/1 Georgia,serif;background:var(--sea);box-shadow:inset 0 0 0 3px #185044,inset 0 0 0 4px #ecddb685}
+.shoreBook .fieldHelp{display:block;font:italic 15px/1.36 Georgia,serif;color:#77462b}
+.promiseList .fieldHelp{margin:14px 0 3px}
+@media(max-width:510px){
+ .farmList button{padding:10px 9px}
+ .farmList b{font-size:17px}
+ .farmList button>div{font-size:10px;gap:6px}
+ .farmTabs button,.farmStock button{font-size:12px}
+ .farmList svg{width:16px}
+ .farmList u{width:6px;height:6px}
+ .shoreBook .fieldHelp{font-size:14px}
+}
+
+.training .partnerGoal{display:inline-block;letter-spacing:0;text-transform:none;margin:2px 0 1px 7px;color:#ffdf90;white-space:nowrap}
+@media(max-width:560px),(max-height:456px){.training .cap:has(.partnerGoal){font-size:0}.training .partnerGoal{font-size:11px;margin:0}}
+
+/* At the farm, the scene stays visible to the left of the conversation. */
+.familyTalk{
+ width:min(417px,45vw);max-height:88dvh;padding:19px;color:#fff5dc;background:linear-gradient(139deg,#143931f7,#0b221ff2);
+ border:1px solid #f6e4a93d;border-radius:20px;box-shadow:0 18px 67px #02130e50;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;
+ text-align:left;scrollbar-width:thin;backdrop-filter:blur(7px)
+}
+.familyTalk header,.familyTalk footer,.familyTalk button{display:flex;align-items:center;gap:10px}
+.familyTalk header{position:static}
+.familyTalk header div{flex:1}
+.familyTalk header button{width:40px;height:40px;justify-content:center;border-radius:50%;background:#ebfaca12}
+.familyTalk header small{color:#ffd777;font:650 11px/1.3 system-ui;letter-spacing:.065em}
+.familyTalk h2{text-transform:none;margin:2px 0 0;font:700 28px/1.02 Georgia,serif;letter-spacing:-.02em}
+.familyTalk p{font:520 16px/1.54 system-ui;color:#ffecc8;margin:18px 4px 21px;text-wrap:pretty}
+.familyTalk section{display:grid;gap:6px}
+.familyTalk .reply{min-height:46px;justify-content:space-between;padding:10px 13px;background:#c8eec314;color:#faf2d6;border-radius:9px;
+ text-align:left;font-size:14px;font-weight:640;line-height:1.3}
+.familyTalk button svg{width:17px;height:17px;flex:none}
+.familyTalk .reply:hover,.familyTalk .reply:focus-visible{color:#1a332b;background:#ffdb88}
+.familyTalk footer{margin-top:14px;gap:5px;border-top:1px solid #e5deb528;padding-top:7px;justify-content:space-between}
+.familyTalk footer button{padding:8px;min-height:39px;color:#b8dcbe;font-size:13px;gap:6px;font-weight:650}
+.familyTalk button:hover{color:#ffdb88}
+.familyMessage{margin:7px 0;color:#edd9ba;font-size:14px;line-height:1.43}
+@media(max-width:687px) and (orientation:portrait){
+ .familyTalk{width:min(96vw,440px);max-height:57dvh}
+}
+@media(max-width:800px),(max-height:598px){
+ .familyTalk{padding:12px}.familyTalk h2{font-size:22px}
+ .familyTalk .sunSeal{width:34px;height:34px}
+ .familyTalk p{font-size:14px;line-height:1.4;margin:11px 3px}
+ .familyTalk .reply{min-height:38px;font-size:13px;padding:8px 11px}
+ .familyTalk footer{margin-top:9px;padding-top:4px}
+ .familyTalk footer button{padding:5px;font-size:12px}
+}

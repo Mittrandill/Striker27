@@ -8,6 +8,7 @@ import {ball} from './props.js'
 import {pitch,flashlights,terrace} from './pitch.js'
 import {animateFootballer,moveOfficial} from './football-motion.js'
 import {HeadView} from './head-view.js'
+import {frontRow,homeEnd} from './home-end.js'
 const white='#ffffff'
 function markings(){
  return canvasMat(2048,3072,(q,w,h)=>{
@@ -107,6 +108,7 @@ function stadium(m){
  const rim=new T.DirectionalLight(0xfff2dc,1.29)
  rim.position.set(42,31,25);scene.add(rim)
  const turf=pitch(p),sparkles=[],fans=[],nets=[],score=scoreboards(m)
+ const bay=m.invited?frontRow():null
  floor(p,68,105,0,.014,0,markings())
  for(const s of [-1,1]){
   nets.push(goal(p,s*52.5))
@@ -119,7 +121,7 @@ function stadium(m){
   const side=group(p);side.rotation.y=j*PI*.5
   const d=j%2?39.5:59,w=j%2?152:114
   const club=clubs[supportsOpponent(m,j)?m.foe:m.c.club]
-  fans.push(terrace(side,d,j,club))
+  fans.push(terrace(side,d,j,club,j===2?bay:null))
   sparkles.push(flashlights(side,j%2?120:80,d),tiers(side,d,j,club,score.screen,m.isAway))
   pitchside(side,d,j,m)
   floodlights(side,d,w)
@@ -143,7 +145,7 @@ function stadium(m){
   side.traverse(o=>{o.castShadow=false})
  }
  batch(p)
- return {turf,sparkles,nets,fans,score}
+ return {turf,sparkles,nets,fans,score,guests:bay?homeEnd(m.c,bay):null}
 }
 function fieldRing(color,inner,outer){
  const ring=new T.Mesh(new T.RingGeometry(inner,outer,72),flat(color))
@@ -253,7 +255,11 @@ export class Field{
   }
   this.shadow.position.set(this.ball.position.x,.032,this.ball.position.z)
   this.shadow.material.opacity=.83/(1+.62*this.ball.position.y)
-  if(eyes)return this.pov.update(this,dt,snap)
+  if(eyes){
+   this.pov.update(this,dt,snap)
+   this.arena.guests?.move(m.clock,dt,false,crowd.home)
+   return
+  }
   const y=cam.aspect<1?8:0,dist=hypot(b.x-f.x,b.z-f.z)
   let pos,aim
   if(m.celebrate>1.82){
@@ -296,6 +302,7 @@ export class Field{
   const a=snap?1:1-Math.exp(-dt*7)
   cam.position.lerp(pos,a);this.aim.lerp(aim,a)
   cam.lookAt(this.aim)
+  this.arena.guests?.move(m.clock,dt,false,crowd.home)
  }
 }
 function navyColor(){return '#07162b'}

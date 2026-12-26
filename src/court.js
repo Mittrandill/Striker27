@@ -7,7 +7,8 @@ import {footballer} from './squad.js'
 import {ball} from './props.js'
 import {Finishing,Slalom,PaceRun,gates,goal,radius,barrier,freeDistance} from './drill.js'
 import {GymSet} from './gym-set.js'
-import {TrainingGroup} from './team-training.js'
+import {TrainingGroup,partnerSession} from './team-training.js'
+import {pending} from './sun-crew.js'
 import {blocks,meeting,gathering,onPitch,strain} from './training.js'
 import {finishingMotion} from './training-motion.js'
 import {PassingArea} from './rondo-view.js'
@@ -128,9 +129,11 @@ export class Court {
   this.root.visible=c.x< -33
   if(!this.root.visible)return
   this.field.track(c)
-  const active=!!gathering(c)&&Math.hypot(c.x-meeting.x,c.z-meeting.z)<58
-  this.squad.show(active)
-  if(active)this.squad.gather(c,this.world.clock)
+  if(this.world.pastime?.type!=='break'){
+   const active=!!gathering(c)&&Math.hypot(c.x-meeting.x,c.z-meeting.z)<58
+   this.squad.show(active)
+   if(active)this.squad.gather(c,this.world.clock)
+  }
   this.training.visible=Math.hypot(c.x-spot.x,c.z-spot.z)<48
   this.interior.visible=Math.hypot(c.x+74,c.z+68.5)<26
   if(onPitch(c.x,c.z))this.illuminate(light,c)
@@ -153,9 +156,11 @@ export class Court {
   this.kind=kind;this.team=team
   const free=kind==='freeKick'
   this.squad.show(team,kind==='drill'||free)
+  this.partner=pending(c,kind)
+  if(this.partner&&!team&&(kind==='drill'||kind==='slalom'))this.pair=partnerSession(this,kind)
   this.game=kind==='stretch'?new GymSet(kind):kind==='run'?new PaceRun():
    kind==='slalom'?new Slalom():kind==='rondo'?this.passing.start(this.world):
-   new Finishing(c.stats[1]-(strain(c).reduced?22:0),free,team,pitchConditions(c))
+   new Finishing(c.stats[1]-(strain(c).reduced?22:0),free,team||!!this.pair,pitchConditions(c))
   this.kick=false
   this.root.visible=this.training.visible=true
   grasp.view(false);grasp.dress('kit',0,c)
@@ -165,6 +170,8 @@ export class Court {
   this.wall.visible=free
  }
  end(){
+  this.pair?.end()
+  this.pair=this.partner=null
   if(this.kind==='rondo')this.passing.reset()
   this.squad.show(false);this.squad.last=null
   this.team=false;this.game=null;this.focus.visible=this.target.visible=this.wall.visible=false
@@ -209,6 +216,7 @@ export class Court {
  }
  update(dt,dir,advance){
   const event=this.play(dt,dir,advance)
+  this.pair?.update(this.game,dt)
   const w=this.world,v=w.weather.update(w.c,dt,w.sun)
   this.field.track(w.player.root.position)
   lightTarget.copy(w.player.root.position)

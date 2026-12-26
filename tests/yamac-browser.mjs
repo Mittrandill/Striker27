@@ -96,6 +96,19 @@ export async function yamac(page,pic){
   for(const [x,z,id,k] of [[477,-101,'harvestLemon','lemon'],[465,-82,'harvestVeg','veg'],[419,-88.5,'feedHens','eggs'],[403,-88.5,'feedCows']]){
    const before=c.shore.stock[k],t=c.date
    go(x,z,0,id)
+   check(c.date===t&&w.pastime?.type==='farm','started without awarding '+id)
+   const stroke=()=>{
+    const {key}=inspectTown()
+    key('KeyE',true)
+    for(let j=0;j<19;j++)updateLife(.04)
+    key('KeyE',false)
+    for(let j=0;j<34;j++)updateLife(.04)
+   }
+   stroke();stroke()
+   check(c.date===t&&(!k||c.shore.stock[k]===before),'partial basket '+id)
+   stroke()
+   check(w.pastime.stage==='packed','finished '+id)
+   action('close')
    check(c.farm?.[id]===0&&c.date>t,'chore '+id)
    const after=c.date
    interaction()

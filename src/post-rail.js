@@ -8,7 +8,8 @@ import {drawNote,drawPrint} from './street-print.js'
 
 const width=.222,height=width*.625,spacing=.249
 const half=.5*width
-const slot=(i,length)=>(i-(length-1)*.5)*spacing
+const scaleAt=length=>Math.min(1,5/length)
+const slot=(i,length)=>(i-(length-1)*.5)*spacing*scaleAt(length)
 const sag=x=>.077+x*x*.124
 const altitude=-.858
 const lean=i=>.038*sin(i*3.86+1.26)
@@ -45,8 +46,8 @@ function souvenir(c,root,card){
 }
 // Attach keepsakes to the hall in both homes. Only the thumbnails are
 // allocated at delivery. The two large faces are reused for every reader.
-export function garland(w){
- const root=group(w.sconce.q,0,altitude)
+export function garland(w,mount){
+ const root=group(mount.q,0,w.sconce?altitude:-.32)
  const list=[]
  let last=-1
  const refresh=(age=0)=>{
@@ -54,11 +55,16 @@ export function garland(w){
   if(last!==date){
    last=date
    const cards=postbag(w.c)
-   if(cards.length&&!list.length)rail(root)
+   if(cards.length&&!list.length){
+    rail(root)
+    if(!w.sconce)w.hotSpot(mount.x,mount.z-.584,'mail','Kartlara bak',1.228)
+   }
    while(list.length<cards.length)list.push(souvenir(w.c,root,cards[list.length]))
    list.forEach(({p},i)=>{
     const x=slot(i,list.length)
-    p.position.set(x,sag(x),0)
+    const size=scaleAt(list.length)
+    p.scale.setScalar(size)
+    p.position.set(x,sag(x),.055*(1-size))
     p.rotation.z=lean(i)
    })
   }
@@ -101,7 +107,7 @@ function sheet(root){
  }}
 }
 const at=V(),aim=V()
-export function sortPost(w){
+export function sortPost(w,category){
  const {c,mailRail:rail,player}=w
  const {list,root}=rail
  const page=rail.viewer??=sheet(root)
@@ -109,7 +115,10 @@ export function sortPost(w){
  const s={pose:'talk',selected:0,showing:0,age:0,lift:0,flip:0,reverse:false,dirty:true}
  const mismatch=()=>s.selected!==s.showing
  const count=list.length
- const first=list.findIndex(o=>!o.card.sign.read)
+ // When both stories are active, open the requested collection first.
+ // Cycling left and right still traverses every card on the same rail.
+ const wanted=o=>category==='farm'?o.card.visit:category==='shop'?!o.card.visit:true
+ const first=list.findIndex(o=>wanted(o)&&!o.card.sign.read)
  function pick(i){
   s.showing=s.selected=i
   s.flip=s.lift=0;s.reverse=false
@@ -126,7 +135,12 @@ export function sortPost(w){
   const item=list[s.showing]
   item.print.visible=true;item.peg.rotation.z=0
  }
- pick(first<0?count-1:first)
+ let start=first
+ if(start<0){
+  start=count-1
+  while(start>0&&!wanted(list[start]))start--
+ }
+ pick(start)
  s.command=(cmd,n)=>{
   if(cmd==='post'&&count>1){
    s.selected=(s.selected+count+(+n<0?-1:1))%count
@@ -164,7 +178,8 @@ export function sortPost(w){
   player.root.visible=player.shade.visible=false
   const up=smooth(s.lift,0,1),f=smooth(s.flip,0,1)
   const pivot=list[s.showing].p
-  const x=pivot.position.x,y=pivot.position.y-.073
+  const x=pivot.position.x,y=pivot.position.y-.073*pivot.scale.y
+  page.q.scale.setScalar(pivot.scale.y+(1-pivot.scale.y)*up)
   const d=.976
   root.localToWorld(at.set(0,0,d))
   root.localToWorld(aim.set(0,0,0))
@@ -193,14 +208,14 @@ export function sortPost(w){
   s.dirty=false
   const {card}=s
   const pinned=framed(c)?.id===card.id
-  const sub=(s.showing+1)+' / '+count+'　·　'+(card.sign.read?'Esnaf postası':'Yeni kart')
+  const sub=(s.showing+1)+' / '+count+'　·　'+(card.sign.read?card.visit?'Kale arkası':'Esnaf postası':'Yeni kart')
   const back=count>1?btn('blue:post:-1',icon('back'),'','Önceki kart · A'):''
   const next=count>1?btn('blue:post:1',icon('next'),'','Sonraki kart · D'):''
   const flip=btn('blue:flip','<kbd>E</kbd>'+(s.reverse?'Resme bak':'Kartı çevir'))
   const display=card.sign.read?btn('blue:frame','<kbd>F</kbd>'+(pinned?'Çerçeveden al':'Çerçeveye as')):''
-  const alt=s.reverse?card.order.installed:cleanName(card.piece.name)
+  const alt=s.reverse?card.message:cleanName(card.subject)
   el.innerHTML='<div class="potView postReader"><div class="potTop"><aside class="potLabel"><small>'+sub+'</small><b>'+
-   card.order.shop.name+'</b></aside><nav>'+btn('close',icon('close'),'','Çık')+'</nav></div>'+
+   card.sender+'</b></aside><nav>'+btn('close',icon('close'),'','Çık')+'</nav></div>'+
    '<p class="printedWords" aria-live="polite">'+alt+'</p><div class="lampSwitch">'+back+flip+display+next+'</div></div>'
  }
  return s

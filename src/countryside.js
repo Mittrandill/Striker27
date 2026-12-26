@@ -1,11 +1,14 @@
-import {T,PI,group,box,cyl,ell,beam,floor,label,finish,flat,batch,random,scene} from './engine.js'
+import {T,PI,group,box,cyl,ell,beam,floor,label,finish,flat,batch,random,scene,human} from './engine.js'
 import {clad} from './house-fabric.js'
 import {tree,shrub,Leaves} from './foliage.js'
 import {farmhouse} from './farmhouse.js'
 import {farmyard} from './farmyard.js'
 import {countryRoad} from './country-road.js'
 import {tractor} from './tractor.js'
-import {family,nightAtFarm,harvested} from './farm-life.js'
+import {family,familyCast,nightAtFarm,corners,feeders} from './farm-life.js'
+import {pressStand} from './sun-counter.js'
+import {makeVines} from './sun-garden.js'
+import {feedingRig} from './farm-tools.js'
 
 const cream='#f1ead8',ink='#19323b',jade='#146754',red='#a9382f'
 function cemetery(w,root){
@@ -202,9 +205,9 @@ function fields(w,parent){
   w.wall(x,z,.53,.53)
   fruit.push(plant.getObjectByName('lemons'))
  }
- for(const x of [464.81,479.76,490.96])w.hotSpot(x,-82,'harvestVeg','Domates ve biber topla',3.2)
- for(const x of [465,477.18,489.36])w.hotSpot(x,-103.66,'harvestLemon','Limon topla',3.73)
- for(const [title,x,z] of [['BOSTAN',463.54,-79],['LİMONLUK',464,-98.19]]){
+ for(const x of corners.harvestVeg)w.hotSpot(x,-82,'harvestVeg','Domates ve biber topla',3.2)
+ for(const x of corners.harvestLemon)w.hotSpot(x,-103.66,'harvestLemon','Limon topla',3.73)
+ for(const [title,x,z] of [['BOSTAN',462.6,-77.63],['LİMONLUK',464,-98.19]]){
   box(p,.112,1.7,.109,x,.85,z,post);w.wall(x,z,.112,.109)
   label(p,title,2.22,.46,x,1.52,z+.067,jade,cream)
  }
@@ -212,17 +215,16 @@ function fields(w,parent){
  return c=>{
   const d=(c.x-478)**2+(c.z+95)**2
   p.visible=d<104**2
-  veg.visible=d<49**2&&!harvested(c,'harvestVeg')
-  const ripe=d<49**2&&!harvested(c,'harvestLemon')
+  veg.visible=d<49**2
+  const ripe=d<49**2
   for(const f of fruit)f.visible=ripe
  }
 }
 
 function residents(w){
- const folk=family.map(({name,look},i)=>{
-  w.npc(0,0,i,0,false,look)
-  const o=w.walkers.at(-1)
-  o.staff={angle:0}
+ const folk=family.map(({name},i)=>{
+  const o={q:human(scene,familyCast(i)),i,x:0,z:0,friend:false,staff:{angle:0}}
+  w.walkers.push(o)
   w.hotSpot(0,0,'family:'+i,name+' ile konuş',1.97)
   o.spot=w.hot.at(-1)
   return o
@@ -265,7 +267,8 @@ export function countryside(w){
  tractor(w,vehicles,431,-91.8,'#bd3c28')
  tractor(w,vehicles,454.5,-92.35,'#206483',true)
  const house=farmhouse(w,farm),yard=farmyard(w,farm),crops=fields(w,farm)
- return {family:residents(w),inside:house.inside,feed:yard.feed,
+ const vines=makeVines(farm),stand=pressStand(w,farm)
+ return {vines,stand,family:residents(w),inside:house.inside,feed:yard.feed,
   name(c){
    if(house.inside(c.x,c.z))return 'Güneş ailesi · Çiftlik evi'
    if(c.x>388&&c.z< -63)return 'Güneş Çiftliği · '+(c.x<427?'Ağıllar':c.x<458?'Avlu':c.z< -100?'Limonluk':'Bostan')
@@ -274,6 +277,7 @@ export function countryside(w){
    return 'Servili yolu'
   },
   update(c,dt,light){
+   for(const id of feeders)if(w.country[id]&&Math.abs(c.x-corners[id][0])>=19)w.country[id].root.visible=false
    root.visible=c.x>25
    if(!root.visible)return
    road(c,dt,light)
@@ -282,7 +286,14 @@ export function countryside(w){
    farm.visible=c.x>250
    if(!farm.visible)return
    vehicles.visible=Math.abs(c.x-443)<85
-   house.update(c,dt);yard(c,dt);crops(c)
+   house.update(c,dt);yard(c,dt);crops(c);stand.update(c)
+   if(c.x>410)vines.update(c,w.pastime)
+   if(c.x<449)for(const id of feeders){
+    if(w.pastime?.id===id)continue
+    const close=Math.abs(c.x-corners[id][0])<19&&Math.abs(c.z+90)<19
+    const rig=w.country[id]||(close&&c.farm?.picking?.[id]?feedingRig(w,id):null)
+    rig?.refresh(c,close,dt)
+   }
    if(house.inside(c.x,c.z)){
     for(const [lamp,x] of [[w.doorLight,438.32],[w.shopLight,443.25],[w.streetLight,448.167]]){
      lamp.position.set(x,3.12,-107.07)

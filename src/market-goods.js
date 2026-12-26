@@ -11,7 +11,7 @@ const produce={
 }
 // Small variations are baked into a single peel per stall. The dimpled
 // calyx, broad shoulders of a tomato and citrus tips are actual geometry.
-function peel(){
+export function peel(){
  const m=canvasMat(256,192,(q,w,h)=>{
   const light=q.createLinearGradient(0,0,0,h)
   light.addColorStop(0,'#c2ba9d');light.addColorStop(.24,'#fffeed')
@@ -31,7 +31,7 @@ function peel(){
  m.bumpMap=m.map;m.bumpScale=.0017;m.roughness=.41
  return m
 }
-function fruitGeometry(id,far=false,held=false){
+export function fruitGeometry(id,far=false,held=false){
  const g=new T.SphereGeometry(1,held?38:far?7:quality?16:11,held?32:far?5:quality?12:8)
  const a=g.attributes.position
  for(let j=0;j<a.count;j++){

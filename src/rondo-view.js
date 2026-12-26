@@ -11,6 +11,7 @@ export function teammate(c,q,marker=false){
  const club=clubs[c.club]
  return human(scene,{identity:q.id,serial:q.id,pattern:c.club,num:q.number,club:club[1],
   name:q.name.split(' ').at(-1),skin:q.skin,hair:q.hair,height:q.height,mass:q.mass,
+  underBib:marker?{shirt:club[2],trim:club[3],boots:'#edf1ec'}:null,
   shirt:marker?'#f55722':club[2],trim:marker?'#1a2437':club[3],boots:marker?'#292322':'#edf1ec'})
 }
 

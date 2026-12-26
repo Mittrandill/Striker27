@@ -1,3 +1,5 @@
+import {pressAt} from './lemonade.js'
+import {breakAt} from './sun-crew.js'
 import {catalog,food} from './data.js'
 import {outfit,owns,wear} from './wardrobe.js'
 import {goods,buyProduce} from './shore.js'
@@ -11,7 +13,11 @@ export const eastStops=[
  ['clubParking','Kulüp otoparkı',-72,-47.3],
  ['farm','Güneş Çiftliği',443,-82],
  ['farmStand','Güneş · Ürün tezgâhı',450,-83],
+ ['lemonPress','Güneş · Limonata presi',pressAt.x,pressAt.z],
+ ['teamBreak','Kulüp · Yedek kulübesi',breakAt.x,breakAt.z],
  ['barn','Güneş · Hayvan ağılları',410,-85],
+ ['cows','Güneş · İnek ahırı',403,-88.5],
+ ['hens','Güneş · Tavuk kümesi',419,-88.5],
  ['orchard','Güneş · Limon bahçesi',477,-101],
  ['vegetables','Güneş · Sebze tarlası',465,-82],
  ['ihlamur','Ihlamur Parkı',112,-107]

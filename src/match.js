@@ -1,4 +1,5 @@
 import {clamp} from './data.js'
+import {onList} from './farm-tickets.js'
 import {lineupFor} from './squad.js'
 import {gameDirection,setCamera,trackPlay} from './head-view.js'
 import {beginTrick,localSide,trickAt,driveTrick,advanceTricks,automaticTrick} from './tricks.js'
@@ -30,6 +31,7 @@ export class Match{
   this.random=random
   this.c=c;this.notify=notify;this.foe=opponent(c);this.seconds=seconds
   this.isAway=!quick&&away(c)
+  this.invited=onList(c,this.isAway,quick)
   this.fitness=quick?100:ready(c);this.start=quick||starter(c)?0:57
   this.stamina=this.fitness;this.time=0;this.clock=0;this.minute=this.start;this.cam=0
   this.officials=officials();this.players=[];releaseInput(this)

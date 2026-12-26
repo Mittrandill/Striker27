@@ -1,4 +1,5 @@
 import {clamp} from './data.js'
+import {squadPhotoOpen} from './sun-crew.js'
 import {kept,promiseOf} from './evening-stories.js'
 import {day,record,update} from './career.js'
 import {remember,finishLetter} from './letters.js'
@@ -36,9 +37,16 @@ export function keepShot(c,shot,at=c.date,store=()=>true){
  const answer=subject==='boat'&&promiseOf(c,1)?.id==='ship'
  const previous=answer&&structuredClone({diary:c.diary,mavi:c.mavi,bonds:c.bonds,news:c.news})
  if(answer)kept(c,'ship')
+ const squad=shot.team&&squadPhotoOpen(c)
+ const old=c.farm?.portrait
+ if(squad){entry.teamClub=c.club;c.farm.portrait=entry.id}
  if(!store()){
   r.photos.shift();r.next--
   if(previous)Object.assign(c,previous)
+  if(squad){
+   if(old)c.farm.portrait=old
+   else delete c.farm.portrait
+  }
   return
  }
  return entry
@@ -48,6 +56,7 @@ export function removeShot(c,id){
  if(i<0)return
  if(r.cover===+id)r.cover=0
  if(r.pin===+id)r.pin=0
+ if(c.farm?.portrait===+id)delete c.farm.portrait
  r.photos.splice(i,1)
  return 'Fotoğraf albümden çıkarıldı.'
 }

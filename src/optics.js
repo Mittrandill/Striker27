@@ -8,18 +8,24 @@ const vertexShader=`
  void main(){coords=uv;gl_Position=vec4(position.xy,0.,1.);}
 `
 const highlights=`
- uniform sampler2D base;
+ uniform sampler2D base,depth;
+ uniform vec2 lensDepth;
  uniform vec2 px;
  varying vec2 coords;
  void main(){
-   vec3 sum=vec3(0.);
+   vec4 sum=vec4(0.);
    for(int i=0;i<4;i++){
      vec2 d=vec2(i%2,i/2)*2.-1.;
      vec3 c=texture2D(base,coords+px*d).rgb;
-     float y=max(max(c.r,c.g),c.b);
-     sum+=min(vec3(7.),c*smoothstep(1.05,2.1,y));
+     if(lensDepth.x>0.){
+      float mask=smoothstep(lensDepth.x,lensDepth.y,textureLod(depth,coords+px*d,0.).r);
+      sum+=vec4(c*mask,mask);
+     }else{
+      float y=max(max(c.r,c.g),c.b);
+      sum+=vec4(min(vec3(7.),c*smoothstep(1.05,2.1,y)),1.);
+     }
    }
-   gl_FragColor=vec4(sum*.25,1.);
+   gl_FragColor=sum*.25;
  }
 `
 const blur=`
@@ -27,10 +33,10 @@ const blur=`
  uniform vec2 axis;
  varying vec2 coords;
  void main(){
-   vec3 c=texture2D(source,coords).rgb*.227027;
-   c+=.316216*(texture2D(source,coords+axis*1.384615).rgb+texture2D(source,coords-axis*1.384615).rgb);
-   c+=.070270*(texture2D(source,coords+axis*3.230769).rgb+texture2D(source,coords-axis*3.230769).rgb);
-   gl_FragColor=vec4(c,1.);
+   vec4 c=texture2D(source,coords)*.227027;
+   c+=.316216*(texture2D(source,coords+axis*1.384615)+texture2D(source,coords-axis*1.384615));
+   c+=.070270*(texture2D(source,coords+axis*3.230769)+texture2D(source,coords-axis*3.230769));
+   gl_FragColor=c;
  }
 `
 const space=`
@@ -123,6 +129,7 @@ const composite=space+`
  uniform bool rainy;
 `+resolve+`
  uniform float exposure;
+ uniform vec2 lensDepth;
  uniform vec2 stepAO;
  // A depth-weighted reconstruction softens the sampling pattern without
  // dragging dark foreground silhouettes across the sky.
@@ -159,7 +166,16 @@ const composite=space+`
      vec4 tint=texture2D(mirror,uv);
      c=mix(c,tint.rgb,tint.a*coverage);
    }
-   vec3 sum=texture2D(sheen,uv).rgb;
+   vec4 blurred=texture2D(sheen,uv);
+   vec3 sum=blurred.rgb;
+   if(lensDepth.x>0.){
+    // Weight by background coverage. No skin or scarf colour can bleed
+    // into an out-of-focus surface behind the subject.
+    float coc=smoothstep(lensDepth.x,lensDepth.y,textureLod(depth,uv,0.).r)*smoothstep(.035,.24,blurred.a);
+    c=mix(c,blurred.rgb/max(.035,blurred.a),coc);
+    ao=mix(ao,.965,coc);
+    sum=vec3(0.);
+   }
    vec2 r=coords-.5;
    c=film((c*ao+sum*.113)*exposure*(1.-.37*dot(r,r)));
    gl_FragColor=vec4(c,1.);
@@ -186,14 +202,17 @@ export class Optics{
    this.temp=this.small.clone()
    this.ao=new T.WebGLRenderTarget(1,1,{type,format:T.RGFormat,depthBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
    const px={value:new T.Vector2(1,1)},base={value:this.color.texture}
-   this.bright=quad(highlights,{px,base},q)
+   // A portrait temporarily uses the existing quarter-size bloom chain
+   // for defocus. The depth thresholds are expressed in world metres.
+   const lensDepth={value:new T.Vector2()}
+   this.bright=quad(highlights,{px,base,lensDepth,depth:{value:this.color.depthTexture}},q)
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
    const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
    this.contact=quad(ambient,view,q)
    this.mirror=this.small.clone()
    this.puddles=quad(space+reflections,{...view,base,world:{value:null},projection:{value:null},
     up:{value:new T.Vector3()},rain:{value:new T.Vector2()},roof:{value:null}},q)
-   this.lens=quad(composite,{...view,base,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.lens=quad(composite,{...view,base,lensDepth,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
    if(q===1)this.lens.material.defines.EDGE_AA=1
    this.size=new T.Vector2()
  }
@@ -210,6 +229,11 @@ export class Optics{
    resolveLens(u,cam,scale)
    u.detail.value=Math.max(.21,u.detail.value)
    u.exposure.value=scene.userData.exposure??1
+   const focus=cam.userData.focusDistance||0
+   if(focus>0){
+    const {near,far}=cam,k=far/(far-near)
+    u.lensDepth.value.set(k*(1-near/focus),k*(1-near/(focus+.394)))
+   }else u.lensDepth.value.set(0,0)
    renderer.setRenderTarget(this.color);renderer.render(scene,cam)
    const air=scene.userData.puddles
    u.rainy.value=!!air
@@ -227,9 +251,10 @@ export class Optics{
    renderer.setRenderTarget(this.ao);this.contact.render(renderer)
    renderer.setRenderTarget(this.small);this.bright.render(renderer)
    const blur=this.blur.material.uniforms
-   blur.source.value=this.small.texture;blur.axis.value.set(1.75/a,0)
+   const radius=focus?Math.min(1.171,Math.max(.77,b*.0058)):1.75
+   blur.source.value=this.small.texture;blur.axis.value.set(radius/a,0)
    renderer.setRenderTarget(this.temp);this.blur.render(renderer)
-   blur.source.value=this.temp.texture;blur.axis.value.set(0,1.75/b)
+   blur.source.value=this.temp.texture;blur.axis.value.set(0,radius/b)
    renderer.setRenderTarget(this.small);this.blur.render(renderer)
    renderer.setRenderTarget(null);this.lens.render(renderer)
  }

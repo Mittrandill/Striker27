@@ -1,3 +1,4 @@
+import {crateName} from './lemonade.js'
 import {catalog,food} from './data.js'
 import {update} from './career.js'
 import {recipeFor,bagName} from './shore.js'
@@ -20,6 +21,7 @@ export function hold(c,item){
  else delete c.brew
 }
 export function itemName(item){
+ if(item.crate)return crateName(item.crate)+' · 3 şişe'
  if(item.goods)return catalog[item.goods][0]
  if(item.id===espresso)return item.sips&&item.brew?(item.sips===1?'Yarım ':'')+coffees[item.brew].name:
   ['Boş bardak','Yarım espresso','Çift espresso'][item.sips]
@@ -38,7 +40,11 @@ export function transfer(c,action,index){
  if(action==='take'){
   const item=trunk[index]
   if(!item)return
-  if(item.goods)c.bag.push(item.goods)
+  if(item.crate){
+   if(c.farm?.case)return 'Önce şu anki kasanı paylaş.'
+   ;(c.farm??={}).case=item.crate
+   delete c.farm.stowed
+  }else if(item.goods)c.bag.push(item.goods)
   else{
    if(c.hand!=null)return 'Önce elini boşalt.'
    hold(c,item)
@@ -47,7 +53,11 @@ export function transfer(c,action,index){
   return itemName(item)+' bagajdan alındı.'
  }
  if(trunk.length>=capacity)return 'Bagaj dolu.'
- if(action==='store'&&c.hand!=null){
+ if(action==='crate'&&c.farm?.case){
+  trunk.push({crate:c.farm.case})
+  delete c.farm.case
+  delete c.farm.stowed
+ }else if(action==='store'&&c.hand!=null){
   trunk.push(held(c));hold(c,null)
  }else if(action==='pack'&&c.bag[index]){
   trunk.push({goods:c.bag.splice(index,1)[0]})

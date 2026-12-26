@@ -14,7 +14,7 @@ import {clothes,owns,wear,wearing} from '../src/wardrobe.js'
 import {careFor,atHome,fed,makeRoom,homeReady,feedProblem} from '../src/cat-care.js'
 import {caughtOnFilm,exhibit,keepShot,pinShot,removeShot,printAt,rollLimit,readyToPrint} from '../src/postcards.js'
 import {nextTurn,routeLength,matches,keywords} from '../src/wayfinding.js'
-import {helpOnFarm,harvested,nightAtFarm} from '../src/farm-life.js'
+import {helpOnFarm,harvested,nightAtFarm,putInBasket} from '../src/farm-life.js'
 import {dailyAgenda,dailyHint,journal} from '../src/daybook.js'
 import {jot,notesFor} from '../src/diary.js'
 import {sailTimes,sailError,embark,seaStory,answerAtSea,fare,cruiseTime,course,serviceTime,landing} from '../src/voyage.js'
@@ -41,7 +41,8 @@ function player(legacy=false){
  assert.match(helpOnFarm(c,'feedHens'),/yer yok/)
  assert.ok(!harvested(c,'feedHens'))
  c.shore.stock.eggs--
- helpOnFarm(c,'feedHens')
+ assert.match(helpOnFarm(c,'feedHens'),/Daha/)
+ for(const i of [0,1,2])putInBasket(c,{id:'feedHens',row:0,day:0,before:i},i)
  assert.equal(c.shore.stock.eggs,bagLimit)
  assert.equal(c.date,364)
  assert.match(helpOnFarm(c,'feedHens'),/Yarın/)

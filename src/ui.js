@@ -1,4 +1,5 @@
 import {authorized} from './club-access.js'
+import {afterGame} from './farm-tickets.js'
 import {away} from './career.js'
 import {postcard} from './shore-art.js'
 import {canopies,canopy} from './rain-kit.js'
@@ -78,7 +79,7 @@ function cover(c,w){
   drawPrint(g,c,card)
   thumbnails.set(card.sign,el.toDataURL('image/jpeg',.9))
  }
- return '<img src="'+thumbnails.get(card.sign)+'" alt="'+card.order.shop.name+'">'
+ return '<img src="'+thumbnails.get(card.sign)+'" alt="'+card.sender+'">'
 }
 // Loading does not create a roll, mutate a legacy save or advance the clock.
 export function arrival(c){
@@ -101,7 +102,7 @@ export function arrival(c){
    'Bebek Plajı’nda kanoyla açıl. Gece küreklerin suya değerken yakamozu görebilirsin.']
  const tip=match?(away(c)?'Deplasman için kulüp otoparkındaki takım otobüsüne bin.':'Boğaz Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.'):
   imminent?venues[s.venue]+' · '+blocks[nextBlock(c,s)].name+' için en geç '+time(lastStart(c,s))+' saatinde hazır ol.':
-  home&&unreadCards(c)?'Esnaftan kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
+  home&&unreadCards(c)?'Evine kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
   !home&&w.rain?'H ile hava durumunu aç. Şemsiyenin rengini seçebilir, bir sonraki vapuru kontrol edebilirsin.':
   tips[(day(c)+Math.floor(c.date/240)+(home?2:1))%tips.length]
  return '<section class="arrival" role="status"><div class="travelPrint">'+art+
@@ -357,6 +358,7 @@ export function lineup(c,quick,layout,keys,live=false){
  btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
  (trip?row('Takım otobüsü','Deplasman · '+clubs[opponent(c)][5]):'')+
+ (!quick&&!live&&c.farm?.ticket?row('Güneş ailesi',trip?'İç saha maçını bekliyor':'Kale arkası · Ön sıra · 3 bilet'):'')+
  (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  (!quick&&!live&&atKickoff.training?.deduction?'<p class="penalty">'+(missed?'Şimdi maça geçersen '+missed+' seansı kaçırırsın. Güven −'+missed*trustCost+'. ':'')+'Toplam ücret kesintisi '+cash(atKickoff.training.deduction)+'.</p>'+(missed?btn('trainingPlan','Antrenman programını aç','sub'):''):'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
@@ -430,6 +432,7 @@ export function results(c,r,quick,clips=[]){
  return '<div class="resultTitle">'+title(quick?'Hızlı Maç':'90 dakika','Maç sonu')+shotButton(r,'openShots')+'</div>'+
  '<div class="finalScore fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>'+r.score.join(' – ')+'</b><div>'+badge(r.foe)+clubs[r.foe][0]+'</div></div>'+
  '<div class="resultBody">'+(clips.length?highlights(c,r,clips):'')+'<div>'+
+ (r.visitors?'<p class="familyMessage"><b>Elif Güneş</b> · '+afterGame(r.visitors,2)+(r.visitors.posted?' Sana bir şey çizdim. Yarın sabah kapının yanındaki ipe bak.':'')+'</p>':'')+
  (allGoals?'':goalList(c,r))+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
  (quick?'':(r.deduction?row('Devamsızlık kesintisi','−'+cash(r.deduction)):'')+row('Net gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+

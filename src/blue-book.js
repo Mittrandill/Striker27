@@ -1,5 +1,5 @@
 import {btn,icon} from './ui.js'
-import {unreadCards,postbag,mailTime} from './keepsakes.js'
+import {unreadShopCards,postbag,mailTime} from './keepsakes.js'
 import {contacts,cash,time} from './data.js'
 import {duration,day} from './career.js'
 import {pots} from './kayak.js'
@@ -93,14 +93,14 @@ export function bluePage(c){
   !total&&!m.serial?'“Deniz o sivri uçları törpüleyene kadar kaç yaz geçiyor bilir misin? Bana bir parça getir.”':
    m.serial?'“Her fenerin ışığı ayrı düşer suya. Bu akşam kiminle yakacaksın?”':'“Parmağınla biraz bastır. Elini çektiğin çizgide ışık kırılacak.”'
  const way=(n,key,label,hint)=>go('way:'+key,'<i class="plateNo">'+n+'</i>',label,hint)
- const count=ordersDone(c),post=unreadCards(c)
+ const count=ordersDone(c),post=unreadShopCards(c)
  const available=orders.filter(o=>!m.signs?.[o.id]&&samples(c,o).length).length
  const windowNote=available?available+' dükkâna uygun çizimin var':count?count+' / '+orders.length+' dükkân · '+cash(m.royalties)+' kazandın':
   orders.length+' esnaf çizim bekliyor · '+cash(orders[0].price)+' – '+cash(orders.at(-1).price)
  const shops=go('shops',shopPrint(request||orders[0]),'Vitrin ışıkları',windowNote)
  const replies=go('promises',icon('envelope'),'Verdiğim sözler',unread?unread+' yeni not':open?open+' sözün var · Süre sınırı yok':'Arkadaşlarla akşam sohbetleri')
  return '<p class="inkNote">'+intro+' <small>— Nermin Usta</small></p>'+
-  (post?go('post',icon('envelope'),'Esnaf postası · '+post+' yeni kart',c.place==='home'?'Girişteki kartları incele':'Evini işaretle'):'')+
+  (post?go('post:shop',icon('envelope'),'Esnaf postası · '+post+' yeni kart',c.place==='home'?'Girişteki kartları incele':'Evini işaretle'):'')+
   (unread||open?replies:'')+(request?go('order:'+request.id,shopPrint(request),request.shop.name,(samples(c,request).length?'Çizim hazır · ':'')+request.title+' · Takipte'):total||m.serial?shops:'')+glassStrip(m)+
   way(1,'kayak','Bebek Plajı · Kano',left+' / '+pots.length+' sepet hazır · '+paddleTime+' dk · Ücretsiz')+
   way(2,'kiln','Toprak Atölye · Gar',sub)+
@@ -207,8 +207,8 @@ export function orderBook(c){
  const gift=finished?'<section class="blueLetter"><p>“Esnaf bir akşam dükkânı erken kapatıp kayıkhaneye geldi. Herkes bir renk sürdü. Duru’yu bir de böyle gör.”</p><small>— Saffet Reis</small>'+
   jump('inlay',icon('anchor')+(m.plain?'Beş renkli kaplamayı tak':'Sedir kaplamaya dön'),'inkLink')+'</section>'+
   jump('way:kayak','Kanonu gör','inkButton'):''
- const received=postbag(c).length
- const cards=received?go('post',icon('envelope'),'Esnaf postası · '+received+' / '+orders.length,c.place==='home'?'Kartlara bak':'Kartların evde · Rotayı göster'):''
+ const received=postbag(c).filter(card=>!card.visit).length
+ const cards=received?go('post:shop',icon('envelope'),'Esnaf postası · '+received+' / '+orders.length,c.place==='home'?'Kartlara bak':'Kartların evde · Rotayı göster'):''
  const links=orders.map(o=>{
   const stamp=m.signs?.[o.id]
   const p=stamp&&lampById(c,stamp.id)

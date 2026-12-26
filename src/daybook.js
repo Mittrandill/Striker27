@@ -1,4 +1,5 @@
 import {btn,icon} from './ui.js'
+import {farmHint} from './farm-book.js'
 import {clubs,contacts,time,cash,clamp} from './data.js'
 import {before,day,duration,opponent,away} from './career.js'
 import {blocks,venues,lastStart,nextSession,nextBlock,sessions,status} from './training.js'
@@ -30,8 +31,10 @@ export function dailyHint(c){
  if(s&&c.date>lastStart(c,s))return 'Bugünkü idmanın kalan hareketlerine süre yetmiyor. Programı ajandadan kontrol et.'
  if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Çınar Meydanı’nda çeşme var.')
  if(c.mavi?.studio&&studioAt(c)<=c.date)return 'Toprak Atölye’de fenerin soğudu. 20.00’den önce teslim alabilirsin.'
- if(unreadCards(c))return 'Evine kart geldi. Girişteki fener askısının altında, kırmızı işaretli. T ile alıp E ile çevirebilirsin.'
+ if(unreadCards(c))return 'Evine kart geldi. Girişteki ipe asılı, kırmızı işaretli. T ile alıp E ile çevirebilirsin.'
  if(newReplies(c))return 'Mavi Saat’ten haber var. Arkadaşlarının bıraktığı notlara “Verdiğim sözler”den bakabilirsin.'
+ const farm=farmHint(c)
+ if(farm)return farm
  if(meal)return bagName(meal)+' hazır. Rıhtımdaki masada bir arkadaşınla paylaşabilirsin.'
  if(c.tabby&&homeReady(c)&&!c.tabby.visiting)return 'Tarçın artık seni tanıyor. Akşamları uğraması için evine bir minder koyabilirsin.'
  if(plantState(c)==='ready'&&count(c,'herb')<bagLimit)return 'Fesleğen büyümüş. Pencere önünden bir tutam toplayıp yemeğe katabilirsin.'
@@ -108,7 +111,7 @@ export function dailyAgenda(c){
  }
  const replies=newReplies(c),pending=contacts.filter((_,i)=>promiseOf(c,i)).length
  const cards=unreadCards(c)
- if(cards)notes.push([c.date,item('coast:post',icon('envelope'),'Esnaf postası · '+cards+' yeni kart',c.place==='home'?'Girişteki kartlara bak':'Evini işaretle')])
+ if(cards)notes.push([c.date,item('coast:post',icon('envelope'),'Gelen posta · '+cards+' yeni kart',c.place==='home'?'Girişteki kartlara bak':'Evini işaretle')])
  const unfinished=letters.filter((_,i)=>c.mail?.[i]&&c.mail[i].done==null).length
  return dayButtons('agenda')+notes.sort(([a],[b])=>a-b).map(n=>n[1]).join('')+
   (pending||replies?item('coast:promises',icon('envelope'),'Verdiğim sözler',pending+' söz · '+replies+' yeni not'):'')+

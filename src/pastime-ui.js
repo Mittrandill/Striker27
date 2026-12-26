@@ -51,6 +51,7 @@ export function finishScene(c,s,msg){
 
 export function tableChat(s){
  const {phase:p}=s
+ if(p==='eat'&&s.firstBite)return '<article class="seaDialogue firstBite"><b>'+contacts[s.i][0]+'</b><p>'+s.firstBite+'</p></article>'
  if(p!=='talk'&&p!=='answer'&&p!=='photo')return ''
  const {line,choices}=s.lines
  if(p==='photo')return '<div class="shoreChoices">'+action('finish:memories','Albüme bak')+action('finish','Masadan kalk')+'</div>'

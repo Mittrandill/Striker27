@@ -36,7 +36,8 @@ import {Court} from './court.js'
 import {equipment,gymView,guideSet} from './gym.js'
 import {recoveryView} from './recovery.js'
 import {fenerRow} from './fener-row.js'
-import {hallHook} from './lantern-home.js'
+import {hallHook,hallMount} from './lantern-home.js'
+import {caseGrip,caseReady} from './carry-case.js'
 import {inHand,nightWalk} from './carried-lamp.js'
 import {workshop} from './workshop.js'
 import {harbourMarks} from './sea-marks.js'
@@ -98,9 +99,9 @@ export class World{
   if(this.home)this.apartment()
   else this.block()
   if(!editing)this.updateFrame=photoFrame(this)
-  if(!editing&&this.home&&c.mavi?.lamps.length){
-   this.sconce=hallHook(this)
-   if(c.mavi.signs)this.mailRail=garland(this)
+  if(!editing&&this.home){
+   if(c.mavi?.lamps.length)this.sconce=hallHook(this)
+   if(c.farm?.letters||c.mavi?.signs)this.mailRail=garland(this,this.sconce||hallMount(this))
   }
   batch(this.static)
   const player=footballer(c.club,roleSlot(c.role),c)
@@ -640,7 +641,7 @@ export class World{
   root.position.set(c.x,elevation+.025+up,c.z)
   avatar.shade.position.y=.018-up
   this.bicycle?.update(actual*dt,requested>0,braking)
-  const shirt=swim||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c)
+  const shirt=swim||this.pastime?.type==='break'||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c)
   this.grasp.dress(shirt,shirt==='craft'?(this.fitting?.stencil??c.mavi?.stencil):0,c)
   const umbrella=rainGear(this,atmosphere,dt)
   this.swimming.update(dt,actual,root.rotation.y,jump,atmosphere)
@@ -669,8 +670,8 @@ export class World{
    this.auto.boarding=null
    root.position.set(c.x,elevation+.025,c.z)
   }
-  const piece=inHand(this)
-  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(!!piece||umbrella||!!this.grasp.drop||this.pose==='drink'||this.pose==='eat'||(!this.pose&&(c.hand!=null||!!this.grasp.pick?.model)))
+  const piece=inHand(this),crate=caseReady(this)&&!c.farm.stowed
+  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(!!piece||crate||umbrella||!!this.grasp.drop||this.pose==='drink'||this.pose==='eat'||(!this.pose&&(c.hand!=null||!!this.grasp.pick?.model)))
   const steering=!!(this.pov&&c.driving&&!this.auto?.busy)
   this.grasp.view(holding||steering||this.station?.set.kind==='study'||this.pastime?.phase==='landed'||this.pastime?.arms)
   if(holding)root.rotation.y=PI-this.yaw
@@ -814,6 +815,8 @@ export class World{
   }
   if(piece&&!this.lantern)this.lantern=nightWalk(this)
   this.lantern?.update(piece,dt,actual,lightness,elevation)
+  if(crate&&!this.carryCase)this.carryCase=caseGrip(this)
+  this.carryCase?.(crate,dt,actual)
   this.court?.view(c,lightness)
   this.yamac?.(c,dt,lightness)
   this.country?.update(c,dt,lightness)

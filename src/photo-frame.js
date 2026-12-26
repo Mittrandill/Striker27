@@ -76,10 +76,10 @@ export function photoFrame(w){
   }
   g.fillStyle=ivory;g.fillRect(0,0,1024,862)
   if(card){
-   text(vermillion,'700 24px Arial',72,'V İ T R İ N    I Ş I K L A R I')
+   text(vermillion,'700 24px Arial',72,card.visit?'K A L E    A R K A S I':'V İ T R İ N    I Ş I K L A R I')
    g.save();g.translate(32,121);drawPrint(g,w.c,card);g.restore()
    g.strokeStyle=teal;g.lineWidth=3;g.strokeRect(52,141,921,469)
-   text(teal,'italic 38px Georgia',791,card.order.title+'      •      '+(Math.floor(card.arrival/1440)+1)+'. gün')
+   text(teal,'italic 38px Georgia',791,card.title+'      •      '+(Math.floor((card.visit?.at??card.arrival)/1440)+1)+'. gün')
    tex.needsUpdate=true
    return
   }

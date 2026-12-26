@@ -49,9 +49,20 @@ export function settleIn(c){
  }
 }
 export const count=(c,key)=>key==='fish'?c.shore.fish.length:c.shore.stock[key]
+// A fresh mark belongs to the day's single picked portion. Use it
+// first. The rest of the stack keeps its usual value across days.
+export const pickedToday=(c,k)=>c.farm?.fresh?.[k]===day(c)&&count(c,k)>0
+export function usePortion(c,k){
+ const picked=pickedToday(c,k)
+ if(!Object.hasOwn(c.shore.stock,k)||!count(c,k))return false
+ c.shore.stock[k]--
+ if(picked)delete c.farm.fresh[k]
+ return picked
+}
+export const freshMood=item=>2*(item.fresh?.length||0)
 export const fishName=['İstavrit','Çipura','Lüfer','Levrek']
 export const recipeFor=item=>recipes.find(r=>r.id===item?.id)
-export const bagName=meal=>recipeFor(meal)?.name+(meal.herb?' · Fesleğenli':'')
+export const bagName=meal=>recipeFor(meal)?.name+(meal.herb?' · Fesleğenli':'')+(freshMood(meal)?' · Çiftlikten':'')
 export const missing=(c,r)=>r.needs.filter(key=>!count(c,key))
 export const minutesError=(c,m)=>before(c)<m?'Maça '+Math.ceil(before(c))+' dk kaldı. Bu iş '+m+' dk sürüyor.':''
 export function buyProduce(c,key,qty=1,store='Dalından'){
@@ -136,9 +147,11 @@ export function plateUp(c,stove){
  const grade=stove.grade,i=recipes.indexOf(r)
  if(i<0||![0,1,2].includes(grade))return
  const fish=r.needs.includes('fish')?s.fish.shift():null
- for(const key of r.needs)if(key!=='fish')s.stock[key]--
+ const fresh=[]
+ for(const key of r.needs)if(key!=='fish'&&usePortion(c,key))fresh.push(key)
  if(herb)s.stock.herb--
  s.tin={id:r.id,grade,herb,kind:fish?.kind??null,at:c.date+r.minutes}
+ if(fresh.length)s.tin.fresh=fresh
  s.recipes[i]=Math.max(grade,s.recipes[i]);s.cooked++
  stove.settled=true
  advance(c,r.minutes)
@@ -149,7 +162,7 @@ export function plateUp(c,stove){
 export function nourish(c,meal,shared=false){
  const bonus=meal.grade*3+(meal.herb?4:0)
  const fish=meal.kind!=null
- const effect={food:(fish?58:47)+bonus,energy:(fish?12:8)+meal.grade*2,mood:bonus+(shared?7:1)}
+ const effect={food:(fish?58:47)+bonus,energy:(fish?12:8)+meal.grade*2,mood:bonus+(shared?7:1)+freshMood(meal)}
  update(c,effect)
  return effect
 }

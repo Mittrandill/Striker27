@@ -17,7 +17,15 @@ import {mount} from './gym.js'
 import {recover} from './recovery.js'
 import * as shore from './shore.js'
 import {department,product,purchase,floors,levelAt} from './retail.js'
-import {family,nightAtFarm,farmStock,harvested,helpOnFarm} from './farm-life.js'
+import {farmTalk} from './farm-talk.js'
+import {inviteFarm,rememberVisit} from './farm-tickets.js'
+import {familyCut} from './home-end.js'
+import {nightAtFarm,farmStock,workIssue,chores,knowsRecipe} from './farm-life.js'
+import {mixMinutes,mixIssue,breakMinutes,breakIssue,teamHours,fullCase} from './lemonade.js'
+import {breakView} from './break-view.js'
+import {squadPhotoOpen,trainingPin,pending,progressText} from './sun-crew.js'
+import {makingJuice} from './juice-making.js'
+import {farmActivity} from './farm-activity.js'
 import {paper} from './shore-ui.js'
 import {fishing} from './cast-view.js'
 import {cooking} from './stove-view.js'
@@ -49,6 +57,7 @@ import {pottery} from './pottery.js'
 import {findOrder,follow,saleIssue,displayMinutes,completeCollection} from './commissions.js'
 import {showPattern} from './shop-visit.js'
 import {benchIssue,carryLamp,carried,lampById} from './throwing.js'
+import {caseReady} from './carry-case.js'
 import {inHand} from './carried-lamp.js'
 import {paddleMap} from './paddle-ui.js'
 import {embark,sailError,sailTimes} from './voyage.js'
@@ -327,10 +336,11 @@ function setHUD(){
  const near=auto?.nearby&&!auto.busy&&!c.riding&&!c.swim&&c.hand==null
  const motor=near&&!cargo&&!auto.manual?btn('vehicleMenu','<kbd>Y</kbd>'+(atPump(c.car)?'Benzin al':atShop(c.car)?'Servis':'Araç durumu'))+
    (!c.driving&&!c.car.open?btn('push','<kbd>P</kbd>İt / çek'):''):''
- const design=canCheckPost(s)?btn('coast:post','<kbd>T</kbd>'+(unreadCards(c)?'Yeni kartın var':'Esnaf postası')):
+ const design=canCheckPost(s)&&s.id!=='mail'?btn('coast:post','<kbd>T</kbd>'+(unreadCards(c)?'Yeni kartın var':'Kartlara bak')):
   s?.merchant&&findOrder(s.id)&&!finishPose?btn('coast:order:'+s.id,'<kbd>T</kbd>Vitrin'):''
  renderChanged($('#bag'),c.riding?btn('cycleTrial','<kbd>T</kbd>'+(ride?'Parkurdan ayrıl':'Bisiklet parkuru')):
   motor+useItem+extra+design+(cargo?btn('cargo','<kbd>G</kbd>Bagaj · '+c.car.cargo.length+'/'+capacity):
+   caseReady(world)?btn('caseGrip','<kbd>G</kbd>'+(c.farm.stowed?'Kasayı eline al':'Kasayı kaldır')):
    coffee&&!finishPose?btn('putCup','<kbd>G</kbd>Bırak'):''))
  if(c.driving)dashboard()
  else $('#dash')?.remove()
@@ -439,10 +449,11 @@ function luggage(){
  if(!c.car?.open||world.spot()?.id!=='trunk')return
  const trunk=c.car.cargo
  let html=title('34 SK 027 · '+trunk.length+' / '+capacity,'Bagaj')
+ if(c.farm?.case)html+=box('cargo:crate',itemName({crate:c.farm.case}),'Limonata kasasını bagaja koy')
  if(c.hand!=null)html+=box('cargo:store',itemName(handItem(c)),'Elindekini bagaja koy')
- if(trunk.length)html+='<h3>Bagajdaki eşyalar</h3>'+trunk.map((v,i)=>box('cargo:take:'+i,itemName(v),v.goods?'Depoya geri al':'Eline al')).join('')
+ if(trunk.length)html+='<h3>Bagajdaki eşyalar</h3>'+trunk.map((v,i)=>box('cargo:take:'+i,itemName(v),v.crate?'Kasayı al':v.goods?'Depoya geri al':'Eline al')).join('')
  if(c.bag.length)html+='<h3>Depodan yükle</h3>'+c.bag.map((key,i)=>box('cargo:pack:'+i,catalog[key][0],'Bagaja koy')).join('')
- if(!trunk.length&&!c.bag.length&&c.hand==null)html+='<p>Bagaj boş. Kafeden yiyecek alabilir veya depodaki eşyalarını buraya yükleyebilirsin.</p>'
+ if(!trunk.length&&!c.bag.length&&c.hand==null&&!c.farm?.case)html+='<p>Bagaj boş. Kafeden yiyecek alabilir veya depodaki eşyalarını buraya yükleyebilirsin.</p>'
  show('cargo',html+ui.back())
 }
 function setRoute(point=null,persist=false){
@@ -537,7 +548,7 @@ function cafe(action='menu',n){
  startPastime('coffee',brewing(world,kind))
 }
 function canCheckPost(spot){
- return (spot?.id==='exit'||spot?.id==='sconce')&&!finishPose&&world.mailRail?.list.length
+ return (spot?.id==='exit'||spot?.id==='sconce'||spot?.id==='mail')&&!finishPose&&world.mailRail?.list.length
 }
 function nearShore(){
  const spot=world.spot(),id=spot?.id
@@ -730,7 +741,7 @@ function takePhoto(s,k,n){
    s.shot=null
    if(s.mount){s.mount(overlay);s.render(overlay)}
    else cruiseInfo(overlay,s)
-   return toast('Fotoğraf albüme eklendi.')
+   return toast(s.type==='break'&&s.photo?'Fotoğraf albümde. Emine de bir baskıyı tezgâhına astı.':'Fotoğraf albüme eklendi.')
   }
   endPastime(true);shorePage('frame',photo.id)
   return
@@ -741,7 +752,7 @@ function takePhoto(s,k,n){
   const src=s.capture()
   if(!photoData(src))return toast('Fotoğraf çekilemedi. Başka bir açı dene.')
   sound('shutter')
-  s.shot={src,film:s.film,subject:s.subject,name:s.name,date:s.sky?.date??c.date}
+  s.shot={src,team:s.type==='break'&&s.photo,film:s.film,subject:s.subject,name:s.name,date:s.sky?.date??c.date}
   overlay.innerHTML=cameraHUD(c,s)
   overlay.querySelector('.acceptPrint').focus({preventScroll:true})
  }else if(k==='aim')s.focus()
@@ -818,12 +829,12 @@ function shoreAction(k,n,confirmed=false){
   show('shoreRisk',ui.restWarning(c,minutes).replace('data-act="restAnyway"','data-act="'+cmd+'"'))
   return false
  }
- if(Object.hasOwn(blueHelp,k)||['journal','diary','agenda','pantry','memories','print','waters','recipes','recipe','meal','plant','cat','series','photos','frame','erase'].includes(k))return shorePage(k,n)
+ if(Object.hasOwn(blueHelp,k)||['farm','journal','diary','agenda','pantry','memories','print','waters','recipes','recipe','meal','plant','cat','series','photos','frame','erase'].includes(k))return shorePage(k,n)
  if(k==='post'){
   if(!world.home)return action('target:home')
   if(!world.mailRail?.list.length)return toast('Henüz kartın yok.')
   if(c.hand!=null)return toast('Önce elindekini bırak.')
-  return startPastime('post',sortPost(world))
+  return startPastime('post',sortPost(world,n))
  }
  if(k==='inlay'&&completeCollection(c)){
   c.mavi.plain=!c.mavi.plain
@@ -1134,10 +1145,31 @@ function shopping(id){
  show('shopping',title(id==='supermarket'?'Süpermarket':'Yamaç AVM · '+(levelAt(c)+1)+'. kat',shop.name)+
   '<p>Bakiyen '+cash(c.cash)+'</p>'+items)
 }
+function beginBreak(accepted=false){
+ const issue=breakIssue(c)
+ if(issue&&!c.farm?.case)return shorePage('farm','team')
+ if(issue)return toast(issue)
+ if(!accepted&&restConflict(c,breakMinutes))return show('farmRisk',ui.restWarning(c,breakMinutes)
+  .replace('data-act="restAnyway"','data-act="farm:accept:teamBreak"'))
+ return startPastime('break',breakView(world,view))
+}
+function meetFamily(page='start'){
+ const spot=world.spot()
+ if(!spot?.id.startsWith('family:'))return
+ const speaker=world.walkers.find(o=>o.spot===spot)
+ if(!speaker)return
+ release();clearToast()
+ modal='family';overlay.hidden=false;overlay.className='handset atTable'
+ overlay.style.backgroundImage=''
+ overlay.innerHTML=farmTalk(c,speaker.i,page)
+ if(world.conversation)world.conversation.reply()
+ else world.conversation=conversation(world,spot.id,overlay,speaker)
+}
 function farmStand(){
  if(nightAtFarm(c))return toast('Tezgâh 06.00–20.00 arasında açık.')
  show('farmStand',title('Güneş Çiftliği · 06.00–20.00','Aile tezgâhı')+
   '<p>Emine Güneş · Tarladan mutfağına. Bakiyen '+cash(c.cash)+'</p>'+
+  box('coast:farm','Çiftlik defteri','Emine’nin limonatası · Aile işleri')+
   farmStock.map(key=>box('farmBuy:'+key,shore.goods[key].name+' · '+cash(shore.goods[key].price),
    'Mutfak çantasında '+shore.count(c,key)+' / '+shore.bagLimit)).join(''))
 }
@@ -1167,24 +1199,37 @@ function interaction(acceptRisk=false){
   save();setHUD();return toast(message)
  }
  let id=s.id.startsWith('pool:')?'pool':s.id
- if(id.startsWith('family:')){
-  const member=family[+id.split(':')[1]]
-  return show('family',title('Güneş Çiftliği',member.name)+'<p>'+member.line+'</p>'+
-   (nightAtFarm(c)?'<p>Gün bitti. Sabah altıda yeniden iş başındayız.</p>':'')+
-   box('target:barn','Ağıllara git','İnekler, koyunlar ve tavuklar')+
-   box('target:vegetables','Bostana git','Domates ve biber')+box('target:orchard','Limonluğa git','Meyve bahçesi'))
- }
+ if(id.startsWith('family:'))return meetFamily()
  if(id.startsWith('friend:'))return friend(+id.split(':')[1])
  if(id.startsWith('item:'))id=catalog[c.home[+id.split(':')[1]][0]][4]
  switch(id){
   case 'farmStand':return farmStand()
-  case 'feedCows':case 'feedHens':case 'harvestVeg':case 'harvestLemon':{
-   const done=harvested(c,id),message=helpOnFarm(c,id)
-   if(!done&&harvested(c,id)){
-    if(id.startsWith('feed'))world.country.feed(id)
-    sound('hit');save();setHUD()
+  case 'teamBreak':{
+   if(squadPhotoOpen(c)&&!acceptRisk){
+    const problem=teamHours(c)
+    if(problem)return toast(problem)
+    if(!c.farm.case)return startPastime('break',breakView(world,view,true))
+    return show('teamCorner',title('Yedek kulübesi','Takım bir arada')+
+     box('farm:portrait','Takım fotoğrafı','Birlikte poz verin. Bir baskı da Güneş ailesine.')+
+     box('farm:share','Limonatayı paylaş','Üç şişe · 12 dk'))
    }
-   return toast(message)
+   return beginBreak(acceptRisk)
+  }
+  case 'lemonPress':{
+   const issue=mixIssue(c)
+   if(issue&&(!knowsRecipe(c)||fullCase(c)))return shorePage('farm',fullCase(c)?'team':'')
+   if(issue)return toast(issue)
+   if(!acceptRisk&&restConflict(c,mixMinutes))
+    return show('farmRisk',ui.restWarning(c,mixMinutes).replace('data-act="restAnyway"','data-act="farm:accept:lemonPress"'))
+   return startPastime('press',makingJuice(world,view))
+  }
+  case 'feedCows':case 'feedHens':case 'harvestVeg':case 'harvestLemon':{
+   const issue=workIssue(c,id)
+   if(issue)return toast(issue)
+   if(!acceptRisk&&restConflict(c,chores[id].minutes)){
+    return show('farmRisk',ui.restWarning(c,chores[id].minutes).replace('data-act="restAnyway"','data-act="farm:accept:'+id+'"'))
+   }
+   return startPastime('farm',farmActivity(world,view,s))
   }
   case 'shopWest':case 'shopEast':case 'supermarket':return shopping(id)
   case 'liftMall':case 'directory':{
@@ -1194,6 +1239,7 @@ function interaction(acceptRisk=false){
     floors.map((name,j)=>lift?box('floorMall:'+j,(j+1)+'. kat · '+name,j?'Mağazalar':'Mağazalar ve çıkış'):
      '<p><b>'+(j+1)+'. kat</b> · '+name+'</p>').join(''))
   }
+  case 'mail':return shoreAction('post')
   case 'sconce':
    if(c.hand!=null)return toast('Önce elindekini bırak.')
    if(c.mavi.lamps.every(p=>c.mavi.hung.includes(p.id)))return toast('Tüm fenerlerin sahilde asılı.')
@@ -1337,10 +1383,12 @@ function practice(kind,team=false){
  const hint=run?'Boşluk ile hızlan, bırakınca yavaşla. Takımın yeşil temposunda kal.':
   race?'W ile topu sür. A / D ile yeşil kapıya yönel.':pass?'A / D ile oyuncu seç. Boşluğu basılı tutup bırak. Dönüşte tek pas yapabilirsin.':
   'A / D ile nişan al. F ile vuruş seç. Boşluğu basılı tutup bırak.'+(team?' Pas gelirken de vurabilirsin.':'')
+ const partner=pending(c,kind)
  const mode=team?'Takım idmanı':'Bireysel çalışma'
+ const promise=partner?'<span id="partnerGoal" class="partnerGoal">'+partner.name.split(' ')[0]+' · '+progressText(kind,world.court.game)+'</span>':''
  const gauge=run?'<div class="runPace"><i></i><b></b></div>':'<div class="meter"><i></i></div>'
  overlay.innerHTML=btn('close',icon('close'),'glass pause','Çık')+
-  '<div class="training glass"><div class="cap">'+mode+' · '+blocks[kind].name+'</div><strong id="tries"></strong>'+gauge+'<small>'+hint+'</small>'+ui.riskBadge(c)+'</div>'+
+  '<div class="training glass"><div class="cap">'+mode+' · '+blocks[kind].name+promise+'</div><strong id="tries"></strong>'+gauge+'<small>'+hint+'</small>'+ui.riskBadge(c)+'</div>'+
   '<div id="matchInfo"></div>'+(run?'<div class="shoot pace"><button data-key="Space">Hızlan</button></div>':
   '<div class="shoot">'+(race||pass?'':'<button class="shotStyle" data-key="KeyF" aria-label="Vuruş türünü değiştir">'+world.court.game.label+'</button>')+
   '<button data-key="KeyA">←</button><button data-key="KeyD">→</button><button data-key="Space">'+(race?'Top sür':pass?'Pas':'Şut')+'</button></div>')
@@ -1404,17 +1452,24 @@ function updatePractice(dt){
   $('#matchInfo').textContent=race?(g.blocked?(g.x<g.target.x?'Sağa yönel →':'← Sola yönel'):''):
    g.feed?(g.queued||g.firstTime?'Tek vuruş':'Pas geliyor'):g.message
  }
+ if(p.partner){
+  const line=p.partner.name.split(' ')[0]+' · '+progressText(p.kind,g)
+  const meter=$('#partnerGoal')
+  if(meter&&meter.textContent!==line)meter.textContent=line
+ }
  const bar=$('.training .meter i')
  bar.style.width=(race?g.tries/6:g.power)*100+'%';bar.style.background=g.style!==2&&g.power>.81?'#ff8253':'var(--lime)'
  if(g.done)finishPractice(p,g.goals??g.score)
 }
 function finishPractice(p,score){
  const {kind,team}=p
+ const partner=p.partner
  const result=sim.completeTraining(c,kind,'club',score,team)
  const storyResult=kind==='drill'&&story.challenge(c,score)
  dismiss();save();setHUD()
  if(team&&gathering(c)&&c.training.done.includes(kind))return practice(nextBlock(c),true)
- toast(storyResult||result)
+ const text=partner?.done&&storyResult?result+' · '+storyResult:storyResult||result
+ toast(partner&&!partner.done?'Sözün sürüyor · En iyi '+(partner.best||0)+'/5 · '+text:text)
 }
 function training(kind,spot,partner){
  const book=spot.merchant?.id==='books'
@@ -1646,8 +1701,11 @@ function startmatch(arrived=false){
   commentator.levels(opts)
   field=new Field(match);pane.innerHTML=ui.matchHUD(match);updateScore()
   music('match')
-  if(match.start===0&&opts.ceremony!==false){
-   field.intro=0;sequence(!quick&&sim.away(c)?clubs[sim.opponent(c)][5]+' · Deplasman':'Boğaz Arena');ceremony(field,0)
+  if((match.start===0||match.invited)&&opts.ceremony!==false){
+   field.greetingOnly=match.start>0
+   field.intro=field.greetingOnly?familyCut:0
+   ceremony(field,0)
+   sequence(field.greetingOnly?'Güneş ailesi · Kale arkası':match.isAway?clubs[match.foe][5]+' · Deplasman':'Boğaz Arena')
   }
   const currentMatch=match
   ready?.then(()=>{
@@ -1659,16 +1717,17 @@ function startmatch(arrived=false){
 function sequence(label){
  release()
  $('#sequence strong').textContent=label
- $('#fixtureBar').hidden=field.intro==null
+ $('#fixtureBar').hidden=field.intro==null||!!field.familyView
  $('#sequence').hidden=false
 }
 function skipFilm(natural=false){
  if(state!=='match'||modal)return
  if(!natural||field.intro!=null){stopComment();commentator.skip()}
  if(field.intro!=null){
-  field.intro=null
+  field.intro=null;field.familyView=false
   field.ball.visible=field.shadow.visible=true
   for(const o of field.humans)o.root.visible=true
+  for(const o of field.officials)o.root.visible=true
   sound('whistle')
  }else if(!field.replay.playing)return
  release();field.resume();$('#sequence').hidden=true;updateScore()
@@ -1694,6 +1753,7 @@ function endMatch(data){
  clearToast()
  if(!quick)story.gamePhoto(c,data)
  const r=quick?{...data,foe:sim.opponent(profile)}:sim.settle(c,data)
+ if(!quick&&state==='match'&&match.invited)r.visitors=rememberVisit(c,r)
  if(!quick)save()
  const clips=state==='match'&&!data.forfeit?field.replay.clips:[]
  show('result',ui.results(profile,r,quick,clips),null,'locker')
@@ -1905,6 +1965,9 @@ function action(key){
    const msg=world.auto.tow(n==='pump')
    setRoute();close();save();setHUD();return toast(msg)
   }
+  case 'caseGrip':
+   if(!modal&&state==='life'&&caseReady(world)){c.farm.stowed=!c.farm.stowed;save();setHUD()}
+   return
   case 'cargo':{
    if(world.spot()?.id!=='trunk'||!c.car.open)return
    if(world.pose==='drink')return toast('Önce yudumunu bitir.')
@@ -2098,6 +2161,33 @@ function action(key){
    }
    toast(sim.meet(c,i,+o));save();setHUD();return friend(i)
   case 'interact':return interaction()
+  case 'farm':{
+   if(modal==='family'&&world.spot()?.id.startsWith('family:')){
+    if(n==='family')return meetFamily(o)
+    if(n==='invite'&&inviteFarm(c,+o)){save();return meetFamily()}
+    return
+   }
+   if(modal==='teamCorner'&&world.spot()?.id==='teamBreak'){
+    if(n==='portrait'&&squadPhotoOpen(c)&&!teamHours(c))return startPastime('break',breakView(world,view,true))
+    if(n==='share'){close();return beginBreak()}
+   }
+   if(modal==='farmRisk'&&n==='accept'&&world.spot()?.id===o){
+    close();return interaction(true)
+   }
+   const s=world?.pastime
+   if(!s||!['farm','press','break'].includes(s.type)||s.shot)return
+   if(n==='practice'&&s.type==='break'&&s.stage==='finish'&&(s.promised||s.plan&&!s.plan.done)){
+    endPastime()
+    return action('target:'+trainingPin(s.task.id))
+   }
+   if(n==='route'&&s.stage==='packed'&&(s.type==='press'||s.type==='farm'&&s.route)){
+    const pin=s.type==='press'?'teamBreak':s.route
+    endPastime()
+    return action('target:'+pin)
+   }
+   if(s.command(n,o)==='snap')return takePhoto(s,'snap')
+   return updatePastime(0)
+  }
   case 'farmBuy':{
    if(modal!=='farmStand'||world.spot()?.id!=='farmStand'||!farmStock.includes(n)||nightAtFarm(c))return
    const note=shore.buyProduce(c,n,1,'Güneş Çiftliği')
@@ -2159,6 +2249,8 @@ function key(k,down){
  if(modal==='blue'&&down&&k==='KeyE')return overlay.querySelector('.setOut')?.click()
  if(modal==='pastime'&&world.pastime.control&&k!=='Escape'){
   const s=world.pastime
+  if(!s.shot&&down&&k==='KeyM'&&s.type==='break')return action('farm:practice')
+  if(!s.shot&&down&&k==='KeyM'&&s.stage==='packed'&&(s.type==='press'||s.type==='farm'&&s.route))return action('farm:route')
   if(!s.shot&&s.control(k,down)==='snap')return takePhoto(s,'snap')
   return
  }
@@ -2251,6 +2343,7 @@ function key(k,down){
    if(world.spot()?.id==='trunk'&&c.car.open)return action('cargo')
    if(c.hand===espresso)return action('putCup')
    if(inHand(world))return shoreAction('carry',0)
+   if(caseReady(world))return action('caseGrip')
   }
   if(k==='KeyF')return inHand(world)?shoreAction('flame'):consume()
   if(k==='KeyH')return action('weather')
@@ -2462,7 +2555,9 @@ function tick(ms){
    const replay=field.replay
    if(field.intro!=null){
     if(field.intro>.35&&field.intro<1.6&&!commentator.history.has('intro'))commentator.say('intro',2)
+    const last=field.familyView
     if(!ceremony(field,dt))skipFilm()
+    else if(last!==field.familyView)sequence(field.familyView?'Güneş ailesi · Kale arkası':'Boğaz Arena')
    }else if(replay.playing){
     const elapsed=replay.clock-replay.start
     commentator.replay(dt,elapsed)

@@ -1,6 +1,7 @@
 import {T,group,box,beam,flat,glow,PI,label,finish} from './engine.js'
 import {driver,movingLights} from './vehicles.js'
 import {ball} from './props.js'
+import {carrier} from './sun-bottle.js'
 import {coffeeCup} from './coffee.js'
 import {espresso,capacity} from './belongings.js'
 import {splitPanels,damageEffects} from './bodywork.js'
@@ -29,7 +30,7 @@ function hinge(local,{pivot,lid},car){
   const q=group(spot)
   box(q,.244,.168,.302,0,.085,0,finish('canvas',i%2?'#b37b46':'#377568'),.024)
   for(const side of [-1,1])box(q,.247,.17,.021,0,.086,side*.09,'#eac17b')
-  let cup,football
+  let cup,football,juice
   return item=>{
    spot.visible=!!item
    if(!item)return
@@ -40,7 +41,15 @@ function hinge(local,{pivot,lid},car){
    if(item.goods==='ball'&&!football)football=ball(spot,0,.112,0,.112)
    if(cup){cup.visible=item.id===espresso;cup.fill(item.sips,0,0,item.brew)}
    if(football)football.visible=item.goods==='ball'
-   q.visible=item.goods!=='ball'&&item.id!==espresso
+   if(item.crate&&!juice){
+    juice=carrier(spot)
+    juice.root.rotation.y=Math.PI/2
+   }
+   if(juice){
+    juice.root.visible=!!item.crate
+    if(item.crate)juice.show(item.crate)
+   }
+   q.visible=!item.crate&&item.goods!=='ball'&&item.id!==espresso
   }
  })
  return {pivot,boxes}

@@ -1,3 +1,4 @@
+import {practiceNote,changeSquad} from './sun-crew.js'
 import {kept} from './evening-stories.js'
 import {issueCard} from './club-access.js'
 import {jot} from './diary.js'
@@ -162,6 +163,11 @@ export function completeTraining(c,id,venue,score,team=false){
  }
  if(id==='stretch'?venue==='gym':blocks[id].venue===venue)kept(c,id)
  jot(c,'calendar',name,(team?'Takım idmanı':'Bireysel çalışma')+' · '+duration(minutes))
+ const note=practiceNote(c,id,venue,score)
+ if(note){
+  gain(c,8);update(c,{mood:4})
+  result=record(c,note+' · +8 XP')+' · '+result
+ }
  if(attendance==='complete'){
   update(c,{trust:2})
   record(c,venues[venue]+' · İdman tamamlandı · Güven +2')
@@ -303,6 +309,7 @@ export function settle(c,result){
 export function sign(c,i){
  const o=c.offers[i]
  if(o.id!==c.club)c.trust=42
+ changeSquad(c,o.id)
  c.club=o.id;c.clubCard=issueCard(c);c.salary=o.wage;c.cash+=o.bonus
  c.age++;c.round=0;c.season++;c.table=league();c.results=[];c.offers=null
  return record(c,clubs[c.club][0]+' · Yeni sözleşme  ·  '+cash(c.salary)+' / maç')

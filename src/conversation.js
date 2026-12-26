@@ -2,8 +2,8 @@ import {cam,V,sin,cos} from './engine.js'
 
 // An off-centre portrait keeps the face well away from the choices without
 // stretching the nose and jaw at the edge of a wide perspective camera.
-export function conversation(w,i,panel){
- const o=w.walkers.find(p=>p.friend&&p.i===i)
+export function conversation(w,i,panel,visitor){
+ const o=visitor||w.walkers.find(p=>p.friend&&p.i===i)
  if(!o)return
  const {q}=o,base=q.root.rotation.y,pose=o.pose,fov=cam.fov
  const facing=Math.atan2(w.c.x-o.x,w.c.z-o.z)
@@ -32,6 +32,12 @@ export function conversation(w,i,panel){
    if(t>0)o.pose='talk'
    w.update(dt,{},clock)
    q.root.rotation.y=facing
+   if(visitor&&q.faceControls){
+    const syllable=Math.max(0,Math.sin(t*4.23+.41))*.37+.28
+    const speak=t>0&&t<3.42?Math.min(1,(3.42-t)*4):0
+    q.faceControls(.33+.095*Math.cos(t*2.81),0,0,speak*syllable*(.47+.43*Math.sin(22*t+Math.sin(t*8.82))))
+    if(q.bones)q.tilt(q.head,.036*Math.sin(t*4.8)*speak,.034*Math.sin(t*2.37),.026*Math.sin(t+.83))
+   }
    w.player.root.visible=false
    const bone=q.bones?.LEye||q.head
    if(bone)bone.getWorldPosition(eye)
@@ -41,10 +47,12 @@ export function conversation(w,i,panel){
    const x=sin(facing),z=cos(facing)
    cam.position.set(o.x+range*x+side*z,h+.015+.008*sin(clock*.89),o.z+range*z-side*x)
    cam.lookAt(o.x,h-.028,o.z)
+   cam.userData.focusDistance=range+.325
   },
   end(){
    o.pose=pose;q.root.rotation.y=base
    w.conversation=null;w.pose='';w.ready=false
+   cam.userData.focusDistance=0
    cam.fov=fov;cam.clearViewOffset()
   }
  }

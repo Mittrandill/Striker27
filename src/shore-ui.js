@@ -2,7 +2,7 @@ import {cash,contacts,time} from './data.js'
 import {day,duration} from './career.js'
 import {forecast,seasons} from './climate.js'
 import {btn,icon} from './ui.js'
-import {anglingMinutes,picnicMinutes,bagName,fishName,fishLimit,goods,bagLimit,count,recipes,recipeFor,missing,cookError,prepNames,plantState,growth,inviteError,packedMeal,mealInHand} from './shore.js'
+import {anglingMinutes,picnicMinutes,bagName,fishName,fishLimit,goods,bagLimit,count,recipes,recipeFor,missing,cookError,prepNames,plantState,growth,pickedToday,freshMood,inviteError,packedMeal,mealInHand} from './shore.js'
 import {fishHabits,seaWarning} from './angling.js'
 import {postcard,imprint,fishPrint} from './shore-art.js'
 import {atHome,homeReady,fed,visitsNeeded} from './cat-care.js'
@@ -11,6 +11,7 @@ import {caption,printed,shotInfo} from './camera-ui.js'
 import {letterIndex} from './letters.js'
 import {blueLink,blueHelp,bluePage,promises,collection,lampCard,guide,duskPrint,orderBook,orderPage} from './blue-book.js'
 import {dayButtons,dailyHint,dailyAgenda,journal} from './daybook.js'
+import {farmLink,farmPrint,farmPage} from './farm-book.js'
 
 const jump=(k,text,style='paperLink')=>btn('coast:'+k,text,style)
 const way=(id,text)=>jump('way:'+id,icon('pin')+text,'inkLink')
@@ -20,6 +21,7 @@ const tabs=[['journal','Bugün'],['pantry','Çanta'],['waters','Avlar'],['memori
 const countMemories=c=>Object.keys(c.shore.album).length
 const pageHelp={
  ...blueHelp,
+ farm:['Yamaç · 06.00 – 20.00','Güneş Çiftliği'],
  agenda:['İdman ve mahalle','Ajandam'],diary:['Son yedi gün','Günlüğüm'],
  photos:['Kıyı Kartpostalları','Fotoğraflarım'],series:['Defne’nin sergisi','Üç ayrı kare'],
  frame:['Fotoğraflarım','Baskı'],erase:['Fotoğraflarım','Silmek istiyor musun?'],
@@ -34,12 +36,12 @@ function plantNote(c){
  return state==='dry'?'Biraz su istiyor.':state==='ready'?'Yapraklar toplanabilir.':
   duration(c.shore.plant.watered+growth-c.date)+' sonra toplayabilirsin.'
 }
-function cover(c,blue,n){
+function cover(c,blue,n,farm){
  const w=forecast(c)
  return '<section class="shoreCover">'+
   '<div class="shoreBrand">'+icon('pin')+' BEBEK　/　'+seasons[w.season].toLocaleUpperCase('tr-TR')+'</div>'+
-  '<div class="shoreHeading">'+(blue?'Mavi <em>Saat</em>':'Kıyı <em>Defteri</em>')+'</div>'+
-  '<div class="shoreVignette">'+(blue?duskPrint(c,n):postcard(w))+'</div>'+
+  '<div class="shoreHeading">'+(farm?'Güneş <em>Ailesi</em>':blue?'Mavi <em>Saat</em>':'Kıyı <em>Defteri</em>')+'</div>'+
+  '<div class="shoreVignette">'+(farm?farmPrint(c):blue?duskPrint(c,n):postcard(w))+'</div>'+
   '<div class="shoreStampRow"><b>Gün '+(day(c)+1)+'</b><span>'+time(c.date)+'　·　'+w.degrees+'°</span></div>'+
   '<div class="shoreName">'+w.label.split(' · ')[1]+'　 /　 '+cash(c.cash)+'</div>'+
   '</section>'
@@ -47,7 +49,7 @@ function cover(c,blue,n){
 function today(c){
  const s=c.shore,meal=packedMeal(c)
  return dayButtons()+'<p class="inkNote">'+dailyHint(c)+'</p>'+
-  blueLink(c)+
+  farmLink(c)+blueLink(c)+
   (meal?jump('meal',imprint('tin')+'<span>'+bagName(meal)+'<small>Sefer tasını aç</small></span>'+icon('next')):'')+
   jump('recipes',imprint('pot')+'<span>Evde yemek pişir<small>'+s.recipes.filter(v=>v>=0).length+' / 3 tarif denendi</small></span>'+icon('next'))+
   jump('way:rod',fishPrint(0)+'<span>Saffet Reis’in oltası<small>'+(s.catches?s.catches+' balık tuttun':'Oltayı rıhtımdan ücretsiz al')+'</small></span>'+icon('pin'))+
@@ -81,7 +83,7 @@ function supplies(c,shopping){
   const limit=k==='fish'?fishLimit:bagLimit
   const icon=imprint(k),ready=shopping&&pieces<limit&&item.price<=c.cash
   return jump(link,icon+'<span>'+name+'<small>'+(shopping?'Çantada '+pieces+' / '+limit:
-   k==='fish'?'Saffet Reis’in oltası':k==='herb'?'Pencere önü':'Dalından · Çınar Meydanı')+'</small></span><b>'+
+   pickedToday(c,k)?'Güneş Çiftliği · Bugün topladın':k==='fish'?'Saffet Reis’in oltası':k==='herb'?'Pencere önü':'Dalından · Çınar Meydanı')+'</small></span><b>'+
    (shopping?pieces>=limit?'Dolu':'+1　'+cash(item.price):pieces+' / '+limit)+'</b>',ready?'paperLink shopBuy':'paperLink')
  }).join('')+(shopping?jump('recipes','Tariflere bak','inkLink'):way('grocer','Manavı göster'))
 }
@@ -108,8 +110,10 @@ function cookBook(c,near){
 function recipePage(c,i,near){
  const r=recipes[i],error=cookError(c,r),needs=missing(c,r)
  const best=c.shore.recipes[i]
+ const fresh=r.needs.filter(k=>pickedToday(c,k))
  return stamp(r.minutes+' dk'+(best>=0?'　·　'+prepNames[best]:''))+
  '<p class="inkNote">'+r.note+'</p>'+
+ (fresh.length?stamp('Bugünkü hasat · '+fresh.map(k=>goods[k].name).join(', ')+' · Moral +'+2*fresh.length):'')+
  r.needs.map(k=>'<div class="paperLink">'+imprint(k)+'<span>'+goods[k].name+'</span><b class="'+(count(c,k)?'has':'lacks')+'">'+(count(c,k)?count(c,k)+' var':'Eksik')+'</b></div>').join('')+
  (error?'<p>'+error+'</p>'+(c.shore.tin?jump('meal','Sefer tasını aç','inkLink'):needs.length?way(needs[0]==='fish'?'rod':'grocer',needs[0]==='fish'?'Olta yerini göster':'Manava git'):''):
  near.stove?jump('cook:'+i,'Ocağı yak　'+icon('arrow'),'inkButton')+
@@ -152,6 +156,7 @@ function mealCard(c,near){
  if(!meal)return note('Sefer tası boş','Evde yemek yaptığında buraya koyabilirsin.')+jump('recipes','Tarifler','inkButton')
  const out=mealInHand(c)===meal
  return stamp(prepNames[meal.grade])+note(bagName(meal),meal.kind!=null?fishName[meal.kind]+' · '+recipeFor(meal).note:recipeFor(meal).note)+
+ (freshMood(meal)?stamp(meal.fresh.map(k=>goods[k].name).join(', ')+' · Kendi hasadın · Moral +'+freshMood(meal)):'')+
  '<p>Yemeği rıhtımda bir arkadaşınla paylaşabilirsin. Kendin yemek için eline alıp F tuşuna bas.</p>'+
  (near.table?jump('supper','Sofrayı kur','inkButton'):way('supper','Rıhtımda paylaş'))+
  (out?(c.shore.tin?note('Sefer tasında',bagName(c.shore.tin)+' · Önce elindeki yemeği tüket veya paylaş.'):jump('pack','Sefer tasına geri koy','inkLink')):jump('take','Yemeği eline al','inkLink'))
@@ -217,6 +222,7 @@ function frame(c,near,n,erase){
 export function paper(c,near,k,n){
  const blue=Object.hasOwn(blueHelp,k)
  const routes={
+  farm:()=>farmPage(c,n==='team'),
   shops:()=>orderBook(c),order:()=>orderPage(c,near,n),
   blue:()=>bluePage(c),promises:()=>promises(c),lamps:()=>collection(c,n),lamp:()=>lampCard(c,n),guide:()=>guide(c),
   agenda:()=>dailyAgenda(c),diary:()=>journal(c,+n),
@@ -227,9 +233,9 @@ export function paper(c,near,k,n){
   recipes:()=>cookBook(c,near),recipe:()=>recipePage(c,+n,near),
   memories:()=>album(c),print:()=>album(c,+n),supper:()=>supper(c),meal:()=>mealCard(c,near)
  }
- const [section,name]=k==='recipe'?['Tariflerim',recipes[n].name]:pageHelp[k]
- const active=blue?'journal':({agenda:'journal',diary:'journal',bait:'waters',grocer:'pantry',meal:'pantry',print:'memories',recipe:'pantry',recipes:'pantry',series:'photos',frame:'photos',erase:'photos'})[k]||k
- return '<article class="shoreBook" aria-label="Kıyı Defteri">'+cover(c,blue,n)+
+ const [section,name]=k==='farm'&&n==='team'?['Yedek kulübesi · 07.00 – 21.00','Takım molası']:k==='recipe'?['Tariflerim',recipes[n].name]:pageHelp[k]
+ const active=blue?'journal':({farm:'journal',agenda:'journal',diary:'journal',bait:'waters',grocer:'pantry',meal:'pantry',print:'memories',recipe:'pantry',recipes:'pantry',series:'photos',frame:'photos',erase:'photos'})[k]||k
+ return '<article class="shoreBook" aria-label="Kıyı Defteri">'+cover(c,blue,n,k==='farm')+
  '<section class="shorePage"><nav>'+tabs.map(([id,name])=>jump(id,name,'paperTab'+(active===id?' marked':''))).join('')+btn('close',icon('close'),'shut','Kapat')+'</nav>'+
  '<div class="shoreBody"><div class="shoreKicker">'+section+'</div><h2>'+name+'</h2>'+routes[k]()+'</div></section></article>'
 }

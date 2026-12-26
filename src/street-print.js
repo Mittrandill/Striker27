@@ -1,4 +1,5 @@
 import {glazes,cleanName,radius,windows,contour} from './throwing.js'
+import {standPrint,stampSun} from './stand-print.js'
 import {glass} from './blue-hour.js'
 
 // Cut-paper views from behind the five shop windows. Both the framed
@@ -233,6 +234,11 @@ export function drawPrint(g,c,card){
  g.save()
  g.lineCap=g.lineJoin='round'
  rect(paper,0,0,960,600)
+ if(card.visit){
+  standPrint(g,card,tools(g))
+  tooth(g);g.restore()
+  return
+ }
  g.save()
  g.beginPath();g.rect(23,23,914,463);g.clip()
  shore(g,order.id)
@@ -248,7 +254,7 @@ export function drawPrint(g,c,card){
 export function drawNote(g,c,card){
  const {rect,dot,path,label}=tools(g)
  g.save()
- const {order:o,arrival}=card
+ const {order:o,arrival,visit}=card
  rect('#fff1d5',0,0,960,600)
  // Printed frame and a perforated miniature repeat the same colours as
  // the storefront. Ink on the cancellation bleeds onto the paper.
@@ -258,12 +264,13 @@ export function drawNote(g,c,card){
  rect('#be9974',633,61,2,466)
  g.save();g.translate(740,49);g.rotate(.071)
  rect(milk,0,0,148,164)
- const seal=o.shop.color
+ const seal=visit?navy:o.shop.color
  rect(seal,9,8,130,148)
  for(let i=0;i<12;i++)for(const x of [0,148])dot('#ecdabe',x,i*15,4)
  for(let i=0;i<11;i++)for(const y of [0,164])dot('#ecdabe',15*i,y,4)
  dot('#ffc66a',76,73,43)
- g.save();g.translate(35,26);g.scale(.24,.24);light(g,card.piece);g.restore()
+ if(visit)stampSun(g,tools(g))
+ else{g.save();g.translate(35,26);g.scale(.24,.24);light(g,card.piece);g.restore()}
  label(milk,'bold 19px Arial',74,143,'KIYI   27',117,'center')
  g.restore()
  g.save();g.translate(732,179);g.rotate(-.319)
@@ -277,12 +284,12 @@ export function drawNote(g,c,card){
  label(ink,'bold 18px Arial',0,40,'07.00',93,'center')
  for(const y of [-14,5,24])path(ink,'M61 '+y+'q37 20 73 -1t78 0',3)
  g.restore()
- label(red,'700 20px Arial',49,85,'V İ T R İ N   I Ş I K L A R I    /    '+o.title.toLocaleUpperCase('tr'),540)
- label(navy,'italic bold 42px Georgia',48,152,cleanName(c.name).split(' ')[0]+',',536)
+ label(red,'700 20px Arial',49,85,(visit?'K A L E   A R K A S I':'V İ T R İ N   I Ş I K L A R I')+'    /    '+card.title.toLocaleUpperCase('tr'),540)
+ label(navy,'italic bold 42px Georgia',48,152,cleanName(visit?.name||c.name).split(' ')[0]+',',536)
  g.font='italic 36px Georgia'
  const lines=[]
  let line=''
- for(const word of o.installed.split(' ')){
+ for(const word of card.message.split(' ')){
   if(line&&g.measureText(line+' '+word).width>525){lines.push(line);line=''}
   line+=(line?' ':'')+word
  }
@@ -291,8 +298,8 @@ export function drawNote(g,c,card){
   rect('#c4baa2',48,223+j*51,536,1)
   label(ink,'italic 36px Georgia',48+2*sin(j),213+51*j,text,531)
  })
- label(red,'italic bold 34px Georgia',576,530,o.shop.name,477,'right')
- const to=[cleanName(c.name),c.starter?'Kiremit Sk. 3':'Riva 27', 'Bebek']
+ label(red,'italic bold 34px Georgia',576,530,card.sender,477,'right')
+ const to=visit?[cleanName(visit.name),'Forma no. '+visit.number,'Bebek']: [cleanName(c.name),c.starter?'Kiremit Sk. 3':'Riva 27', 'Bebek']
  to.forEach((t,i)=>{
   rect('#c4aa8b',680,361+i*64,219,2)
   label(navy,'italic 29px Georgia',683,349+i*64,t,218)

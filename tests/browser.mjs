@@ -50,6 +50,9 @@ try{
  }else if(process.argv.includes('--match-timing')){
   const {matchTiming}=await import('./match-timing.mjs')
   await matchTiming(page)
+ }else if(process.argv.includes('--farm-release')){
+  const {farmRelease}=await import('./farm-release.mjs')
+  await farmRelease(page,pic,go)
  }else if(process.argv.includes('--blue-release')){
   // Use the shipped assets without the route lab or a synthetic clock.
   const local=!process.argv.includes('--http')

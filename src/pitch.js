@@ -118,8 +118,9 @@ export function flashlights(p,width,distance){
  return mat.uniforms.clock
 }
 
-// One instanced mesh per stand. The second pose raises the arms and a
-// scarf. The GPU staggers the reaction so it travels through the blocks.
+// One material per stand. Each tier is split into short sections with
+// tight bounds so views from the touchline don't draw entire side stands.
+// Only the GPU animates individual spectators.
 function supporter(){
  const geo=new T.InstancedBufferGeometry(),points=[],indices=[],lift=[],detail=[]
  // The backs of the stands are never seen from the pitch. Use open
@@ -168,8 +169,8 @@ function supporter(){
  for(const [id,array,n] of [['position',points,3],['lift',lift,3],['detail',detail,2]])geo.setAttribute(id,new T.Float32BufferAttribute(array,n))
  return geo
 }
-export function terrace(side,distance,section,club){
- const rows=[],hues=[],seed=[],other=section%2?59:39.5
+export function terrace(side,distance,section,club,guests){
+ const sections=new Map(),other=section%2?59:39.5
  const colors=[club[2],club[2],club[2],club[3],'#dadbd9','#344460','#151d2d','#56637b','#716963','#32526b'].map(c=>new T.Color(c))
  for(let k=0;k<3;k++){
   const z0=-distance-3.95-k*7.35,y0=2.45+k*7.15
@@ -181,20 +182,21 @@ export function terrace(side,distance,section,club){
    for(let i=-count;i<=count;i++){
     const x=i*.595,u=section*81274+k*8174+j*399+i+175
     if(Math.abs(x-Math.round(x/12.5)*12.5)<.82||random(u+124)<.064)continue
-    rows.push(x+.075*(random(u+7)-.5),y,z+.036)
+    const sx=x+.075*(random(u+7)-.5)
     const block=Math.floor(x/12.5)
     const n=random(u*7),team=section===0||section===2
     const c=colors[n<(team?.44:.28)?(block%3===0?3:1):Math.floor(random(u+317)*colors.length)]
     const light=(.47+random(u*3)*.45)*(1-k*.17)
-    hues.push(c.r*light,c.g*light,c.b*light)
-    seed.push(random(2*u),random(u+18),random(u+221))
+    const reserved=guests&&!k&&!j&&Math.abs(x-guests.x)<3.14
+    const slot=reserved?'front':k*100+Math.floor(x/17)
+    if(!sections.has(slot))sections.set(slot,{seat:[],tint:[],variation:[]})
+    const blockData=sections.get(slot)
+    blockData.seat.push(sx,y,z+.036)
+    blockData.tint.push(c.r*light,c.g*light,c.b*light)
+    blockData.variation.push(random(2*u),random(u+18),random(u+221))
    }
   }
  }
- const g=supporter()
- g.instanceCount=rows.length/3
- for(const [id,a] of [['seat',rows],['tint',hues],['variation',seed]])g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
- g.boundingSphere=new T.Sphere(new T.Vector3(0,13,-distance-14),other+29)
  const uniforms={clock:{value:0},cheer:{value:0},tension:{value:0},home:{value:new T.Color(club[2])},trim:{value:new T.Color(club[3])}}
  const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
   vertexShader:`
@@ -254,8 +256,21 @@ export function terrace(side,distance,section,club){
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
    }`})
- const fans=new T.Mesh(g,mat)
- fans.name='Tribün '+section
- side.add(fans)
+ const profile=supporter()
+ for(const [slot,data] of sections){
+  const g=new T.InstancedBufferGeometry().setIndex(profile.index)
+  for(const [id,a] of Object.entries(profile.attributes))g.setAttribute(id,a)
+  for(const [id,a] of Object.entries(data))g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
+  g.instanceCount=data.seat.length/3
+  // Account for arm extension, leaning, the high point of a jump and the scarf.
+  const bounds=new T.Box3().setFromArray(data.seat)
+  bounds.min.add(new T.Vector3(-.91,-.12,-.61))
+  bounds.max.add(new T.Vector3(.91,2.15,.76))
+  g.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+  const fans=new T.Mesh(g,mat)
+  fans.name='Tribün '+section
+  side.add(fans)
+  if(slot==='front')guests.occupy=near=>{fans.visible=!near}
+ }
  return uniforms
 }

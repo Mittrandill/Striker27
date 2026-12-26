@@ -447,6 +447,47 @@ export function sound(k,contact){
  if(k==='ignition'){hiss(366,.078,.37,t);tone(49,.12,.54,t,112,'triangle',bus,.19)}
  if(k==='crash'){hiss(320,.64,.29,t);hiss(3500,.23,.37,t+.026);tone(105,.32,.29,t,28,'triangle')}
  if(k==='sip'){hiss(1130,.092,.38,t);hiss(525,.071,.24,t+.193)}
+ if(k==='juicePress'){
+  hiss(854,.084,.39,t,bus,.039)
+  hiss(1314,.036,.26,t+.044)
+  tone(175,.061,.071,t,83)
+ }
+ if(k==='juicePour'||k==='bottleFill'){
+  const long=k==='juicePour'
+  hiss(560,.054,long?.518:.317,t,bus,.054)
+  hiss(1526,.021,long?.41:.226,t+.037,bus,.02)
+  for(let j=0;j<(long?19:9);j++){
+   const f=318+424*Math.random()
+   tone(f,.019,.052,t+.023*j,f*1.724)
+  }
+ }
+ if(k==='clink'){
+  hiss(1370,.028,.042,t)
+  for(const f of [837,1013,1627]){
+   tone(f,.024,.223,t,f*.995)
+   tone(f*1.04,.011,.13,t+.032,f*1.037)
+  }
+ }
+ if(k==='lid'){
+  hiss(440,.088,.079,t)
+  tone(228,.056,.06,t,119)
+  tone(1243,.012,.106,t+.024,1205)
+ }
+ if(k==='rustle'||k==='grain'){
+  const band=k==='rustle'?1670:950
+  for(let j=0;j<3;j++)hiss(band*(.7+.69*Math.random()),.041,.18,t+j*.094,bus,.041)
+ }
+ if(k==='pick'){
+  hiss(2370,.079,.053,t);tone(583,.045,.038,t,326)
+  hiss(726,.057,.169,t+.032)
+ }
+ if(k==='basket'){
+  tone(179,.079,.136,t,76);hiss(392,.13,.163,t);hiss(1356,.039,.121,t+.083)
+ }
+ if(k==='scatter'){
+  hiss(572,.083,.45,t,bus,.076)
+  for(let j=0;j<14;j++)hiss(430+Math.random()*2160,.037,.045,t+.23+Math.random()*.621)
+ }
  if(k==='cloth'||k==='paper'){
   const paper=k==='paper',rate=.87+.22*Math.random()
   const band=(paper?1350:608)*rate,span=paper?.273:.426

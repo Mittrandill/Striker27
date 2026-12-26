@@ -42,6 +42,25 @@ const tr={
  ]
 }
 const names=['emir','defne','malik','selim','ece','can']
+// The first bite can acknowledge the exact ingredients without
+// replacing the guest's previous conversation or changing its choices.
+export function freshBite(i,meal){
+ const items=meal?.fresh
+ if(!items?.length)return ''
+ const tomato=items.includes('veg'),egg=items.includes('eggs')
+ if(egg&&tomato)return [
+  'Menemenin dibini bana bırak. Bugün o kadar koştuk, bir ekmek daha yerim.',
+  'Annem de biberi dalından koparır, doğru tavaya atardı. Aynı koku.',
+  'Şu sarıya bak. Yumurtayı da mı sen aldın kümesten?',
+  'Bir dahaki kahvaltıda bunu takım için yapalım.',
+  'Elif’in yumurtalarını tanıdım. Biber de sizin bostandan galiba.',
+  'Şuraya ekmek doğrasak kızmazsın, değil mi?'
+ ][i]
+ if(egg)return 'Sarısını dağıtmamışsın. Şöyle bir parça ekmek alayım.'
+ if(tomato&&items.includes('lemon'))return 'Domatesin suyuna limonu da sıkmışsın. Ekmeği uzatsana.'
+ if(tomato)return 'Biberin kokusu hâlâ üstünde. Sabah mı topladın?'
+ return 'Şu limonun kabuğu bile kokuyor. Güneşlerin bahçesinden mi?'
+}
 export function dinnerLines(c,i){
  const first=tr[names[i]],memory=c.shore.album[i]
  if(!memory)return {

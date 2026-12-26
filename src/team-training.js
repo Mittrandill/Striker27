@@ -16,6 +16,60 @@ const place=(o,x,z,yaw,dt,t,speed=0,pose='')=>{
  o.animate(dt,speed,0,pose,t)
 }
 
+// A private practice never creates a second roster. Re-use the players
+// from the passing triangle and leave the coach and attendance alone.
+export function partnerSession(court,kind){
+ const {passing,world:{c}}=court
+ passing.prepare(c)
+ const {actors,team}=passing
+ team.visible=true
+ const race=kind==='slalom'
+ for(const [i,o] of actors.entries())o.root.visible=race?i===2:i!==2
+ if(race)actors[2].changeBib?.(false)
+ let lead=0,speed=0,pace=0,previous=0
+ return {
+  update(g,dt){
+   if(race){
+    // Keep a clear lane on the right. Let the partner react to slow
+    // touches instead of copying each small change of ball velocity.
+    pace+=dt
+    const gap=g.distance-lead
+    speed+=(min(5.93,max(0,g.speed+gap*1.86))-speed)*(1-Math.exp(-dt*6.35))
+    lead+=dt*speed
+    const o=actors[2],x=3.506+.067*sin(pace*2.156)
+    place(o,blocks.slalom.x+x,blocks.slalom.z-lead-.949,PI-.027,dt,pace,speed)
+    if(o.bones){
+     o.tilt(o.head,.034,.516*(.552+.448*cos(2.22*pace)),0)
+     if(g.tries>previous)o.motion.encourage=1
+     else o.motion.encourage=(o.motion.encourage||0)*Math.exp(-dt*4)
+    }
+    previous=g.tries
+   }else{
+    for(let j=0;j<2;j++){
+     const side=j?1:-1,o=actors[j]
+     const u=side*4.502,z=2.845
+     const goal=g.message==='Gol!'&&g.cooldown>.318
+     const track=min(1,g.elapsed*2)*(g.cooldown?min(1,g.cooldown*1.6):1)
+     place(o,blocks.drill.x+u,blocks.drill.z+z,atan2(-u,-z)+side*.14*track,dt,g.t+j,0,goal?'cheer':'')
+     if(!o.bones)continue
+     o.tilt(o.head,.118-g.elapsed*.035,-side*.713*track,0)
+     if(g.feed&&g.side===side){
+      const t=min(1,(.83-g.feed)/.474)
+      const swing=sin(PI*t),k=-side
+      o.plantFoot(k,.091*k,.106+.075*swing,.084+.391*swing,.162*k,swing)
+      o.tilt(o.bones.Spine1,.094*swing,-.142*k*swing,.108*k*swing)
+     }
+    }
+   }
+  },
+  end(){
+   actors[2].changeBib?.(true)
+   for(const o of actors){o.root.visible=true;if(o.motion)delete o.motion.encourage}
+   team.visible=false
+  }
+ }
+}
+
 // The same ten squad members move between the huddle, the running
 // lanes, the passing triangle and the goal. No second set of shirt numbers.
 export class TrainingGroup{
