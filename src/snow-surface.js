@@ -1,19 +1,20 @@
 import {T,scene,quality,random} from './engine.js'
 import {depthProfile,footing,snowDepth,SnowPack,span} from './snow.js'
+import {sheltered} from './rain-kit.js'
 import {extension} from './lots.js'
 import {onBeach,sandHeight,shore} from './waves.js'
 
 // Share the precipitation mask with walking and wheel contact. The pool
 // surface stays open to precipitation, but it never supports snow.
 function snowMask(){
- const {data,width:n}=scene.userData.roof.image
+ const {data,width:n,height}=scene.userData.roof.image
  const bytes=data.slice()
- const ix=v=>Math.round((v/384+.5)*n)
+ const ix=v=>Math.round((v/384+.5)*height)
  for(const {villa,u,v,b} of extension)if(villa){
   const x=u+4.55*b,z=v+4.545*b
   for(let j=ix(z-1.83);j<ix(z+1.83);j++)bytes.fill(255,j*n+ix(x-2.96),j*n+ix(x+2.96))
  }
- const mask=new T.DataTexture(bytes,n,n,T.RedFormat)
+ const mask=new T.DataTexture(bytes,n,height,T.RedFormat)
  mask.needsUpdate=true
  return mask
 }
@@ -49,14 +50,14 @@ function surface(field,mask){
    float edge=1.-smoothstep(7.6,10.95,length(bankPoint-focus));
    float gutter=max(0.,.25*(l+r+t+b)-p);
    objectNormal=normalize(vec3(.48*h*(r-l),.13,.48*h*(t-b)));
-   float underRoof=texture2D(mask,bankPoint/384.+.5).r;
+   float underRoof=texture2D(mask,(bankPoint+192.)/vec2(720.,384.)).r;
    float x=bankPoint.x,z=bankPoint.y;
    float base=-.005;
    float land=1.;
    // Keep the training pitch rolled so the ball stays above the snow.
    if(abs(x+120.)<37.&&abs(z+58.)<56.)h*=.16;
    if(x< -62. && (z>1.||z< -117.5||x< -168.))land=0.;
-   if(x>166.||z< -131.8||(x>62.&&z< -37.))land=0.;
+   if(x>506.||z< -131.8||(x>166.&&z> -32.))land=0.;
    if(z>=15.5&&x> -57.5&&x< -27.5){
     float d=z-(30.4+1.04*sin(.37*x)+.49*sin(.72*x));
     float m=clamp(1.+d/8.2,0.,1.);
@@ -165,8 +166,7 @@ export class Snow{
  get active(){return !!this.mesh?.visible}
  depth(x,z){
   if(!this.active)return 0
-  const {width:n,data}=this.mask.image
-  if(data[Math.floor((z/384+.5)*n)*n+Math.floor((x/384+.5)*n)])return 0
+  if(sheltered(this.mask.image,x,z))return 0
   const f=onBeach(x,z)?Math.min(1,Math.max(0,(shore(x)-z-1.8)/1.8)):z>25.55?0:1
   const pitch=Math.abs(x+120)<37&&Math.abs(z+58)<56
   return snowDepth(this.cover,x,z)*f*(pitch?.16:1)

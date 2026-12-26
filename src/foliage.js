@@ -143,6 +143,7 @@ const crowns={
 function specimen(kind){
  const q=new T.Group(),bark=finish('bark','#e2cbb0',1,2)
  const slender=kind==='cypress',olive=kind==='olive',fruit=kind==='lemon'
+ const lemons=fruit&&group(q)
  const palette=crowns[kind]
  const density=(slender?28:kind==='plane'?67:45)*[.64,1,1.24][quality]
  cyl(q,.095,.21,2.98,0,1.48,0,bark,10)
@@ -169,9 +170,10 @@ function specimen(kind){
     thicket.blade(pos,dir,slender?.131:olive?.124:.158,.168,color,side*.76)
    }
    // Attach fruit to actual leaf nodes, at the lit periphery of each branch.
-   if(fruit&&i%13===0&&v>.66&&e<.34)ell(q,.085,.115,.087,pos.x,pos.y-.062,pos.z,'#ffc737',6)
+   if(fruit&&i%9===0&&v>.66&&e<.34)ell(lemons,.085,.115,.087,pos.x,pos.y-.062,pos.z,'#ffc737',6)
   }
  }
+ if(lemons){lemons.name='lemons';batch(lemons)}
  thicket.finish(q);batch(q)
  return q
 }

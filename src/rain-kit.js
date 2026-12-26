@@ -7,7 +7,7 @@ export const canopy=c=>Number.isInteger(c.umbrella)&&canopies[c.umbrella]?c.umbr
 // A roof also keeps a rider dry when rolling through a covered forecourt.
 export function sheltered(roof,x,z){
  if(!roof)return false
- const i=Math.floor((x/384+.5)*roof.width),j=Math.floor((z/384+.5)*roof.height)
+ const i=Math.floor((x+192)*roof.height/384),j=Math.floor((z/384+.5)*roof.height)
  return i>=0&&j>=0&&i<roof.width&&j<roof.height&&roof.data[j*roof.width+i]>0
 }
 

@@ -18,6 +18,7 @@ import {sites,visits} from './world.js'
 import {stops} from './town.js'
 import {roadPoints} from './streets.js'
 import {coastPath} from './coast-road.js'
+import {countryPath} from './country-path.js'
 import {teamStop} from './team-bus.js'
 import {eastStops} from './retail.js'
 import {rows as coastBlocks} from './coast-frontage.js'
@@ -58,8 +59,13 @@ function margins(w){
   grove(s*62,-112,11,0,4.74,1.46)
   grove(s*34,-30,5,0,3,1.41)
  }
- grove(78,-105,10,7.5,0,1.41)
- grove(163,-45,10,0,-7.7,1.62)
+ grove(78,-101,10,7.5,0,1.41)
+ grove(163,-68,6,0,-12,1.62)
+ grove(177,-121,9,6.6,-.45,2.35)
+ grove(326,-107,9,6.5,1.6,2.17)
+ grove(169,-39,34,6.1,-.16,1.36)
+ for(const x of [245,286])grove(x,-97,6,6,0,1.25)
+ for(const z of [-106,-113,-120])grove(465,z,6,6.1,0,1.72)
  grove(120,-18,7,3.87,0,1.5)
  grove(121,3,6,4.27,0,1.4)
  const boat=w.harbour?.ferry.position.x??-25
@@ -73,15 +79,35 @@ function margins(w){
   '<circle r="10.1" fill="none"/><circle r="8.6" fill="none"/><path d="M-3.6 6 0-14 3.6 6 0 3Z"/><path d="M0 3 0-14 3.6 6Z" fill="#f8eec9"/>'+
   '<text y="-16" text-anchor="middle" font-family="Georgia" font-size="5">K</text></g>'
 }
+function countrysideMap(){
+ const road=countryPath+' M280-63V-90 M443-49V-82'
+ return '<path fill="#92b17a" d="M166-131H506V-32H166Z"/>'+
+  '<path fill="#74965e" d="M167-131H235L221-88L169-78ZM321-131H382V-89L351-82L320-93Z"/>'+
+  '<g fill="none" stroke-linejoin="round"><path stroke="#dfcda8" stroke-width="11" d="'+road+'"/>'+
+  '<circle cx="481" cy="-49" r="9" stroke="#dfcda8" stroke-width="2" fill="#938e82"/>'+
+  '<path stroke="#938e82" stroke-width="7.4" d="'+road+'"/>'+
+  '<path stroke="#fff0cb" stroke-width=".38" stroke-dasharray="2 1.5" d="'+road+'"/></g>'+
+  '<rect x="264.5" y="-98" width="31" height="14" fill="#c5b899"/>'+
+  '<rect x="241" y="-126" width="78" height="26" fill="#527964" stroke="#dfcca6" stroke-width=".66"/>'+
+  '<path d="M242-112H318M280-126V-91" stroke="#e2d3af" stroke-width="3"/>'+
+  '<path d="M245-119H276M285-119H316M245-106H276M285-106H316" stroke="#9eb399" stroke-width="7" stroke-dasharray="1 2"/>'+
+  '<path d="M387-125H427V-87H387ZM461-125H499V-100H461Z" fill="#729456" stroke="#dfcca6" stroke-width=".7"/>'+
+  '<path d="M466-82H497" stroke="#a47b4f" stroke-width="24" stroke-dasharray="2 1"/>'+
+  '<rect x="427" y="-97" width="31" height="19" fill="#d9b577"/>'+
+  '<path d="M392-85H468M443-106V-83M456-84V-99H485" fill="none" stroke="#ebd3aa" stroke-width="3"/>'+
+  '<path fill="#b75d41" stroke="#764535" stroke-width=".45" d="M392-121h16v12h-16ZM435-114h16v10h-16ZM416-104h6v5h-6ZM447-88h6v4h-6Z"/>'+
+  '<g fill="#315847" font-family="Georgia" font-size="4" font-weight="bold" font-style="italic" text-anchor="middle">'+
+  '<text x="209" y="-64">Servili yolu</text><text x="443" y="-119">Güneş Çiftliği</text></g>'
+}
 function survey(world,c,goal){
  const path='M'+roadPoints.map(p=>p.join(' ')).join(' L')+' Z'
  let v='<svg class="survey" viewBox="-174 -141 348 197" aria-hidden="true">'+
  '<defs><pattern id="bayWaves" patternUnits="userSpaceOnUse" width="11" height="5"><path stroke="#b8ddc8" opacity=".58" stroke-width=".3" d="M0 2q2-1.5 4 0t4 0" fill="none"/></pattern></defs>'+
- '<path d="M-500 27H500V340H-500Z" fill="#488d92"/>'+
+ '<path d="M-500 27H600V340H-500Z" fill="#488d92"/>'+
  '<path fill="#488d92" d="M-174 26H174V56H-174Z"/><path stroke="#fff0cb" stroke-width=".6" d="M-64 26H166"/>'+
  '<rect x="62" y="-37" width="104" height="62.8" fill="#8ab990"/><rect x="70" y="-20" width="46" height="25.3" fill="#dad0b4"/>'+
- '<rect x="65" y="-131" width="101" height="94" fill="#86aa78"/><rect x="73" y="-129" width="78" height="26" fill="#527964"/>'+
- '<path d="M74-115H150M112-129V-96" stroke="#dbc8a9" stroke-width="3"/><rect x="65" y="-97" width="98" height="26" fill="#e5d2ae"/>'+
+ '<rect x="65" y="-131" width="101" height="94" fill="#86aa78"/><rect x="73" y="-129" width="78" height="29" rx="3" fill="#7ca365"/>'+
+ '<path d="M77-122H147V-105H77ZM112-127V-96" fill="none" stroke="#dbc8a9" stroke-width="3"/><rect x="65" y="-97" width="98" height="26" fill="#e5d2ae"/>'+
  '<rect x="74" y="-94" width="30" height="20" rx=".6" fill="#21765f"/><rect x="118" y="-94" width="32" height="20" rx=".6" fill="#364b61"/>'+
  '<rect x="65" y="-71" width="98" height="34" fill="#909590"/><path d="M101-27V-38M125-27V-38" stroke="#aaa79a" stroke-width="5"/>'+
  '<path d="M74-49H101M74-60H101M129-49H156M129-60H156" stroke="#ded5bc" stroke-dasharray=".25 2.75" stroke-width="8"/>'+
@@ -120,12 +146,12 @@ function survey(world,c,goal){
  '<path fill="#edd08a" d="M-57.5 15.5H-27.5V31Q-36 28-43 31T-57.5 30Z"/>'+
  '<path d="M-62-134H62" stroke="#826954" stroke-width="2.6" stroke-dasharray=".7 .42"/><rect x="-9" y="-131" width="18" height="8" fill="#b35238"/>'+
  '<path d="M-57 49H54" stroke="#efc164" stroke-dasharray="1.1 2"/>'
- v+='<rect x="-370" y="31" width="740" height="137" fill="url(#bayWaves)"/>'+
+ v+='<rect x="-370" y="31" width="970" height="137" fill="url(#bayWaves)"/>'+
   '<g fill="#315847" font-family="Georgia" font-size="4" font-weight="bold" font-style="italic" text-anchor="middle">'+
   '<text x="-119" y="-121">Bebek SK</text><text x="104" y="-45">Yamaç Caddesi</text>'+
   '<text x="-33" y="-72">Sedir</text><text x="34" y="-70">Kiremit</text>'+
   '<text fill="#fcf6d6" x="63" y="45" letter-spacing="2">BOĞAZ</text></g>'
- v+=margins(world)
+ v+=countrysideMap()+margins(world)
  if(world.cycleTrial?.active){
   const {next,target}=world.cycleTrial
   const line=next?[[c.x,c.z]]:world.paths.route(c.x,c.z,target)
@@ -204,14 +230,17 @@ export function townMap(overlay,w,c,goal,canClear){
  const rows=[...root.querySelectorAll('.mapRow')],labels=[...area.querySelectorAll('.pin')]
  const empty=root.querySelector('.emptyMap'),title=root.querySelector('.mapLine'),path=area.querySelector('.previewRoute')
  let scale=1,cx=0,cz=-42.5,filter='all',selected=-1,drag,visible=places.map((_,i)=>i)
- const factor=()=>Math.min(area.clientWidth/348,area.clientHeight/197)*scale
- const reset=()=>{scale=1;cx=0;cz=-42.5}
+ const fit=width=>Math.min(area.clientWidth/width,area.clientHeight/197)
+ const factor=()=>fit(348)*scale
+ const minimum=()=>fit(688)/fit(348)
+ const reset=(all=false)=>{scale=all?minimum():1;cx=all?170:loc[0]>166?loc[0]:0;cz=-42.5}
  function render(){
   const width=area.clientWidth,height=area.clientHeight
   if(!width||!height)return
   const zoom=factor(),dx=width/zoom,dz=height/zoom
   const px=(x,z)=>[(x-cx)*zoom+width/2,(z-cz)*zoom+height/2]
-  cx=clamp(cx,-Math.max(0,181-dx/2),Math.max(0,181-dx/2))
+  const extent=Math.max(0,351-dx/2)
+  cx=clamp(cx,170-extent,170+extent)
   const span=Math.max(0,105-dz/2)
   cz=clamp(cz,-42.5-span,-42.5+span)
   paper.setAttribute('viewBox',[cx-dx/2,cz-dz/2,dx,dz].join(' '))
@@ -261,14 +290,16 @@ export function townMap(overlay,w,c,goal,canClear){
   if(visible.length===1){
    const place=places[visible[0]]
    cx=place.x;cz=place.z;scale=2.2
+  }else if(visible.length&&visible.every(i=>places[i].x>166)){
+   cx=visible.reduce((x,i)=>x+places[i].x,0)/visible.length;cz=-85;scale=1.35
   }
   render()
   if(visible.length===1)hover(visible[0])
  }
  function zoom(delta,x=0,y=0){
   const before=factor()
-  scale=clamp(scale*1.58**delta,1,6.24)
-  if(scale===1)reset()
+  scale=clamp(scale*1.58**delta,minimum(),6.24)
+  if(scale===minimum())reset(true)
   else{cx+=x*(1/before-1/factor());cz+=y*(1/before-1/factor())}
   render()
  }
@@ -281,7 +312,7 @@ export function townMap(overlay,w,c,goal,canClear){
    for(const item of root.querySelectorAll('[data-filter]'))item.setAttribute('aria-pressed',item===el)
    search()
   }
-  if(by==='fit'){reset();render()}
+  if(by==='fit'){reset(true);render()}
   else if(by==='home'){[cx,cz]=loc;scale=3.6;render()}
   else if(by)zoom(+by)
  }
@@ -307,7 +338,7 @@ export function townMap(overlay,w,c,goal,canClear){
   zoom(-Math.sign(e.deltaY),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)
  }
  area.onpointerdown=e=>{
-  if(e.target.closest('button')||scale===1)return
+  if(e.target.closest('button')||scale<=minimum())return
   drag={x:e.clientX,y:e.clientY,id:e.pointerId}
   area.setPointerCapture(e.pointerId)
  }
@@ -319,5 +350,6 @@ export function townMap(overlay,w,c,goal,canClear){
  }
  area.onlostpointercapture=()=>{drag=null}
  root.reflow=render
+ reset()
  render()
 }

@@ -14,6 +14,7 @@ import {clothes,owns,wear,wearing} from '../src/wardrobe.js'
 import {careFor,atHome,fed,makeRoom,homeReady,feedProblem} from '../src/cat-care.js'
 import {caughtOnFilm,exhibit,keepShot,pinShot,removeShot,printAt,rollLimit,readyToPrint} from '../src/postcards.js'
 import {nextTurn,routeLength,matches,keywords} from '../src/wayfinding.js'
+import {helpOnFarm,harvested,nightAtFarm} from '../src/farm-life.js'
 import {dailyAgenda,dailyHint,journal} from '../src/daybook.js'
 import {jot,notesFor} from '../src/diary.js'
 import {sailTimes,sailError,embark,seaStory,answerAtSea,fare,cruiseTime,course,serviceTime,landing} from '../src/voyage.js'
@@ -26,6 +27,30 @@ function player(legacy=false){
  const c=legacy?makePlayer():createCareer()
  settleIn(c)
  return c
+}
+
+// A legacy save starts without a farm journal. A refused chore must not
+// consume its daily allowance, even when the inventory is full.
+{
+ const c=player(true)
+ c.date=359
+ assert.ok(nightAtFarm(c))
+ assert.match(helpOnFarm(c,'feedHens'),/06.00/)
+ c.date=360
+ c.shore.stock.eggs=bagLimit
+ assert.match(helpOnFarm(c,'feedHens'),/yer yok/)
+ assert.ok(!harvested(c,'feedHens'))
+ c.shore.stock.eggs--
+ helpOnFarm(c,'feedHens')
+ assert.equal(c.shore.stock.eggs,bagLimit)
+ assert.equal(c.date,364)
+ assert.match(helpOnFarm(c,'feedHens'),/Yarın/)
+ assert.equal(c.date,364)
+ c.date=1200
+ assert.ok(nightAtFarm(c))
+ c.date=1440+360
+ assert.ok(!harvested(c,'feedHens'))
+ assert.ok(!nightAtFarm(c))
 }
 
 // A gift commits once the recipient has the shirt, even if the photo

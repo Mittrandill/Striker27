@@ -32,6 +32,9 @@ export async function review(page,pic){
   const views=place==='home'?[['room',0,1.65,0]]:[
    ['square',5.6,-13.3,-.39],['coast',20.1,7.73,-.904,2],['rain',-9,5.4,.22,3,3],
    ['pitch',-116,-58,-Math.PI/2],['drill',-120,-16.5,Math.PI],['rondo',-134,-44,0]]
+  if(place==='street'&&process.argv.includes('--district'))views.splice(3,0,
+   ['shops',133,-46,0],['fashion',132,-78,-.63],['market',89,-77,0],
+   ['servili',258,-61.2,Math.PI/2],['farm',443,-71,0],['herd',403,-88.5,0])
   for(const [name,x,z,yaw,time=1,sky=0] of views){
    const stats=await page.evaluate(async({name,x,z,yaw,sky,time})=>{
     const {world:w,c,renderer,interaction,modal,key}=inspectTown()

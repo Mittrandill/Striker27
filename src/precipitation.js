@@ -6,7 +6,7 @@ import {table} from './shore.js'
 // Coordinates are world XZ. Roof masks cut precipitation off at the eaves,
 // including when looking from indoors through the doors and windows.
 function shelter(home,stadium){
- const n=1152,px=new Uint8Array(n*n),index=x=>Math.round((x+192)*n/384)
+ const n=2160,px=new Uint8Array(n*1152),index=x=>Math.round((x+192)*3)
  function cover(x,z,w,d,h=4.16){
   for(let j=index(z-d/2);j<index(z+d/2);j++)
    px.fill(Math.round(h*16),n*j+index(x-w/2),n*j+index(x+w/2))
@@ -16,6 +16,10 @@ function shelter(home,stadium){
   cover(82,-2.2,16.8,11,4.6)
   cover(82,-15.34,14.4,6.1,3.45)
   cover(104,-12.41,16.54,11.1,4.87)
+  cover(400,-115,16.1,12.8,6.4)
+  cover(443,-109,16.9,10.7,7.2)
+  cover(443,-102.4,9.4,2.5,3.15)
+  cover(450,-85,5.6,3,3)
   cover(89,-84,30.5,20.5,4.6)
   cover(134,-84,32.5,20.5,13.8)
   cover(-74,-68.5,12.7,19.7,4.1);cover(-74,-58.2,6.4,2,3.3)
@@ -36,7 +40,7 @@ function shelter(home,stadium){
   cover(table.x,table.z+.57,2.59,2.62,2.43)
   cover(26.56,24.78,2.38,1.74,2.23)
  }
- const map=new T.DataTexture(px,n,n,T.RedFormat)
+ const map=new T.DataTexture(px,n,1152,T.RedFormat)
  map.needsUpdate=true
  return map
 }
@@ -85,7 +89,7 @@ export function precipitation(scene,quality,home,stadium){
      #endif
      p.xz=cameraPosition.xz+mod(pos-cameraPosition.xz+span*.5,span)-span*.5;
      if(p.z>25.7&&p.y<.04)p.y=-.46;
-     float mask=texture2D(roof,p.xz/384.+.5).r*15.94;
+     float mask=texture2D(roof,(p.xz+192.)/vec2(720.,384.)).r*15.94;
      #if LAYER!=1
       // Trace the short path of each drop up to the moving canopy.
       vec2 gap=p.xz-umbrella.xz-vec2(.31,-.108)*breeze*max(0.,umbrella.y-p.y);

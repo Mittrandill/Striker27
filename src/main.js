@@ -17,6 +17,7 @@ import {mount} from './gym.js'
 import {recover} from './recovery.js'
 import * as shore from './shore.js'
 import {department,product,purchase,floors,levelAt} from './retail.js'
+import {family,nightAtFarm,farmStock,harvested,helpOnFarm} from './farm-life.js'
 import {paper} from './shore-ui.js'
 import {fishing} from './cast-view.js'
 import {cooking} from './stove-view.js'
@@ -1133,6 +1134,13 @@ function shopping(id){
  show('shopping',title(id==='supermarket'?'Süpermarket':'Yamaç AVM · '+(levelAt(c)+1)+'. kat',shop.name)+
   '<p>Bakiyen '+cash(c.cash)+'</p>'+items)
 }
+function farmStand(){
+ if(nightAtFarm(c))return toast('Tezgâh 06.00–20.00 arasında açık.')
+ show('farmStand',title('Güneş Çiftliği · 06.00–20.00','Aile tezgâhı')+
+  '<p>Emine Güneş · Tarladan mutfağına. Bakiyen '+cash(c.cash)+'</p>'+
+  farmStock.map(key=>box('farmBuy:'+key,shore.goods[key].name+' · '+cash(shore.goods[key].price),
+   'Mutfak çantasında '+shore.count(c,key)+' / '+shore.bagLimit)).join(''))
+}
 function interaction(acceptRisk=false){
  if(world.pose==='sit'||finishPose||modal)return
  const s=world.spot()
@@ -1159,9 +1167,25 @@ function interaction(acceptRisk=false){
   save();setHUD();return toast(message)
  }
  let id=s.id.startsWith('pool:')?'pool':s.id
+ if(id.startsWith('family:')){
+  const member=family[+id.split(':')[1]]
+  return show('family',title('Güneş Çiftliği',member.name)+'<p>'+member.line+'</p>'+
+   (nightAtFarm(c)?'<p>Gün bitti. Sabah altıda yeniden iş başındayız.</p>':'')+
+   box('target:barn','Ağıllara git','İnekler, koyunlar ve tavuklar')+
+   box('target:vegetables','Bostana git','Domates ve biber')+box('target:orchard','Limonluğa git','Meyve bahçesi'))
+ }
  if(id.startsWith('friend:'))return friend(+id.split(':')[1])
  if(id.startsWith('item:'))id=catalog[c.home[+id.split(':')[1]][0]][4]
  switch(id){
+  case 'farmStand':return farmStand()
+  case 'feedCows':case 'feedHens':case 'harvestVeg':case 'harvestLemon':{
+   const done=harvested(c,id),message=helpOnFarm(c,id)
+   if(!done&&harvested(c,id)){
+    if(id.startsWith('feed'))world.country.feed(id)
+    sound('hit');save();setHUD()
+   }
+   return toast(message)
+  }
   case 'shopWest':case 'shopEast':case 'supermarket':return shopping(id)
   case 'liftMall':case 'directory':{
    const lift=id==='liftMall'
@@ -1243,13 +1267,13 @@ function interaction(acceptRisk=false){
    if(!sim.away(c))return show('busHome',title('İç saha','Takım otobüsü')+'<p>Bu hafta '+clubs[sim.opponent(c)][0]+' ile Boğaz Arena’da oynuyoruz. Otobüs deplasmanlarda buradan kalkar.</p>'+btn('target:stadium','Stadyuma rota çiz','primary'))
    quick=false;profile=c;return lineup()
   case 'stadium':quick=false;profile=c;return lineup()
-  case 'locker':case 'parkseat':case 'bench':case 'gardenBench':case 'swing':
+  case 'locker':case 'parkseat':case 'bench':case 'gardenBench':case 'roadBench':case 'swing':
    if(!sim.before(c))return toast('Maç vakti.')
    if(!acceptRisk&&restConflict(c,35))return show('restWarning',ui.restWarning(c,35))
    seatAt(s)
    return perform('sit',3.7,null,()=>{
     sim.advance(c,35);sim.update(c,{mood:7,energy:14})
-    return (id==='bench'?'Sahil':id==='gardenBench'?'Servili':id==='swing'?'Bahçe':id==='locker'?'Pulse':'Park')+' molası · Enerji +14 · Moral +7'
+    return (id==='bench'?'Sahil':id==='gardenBench'?'Servili':id==='roadBench'?'Yol':id==='swing'?'Bahçe':id==='locker'?'Pulse':'Park')+' molası · Enerji +14 · Moral +7'
    })
   case 'rest':id='rest';break
   case 'stretch':case 'lift':case 'bike':case 'study':case 'touch':return training(id,s)
@@ -2074,6 +2098,11 @@ function action(key){
    }
    toast(sim.meet(c,i,+o));save();setHUD();return friend(i)
   case 'interact':return interaction()
+  case 'farmBuy':{
+   if(modal!=='farmStand'||world.spot()?.id!=='farmStand'||!farmStock.includes(n)||nightAtFarm(c))return
+   const note=shore.buyProduce(c,n,1,'Güneş Çiftliği')
+   save();setHUD();farmStand();return toast(note)
+  }
   case 'floorMall':{
    if(modal!=='mallGuide'||world.spot()?.id!=='liftMall'||!Number.isInteger(i)||!floors[i])return
    c.mallFloor=i;world.jump=world.pace=0;world.ready=false

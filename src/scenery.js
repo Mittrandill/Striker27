@@ -206,8 +206,11 @@ export function scenery(home){
  if(!home){
   ridge(-48,-141,PI,430,39,5,false)
   ridge(-174,-56,-PI/2,184,32,3,false)
-  ridge(173,-93.5,PI/2,111,24,5,false,34,115)
-  ridge(167,-12,PI/2,114,31,27,false,28)
+  // Keep the valley open between town and the agricultural plots.
+  ridge(167,-1,PI/2,86,31,27,false,23)
+  ridge(339,-139,PI,403,33,9,false,28,60)
+  ridge(515,-82,PI/2,148,38,31,false,24,55)
+  ridge(349,-28,0,377,29,14,false,30,58)
   for(const edge of [-168,62]){
    const s=Math.sign(edge)
    const runs=s>0?[[-88.25,100.5]]:[[-56.5,164]]

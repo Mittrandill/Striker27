@@ -7,8 +7,14 @@ export const eastStops=[
  ['mall','Yamaç AVM · Ana giriş',134,-76],
  ['supermarket','Bereket Süpermarket',89,-77],
  ['parking','Yamaç · Büyük otopark',112,-54],
- ['cemetery','Servili Mezarlığı',112,-107],
- ['clubParking','Kulüp otoparkı',-72,-47.3]
+ ['cemetery','Servili Mezarlığı',280,-104],
+ ['clubParking','Kulüp otoparkı',-72,-47.3],
+ ['farm','Güneş Çiftliği',443,-82],
+ ['farmStand','Güneş · Ürün tezgâhı',450,-83],
+ ['barn','Güneş · Hayvan ağılları',410,-85],
+ ['orchard','Güneş · Limon bahçesi',477,-101],
+ ['vegetables','Güneş · Sebze tarlası',465,-82],
+ ['ihlamur','Ihlamur Parkı',112,-107]
 ]
 export const floors=['Giyim ve aksesuar','Teknoloji ve ev','Spor ekipmanları']
 export const floorHeight=4.6

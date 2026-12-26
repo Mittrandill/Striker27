@@ -1,4 +1,5 @@
 import {garland} from './post-rail.js'
+import {countryside} from './countryside.js'
 import {yamac} from './yamac.js'
 import {inMall,inSupermarket,levelAt,floors,floorHeight,department} from './retail.js'
 import {aimSun} from './engine.js'
@@ -336,6 +337,7 @@ export class World{
   roadsideStaff(this)
   clubStaff(this)
   this.yamac=yamac(this)
+  this.country=countryside(this)
   this.wharf=wharf(this)
  }
  shop(i,p){
@@ -442,10 +444,11 @@ export class World{
   if(hypot(c.x-landing.x,c.z-landing.z)<4.85)return 'Bebek İskelesi'
   if(hypot(c.x-rod.x-1.19,c.z-rod.z)<4.22)return 'Rıhtım · Saffet Reis'
   if(hypot(c.x-table.x,c.z-table.z)<3.1)return 'Rıhtım · Sofra'
+  if(c.x>166)return this.country.name(c)
   if(c.x>62){
    if(inMall(c.x,c.z))return 'Yamaç AVM · '+(levelAt(c)+1)+'. kat · '+floors[levelAt(c)]
    if(inSupermarket(c.x,c.z))return 'Bereket Süpermarket'
-   if(c.z< -102)return 'Servili Mezarlığı'
+   if(c.z< -98)return 'Yamaç · Ihlamur Parkı'
    if(c.z< -71)return 'Yamaç · Alışveriş meydanı'
    if(c.z< -37)return 'Yamaç · Büyük otopark'
    if(c.z>13.4)return 'Doğu Kordonu'
@@ -524,7 +527,7 @@ export class World{
     (x< -limits.west||x>limits.east||z< -limits.north||z>limits.south||x< -62&&(z>1||z< -117.5)))return false
   if(this.access&&!this.access.can(this.c,x,z))return false
   if(this.c.mallFloor&&levelAt(this.c)&&!inMall(x,z))return false
-  if(this.c.riding&&(inMall(x,z)||inSupermarket(x,z)))return false
+  if(this.c.riding&&(this.country?.inside(x,z)||inMall(x,z)||inSupermarket(x,z)))return false
   if(this.c.riding&&(inside(x,z)||indoors(x,z)||inMarket(x,z)||this.court?.inside(x,z)||this.paths.hits(x,z,.34)))return false
   if(this.paths)return !this.paths.hits(x,z)
   return !this.walls.some(([a,b,w,d])=>abs(a-x)<w+.209&&abs(b-z)<d+.209)
@@ -543,10 +546,11 @@ export class World{
   const cycling=c.riding,club=this.court?.inside(c.x,c.z)
   const mall=!this.home&&inMall(c.x,c.z)
   if(!mall&&c.mallFloor)delete c.mallFloor
-  const indoor=mall||inSupermarket(c.x,c.z)||club||inside(c.x,c.z)||indoors(c.x,c.z)||inMarket(c.x,c.z)||inGarage(c.x,c.z)
+  const farmhouse=this.country?.inside(c.x,c.z)
+  const indoor=farmhouse||mall||inSupermarket(c.x,c.z)||club||inside(c.x,c.z)||indoors(c.x,c.z)||inMarket(c.x,c.z)||inGarage(c.x,c.z)
   const atmosphere=this.weather.update(this.recovery?.sky||this.pastime?.sky||c,dt,this.sun,!!indoor)
   this.snow?.start(c,this.weather.climate,atmosphere,dt)
-  const snow=swim||club||this.home||mall||inSupermarket(c.x,c.z)?0:this.snow.depth(c.x,c.z)
+  const snow=swim||farmhouse||club||this.home||mall||inSupermarket(c.x,c.z)?0:this.snow.depth(c.x,c.z)
   // Probe just ahead of the front tyre, not on the groove it just carved.
   const soft=!swim&&this.sand&&snow<=.008&&sandy(c.x,c.z)
   const surface=soft?this.sand:snow>.008?this.snow:null
@@ -703,6 +707,7 @@ export class World{
    root.position.z-=1.776*sin(a)
    root.position.y+=1.776*(1-cos(a))
   }
+  this.country?.family(c)
   for(const o of this.walkers){
    if(o.aboard){
     if(o.task)o.task.root.visible=false
@@ -782,9 +787,12 @@ export class World{
    this.pools.opacity=.235*warm
    this.streetLight.position.set(4+18*Math.round((c.x-4)/18),4.47,c.z<11?5.55:16)
    this.streetLight.intensity=c.z>0&&abs(c.x)<36?warm*19:0
+   this.doorLight.position.set(0,2.5,1.51)
+   this.doorLight.color.set(0xffb45e);this.streetLight.color.set(0xffbe74)
    this.doorLight.intensity=2.5+warm*12.5
   }
   if(this.shopLight){
+   this.shopLight.color.set(0xffd19d)
    for(const {decor,x,z} of this.shopInteriors)decor.visible=c.z>z-9&&(c.x-x)**2+(c.z-z)**2<35*35
    const shop=inside(c.x,c.z),stall=indoors(c.x,c.z)
    this.shopLight.position.set(shop?.[2]??0,2.73,(shop?.[3]??0)-4.95)
@@ -807,7 +815,8 @@ export class World{
   if(piece&&!this.lantern)this.lantern=nightWalk(this)
   this.lantern?.update(piece,dt,actual,lightness,elevation)
   this.court?.view(c,lightness)
-  this.yamac?.(c)
+  this.yamac?.(c,dt,lightness)
+  this.country?.update(c,dt,lightness)
   aimSun(this.sun,root.position)
   if(this.auto?.boarding){
    this.auto.boarding.view(this.auto)

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 export async function yamac(page,pic){
  const career=Object.assign(createCareer(),{x:112,z:-54,place:'street',climate:{season:1,sky:0,time:1}})
  assert(away(career))
- await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+ await page.evaluate(({c,quality})=>{
+  localStorage.setItem('s27.options',JSON.stringify({quality,sound:false,adaptive:false}))
   localStorage.setItem('s27.career',JSON.stringify(c))
- },career)
+ },{c:career,quality:process.argv.includes('--low')?0:1})
  const start=async()=>{
   await page.reload()
   await page.locator('[data-act="resume"]').click()
@@ -44,22 +44,82 @@ export async function yamac(page,pic){
   await pic('yamac-'+name,310)
  }
  await page.evaluate(()=>{
-  for(const [id,,x,z] of inspectTown().destinations.filter(d=>['mall','cemetery','parking','supermarket','teamBus','clubParking'].includes(d[0]))){
+  for(const [id,,x,z] of inspectTown().destinations.filter(d=>['mall','cemetery','parking','supermarket','teamBus','clubParking','farm','vegetables','orchard','barn','farmStand','ihlamur'].includes(d[0]))){
    w.paths.flood(w.paths.nearest(x,z))
    check(w.paths.next[w.paths.nearest(5,-13)]>=0,'unreachable '+id)
   }
   for(const x of [100.8,125])for(let z=-25;z>=-54;z-=.5)
    check(!w.auto.obstacle(x,z,Math.PI/2),'road blocked '+[x,z])
   for(let x=74;x<=154;x+=.5)check(!w.auto.obstacle(x,-54,0),'centre aisle '+x)
+  const path=w.paths.route(112,-54,{x:443,z:-82})
+  check(path.some(([x,z])=>x===443&&z===-49)&&path.some(([x,z])=>x>305&&x<320&&z===-63),'road directions')
+  check(!w.can(200,-22)&&!w.can(508,-54),'valley bounds')
  })
- await view('mall',131,-49,.11)
+ await page.keyboard.press('m')
+ await page.locator('#searchTown').fill('traktör')
+ const farmPin=page.locator('.map .pin[data-act="target:farm"]')
+ await farmPin.waitFor({state:'visible',timeout:5000})
+ assert(await page.locator('.previewRoute').getAttribute('d'))
+ await pic('yamac-map',150)
+ await page.locator('[data-scale="fit"]').click()
+ assert(await farmPin.isVisible())
+ await page.keyboard.press('Escape')
+ await view('mall',133,-43,.02)
+ await view('bereket',88,-53,.04)
  await view('market',89,-77)
+ await view('till',89,-87)
  await page.evaluate(()=>{
   const n=c.shore.stock.eggs
   shop(89,'supermarket',1)
   check(c.shore.stock.eggs===n+1,'groceries')
  })
- await view('cemetery',112,-99)
+ await view('park',112,-96)
+ await view('cemetery',280,-93)
+ await view('road',258,-61.2,Math.PI/2)
+ await view('farm',443,-54)
+ await view('house',443,-91)
+ await view('kitchen',443,-107.2,-1)
+ await view('herd',403,-88.5)
+ await view('hens',419,-88.5)
+ await view('tractor',435,-86,-.54)
+ await view('veg',465,-82,.62)
+ await view('lemon',477,-101)
+ await page.evaluate(()=>{
+  const {countryPoints:pts}=inspectTown()
+  for(let i=1;i<pts.length;i++){
+   const [x,z]=pts[i],yaw=Math.atan2(pts[i-1][1]-z,1)
+   for(const off of [-1.61,1.61])check(!w.auto.obstacle(x,z+off,yaw),'rural road '+[x,z+off])
+  }
+  for(const [x,z0,z1] of [[280,-63,-90],[443,-49,-81]])for(let z=z0;z>=z1;z-=.5)
+   check(!w.auto.obstacle(x,z,Math.PI/2),'junction '+[x,z])
+  check(w.location().includes('Limonluk'),'orchard')
+  for(const [x,z,id,k] of [[477,-101,'harvestLemon','lemon'],[465,-82,'harvestVeg','veg'],[419,-88.5,'feedHens','eggs'],[403,-88.5,'feedCows']]){
+   const before=c.shore.stock[k],t=c.date
+   go(x,z,0,id)
+   check(c.farm?.[id]===0&&c.date>t,'chore '+id)
+   const after=c.date
+   interaction()
+   check(c.date===after&&(!k||c.shore.stock[k]===before+1),'repeat '+id)
+  }
+  go(443,-105)
+  for(let z=-104;z<=-82;z+=.25)check(w.can(443,z),'house front path '+z)
+  go(450,-83,0,'farmStand')
+  const money=c.cash
+  action('farmBuy:eggs')
+  check(c.cash===money-26,'farm trade')
+  go(432,-82.8,0,'family:1')
+  check(inspectTown().modal==='family','family dialogue')
+  action('close')
+  c.date=1230
+  go(443,-107)
+  check(w.walkers.filter(o=>o.spot?.id?.startsWith('family:')&&w.country.inside(o.x,o.z)).length===3,'family at home')
+  c.climate.time=3;w.weather.climate.reset(c)
+ })
+ await view('family',443,-106.7,-.58)
+ await page.evaluate(()=>{c.date=570})
+ await view('night',132,-47,.04)
+ await view('night-inside',134,-78,-.4)
+ await page.evaluate(()=>{c.climate.time=1;w.weather.climate.reset(c)})
  await view('fashion',132,-78,-.63)
  await page.evaluate(()=>{
   const cost=c.cash
@@ -80,7 +140,7 @@ export async function yamac(page,pic){
  await view('sports',141,-78,.17)
  await start()
  await page.evaluate(()=>{
-  check(c.bag.includes('bike')&&c.bag.includes('console')&&c.closet.includes('breeze')&&c.mallFloor===2,'reload')
+  check(c.farm.harvestVeg===0&&c.bag.includes('bike')&&c.bag.includes('console')&&c.closet.includes('breeze')&&c.mallFloor===2,'reload')
   lift(0)
   go(-62,-54,-Math.PI/2)
  })
@@ -107,5 +167,5 @@ export async function yamac(page,pic){
  await page.locator('[data-act="skipFilm"]').click({timeout:20000})
  await page.waitForSelector('#kickoff')
  await pic('yamac-match',610)
- console.log('Shopping, elevator, inventory, reload, vehicle entrances, gates, away bus and match passed')
+ console.log('Rural map, both lanes, farm family, animals, harvest, shopping, elevator, reload, gates, away bus and match passed')
 }

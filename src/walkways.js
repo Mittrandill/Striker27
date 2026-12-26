@@ -1,6 +1,7 @@
 // Half-metre walkable cells, built once from the same collision boxes as the player.
 // A single flood from the current destination also works while approaching it from another lane.
 import {limits} from './lots.js'
+import {connection,junction} from './country-path.js'
 const {east:side,west,north,south}=limits
 const width=2*(west+side)+1,height=Math.floor(2*(north+south))+1,count=width*height
 const index=(x,z)=>x+z*width
@@ -86,6 +87,20 @@ export class Walkways{
   }
  }
  route(x,z,goal){
+  const a=connection(x,z),b=connection(goal.x,goal.z)
+  if(Math.abs(a-b)<12)return this.localRoute(x,z,goal)
+  // Only the first leg changes as we travel. Cache the last leg separately
+  // so it doesn't replace the player's flood field on every HUD refresh.
+  const [u,v]=junction(a),[gx,gz]=junction(b)
+  if(this.arrival?.x!==goal.x||this.arrival.z!==goal.z){
+   this.arrival={x:goal.x,z:goal.z,line:this.localRoute(gx,gz,goal)}
+  }
+  const direction=Math.sign(b-a)
+  const line=Math.hypot(x-u,z-v)<5.5?[[x,z]]:this.localRoute(x,z,{x:u,z:v})
+  for(let d=6;d<Math.abs(b-a)-3;d+=6)line.push(junction(a+direction*d))
+  return line.concat(this.arrival.line)
+ }
+ localRoute(x,z,goal){
   const start=this.nearest(x,z),end=this.nearest(goal.x,goal.z)
   const dest=[goal.x,goal.z],from=[x,z]
   if(start<0||end<0||this.line(from,dest))return [from,dest]

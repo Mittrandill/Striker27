@@ -66,7 +66,7 @@ export const reflections=`
   vec3 wp=(world*vec4(p,1.)).xyz;
   gl_FragColor=vec4(0.);
   if(film<.024||p.z< -33.||abs(wp.y)>.26)return;
-  if(texture2D(roof,wp.xz/384.+.5).r>.03)return;
+  if(texture2D(roof,(wp.xz+192.)/vec2(720.,384.)).r>.03)return;
   vec3 incident=normalize(p);
   float f=-dot(incident,up);
   if(f<.028||f>.97)return;
