@@ -31,7 +31,7 @@ function pennants(p,x,z,x2,z2,h,seed=1){
   flag.scale.z=.067;flag.rotation.x=-.23-.15*sin(i*3)
   if(i%2===0){
    ell(q,.05,.066,.05,b*span,sag(b)-.059,0,flat('#ffcb77',4),6)
-   glow(q,b*span,sag(b)-.084,.022,.73,.75,'#ffb05b',.41)
+   bulbs.push([b*span,sag(b)-.084,.022])
   }
  }
  lightString(q,bulbs)
@@ -289,7 +289,7 @@ export class Town{
  update(dt,clock,c,light){
   for(const {q,x,z,range} of this.blocks)q.visible=hypot(x-c.x,z-c.z)<range
   for(const {q,x,z,range} of this.near)q.visible=(x-c.x)**2+(z-c.z)**2<range*range
-  for(const shop of this.shops)shop(c.date)
+  for(const shop of this.shops)shop(c.date,light,clock)
   this.time(c.date)
   const occupied=this.world.onSwing&&this.world.pose==='sit'
   const angle=(occupied?.139:.009)*sin(clock*Math.sqrt(9.81/1.776))

@@ -49,12 +49,13 @@ export function fitting(w,store){
  const start=store?'breeze':wearing(w.c)
  let zoom=0,yaw=.218,age=0,lastWidth=0,lastHeight=0
  const s={
-  store,id:start,index:clothes.findIndex(o=>o.id===start),turn:yaw,close:false,
+  store,id:start,stencil:w.c.mavi?.stencil||0,index:clothes.findIndex(o=>o.id===start),turn:yaw,close:false,
   step(dt){
    age+=dt
    zoom=ease(zoom,+this.close,8,dt)
    yaw=ease(yaw,this.turn,8,dt)
   },
+  refresh(){lastWidth=0},
   view(world){
    const {root,motion}=world.player
    root.position.set(x,.026,z)

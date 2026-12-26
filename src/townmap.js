@@ -1,4 +1,7 @@
 import {homeDestination} from './career.js'
+import {blueWalk} from './evening.js'
+import {wheelStop} from './throwing.js'
+import {blueStops} from './blue-hour.js'
 import {shoreStops} from './shore.js'
 import {landing} from './voyage.js'
 import {blocks} from './training.js'
@@ -24,7 +27,7 @@ export const destinations=[
  ...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
  ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
  ['igde','İğde Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
- ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,
+ ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,...blueStops,wheelStop,blueWalk,
  ['ferry','Bebek İskelesi · Kıyı 27',landing.x,landing.z]
 ]
 export function addresses(c){

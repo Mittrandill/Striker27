@@ -1,3 +1,4 @@
+import {garland} from './post-rail.js'
 import {starterInterior} from './starter-house.js'
 import {beach} from './beach.js'
 import {sandy} from './sand.js'
@@ -29,6 +30,11 @@ import {idleFriend} from './friend-life.js'
 import {Court} from './court.js'
 import {equipment,gymView,guideSet} from './gym.js'
 import {recoveryView} from './recovery.js'
+import {fenerRow} from './fener-row.js'
+import {hallHook} from './lantern-home.js'
+import {inHand,nightWalk} from './carried-lamp.js'
+import {workshop} from './workshop.js'
+import {harbourMarks} from './sea-marks.js'
 import {Harbour} from './harbour.js'
 import {wharf} from './wharf.js'
 import {pier} from './landing.js'
@@ -87,6 +93,10 @@ export class World{
   if(this.home)this.apartment()
   else this.block()
   if(!editing)this.updateFrame=photoFrame(this)
+  if(!editing&&this.home&&c.mavi?.lamps.length){
+   this.sconce=hallHook(this)
+   if(c.mavi.signs)this.mailRail=garland(this)
+  }
   batch(this.static)
   const player=footballer(c.club,roleSlot(c.role),c)
   this.player=human(scene,{street:true,hero:true,identity:player.id,skin:c.skin,hair:c.hair,shirt:'#16263d',trim:'#bcfb3d',club:clubs[c.club][1],pattern:c.club,name:c.name.split(' ').at(-1).toLocaleUpperCase('tr-TR'),num:c.num})
@@ -253,6 +263,9 @@ export class World{
   wasteBins(this)
   // Layered water, skyline, and the far bank.
   this.harbour=new Harbour()
+  this.marks=harbourMarks(this)
+  this.workshop=workshop(this)
+  this.row=fenerRow(this)
   quay(this)
   this.pier=pier(this)
   this.court=new Court(this)
@@ -262,6 +275,7 @@ export class World{
     q.fillStyle=gradient;q.fillRect(0,0,128,128)
   },true,true)
   this.pools.blending=T.AdditiveBlending
+  this.pools.forceSinglePass=true
   this.streetLight=new T.PointLight(0xffbe74,0,10.8)
   this.doorLight=new T.PointLight(0xffb45e,0,6.8)
   this.doorLight.position.set(0,2.5,1.51)
@@ -605,7 +619,8 @@ export class World{
   root.position.set(c.x,elevation+.025+up,c.z)
   avatar.shade.position.y=.018-up
   this.bicycle?.update(actual*dt,requested>0,braking)
-  this.grasp.dress(swim||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c))
+  const shirt=swim||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c)
+  this.grasp.dress(shirt,shirt==='craft'?(this.fitting?.stencil??c.mavi?.stencil):0,c)
   const umbrella=rainGear(this,atmosphere,dt)
   this.swimming.update(dt,actual,root.rotation.y,jump,atmosphere)
   if(this.cycleTrial?.active){
@@ -633,7 +648,8 @@ export class World{
    this.auto.boarding=null
    root.position.set(c.x,elevation+.025,c.z)
   }
-  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(umbrella||!!this.grasp.drop||this.pose==='drink'||this.pose==='eat'||(!this.pose&&(c.hand!=null||!!this.grasp.pick?.model)))
+  const piece=inHand(this)
+  const holding=this.pov&&!c.driving&&!cycling&&!scan&&(!!piece||umbrella||!!this.grasp.drop||this.pose==='drink'||this.pose==='eat'||(!this.pose&&(c.hand!=null||!!this.grasp.pick?.model)))
   const steering=!!(this.pov&&c.driving&&!this.auto?.busy)
   this.grasp.view(holding||steering||this.station?.set.kind==='study'||this.pastime?.phase==='landed'||this.pastime?.arms)
   if(holding)root.rotation.y=PI-this.yaw
@@ -660,6 +676,8 @@ export class World{
   this.grasp.update(this,dt,actual,scan)
   if(this.umbrella)carryUmbrella(this,atmosphere,dt,actual)
   this.herbs?.update()
+  this.sconce?.show(clock,dt,lightness)
+  this.mailRail?.refresh(clock)
   this.cat?.(clock,dt,c)
   this.town?.update(dt,clock,c,lightness)
   if(this.onSwing&&this.pose==='sit'){
@@ -738,6 +756,9 @@ export class World{
   if(this.harbour){
    this.harbour.update(clock,lightness,atmosphere,this.weather.climate,c,dt)
    this.pier.align(this.harbour.ferry)
+   this.workshop.update(clock)
+   this.row.update(clock,lightness,atmosphere.wind)
+   this.marks.update(this.weather.climate.age,atmosphere.wind,lightness)
   }
   if(this.streetLight){
    this.pools.opacity=.235*warm
@@ -753,6 +774,9 @@ export class World{
    if(stall){
     this.shopLight.position.set(stall.x-1.48*sin(stall.angle),2.57,stall.z-1.48*cos(stall.angle))
     this.shopLight.intensity=6.7+warm*5.5
+   }else if(c.z>19&&abs(c.x+9.832)<5.2){
+    this.shopLight.position.set(-9.832,2.24,24.676)
+    this.shopLight.intensity=(.568+warm*4.81)*clamp(5.2-abs(c.x+9.832),0,1)*clamp(c.z-19,0,1)
    }else if(c.z>19&&abs(c.x-17.65)<4.7){
     this.shopLight.position.set(17.65,2.17,24.34)
     this.shopLight.intensity=(1.09+warm*3.88)*clamp(4.7-abs(c.x-17.65),0,1)*clamp(c.z-19,0,1)
@@ -762,6 +786,8 @@ export class World{
     this.shopLight.intensity=(bay?37:market?18:21)*(1+.72*warm)
    }
   }
+  if(piece&&!this.lantern)this.lantern=nightWalk(this)
+  this.lantern?.update(piece,dt,actual,lightness,elevation)
   this.court?.view(c,lightness)
   this.sun.sun.target.position.copy(root.position);this.sun.sun.position.copy(root.position).add(this.sun.offset)
   if(this.auto?.boarding){

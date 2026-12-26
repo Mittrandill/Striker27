@@ -43,7 +43,9 @@ export function quay(world){
  // Sample the surface at the swim boundary without rebuilding any meshes.
  world.moveBuoys=(time,wind)=>{
   for(let j=0;j<41;j++){
-   const x=-56.8+j*2.77,z=49.36
+   // Leave the western slip open. Its first two floats run along
+   // the side of the channel, clear of the bow.
+   const x=j<2?-51.39:-56.8+j*2.77,z=49.36-max(0,2-j)*3.38
    floats.setMatrixAt(j,m.makeTranslation(x,seaLevel+.04+waveHeight(false,x,z,time,wind),z))
   }
   floats.instanceMatrix.needsUpdate=true
@@ -215,6 +217,7 @@ export class Swimming{
   const rings=surface.surface.material.uniforms.wake.value,ring=rings.pop()
   ring.set(x,z,time,power)
   rings.unshift(ring)
+  if(surface===this.sea)this.world.harbour?.lights?.splash(x,z,power)
   if(spray)this.spray.emit(ring,surface.y+waveHeight(!!this.pool,x,z,time,this.world.weather.climate.now.wind))
  }
  update(dt,actual,angle,jump,atmosphere){

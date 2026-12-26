@@ -90,11 +90,12 @@ export class Grasp{
   this.sleeves?.(inside)
   this.inside=inside
  }
- dress(id){
-  if(id===this.outfit||!this.avatar.changeLayer)return
+ dress(id,stencil=0,c){
+  if(id===this.outfit&&stencil===this.stencil||!this.avatar.changeLayer)return
   this.view(false)
   this.sleeves=null
-  this.avatar.changeLayer(id)
+  this.avatar.changeLayer(id,stencil?c.mavi?.lamps.find(p=>p.id===stencil):null)
+  this.stencil=stencil
   this.outfit=id
  }
  steer(model,yaw){

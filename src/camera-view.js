@@ -7,7 +7,7 @@ import {snapshot} from './table-view.js'
 // screens. Keep its vertical field of view constant when resizing.
 const aspect=1.6,wide=Math.tan(PI*.15)
 const point=V()
-function subjectsNear(w,eye,zoom){
+export function subjectsNear(w,eye,zoom){
  const list=[]
  function add(id,x,y,z,size,maxRange,anchor=0){
   point.set(x,y,z)

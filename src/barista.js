@@ -1,3 +1,4 @@
+import {kept} from './evening-stories.js'
 import {cash,clamp} from './data.js'
 import {jot} from './diary.js'
 import {coffees} from './drinks.js'
@@ -48,6 +49,7 @@ export function handover(c,s){
  update(c,{cash:wage,energy:-2,water:-2,mood:stars===3?3:0})
  bar.shift=ticket;ticket.served++;ticket.earned+=wage
  bar.served++;bar.earned+=wage
+ kept(c,'serve')
  if(stars===3)bar.perfect++
  const note=coffees[kind].name+' · Ücret '+cash(55)+(tip?' · Bahşiş '+cash(tip):'')
  record(c,'Kıyı Kahve · '+note)

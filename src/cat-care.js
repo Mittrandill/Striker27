@@ -1,3 +1,4 @@
+import {kept} from './evening-stories.js'
 import {day,record,update} from './career.js'
 import {finishLetter} from './letters.js'
 import {jot} from './diary.js'
@@ -22,6 +23,7 @@ export function careFor(c,feed=false){
   const error=feedProblem(c)
   if(error)return error
   c.shore.stock.kibble--;t.fed=today
+  kept(c,'feed')
  }else{
   if(c.catDay===today)return 'Tarçın gözlerini kısıp eline sokuldu.'
   c.catDay=today

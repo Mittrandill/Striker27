@@ -2,17 +2,57 @@ import * as T from 'three'
 import {registerDetail} from './human-detail.js'
 import {preserveDetail} from './texels.js'
 import {outfit} from './wardrobe.js'
+import {glass} from './blue-hour.js'
+import {glazes,radius,contour} from './throwing.js'
+
+// The chest print uses the original profile, silhouette, glaze and rows.
+// No texture or generated image is added to the career save.
+function personalPrint(g,p,ink,gold){
+ const n=p.r.length-1,scale=10.91/Math.max(...p.r)
+ const rim=p.r[n]*scale
+ const glaze=glazes[p.glaze]
+ g.lineJoin='round'
+ g.beginPath()
+ g.moveTo(-rim,-6.8)
+ g.bezierCurveTo(-rim,-17.8,rim,-17.8,rim,-6.8)
+ g.strokeStyle=gold;g.lineWidth=.76;g.stroke()
+ g.beginPath()
+ for(let i=0;i<=n;i++)g.lineTo(p.r[i]*scale,11.43-i/n*18.53)
+ for(let i=n;i>=0;i--)g.lineTo(-p.r[i]*scale,11.43-i/n*18.53)
+ g.closePath()
+ g.fillStyle=glaze.hex;g.fill()
+ g.strokeStyle=ink;g.lineWidth=.78;g.stroke()
+ g.fillStyle=glaze.detail
+ g.fillRect(-rim,-6.54,2*rim,1.05)
+ const foot=p.r[0]*scale
+ g.fillRect(-foot,9.94,2*foot,.77)
+ for(const [i,tint] of p.beads.entries()){
+  const y=[.487,.227,.747][i]
+  const r=radius(p.r,y)*scale
+  for(const dx of [-.629,0,.629]){
+   g.beginPath()
+   for(let j=0;j<=32;j++){
+    const [a,b]=contour(p.motif,Math.PI*j/16)
+    g.lineTo(r*(dx+.244*a),11.43-18.53*y+b*(i?1.5:2.61))
+   }
+   g.closePath()
+   g.fillStyle=glass[tint].hex;g.fill()
+   g.lineWidth=.349;g.strokeStyle=gold;g.stroke()
+  }
+ }
+}
 
 // Front and back islands of the cotton tee in the 288-unit reference atlas.
 // Normal maps keep the original folds underneath the screen print.
-function cotton(map,id){
- const sail=id==='sail',post=id==='post'
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=1536
+function cotton(map,id,piece,previous){
+ const sail=id==='sail',post=id==='post',blue=id==='craft'
+ const canvas=previous?.image||document.createElement('canvas')
+ if(!previous)canvas.width=canvas.height=1536
  const g=canvas.getContext('2d'),scale=canvas.width/288
- g.scale(scale,scale)
+ g.setTransform(scale,0,0,scale,0,0)
+ g.clearRect(0,0,288,288)
  g.drawImage(map.image,0,0,288,288)
- const ink=sail?'#20435a':'#ffe4ab',terra='#db6837',base=sail?'#e3d8b5':post?'#813326':'#183538'
+ const ink=sail?'#20435a':'#ffe4ab',terra='#db6837',base=blue?'#122c4a':sail?'#e3d8b5':post?'#813326':'#183538'
  function strip(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
  function line(coords,color,stroke=0){
   g.beginPath()
@@ -37,6 +77,31 @@ function cotton(map,id){
   circle(158,226.2,1.13,ink,.66)
   line([158,227,158,232.5],ink,.88);line([155.7,228.4,160.3,228.4],ink,.85)
   line([154.6,230.6,158,232.5,161.4,230.6],ink,.86)
+ }else if(blue){
+  const mint='#63d9c2',gold='#efa749'
+  g.save();g.translate(144,184)
+  circle(0,0,20,ink,.39);circle(0,0,18.94,mint,.23)
+  if(piece)personalPrint(g,piece,ink,gold)
+  else{
+   g.beginPath();g.ellipse(0,-5.78,5.7,9.5,0,Math.PI,Math.PI*2);g.strokeStyle=gold;g.lineWidth=.73;g.stroke()
+   line([-6,-7,6,-7,5,-4,9.78,1,10,5.5,7.6,9.2,5,11.8,-5,11.8,-7.6,9.2,-10,5.5,-9.78,1,-5,-4,-6,-7],ink,.61)
+   for(let i=-1;i<=1;i++){
+    const x=i*5.71
+    line([x,0,x+2.24,3.8,x,8,x-2.24,3.8],i?mint:gold)
+   }
+   for(let j=-2;j<=2;j++)circle(j*2.78,-1.51,1,gold)
+   strip(-6,-6.15,12,1.13,gold)
+  }
+  for(let j=-1;j<=1;j++)strip(j*6-2.26,14,4.52,.72,mint)
+  for(let j=0;j<35;j++){
+   const x=Math.sin(j*173.5)*29,y=(j*37%35)-15
+   const col=j%5?mint:gold
+   strip(x-.28,y-123,.56,2.33,col)
+   strip(x-1.17,y-122.11,2.33,.56,col)
+  }
+  line([-23,-98,-14,-103,-11,-99,0,-101,9,-99,14,-104,18,-100,24,-99],mint,.62)
+  strip(-25,-96,50,.7,gold)
+  g.restore()
  }else if(post){
   g.save();g.translate(144,186);g.rotate(-.081)
   const blue='#112f39',gold='#f4a452'
@@ -93,6 +158,7 @@ function cotton(map,id){
   strip(x,162.5,87,1.1,ink)
   if(sail)for(let j=0;j<3;j++)strip(x,138+9*j,87,3.3,ink)
  }
+ if(previous){previous.needsUpdate=true;return previous}
  const tex=new T.CanvasTexture(canvas)
  tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
  return tex
@@ -101,9 +167,9 @@ function cotton(map,id){
 // Garment atlases store different hand complexions. Match the wrist and
 // fingers to the player without tinting the shirt cuffs, shoes or watch.
 const sourceSkin={tee:0xe6b491,red:0xe2ae8c,grey:0xdbad91,denim:0xaa7251,track:0xca9771,suit:0xdca782}
-function fabric(source,choice,identity){
+function fabric(source,choice,identity,piece){
  const m=source.clone(),tee=choice.model==='tee'
- if(tee)m.map=cotton(source.map,choice.id)
+ if(tee)m.map=cotton(source.map,choice.id,piece)
  const tone=identity.base==='keeper'?0xac7353:[0xebb68c,0xe7a57a,0xc48765,0x936045][identity.skin]
  const skin=new T.Color(tone),base=new T.Color(sourceSkin[choice.model])
  skin.r/=base.r;skin.g/=base.g;skin.b/=base.b
@@ -131,8 +197,8 @@ function fabric(source,choice,identity){
 // continue uninterrupted. An outfit allocates its atlas on the first fitting.
 export function layers(parent,root,kit,cast,identity){
  const built=new Map([['kit',kit]])
- let current=kit
- return id=>{
+ let current=kit,atlas,printed
+ return (id,piece)=>{
   const choice=outfit(id)
   if(!choice)return
   let next=built.get(id)
@@ -146,11 +212,16 @@ export function layers(parent,root,kit,cast,identity){
    const bones=body.skeleton.bones.map(b=>kit.skeleton.bones.find(t=>t.name===b.name))
    if(!bones.every(Boolean))return
    next.skeleton=new T.Skeleton(bones,body.skeleton.boneInverses)
-   next.material=fabric(body.material,choice,identity)
+   next.material=fabric(body.material,choice,identity,piece)
+   if(id==='craft'){atlas=body.material.map;printed=piece}
    next.boundingSphere=kit.boundingSphere.clone()
    kit.parent.add(next)
    registerDetail(parent,root,[next],false)
    built.set(id,next)
+  }
+  if(id==='craft'&&printed!==piece){
+   cotton(atlas,id,piece,next.material.map)
+   printed=piece
   }
   if(current===next)return
   current.visible=false;current.userData.shelved=true

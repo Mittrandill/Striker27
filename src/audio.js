@@ -556,6 +556,58 @@ export function sound(k,contact){
  if(k==='touch'){tone(139,.026,.06,t,68,'sine',out);hiss(620,.023,.038,t,out)}
  if(k==='post'){tone(726,.059,.31,t,692,'sine',out);tone(1135,.019,.16,t,1135,'sine',out);hiss(460,.08,.09,t,out)}
  if(k==='block'){tone(104,.093,.12,t,65,'sine',out);hiss(520,.096,.07,t,out)}
+ if(k==='paddle'||k==='liftNet'){
+  const hand=k==='paddle',pan=ctx.createStereoPanner()
+  pan.pan.value=hand?contact||0:0;pan.connect(bus)
+  const rate=.85+.26*Math.random(),rise=hand?.064:.116
+  hiss(437*rate,.24,.432,t,pan,rise)
+  hiss(1580*rate,.096,.392,t+.068,pan,.073)
+  hiss(315*rate,.18,.563,t+.091,pan,.21)
+  for(let i=0;i<(hand?5:9);i++){
+   const hz=376+Math.random()*920
+   tone(hz,.017+Math.random()*.014,.042+i*.004,t+.186+Math.random()*.392,hz*1.58,'sine',pan)
+  }
+  setTimeout(()=>pan.disconnect(),1240)
+ }
+ if(k==='turnClay'){
+  const f=172+Math.random()*42
+  hiss(f,.114,.493,t,bus,.128)
+  hiss(1160,.038,.412,t+.018,bus,.156)
+ }
+ if(k==='kindle'){
+  hiss(1730,.096,.134,t);hiss(4891,.072,.078,t+.037)
+  hiss(323,.196,.72,t+.059,bus,.169)
+  tone(838,.009,.06,t+.022,285)
+ }
+ if(k==='kilnSlide'){
+  hiss(390,.132,.813,t,bus,.23)
+  hiss(1240,.042,.687,t+.061,bus,.177)
+  for(let i=0;i<4;i++)hiss(463+i*29,.07,.13,t+.04+i*.202,bus,.022)
+  tone(173,.058,.137,t+.83,72,'triangle')
+  hiss(820,.079,.093,t+.862)
+ }
+ if(k==='stamp'){
+  tone(213,.102,.117,t,77,'triangle')
+  hiss(407,.132,.116,t)
+  hiss(1174,.064,.098,t+.011)
+  tone(176,.039,.088,t+.052,81)
+ }
+ if(k==='clay'){
+  hiss(360,.099,.272,t)
+  tone(396,.061,.142,t,338)
+  tone(808,.026,.09,t+.037,798)
+ }
+ if(k==='cord'){hiss(630,.132,.394,t,bus,.096);hiss(1852,.084,.27,t+.041,bus,.098)}
+ if(k==='gunnel'){
+  const v=Math.min(.095,.046*(contact||1))
+  tone(182,v,.155,t,77,'triangle');tone(241,v*.55,.092,t+.012,123)
+  hiss(426,.146,.116,t)
+ }
+ if(k==='bead'){
+  tone(1633,.029,.144,t,1621)
+  tone(2621,.016,.102,t+.011,2599)
+  hiss(1966,.069,.184,t+.047)
+ }
  if(k==='splash'){hiss(378,.44,.56,t);hiss(2450,.32,.79,t+.051);tone(112,.087,.27,t,48)}
  if(k==='stroke'){hiss(1120,.16,.38,t);hiss(388,.23,.31,t+.034)}
  if(k==='thunder'){hiss(126,.87,2.7,t);hiss(59,1.6,2.49,t+.24);tone(71,.18,2.24,t,26)}

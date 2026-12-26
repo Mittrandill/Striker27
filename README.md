@@ -65,6 +65,18 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 3. Mutfakta **E** ile tarif seç. Her aşamada **Boşluk** tuşunu basılı tutup yeşil aralıkta bırak. İlk gün menemen malzemen hazır. Limonlu tavayı en az ev usulü pişirdiğinde buğulama açılır.
 4. Yemeği eline alıp **F** ile yiyebilir veya sefer tasına koyabilirsin. Rıhtımdaki iki kişilik masada **E** ile bir arkadaşını davet et. Sofra fotoğrafını eve döndüğünde görebilirsin.
 
+### Mavi Saat
+
+**Tab → Kıyı Defteri → Mavi Saat** yoluyla üç konumu işaretleyebilirsin. İlk tur için Bebek Plajı’nda bir parça deniz camı bulman yeterli. Fırtınada veya tipide kano ve kıyı buluşması ertelenir. Bu etkinlikler isteğe bağlıdır. Oyun içinde vakit alırlar ve antrenman programı devam eder.
+
+1. **Bebek Plajı**’ndaki sedir kanoya yaklaş, **E** ile krokiyi aç ve tura çık. Ücretsiz tur 30 oyun dakikası sürer. **W** ile kürek çek, **A / D** ile yön ver, **S** ile fren yap veya geri git. **Q** rota yardımını açıp kapatır. **C** hedefi değiştirir. **1–6** ile doğrudan bir şamandıra seçebilirsin. Kamerayı sürükle, **V** ile göz hizasına geç, **R** ile kamerayı ortala. **Boşluk** fotoğraf çeker.
+2. Şamandıraya yaklaşınca **E** ile sepetin ipini çek. Cam eline geçince çantana eklenir. Altı sepet her oyun gününde birer parça verir. Turkuaz, bal köpüğü ve kobalttan en fazla 12’şer parça taşıyabilirsin. En az 12 metre kürek çektikten sonra plajdaki başlangıç noktasına dönüp **E** ile yanaş. **Esc** ile erken dönersen topladığın camlar sende kalır. Karanlıkta kürek ve kulaçların denizde yakamoz izi bırakır.
+3. **Toprak Atölye** garın yanındadır. 08.00–20.00 arasında çarkta **E**, satış tezgâhında **C** ile çalışmaya başla. Kili sürükle veya **W / S** ile elini yukarı aşağı taşı, **A / D** ile sık ya da genişlet. **Z** son değişikliği geri alır. **E** ile sır ve motife geç. **1 / 2 / 3** ile en fazla üç cam sırası yerleştir. Fenerine ad verip fırına bırak. İlk çalışma ücretsiz, sonrakiler ₺65. Çark 25 dakika sürer. Fener 45 dakika sonra soğur. Orada bekleyebilir veya başka gün alabilirsin. Fırına vermeden çıkarsan taslağın saklanır.
+4. Evde girişin yanındaki askıda **E** ile feneri açıp kapat. Çantandaki feneri **Mavi Saat → Fenerlerim** üzerinden eline alabilirsin. **F** ışığı açıp kapatır, **G** feneri çantaya geri koyar. Araçta, yüzerken ve ellerin doluyken fener geçici olarak kaldırılır.
+5. **Mavi Saat · Fener sırası**’nda 18.30–23.30 arasında buluşmaya başla veya erken gelerek bekle. Feneri seç, istersen yakınlığın en az 15 olan bir arkadaşını çağır. Fitil yanana kadar **E** tuşunu basılı tut. 15 dakika süren buluşmada **1 / 2** ile konuş, **E** ile söz ver ya da konuşmayı geç. Altı arkadaşın ikişer ayrı isteği var. Süre sınırı yok. **Verdiğim sözler** bölümünden rotayı ve gelen notları bulabilirsin. Sıraya altıncı feneri astığında en eskisi çantana döner.
+6. **Vitrin ışıkları**’ndan bir siparişi takip et. Kano, ajanda ve çark o tasarıma göre yol gösterir. Tasarım hazırken dükkânın tezgâhında **T** ile çizimi göster, **E** ile anlaş. Damga kâğıda değince 10 dakika geçer ve ₺170–390 kazanırsın. Her çizim tek vitrinde kullanılır. Fenerin sende kalır. Üç vitrinden sonra askılıkta Mavi Saat tişörtüne kendi fenerini bastırabilirsin. Beş vitrinden sonra Saffet Reis’in kano kaplamasını aynı sayfadan değiştirebilirsin.
+7. Her vitrinin resimli kartı ertesi sabah **07.00**’de evine gelir. Girişte fener askısının altındaki kartları **T** ile al. Kırmızı işaretli kartlar yeni. **A / D** ile kart değiştir, **E** ile arkasını çevir. Notu okuduktan sonra **F** ile resmi evdeki çerçeveye as. Aynı baskı telefon ekranında ve yüklemelerde de görünür. Fotoğraf albümünde yer kaplamaz. Eski fotoğrafların albümde kalır.
+
 ### Mahallede bir gün
 
 - **H** ile hava tahminini ve sıradaki vapur seferini kontrol et. Şemsiyenin rengini seçebilir ya da evde bırakabilirsin. Yağmurda sol elin boşsa şemsiye otomatik açılır. Kahveni sağ elinde taşıyabilirsin. Üstü kapalı alanlarda şemsiye kapanır. Tribün Spor’daki mont ıslanmayı azaltır.
@@ -262,7 +274,7 @@ Kıyı Kahve’nin iki yanından Çınar Meydanı’na çıkabilirsin. Meydanın
 | Filiz Çiçek | 08.00–20.00 | ₺430’a deve tabanı al. |
 | Tribün Spor | 08.00–21.00 | ₺900’e imzalı top al. |
 | Peron Kahvecisi | 05.00–22.00 | ₺80’e çift espresso al. |
-| Toprak Atölye | 08.00–20.00 | ₺270’e saksılı kaktüs al. |
+| Toprak Atölye | 08.00–20.00 | Çarkta fener yap veya ₺270’e saksılı kaktüs al. |
 
 Fırının sol kemeri taş fırına, kitabevinin sağ kemeri okuma köşesine açılır. Kıyı Kahve’de ahşap bölmelerin arkasındaki localara, Form Ev’de kemerli yatak odasına girebilirsin. Pulse salonunda sağ arka bölümdeki bankta dinlenebilir, sol arkadaki minderlerin üzerinde **E** ile günde bir kez 10 dakika esneme yapabilirsin. Esneme 5 enerji ve 3 moral kazandırır.
 
@@ -290,6 +302,7 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 ## Geliştirme
 
 - `npm install` geliştirme bağımlılıklarını kurar. `npm run build` oyun kodunu `striker.web.js` dosyasına, çevrimdışı JPEG dokularını `striker.textures-*.js` paketlerine yazar. `index.html` dosyasını doğrudan açtığında `striker.js` önce doku paketlerini, ardından oyun kodunu yükler. `npm start` ile çalıştırıldığında tarayıcı JPEG dosyalarını gerektiğinde `maps/` dizininden alır. GLB modelleri iki kullanımda da oyun koduna gömülüdür.
+- `npm run check` oyun modüllerinde tanımsız değişken ve eksik içe aktarma arar. `node tests/blue-hour.mjs` kano rotalarını, dalga üzerindeki izleri, çarkı, siparişleri, buluşmaları ve kayıtları sınar. İkisi de `npm test` içinde çalışır.
 - `npm test` 17 karakter iskeletinde yedi hızı, ayak basışını ve inişi, yüz hareketlerini, topun görüş alanını, salon hareketlerini, idman takvimini, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
 - Playwright için Chromium kuruluysa sunucu çalışırken `npm run browser` ile tarayıcı akışlarını test edebilirsin. Test, konumlar arasında hızla geçmek için ayrı tarayıcı profilindeki kayıt koordinatlarını değiştirir. Kafeye giriş ve sipariş akışını gerçek tuş olaylarıyla oynar.
 - `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün sesinin sürekliliğini ve yönünü, penaltı öncesini, gol tepkilerini, son düdüğü, duraklatmayı ve ayrı ses ayarlarını sınar.
@@ -298,6 +311,9 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm run browser -- --badge` sporcu kartı olmayan eski bir kariyeri açar. Telefonda kartı, **E** ile onayı, **W** ile geçişi ve kartın kayda yazılmasını kontrol eder.
 - `npm run browser -- --routes` eski kayıtların taşınmasını, şehir içi rotaları, yürüyüşleri, 43 bahçe girişini, Saat Geçidi’ni, araç modellerini, salıncağı, dükkân saatlerini, altı yeni iç bölümü, hava ayarlarının kaydını, alışverişi ve tüketimi denetler.
 - `npm run browser -- --routes --training` programı, erken bırakmayı, dokunmatik kontrolleri, kayıt yüklemeyi, kulüp girişini, salonu, slalomu, şutları, taktik çalışmasını, devamsızlık uyarısını ve maç sonu kesintilerini sınar.
+- `npm run browser -- --routes --blue --gpu` yeni etkinlikleri tek kariyerde oynar. Gerçek klavye ve fare girdileriyle sepet çekmeyi, taslağı yeniden açmayı, fırını, ev askısını, fener taşımayı, arkadaş davetini ve ödeme sırasında yarıda kesilen teslimi dener. Beş tasarımı sattıktan sonra tişörtü, kanoyu ve ertesi sabahki postayı da kontrol eder.
+- `npm run browser -- --blue-release --gpu` dağıtım paketinde bir sipariş seçer, deniz camı toplar, kaydı yeniden yükler ve fırına bir fener bırakır. İlk deneme ağ kapalıyken dosyadan yapılır. Sonuna `--http` eklersen yerel sunucuyu kullanır.
+- `npm run browser -- --routes --blue --timing --gpu` 1920 × 1080 pencerede gündüz ve gece kürek çekerken, çarkta kili şekillendirirken ve beş fenerli iskelede performans ölçer.
 - `npm run browser -- --routes --shore --gpu` eski ve yeni evleri, kıyafetleri, Tarçın’ı, kamerayı, mesajları, balıkçılığı, mutfağı, sofrayı, kahve vardiyasını, alarmı, bilet kontrolünü ve vapur turunu ayrı bir tarayıcı kaydında sınar.
 - `npm run browser -- --routes --journey --high` bisikleti, gar aktarmasını, kart kontrolünü, yan çitleri, kumsaldaki hareketi, kulüp etkileşimlerini, altı havuzu, merdiveni, kumsaldan yüzmeyi, ayak izlerini, kurumayı, şamandıra turunu ve rekor kaydını dener.
 - `npm run browser -- --routes --snow` kışın görüşü, adımları, bisiklet ve otomobil izlerini, freni ve erimeyi kontrol eder. `--fast` veya `--ultra` ekleyerek diğer kalite seviyelerinde de çalışır.
@@ -316,6 +332,23 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 
 ## Çizim yükü
 
+### Mavi Saat
+
+`npm run browser -- --routes --blue --timing --gpu` ile GeForce RTX 3050 üzerinde Chromium ve Direct3D 11 kullanıldı. Grafik ayarı Yüksek, pencere 1920 × 1080 ve çizim çözünürlüğü 1800 × 1012 idi. Uyarlanabilir çözünürlük kapalıydı. Her sahne 62 karelik ısınmadan sonra yaklaşık 3,4 saniye ölçüldü. Farklı zamanlarda alınan iki örnek aşağıda. Her ikisinde de bu sahnelerde 80 ms’yi aşan kare görülmedi.
+
+| Sahne | İlk ortalama FPS | İlk kare süresi, 95. yüzdelik | Son ortalama FPS | Son kare süresi, 95. yüzdelik |
+| --- | ---: | ---: | ---: | ---: |
+| Gündüz kano turu | 104,8 | 14,0 ms | 143,7 | 7,0 ms |
+| Gece kano turu ve yakamoz | 106,5 | 14,0 ms | 144,0 | 7,0 ms |
+| Çarkta iki yönde şekillendirme | 124,9 | 13,9 ms | 143,4 | 7,0 ms |
+| Beş fenerli iskele | 98,5 | 14,0 ms | 143,7 | 7,0 ms |
+
+İki örnek arasında bilgisayarın yükü sabit tutulmadığı için aradaki farkı tek başına kod değişikliğine bağlayamayız. İlk yükleme ve geçişler ölçüm dışında. Aynı bilgisayarda açık havada alınan iki saniyelik ayrı örneklerde ana caddede ortalama 46,3 FPS ve meydanda 52 FPS ölçüldü. Donanım, bakış açısı ve anlık yük sonuçları değiştirir.
+
+Meydandaki bayrakların arasındaki 124 ışık, 12 ip halinde çiziliyor. Yere düşen düz gölgeler ve lambaların kaldırımdaki yansımaları tek geçişte çiziliyor. Aynı kamerayla yapılan ayrı bir karşılaştırmada gündüz caddede toplam çizim çağrısı 910’dan 744’e, yağmurlu sahnede 904’ten 765’e indi.
+
+### Kıyı Defteri sürümünde sahne karşılaştırması
+
 Chromium’da 800 × 500 piksellik pencereyle altı sabit açıdan birer kare alındı. Önceki sürüm (`c7a9cf0`) ve Kıyı Defteri için aynı kamera konumları ve yolda aynı aralıklarla yerleştirilmiş araçlar kullanıldı. İlk dört sayı Performans ayarına aittir. Son sütun Yüksek ayarında gölge ve yansıma geçişlerini de içerir. Yayaların hareketleri küçük farklılıklar yaratabilir. Bu sayaçlar doğrudan kare hızını ölçmez.
 
 | Konum | Önceki çağrı | Güncel çağrı | Önceki üçgen | Güncel üçgen | Yüksek, güncel çağrı |
@@ -331,7 +364,7 @@ Yeni dükkânlar, sahil ve meydan ayrıntıları altı açıda da çizim çağr�
 
 Kafe vitrini ve fırın tepsileri, kameranın uzaklığına ve yakınlaştırmaya göre ayrıntı değiştirir. Vitrinin içi uzaktan da görünür. Kumda uzak bölümler daha az üçgenle çizilir. Duvarların tamamen arkasında kalan nesneler elenir. Yakındaki gölgeler korunur. Uzaktaki yayaların iskeletleri daha seyrek hesaplanır. Yüksek ayarında trafikteki araçların gölgeleri için sade modeller kullanılır. Kare hızı düştüğünde gölgeler daha seyrek güncellenir. Kendi bilgisayarındaki kare hızını **F3** ile görebilirsin.
 
-### Yağmurda kare süreleri
+### Kıyı Defteri sürümünde yağmurda kare süreleri
 
 Chromium’da GeForce RTX 3050 ile Yüksek ayarında, uyarlanabilir çözünürlük kapalıyken ölçüldü. 1920 × 1080 pencerede çizim çözünürlüğü 1800 × 1012 idi. Her açı için 45 kare ısınmadan sonra yaklaşık 6,1 saniyelik bir kesit alındı.
 

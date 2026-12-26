@@ -1,4 +1,5 @@
 import {clamp} from './data.js'
+import {kept,promiseOf} from './evening-stories.js'
 import {day,record,update} from './career.js'
 import {remember,finishLetter} from './letters.js'
 
@@ -23,13 +24,23 @@ export const getRoll=c=>c.postcards??={next:1,photos:[],pin:0,cover:0,issued:fal
 export const printAt=(c,id)=>getRoll(c).photos.find(p=>p.id===+id)
 export const caughtOnFilm=c=>new Set(getRoll(c).photos.map(p=>p.subject).filter(k=>Object.hasOwn(subjects,k)))
 export const readyToPrint=c=>getRoll(c).issued||caughtOnFilm(c).size>=seriesSize
-export function keepShot(c,shot,at=c.date){
+export function keepShot(c,shot,at=c.date,store=()=>true){
  const r=getRoll(c)
  if(!photoData(shot?.src)||r.photos.length>=rollLimit)return
  const subject=Object.hasOwn(subjects,shot.subject)?shot.subject:''
  const entry={id:r.next++,src:shot.src,subject,film:films[shot.film]?shot.film:0,
   date:Math.floor(Number.isFinite(at)&&at>=0&&at<=c.date?at:c.date),name:subject?subjects[subject][0]:shot.name}
  r.photos.unshift(entry)
+ // The print and Defne's response must fit in the same save. A failed
+ // write should leave both the album and the original promise intact.
+ const answer=subject==='boat'&&promiseOf(c,1)?.id==='ship'
+ const previous=answer&&structuredClone({diary:c.diary,mavi:c.mavi,bonds:c.bonds,news:c.news})
+ if(answer)kept(c,'ship')
+ if(!store()){
+  r.photos.shift();r.next--
+  if(previous)Object.assign(c,previous)
+  return
+ }
  return entry
 }
 export function removeShot(c,id){
@@ -43,6 +54,7 @@ export function removeShot(c,id){
 export function pinShot(c,id){
  const r=getRoll(c)
  if(!printAt(c,id))return
+ if(c.mavi?.print)c.mavi.print=''
  r.pin=r.pin===+id?0:+id
  return r.pin?'Yeni fotoğrafın evindeki çerçevede.':'Fotoğrafı çerçeveden çıkardın.'
 }

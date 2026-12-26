@@ -9,6 +9,11 @@ import {letters,stamps} from './letters.js'
 import {plantState,growth,packedMeal,bagName,count,recipes,missing,fishName,bagLimit} from './shore.js'
 import {atHome,homeReady} from './cat-care.js'
 import {sailTimes,fare} from './voyage.js'
+import {kilnLine,studioAt} from './blue-book.js'
+import {newReplies,promiseOf} from './evening-stories.js'
+import {unreadCards} from './keepsakes.js'
+import {pinnedOrder,samples,materials,displayMinutes} from './commissions.js'
+import {lightingHours,meetingMinutes} from './evening.js'
 
 const text=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const dateLabel=(c,n)=>day(c)===n?'Bugün':day(c)+1===n?'Yarın':'Gün '+(n+1)
@@ -24,6 +29,9 @@ export function dailyHint(c){
  if(hot(c,s))return venues[s.venue]+' için yola çık. '+blocks[nextBlock(c,s)].name+' en geç '+time(lastStart(c,s))+' saatinde başlamalı.'
  if(s&&c.date>lastStart(c,s))return 'Bugünkü idmanın kalan hareketlerine süre yetmiyor. Programı ajandadan kontrol et.'
  if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Çınar Meydanı’nda çeşme var.')
+ if(c.mavi?.studio&&studioAt(c)<=c.date)return 'Toprak Atölye’de fenerin soğudu. 20.00’den önce teslim alabilirsin.'
+ if(unreadCards(c))return 'Evine kart geldi. Girişteki fener askısının altında, kırmızı işaretli. T ile alıp E ile çevirebilirsin.'
+ if(newReplies(c))return 'Mavi Saat’ten haber var. Arkadaşlarının bıraktığı notlara “Verdiğim sözler”den bakabilirsin.'
  if(meal)return bagName(meal)+' hazır. Rıhtımdaki masada bir arkadaşınla paylaşabilirsin.'
  if(c.tabby&&homeReady(c)&&!c.tabby.visiting)return 'Tarçın artık seni tanıyor. Akşamları uğraması için evine bir minder koyabilirsin.'
  if(plantState(c)==='ready'&&count(c,'herb')<bagLimit)return 'Fesleğen büyümüş. Pencere önünden bir tutam toplayıp yemeğe katabilirsin.'
@@ -78,8 +86,32 @@ export function dailyAgenda(c){
  }
  if(c.tabby.visiting)notes.push([nowAt(c)+1080,item('coast:cat','18:00<br><i>07:00</i>',
   'Tarçın’ın ziyareti',atHome(c)?'Şu anda evinde':'Akşam eve uğrayacak')])
+ if(c.mavi?.studio){
+  const at=studioAt(c)
+  notes.push([at,item('coast:way:kiln',at===c.date?'Şimdi':sameDay(c,at)?time(at):'Yarın','Toprak Atölye · Teslim',kilnLine(c))])
+ }
+ const order=pinnedOrder(c)
+ if(order){
+  const [start,end]=order.shop.hours
+  const ready=samples(c,order).length>0
+  const dayStart=nowAt(c)+(c.date%1440+displayMinutes>=end*60?1440:0)
+  const at=dayStart+start*60
+  const next=ready?'Çizimi teslim et · '+cash(order.price):
+   c.mavi.studio?'Fenerini atölyeden al':materials(c,order).complete?'Fenerine çarkta biçim ver':'Kanoyla cam topla'
+  notes.push([at,item('coast:order:'+order.id,(dayStart===nowAt(c)?time(at):'Yarın')+'<br><i>'+time(dayStart+end*60)+'</i>',
+   order.shop.name+' · '+order.title,next)])
+ }
+ if(c.mavi?.lamps.length){
+  const done=c.dates.illuminated===n,late=c.date%1440+meetingMinutes>lightingHours[1]
+  const at=nowAt(c)+lightingHours[0]+(late&&!done?1440:0)
+  notes.push([at,item('coast:blue',late&&!done?'Yarın':time(at),'Mavi Saat',done?'Fenerini yaktın':'Sahilde buluşma · '+time(at)+' – '+time(lightingHours[1]),done?'checked':'')])
+ }
+ const replies=newReplies(c),pending=contacts.filter((_,i)=>promiseOf(c,i)).length
+ const cards=unreadCards(c)
+ if(cards)notes.push([c.date,item('coast:post',icon('envelope'),'Esnaf postası · '+cards+' yeni kart',c.place==='home'?'Girişteki kartlara bak':'Evini işaretle')])
  const unfinished=letters.filter((_,i)=>c.mail?.[i]&&c.mail[i].done==null).length
  return dayButtons('agenda')+notes.sort(([a],[b])=>a-b).map(n=>n[1]).join('')+
+  (pending||replies?item('coast:promises',icon('envelope'),'Verdiğim sözler',pending+' söz · '+replies+' yeni not'):'')+
   item('letters',icon('envelope'),'Mahalle postası · '+stamps(c)+' / '+letters.length,
    unfinished?unfinished+' arkadaşın senden haber bekliyor.':'Kartpostal isteklerini gör.')+
   btn('trainingPlan',icon('calendar')+'Antrenman programı','inkLink')

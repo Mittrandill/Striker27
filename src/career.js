@@ -1,3 +1,4 @@
+import {kept} from './evening-stories.js'
 import {issueCard} from './club-access.js'
 import {jot} from './diary.js'
 import {blocks,venues,prepareSchedule,nextSession,signIn,takesAttendance,overdue,fine,trustCost} from './training.js'
@@ -144,6 +145,7 @@ export function completeTraining(c,id,venue,score){
   const label={bike:'tempo',lift:'form',slalom:'kontrol',rondo:'pas kalitesi',drill:'gol'}[id]
   result=exercise(c,skill,clamp(Math.round(score),0,5),minutes,label)
  }
+ if(blocks[id].venue===venue)kept(c,id)
  jot(c,'calendar',name,(venues[venue]||'Bireysel çalışma')+' · '+duration(minutes))
  if(attendance==='complete'){
   update(c,{trust:2})

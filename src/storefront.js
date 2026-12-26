@@ -8,6 +8,7 @@ import {localPoint,trading,opening} from './shops.js'
 import {Blossoms} from './blossoms.js'
 import {sportsCounter} from './outfitter.js'
 import {morningBread} from './bakery.js'
+import {shopWindow} from './shop-light.js'
 
 const ivory='#fae8c8',oak='#91613d',gold='#dfa45b',iron='#293335'
 const covers=['#455d50','#b3352e','#dba55e','#21426b','#ede0bc','#205b5f','#7a2820']
@@ -221,6 +222,7 @@ export function storefront(t,s,i){
  const [x,z]=localPoint(s,0,-3.649)
  t.world.npc(x,z,(i+1)%6,s.angle,false,['chef','jacket','rose','track','chef','jacket'][i])
  const seller=t.world.walkers.at(-1)
+ const showcase=s.id==='pottery'?null:shopWindow(t.world,root,s,seller,halfDoor)
  t.world.hotSpot(...localPoint(s,0,-2.221),s.id,s.prompt,1.572)
  const spot=t.world.hot.at(-1)
  spot.merchant=s
@@ -234,7 +236,8 @@ export function storefront(t,s,i){
  batch(detail);batch(root)
  t.blocks.push({q:root,x:s.x,z:s.z,range:70})
  let wasOpen
- return date=>{
+ return (date,light,clock)=>{
+  showcase?.show(clock,light)
   const open=trading(s,date)
   if(wasOpen===open)return
   wasOpen=open

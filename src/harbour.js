@@ -1,6 +1,6 @@
 import {quality,scene,group,beam,floor,batch,sin,cos,random,cam} from './engine.js'
 import {registerWater} from './reflections.js'
-import {waterMaterial,waveGrid,seaSampler} from './water-material.js'
+import {waterMaterial,waveGrid,seaSampler,nightWater} from './water-material.js'
 import {poolLevel,seaLevel,shore,onBeach} from './waves.js'
 import {waterfront} from './audio.js'
 import {course,serviceTime} from './voyage.js'
@@ -19,6 +19,7 @@ export class Harbour{
  constructor(){
   this.water=surface()
   this.surface=seaSampler(this.water)
+  this.lights=nightWater(this.water.material,quality)
   this.ferry=packetBoat()
   this.crew=crew(this.ferry)
   this.birds=[]
@@ -59,8 +60,15 @@ export class Harbour{
   this.ferry.details(age,v.wind,day,!!route||range2<4900)
   this.crew.update(c,route,range2,age,dt)
   const coast=onBeach(c.x,c.z)?shore(c.x):25.72
-  const gap=route?0:Math.max(0,coast-c.z)
-  const crest=route?average:gap<15?this.surface(c.x,Math.max(coast,c.z),age,v.wind):seaLevel
+  const k=this.kayak
+  this.lights.update(dt,c,v,k)
+  const gap=route||k?0:Math.max(0,coast-c.z)
+  const crest=route?average:k?this.surface(k.x,k.z,age,v.wind):gap<15?this.surface(c.x,Math.max(coast,c.z),age,v.wind):seaLevel
+  if(k){
+   const dx=sin(k.yaw),dz=-cos(k.yaw)
+   u.skiff.value.set(k.x,k.z,dx,dz)
+   u.stroke.value=(dx*k.vx+dz*k.vz)*.303
+  }else u.skiff.value.x=400
   waterfront(c.driving?gap+11:gap,v.wind,route?speed:0,crest-seaLevel)
   this.birds.forEach(({q,wings},i)=>{
    const t=clock*.116+i*2.5

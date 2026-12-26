@@ -1,4 +1,5 @@
 import {catalog,food} from './data.js'
+import {kept} from './evening-stories.js'
 import {day,update,pay,gain,record,before} from './career.js'
 
 // Frontage centres, facing the pedestrian streets or the clock plaza.
@@ -72,5 +73,6 @@ export function visitShop(c,s){
  gain(c,18);update(c,{mood:4})
  const {title}=dailyIssue(c)
  record(c,'Limon Kitabevi · '+title+' · −₺80')
+ kept(c,'study')
  return title+' · +18 XP · Moral +4'
 }

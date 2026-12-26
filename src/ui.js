@@ -2,7 +2,7 @@ import {authorized} from './club-access.js'
 import {postcard} from './shore-art.js'
 import {canopies,canopy} from './rain-kit.js'
 import {sailTimes} from './voyage.js'
-import {getRoll,printAt,rollLimit,photoData} from './postcards.js'
+import {getRoll,rollLimit,photoData} from './postcards.js'
 import {shotTotals} from './shots.js'
 import {systems,selectedSystem,clubSystem,roleSlot,positionName,approaches,selectedApproach} from './formations.js'
 import {keyNames,passTimes} from './match-input.js'
@@ -10,6 +10,9 @@ import {seasons,skies,times,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
 import {chapters,stage} from './story.js'
 import {hasMessage} from './letters.js'
+import {newReplies} from './evening-stories.js'
+import {unreadCards,framed} from './keepsakes.js'
+import {drawPrint} from './street-print.js'
 import {blocks,venues,nextSession,nextBlock,sessions,status as sessionStatus,takesAttendance,fine,trustCost,lastStart} from './training.js'
 import {sorted,opponent,day,delta,starter,rating,ready,before,duration,meetTypes,skip} from './career.js'
 const paths={
@@ -28,6 +31,7 @@ const paths={
  gear:'M10 2h4l.6 2.4 2.3 1.3 2.4-.6 2 3.4-1.8 1.8v3.4l1.8 1.8-2 3.4-2.4-.6-2.3 1.3L14 22h-4l-.6-2.4-2.3-1.3-2.4.6-2-3.4 1.8-1.8v-3.4L2.7 8.5l2-3.4 2.4.6 2.3-1.3ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
  arrow:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
  next:'M8 4l8 8-8 8',play:'M6 3v18l15-9z',close:'M5 5l14 14M5 19 19 5',
+ photo:'M3 6h4l2-3h6l2 3h4v14H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
  camera:'M3 6h12v12H3zM15 10l6-4v12l-6-4',
  shutter:'M3 7h4l2-3h6l2 3h4v13H3z M8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0 M18 10h.25',
  prevClip:'M5 5v14M19 5 8 12l11 7z',nextClip:'M19 5v14M5 5l11 7-11 7z',
@@ -57,13 +61,28 @@ const row=(a,b)=>'<div class="line"><span>'+a+'</span><strong>'+b+'</strong></di
 export const box=(id,a,b,extra='')=>btn(id,'<span>'+a+'<small>'+b+'</small></span>'+(extra||icon('next')),'row')
 export const page=(content,prev='close',style='')=>'<article class="panel '+style+'">'+(prev?btn(prev,icon('close'),'x','Kapat'):'')+content+'</article>'
 export const fixture=c=>'<div class="fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>–</b><div>'+badge(opponent(c))+clubs[opponent(c)][0]+'</div></div>'
-// A print from the player's own roll doubles as the return postcard.
+// Reuse the wall edition on the lock screen and on the way home.
+// This thumbnail stays out of the photo roll and the save.
+const thumbnails=new WeakMap()
+function cover(c,w){
+ const pinned=c.postcards?.photos?.find(p=>p?.id===c.postcards.pin)
+ if(photoData(pinned?.src))return '<img src="'+pinned.src+'" alt="">'
+ const card=framed(c)
+ if(!card||typeof document==='undefined')return postcard(w)
+ if(!thumbnails.has(card.sign)){
+  const el=document.createElement('canvas')
+  el.width=720;el.height=450
+  const g=el.getContext('2d')
+  g.scale(.75,.75)
+  drawPrint(g,c,card)
+  thumbnails.set(card.sign,el.toDataURL('image/jpeg',.9))
+ }
+ return '<img src="'+thumbnails.get(card.sign)+'" alt="'+card.order.shop.name+'">'
+}
 // Loading does not create a roll, mutate a legacy save or advance the clock.
 export function arrival(c){
  const home=c.place==='home',w=forecast(c)
- const pinned=c.postcards?.photos?.find(p=>p?.id===c.postcards.pin)
- const photo=photoData(pinned?.src)
- const art=photo?'<img src="'+pinned.src+'" alt="">':postcard(w)
+ const art=cover(c,w)
  const s=c.training?.fixture===c.next?nextSession(c):null
  const match=before(c)<=90
  const imminent=s&&c.date<=lastStart(c,s)&&lastStart(c,s)-c.date<=100
@@ -72,13 +91,16 @@ export function arrival(c){
   ['Tab ile Kıyı Defteri’ni aç. Ajandada idman ve maç saatlerini bulabilirsin.',
    'Yatmadan önce C ile alarm kur. Saatini sabah idmanına göre ayarlayabilirsin.',
    'Evdeki fesleğeni sula. Sekiz saat sonra yapraklarını toplayıp yemeğine katabilirsin.',
-   'Askılığın önünde E ile üstünü değiştir. Kombinini yakından görmek için V’ye bas.']:
+   'Askılığın önünde E ile üstünü değiştir. Kombinini yakından görmek için V’ye bas.',
+   'Sahilde topladığın deniz camıyla garın yanındaki Toprak Atölye’de kendi fenerini yapabilirsin.']:
   ['M ile haritayı aç. Gitmek istediğin yeri seçtiğinde yol tarifi seni oraya götürür.',
    'Kıyı Kahve’de tezgâha geç. Siparişi doğru hazırlarsan müşterin bahşiş bırakabilir.',
    'Rıhtımda Saffet Reis’in yanındaki oltayı al. Tuttuğun balığı akşam yemeği için ayırabilirsin.',
-   'Telefonun kamerasıyla üç farklı konuyu fotoğrafla. Defne’nin sergisi için Limon Kitabevi’ne uğra.']
+   'Telefonun kamerasıyla üç farklı konuyu fotoğrafla. Defne’nin sergisi için Limon Kitabevi’ne uğra.',
+   'Bebek Plajı’nda kanoyla açıl. Gece küreklerin suya değerken yakamozu görebilirsin.']
  const tip=match?'Boğaz Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.':
   imminent?venues[s.venue]+' · '+blocks[nextBlock(c,s)].name+' için en geç '+time(lastStart(c,s))+' saatinde hazır ol.':
+  home&&unreadCards(c)?'Esnaftan kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
   !home&&w.rain?'H ile hava durumunu aç. Şemsiyenin rengini seçebilir, bir sonraki vapuru kontrol edebilirsin.':
   tips[(day(c)+Math.floor(c.date/240)+(home?2:1))%tips.length]
  return '<section class="arrival" role="status"><div class="travelPrint">'+art+
@@ -124,12 +146,13 @@ export function touch(match){
  return '<div id="touch"><div class="stick"><i></i></div><div class="actions">'+(match?key('KeyC','C','Kamera')+key('KeyE','Koru')+key('KeyV','Aşırt')+key('KeyZ','Alçak')+key('KeyL','Çalım')+key('KeyQ','Plase')+key('KeyO','Orta')+key('KeyU','Ara')+key('KeyJ','Pas')+key('Space','Şut'):key('KeyF','F')+key('Space','Fren','Fren')+key('KeyE','E'))+key('ShiftLeft',icon('bolt'),'Sprint')+'</div></div>'
 }
 export function phone(c){
+ const replies=newReplies(c)+unreadCards(c)
  const unread=contacts.filter((p,i)=>hasMessage(c,i)).length
- const roll=getRoll(c),photo=printAt(c,roll.pin),w=forecast(c)
- const art=photoData(photo?.src)?'<img alt="" src="'+photo.src+'"/>':postcard(w)
+ const roll=getRoll(c),w=forecast(c)
+ const art=cover(c,w)
  const tile=(id,ico,name,help,count=0)=>btn(id,'<i>'+icon(ico)+(count?'<em>'+count+'</em>':'')+'</i><span>'+name+'</span>','launch',name+' · '+help)
  const app=[
-  tile('coast:journal','book','Kıyı Defteri',c.shore?.tin?'Sefer tası hazır':'Mutfak, olta, Tarçın ve anılar'),
+  tile('coast:journal','book','Kıyı Defteri',replies?'Mavi Saat · '+replies+' yeni not':c.shore?.tin?'Sefer tası hazır':'Mavi Saat, mutfak, olta ve anılar',replies),
   tile('coast:camera','shutter','Kamera','Kasabayı fotoğrafla'),
   tile('map','route','Harita','Güzergâh belirle'),
   tile('social','envelope','Mesajlar',unread+' yeni konuşma',unread),

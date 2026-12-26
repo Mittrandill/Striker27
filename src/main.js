@@ -1,3 +1,7 @@
+import {newReplies} from './evening-stories.js'
+import {sortPost} from './post-rail.js'
+import {unreadCards} from './keepsakes.js'
+import {blueHelp} from './blue-book.js'
 import {loadPeople} from './people.js'
 import {roster,portraitCard} from './roster.js'
 import {roleSlot} from './formations.js'
@@ -32,6 +36,18 @@ import {catAt} from './cat-view.js'
 import {getRoll,rollLimit,photoData,keepShot,removeShot,pinShot,exhibit} from './postcards.js'
 import {cameraMode} from './camera-view.js'
 import {cameraHUD,refreshCamera} from './camera-ui.js'
+import {eveningDuration,eveningIssue,guestIssue,gather,unhook} from './evening.js'
+import {invitation} from './evening-ui.js'
+import {vigil} from './vigil.js'
+import {crafts,kayakIssue,paddleTime,launchKayak} from './blue-hour.js'
+import {paddling} from './paddling.js'
+import {displayLamp} from './lantern-home.js'
+import {pottery} from './pottery.js'
+import {findOrder,follow,saleIssue,displayMinutes,completeCollection} from './commissions.js'
+import {showPattern} from './shop-visit.js'
+import {benchIssue,carryLamp,carried,lampById} from './throwing.js'
+import {inHand} from './carried-lamp.js'
+import {paddleMap} from './paddle-ui.js'
 import {embark,sailError,sailTimes} from './voyage.js'
 import {crossing} from './cruise.js'
 import {tickets,cruiseInfo} from './cruise-ui.js'
@@ -289,13 +305,17 @@ function setHUD(){
    bedHere(s)?'Uyu · '+sim.duration(sim.restDuration(c,'sleep')):s?.name
   $('#prompt').innerHTML=s?btn('interact','<kbd>E</kbd>'+caption):''
  }
- const coffee=c.hand===espresso
+ const coffee=c.hand===espresso,lantern=inHand(world)
  const cargo=s?.id==='trunk'&&c.car.open
- const useItem=finishPose||c.hand==null?'':coffee&&!handItem(c).sips?btn('findBin','Boş bardak · Çöp kutusunu bul'):
+ const useItem=lantern&&!finishPose?btn('coast:flame','<kbd>F</kbd>'+(c.mavi.unlit?'Feneri yak':'Feneri söndür'))+
+   (cargo?'':btn('coast:carry:0','<kbd>G</kbd>Çantaya koy')):
+   finishPose||c.hand==null?'':coffee&&!handItem(c).sips?btn('findBin','Boş bardak · Çöp kutusunu bul'):
   btn('consume','<kbd>F</kbd>'+itemName(handItem(c))+(coffee?' · İç':''))
  const extra=s?.id==='cat'&&!finishPose&&!fed(c)?btn('coast:feed','<kbd>T</kbd>Mama ver'):
   bedHere(s)?btn('alarm','<kbd>C</kbd>Çalar saat'):
   s?.id==='books'?btn('coast:series','<kbd>C</kbd>Defne’nin sergisi'):
+  s?.id==='pottery'?btn('blue:wheel','<kbd>C</kbd>Fener yap'):
+  s?.id==='kiln'?btn('blue:shop','<kbd>C</kbd>Saksıda kaktüs al'):
   s?.id==='sports'?btn('coast:closet','<kbd>C</kbd>Kıyafet dene'):
   !finishPose&&bistroSeat(world)?btn('sitCafe','<kbd>C</kbd>'+(coffee?'Oturarak iç':'Masada ye')):
   s?.id==='fruit'?btn('coast:grocer','Mutfak alışverişi'):s?.id==='grocer'?btn('buy:9','Elma al · ₺35'):
@@ -303,8 +323,10 @@ function setHUD(){
  const near=auto?.nearby&&!auto.busy&&!c.riding&&!c.swim&&c.hand==null
  const motor=near&&!cargo&&!auto.manual?btn('vehicleMenu','<kbd>Y</kbd>'+(atPump(c.car)?'Benzin al':atShop(c.car)?'Servis':'Araç durumu'))+
    (!c.driving&&!c.car.open?btn('push','<kbd>P</kbd>İt / çek'):''):''
+ const design=canCheckPost(s)?btn('coast:post','<kbd>T</kbd>'+(unreadCards(c)?'Yeni kartın var':'Esnaf postası')):
+  s?.merchant&&findOrder(s.id)&&!finishPose?btn('coast:order:'+s.id,'<kbd>T</kbd>Vitrin'):''
  renderChanged($('#bag'),c.riding?btn('cycleTrial','<kbd>T</kbd>'+(ride?'Parkurdan ayrıl':'Bisiklet parkuru')):
-  motor+useItem+extra+(cargo?btn('cargo','<kbd>G</kbd>Bagaj · '+c.car.cargo.length+'/'+capacity):
+  motor+useItem+extra+design+(cargo?btn('cargo','<kbd>G</kbd>Bagaj · '+c.car.cargo.length+'/'+capacity):
    coffee&&!finishPose?btn('putCup','<kbd>G</kbd>Bırak'):''))
  if(c.driving)dashboard()
  else $('#dash')?.remove()
@@ -510,18 +532,21 @@ function cafe(action='menu',n){
  }
  startPastime('coffee',brewing(world,kind))
 }
+function canCheckPost(spot){
+ return (spot?.id==='exit'||spot?.id==='sconce')&&!finishPose&&world.mailRail?.list.length
+}
 function nearShore(){
  const spot=world.spot(),id=spot?.id
  const index=id?.startsWith('item:')?Number(id.slice(5)):-1
  const stove=['pantry','kitchen'].includes(c.home[index]?.[0])?c.home[index]:null
- return {rod:id==='rod',table:id==='supper',grocer:id==='fruit'||id==='grocer',
+ return {shop:spot?.merchant,rod:id==='rod',table:id==='supper',grocer:id==='fruit'||id==='grocer',
   books:id==='books',open:spot?.merchant&&trading(spot.merchant,c.date),
   plant:id==='plant',stove,index,food:catalog[c.home[index]?.[0]]?.[4]==='food'}
 }
 function focusBook(e){
  const dir=['ArrowRight','ArrowDown','Tab'].includes(e.code)?e.shiftKey?-1:1:['ArrowLeft','ArrowUp'].includes(e.code)?-1:0
  if(!dir&&e.code!=='Enter')return false
- const list=[...overlay.querySelectorAll('button[data-act]')].filter(b=>!b.disabled&&!b.closest('[hidden]'))
+ const list=[...overlay.querySelectorAll('button[data-act],#potName')].filter(b=>!b.disabled&&!b.closest('[hidden]'))
  const focus=list.indexOf(document.activeElement)
  e.preventDefault()
  if(dir){
@@ -541,30 +566,109 @@ function shorePage(name,n){
  release();clearToast()
  modal='shore';overlay.hidden=false;overlay.className='shore'
  overlay.innerHTML=paper(c,nearShore(),name,n)
+ if(name==='promises'&&newReplies(c)){
+  for(const friend of Object.values(c.mavi.friends))if(friend.note)friend.note.unread=false
+  save()
+ }
  const same=[...overlay.querySelectorAll('button')].find(b=>b.dataset.act===key)
  const focus=same||overlay.querySelector('.shoreBody button')||overlay.querySelector('.paperTab')
  focus?.focus({preventScroll:true})
 }
+function meetAtPier(id,n){
+ const data=crafts(c)
+ const plan=world.eveningPlan??={id:carried(c)?.id||data.lamps[0]?.id,i:-1}
+ if(id==='returnLamp'){
+  if(unhook(c,plan.id)){save();sound('bead')}
+ }else if(id==='invite'&&!guestIssue(c,+n))plan.i=+n
+ else if(id==='lamp'&&data.lamps.length){
+  const j=data.lamps.findIndex(p=>p.id===plan.id)
+  plan.id=data.lamps[(j+(+n)+data.lamps.length)%data.lamps.length].id
+ }else if(id==='gather'||id==='pierOK'){
+  const issue=eveningIssue(c,plan.id,plan.i)
+  if(issue)return toast(issue)
+  const minutes=eveningDuration(c)
+  if(id!=='pierOK'&&restConflict(c,minutes)){
+   return show('blueRisk',ui.restWarning(c,minutes).replace('data-act="restAnyway"','data-act="blue:pierOK"'))
+  }
+  const event=gather(c,plan.id,plan.i)
+  if(!event)return
+  save()
+  delete world.eveningPlan
+  return startPastime('evening',vigil(world,view,event))
+ }
+ if(!data.lamps.some(p=>p.id===plan.id))plan.id=data.lamps[0]?.id
+ if(guestIssue(c,plan.i))plan.i=-1
+ close();clearToast()
+ modal='blue';overlay.className='bluePage';overlay.hidden=false
+ overlay.innerHTML=invitation(c,plan)
+ overlay.querySelector('.setOut')?.focus({preventScroll:true})
+}
+function blueAction(id='kayak',arg){
+ if(state!=='life'||finishPose)return
+ const game=world.pastime
+ if(game){
+  if(!game.command||game.shot)return
+  if(id==='route'&&game.type==='wheel'){
+   endPastime()
+   return action('target:kayak')
+  }
+  if(game.command(id,arg)==='snap')return takePhoto(game,'snap')
+  return updatePastime(0)
+ }
+ const spot=world.spot()
+ if(spot?.id==='evening')return meetAtPier(id,arg)
+ if(spot?.id==='kiln'||spot?.id==='pottery'){
+  if(modal)return
+  if(id==='shop'){
+   const message=visitShop(c,world.hot.find(p=>p.id==='pottery').merchant)
+   save();setHUD();return toast(message)
+  }
+  if(id!=='wheel')return
+  const issue=benchIssue(c,'try')
+  if(issue)return toast(issue)
+  return startPastime('wheel',pottery(world))
+ }
+ if(spot?.id!=='kayak')return
+ if(id==='kayak'){
+  close();clearToast()
+  modal='blue';overlay.className='bluePage';overlay.hidden=false
+  overlay.innerHTML=paddleMap(c)
+  return overlay.querySelector('.setOut')?.focus({preventScroll:true})
+ }
+ if(id!=='launch'&&id!=='accept')return
+ const issue=kayakIssue(c)
+ if(issue)return toast(issue)
+ if(id!=='accept'&&restConflict(c,paddleTime)){
+  const warning=ui.restWarning(c,paddleTime).replace('data-act="restAnyway"','data-act="blue:accept"')
+  return show('blueRisk',warning)
+ }
+ const trip=launchKayak(c)
+ if(!trip)return
+ save()
+ startPastime('kayak',paddling(world,view,trip))
+}
 function startPastime(type,game){
  close();clearToast()
  world.pastime=game;game.type=type
- world.pose=type==='dinner'||type==='brunch'||type==='tea'&&!game.home?'sit':type
+ world.pose=game.pose||(type==='dinner'||type==='brunch'||type==='tea'&&!game.home?'sit':type)
  poseTime=world.jump=world.pace=0
  pane.hidden=true;modal='pastime';overlay.hidden=false
  overlay.className='pastime'+(['camera','voyage'].includes(type)?' framing':'')
- if(type!=='voyage')overlay.innerHTML=type==='camera'?cameraHUD(c,game):type==='fitting'?fittingMenu(c,game):type==='coffee'?barHUD(game):sceneHUD(type,game)
+ if(game.mount)game.mount(overlay)
+ else if(type!=='voyage')overlay.innerHTML=type==='camera'?cameraHUD(c,game):type==='fitting'?fittingMenu(c,game):type==='coffee'?barHUD(game):sceneHUD(type,game)
  updatePastime(0)
 }
 function endPastime(saved=false){
  const game=world.pastime
  if(!game)return
  if(game.phase==='landed'&&!game.settled)return toast('Balık senin. Buzluğa koy, sat veya suya bırak.')
- game.end?.()
+ const result=game.end?.()
  world.pastime=null;world.pose='';world.ready=false
  close();pane.hidden=false
  world.update(.001,{},clock)
  if(!saved)save()
  setHUD()
+ if(typeof result==='string')toast(result)
 }
 function sail(k='seat',guest=-1){
  if(state!=='life'||finishPose)return
@@ -610,18 +714,18 @@ function takePhoto(s,k,n){
  if(k==='photos'){endPastime();return shorePage('photos')}
  if(k==='retake'){
   s.shot=null
+  if(s.mount){s.mount(overlay);return s.render(overlay)}
   if(sailing)return cruiseInfo(overlay,s)
   if(s.type==='gift'){overlay.innerHTML=sceneHUD('gift',s);return}
   overlay.innerHTML=cameraHUD(c,s)
  }else if(k==='saveShot'&&s.shot){
-  const photo=keepShot(c,s.shot,s.shot.date)
-  if(!photo)return toast('Albümde boş yer kalmadı.')
-  if(!save()){
-   roll.photos.shift();roll.next--
-   return
-  }
-  if(sailing){
-   s.shot=null;cruiseInfo(overlay,s)
+  if(roll.photos.length>=rollLimit)return toast('Albümde boş yer kalmadı.')
+  const photo=keepShot(c,s.shot,s.shot.date,save)
+  if(!photo)return
+  if(sailing||s.mount){
+   s.shot=null
+   if(s.mount){s.mount(overlay);s.render(overlay)}
+   else cruiseInfo(overlay,s)
    return toast('Fotoğraf albüme eklendi.')
   }
   endPastime(true);shorePage('frame',photo.id)
@@ -645,7 +749,7 @@ function takePhoto(s,k,n){
 }
 function tryClothes(s,k,n){
  if(k==='wear'){
-  const note=wear(c,s.id,s.store)
+  const note=wear(c,s.id,s.store,s.stencil)
   if(c.outfit===s.id)endPastime()
   return toast(note)
  }
@@ -655,12 +759,17 @@ function tryClothes(s,k,n){
  }
  if(k==='spin'){s.turn+=Math.sign(+n)*Math.PI/2;return}
  if(k==='zoom')s.close=!s.close
- else if(k==='try'&&clothes[n])s.index=+n
+ else if(k==='stencil'&&s.id==='craft'&&c.mavi?.lamps.length){
+  const group=c.mavi.lamps
+  const i=group.findIndex(p=>p.id===s.stencil)+1
+  s.stencil=group[(i+Math.sign(+n)+group.length+1)%(group.length+1)-1]?.id||0
+ }else if(k==='try'&&clothes[n])s.index=+n
  else if(k==='change')s.index=(s.index+Math.sign(+n)+clothes.length)%clothes.length
  else return
  s.id=clothes[s.index].id
  const key=document.activeElement?.dataset.act
  overlay.innerHTML=fittingMenu(c,s)
+ s.refresh()
  const next=key?.startsWith('coast:try')?'coast:try:'+s.index:key
  if(next)overlay.querySelector('[data-act="'+next+'"]')?.focus({preventScroll:true})
 }
@@ -668,7 +777,7 @@ function shoreAction(k,n,confirmed=false){
  if(state!=='life'||finishPose)return
  const game=world.pastime
  if(game){
-  if(game.type==='camera'||game.type==='voyage')return takePhoto(game,k,n)
+  if(game.type==='camera'||game.type==='voyage'||game.shot)return takePhoto(game,k,n)
   if(game.type==='fitting')return tryClothes(game,k,n)
   if(game.type==='gift'){
    if(game.settled&&['snap','retake','saveShot'].includes(k))return takePhoto(game,k,n)
@@ -705,7 +814,46 @@ function shoreAction(k,n,confirmed=false){
   show('shoreRisk',ui.restWarning(c,minutes).replace('data-act="restAnyway"','data-act="'+cmd+'"'))
   return false
  }
- if(['journal','diary','agenda','pantry','memories','print','waters','recipes','recipe','meal','plant','cat','series','photos','frame','erase'].includes(k))return shorePage(k,n)
+ if(Object.hasOwn(blueHelp,k)||['journal','diary','agenda','pantry','memories','print','waters','recipes','recipe','meal','plant','cat','series','photos','frame','erase'].includes(k))return shorePage(k,n)
+ if(k==='post'){
+  if(!world.home)return action('target:home')
+  if(!world.mailRail?.list.length)return toast('Henüz kartın yok.')
+  if(c.hand!=null)return toast('Önce elindekini bırak.')
+  return startPastime('post',sortPost(world))
+ }
+ if(k==='inlay'&&completeCollection(c)){
+  c.mavi.plain=!c.mavi.plain
+  save();sound('paper')
+  return shorePage('shops')
+ }
+ if(k==='follow'){
+  const previous=crafts(c).tracking
+  if(!follow(c,n==='off'?'':n))return
+  save()
+  return shorePage('order',n==='off'?previous:n)
+ }
+ if(k==='present'){
+  const order=findOrder(near.shop?.id),piece=lampById(c,+n)
+  if(!order||!piece)return
+  const already=c.mavi.signs?.[order.id]?.id===piece.id
+  if(!already){
+   const issue=saleIssue(c,order,piece)
+   if(issue)return toast(issue)
+   if(!timeOK(displayMinutes))return
+  }
+  return startPastime('pattern',showPattern(world,view,order,piece,already))
+ }
+ if(k==='carry'){
+  if(!carryLamp(c,+n))return toast('Feneri almak için yaya ve ellerin boş olmalı.')
+  close();save();setHUD()
+  sound(+n?'bead':'cloth')
+  return toast(+n?'Fener yanında · F ile ışığı değiştir, G ile çantaya koy.':'Fener çantanda.')
+ }
+ if(k==='flame'&&inHand(world)){
+  c.mavi.unlit=!c.mavi.unlit
+  sound(c.mavi.unlit?'cloth':'kindle')
+  save();setHUD();return
+ }
  if(k==='camera'){
   if(c.driving||c.riding||world.auto?.manual||c.swim||world.auto?.busy)return toast('Kamerayı kullanmak için önce karada yaya olmalısın.')
   if(getRoll(c).photos.length>=rollLimit){
@@ -791,6 +939,11 @@ function updatePastime(dt){
  for(let j=0;j<frames;j++){
   s.step(dt/frames)
   world.update(dt/frames,{},clock)
+ }
+ if(s.render){
+  if(s.done)return endPastime()
+  if(s.changed){save();s.changed=false}
+  return s.render(overlay)
  }
  if(s.type==='camera')return refreshCamera(overlay,s)
  if(s.type==='voyage'){
@@ -996,6 +1149,13 @@ function interaction(acceptRisk=false){
  if(id.startsWith('friend:'))return friend(+id.split(':')[1])
  if(id.startsWith('item:'))id=catalog[c.home[+id.split(':')[1]][0]][4]
  switch(id){
+  case 'sconce':
+   if(c.hand!=null)return toast('Önce elindekini bırak.')
+   if(c.mavi.lamps.every(p=>c.mavi.hung.includes(p.id)))return toast('Tüm fenerlerin sahilde asılı.')
+   return startPastime('sconce',displayLamp(world,view))
+  case 'evening':return blueAction('event')
+  case 'kiln':return blueAction('wheel')
+  case 'kayak':return blueAction()
   case 'mechanic':case 'attendant':case 'cashier':return speakTo(id)
   case 'wardrobe':return shoreAction('closet')
   case 'releaseCar':case 'push':return action('push')
@@ -1485,7 +1645,8 @@ function pause(){
  (state==='match'&&!quick?btn('abandon','Maçtan Çekil','sub'):btn('home','Ana Menü','sub')))
 }
 function dismiss(){
- if(modal==='pastime'&&['voyage','gift'].includes(world.pastime.type)&&world.pastime.shot)return takePhoto(world.pastime,'retake')
+ if(modal==='blue'||modal==='blueRisk')delete world.eveningPlan
+ if(modal==='pastime'&&(world.pastime.mount||['voyage','gift'].includes(world.pastime.type))&&world.pastime.shot)return takePhoto(world.pastime,'retake')
  if(modal==='pastime')return endPastime()
  if(modal==='squad')return lineup(state==='match')
  if(shotMap){shotMap.close();shotMap=null;return}
@@ -1507,6 +1668,7 @@ function weatherPreferences(){
 overlay.addEventListener('input',e=>{
  if(modal==='weather')$('#outlook').innerHTML=ui.outlook({...c,...weatherPreferences()})
  if(e.target.id==='wakeUp'&&modal==='alarm')refreshAlarm(overlay,c)
+ if(e.target.id==='potName'&&world?.pastime?.type==='wheel')world.pastime.signature(e.target.value)
  if(e.target.matches('.volume input'))e.target.nextElementSibling.value='%'+e.target.value
 })
 function action(key){
@@ -1542,6 +1704,7 @@ function action(key){
  if(state==='editor')return editAction(id,n)
  switch(id){
   case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();return
+  case 'blue':return blueAction(n,o)
   case 'coast':return shoreAction(n,o)
   case 'sail':return sail(n,+o)
   case 'alarm':return setAlarm(n,o)
@@ -1809,6 +1972,12 @@ document.addEventListener('pointerover',e=>{
  if(el&&!modal)highlight([...document.querySelectorAll('.menuItem')].indexOf(el),true)
 })
 function key(k,down){
+ if(modal==='blue'&&down&&k==='KeyE')return overlay.querySelector('.setOut')?.click()
+ if(modal==='pastime'&&world.pastime.control&&k!=='Escape'){
+  const s=world.pastime
+  if(!s.shot&&s.control(k,down)==='snap')return takePhoto(s,'snap')
+  return
+ }
  if(modal==='pastime'&&world.pastime.type==='gift'&&down&&!world.pastime.shot){
   const ready=world.pastime.settled
   if(k==='Digit1'||k==='Digit2')return shoreAction('print',+k.at(-1)-1)
@@ -1881,18 +2050,23 @@ function key(k,down){
   if(k==='KeyY'&&world.auto)return action('vehicleMenu')
   if(k==='KeyP'&&world.auto&&!c.driving)return action('push')
   if(k==='KeyT'&&c.riding)return action('cycleTrial')
+  if(k==='KeyT'&&canCheckPost(world.spot()))return shoreAction('post')
   if(k==='KeyT'&&world.spot()?.id==='cat')return shoreAction('feed')
+  if(k==='KeyT'&&findOrder(world.spot()?.merchant?.id))return shoreAction('order',world.spot().id)
   if(k==='KeyE')return interaction()
   if(k==='KeyC'&&world.home&&bedHere(world.spot()))return setAlarm()
   if(k==='KeyC'&&!c.driving&&world.spot()?.id==='books')return shoreAction('series')
+  if(k==='KeyC'&&!c.driving&&world.spot()?.id==='pottery')return blueAction('wheel')
+  if(k==='KeyC'&&!c.driving&&world.spot()?.id==='kiln')return blueAction('shop')
   if(k==='KeyC'&&!c.driving&&world.spot()?.id==='sports')return shoreAction('closet')
   if(k==='KeyC'&&!c.driving&&bistroSeat(world))return action('sitCafe')
   if(c.driving&&switches[k])return action('vehicle:'+switches[k])
   if(k==='KeyG'){
    if(world.spot()?.id==='trunk'&&c.car.open)return action('cargo')
    if(c.hand===espresso)return action('putCup')
+   if(inHand(world))return shoreAction('carry',0)
   }
-  if(k==='KeyF')return consume()
+  if(k==='KeyF')return inHand(world)?shoreAction('flame'):consume()
   if(k==='KeyH')return action('weather')
   if(k==='KeyV'){world.pov=!world.pov;setHUD();return}
   if(k==='Space'&&!c.riding&&!c.driving&&!world.auto?.manual)return world.leap()
@@ -1930,9 +2104,12 @@ document.addEventListener('keydown',e=>{
   else if(!e.repeat)action('alarm:go')
   return
  }
+ if(e.code==='Enter'&&e.target.id==='potName'){e.preventDefault();if(!e.repeat)action('blue:next');return}
+ if(e.target.id==='potName'&&e.code==='Tab')return focusBook(e)
  if(e.code!=='Escape'&&e.target.matches('input,select'))return
  if(modal==='phone'&&e.code!=='Tab'&&focusBook(e))return
- if(modal==='pastime'&&['camera','voyage'].includes(world.pastime.type)&&!world.pastime.shot&&!world.pastime.dialog&&e.code.startsWith('Arrow')){
+ if(modal==='pastime'&&world.pastime.type==='wheel'&&world.pastime.stage!=='shape'&&focusBook(e))return
+ if(modal==='pastime'&&(world.pastime.control||['camera','voyage'].includes(world.pastime.type))&&!world.pastime.shot&&!world.pastime.dialog&&e.code.startsWith('Arrow')){
   e.preventDefault();key(e.code,true);return
  }
  if(modal==='pastime'&&world.fitting){
@@ -1942,7 +2119,7 @@ document.addEventListener('keydown',e=>{
  if(modal==='pastime'&&world.pastime.type==='coffee'&&['ArrowRight','ArrowLeft'].includes(e.code)){
   e.preventDefault();if(!e.repeat)key(e.code,true);return
  }
- if(['shore','pastime','friend','cafe','tickets','sailRisk'].includes(modal)&&focusBook(e))return
+ if(['shore','pastime','friend','cafe','tickets','sailRisk','blue','blueRisk'].includes(modal)&&focusBook(e))return
  if(e.code==='Tab'&&state==='life'||!modal&&state!=='create'&&['Space','Enter','ArrowDown','ArrowUp'].includes(e.code)||['work','drill','pastime'].includes(modal)&&e.code==='Space')e.preventDefault()
  if(!e.repeat)key(e.code,true)
 })
@@ -2024,7 +2201,10 @@ window.addEventListener('blur',()=>{
  if(modal==='drill'&&world.court.game.hold){world.court.game.hold=false;world.court.game.power=0}
  if(review){review.paused=true;review.dirty=true}else if(!modal)pause()
 })
-window.addEventListener('pagehide',()=>{if(['life','editor'].includes(state))save()})
+window.addEventListener('pagehide',()=>{
+ if(modal==='pastime'&&world?.pastime?.type==='wheel')world.pastime.input()
+ if(['life','editor'].includes(state))save()
+})
 document.addEventListener('visibilitychange',()=>{if(started)listen(opts);if(document.hidden){save();pause()}})
 function rainDraw(){
  if(rain.width!==innerWidth||rain.height!==innerHeight){rain.width=innerWidth;rain.height=innerHeight}

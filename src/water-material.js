@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Yakamoz,span,visibility} from './yakamoz.js'
 import {waveModes,waveHeight} from './waves.js'
 
 // Non-uniform tessellation concentrates vertices near the quay. Beyond
@@ -37,6 +38,40 @@ export function seaSampler(water){
   return p.y+left*(1-dx)+right*(1-dz)+(dx+dz-1)*waveHeight(false,x[i+1],z[j+1],t,wind)
  }
 }
+// Allocate on the first night-time entry. The pool and distant sea
+// never need a second pass, a light, or a simulation texture.
+export function nightWater(material,quality){
+ const u=material.uniforms
+ let image,bed,active=false
+ const glow=u.afterglow.value
+ material.addEventListener('dispose',()=>image?.dispose())
+ return {
+  splash(x,z,power){
+   if(active)bed?.stir(x,z,.313+.453*power,power*1.05)
+  },
+  update(dt,c,sky,k){
+   const light=visibility(sky)
+   active=light>.015&&(!!k||c.swim==='sea'||c.z>24&&c.z<34&&c.x< -27&&c.x> -59)
+   if(light<=.015||!active&&!bed?.left){
+    glow.w=0
+    if(bed?.left)bed.reset(c.x,c.z)
+    return
+   }
+   const {x,z}=k||c
+   if(!bed){
+    bed=new Yakamoz(quality?160:100)
+    bed.reset(x,z)
+    image=new T.DataTexture(bed.data,bed.size,bed.size,T.RedFormat)
+    image.magFilter=image.minFilter=T.LinearFilter
+    image.needsUpdate=true
+    u.traces.value=image
+   }
+   if(bed.step(dt,x,z,k)&&bed.left>0)image.needsUpdate=true
+   glow.set(bed.x,bed.z,1/span,bed.left>0?light:0)
+  }
+ }
+}
+
 export function waterMaterial(pool,quality){
  const material=new T.ShaderMaterial({
   // Let the sand show through the last centimetres of the incoming wave.
@@ -46,6 +81,8 @@ export function waterMaterial(pool,quality){
   uniforms:{uClock:{value:0},uLive:{value:0},uWind:{value:0},uDusk:{value:0},uLight:{value:1},uCloud:{value:0},
     waves:{value:waveModes(pool).map(v=>new T.Vector4(...v))},
     boat:{value:new T.Vector4(400,62,1,0)},throttle:{value:0},
+    skiff:{value:new T.Vector4(400,50,0,1)},stroke:{value:0},
+    afterglow:{value:new T.Vector4()},traces:{value:null},
     wash:{value:Array.from({length:6},()=>new T.Vector2())},
     wake:{value:Array.from({length:5},()=>new T.Vector4(0,0,-100,0))}},
   vertexShader:`
@@ -73,7 +110,12 @@ export function waterMaterial(pool,quality){
    varying vec2 slope;
    varying float crest;
    uniform float uLight,uClock,uLive,uWind,uDusk,uCloud,throttle;
-   uniform vec4 boat;
+   uniform vec4 boat,skiff;
+   #ifndef POOL
+    uniform vec4 afterglow;
+    uniform sampler2D traces;
+   #endif
+   uniform float stroke;
    uniform vec2 wash[6];
    uniform vec4 wake[5];
    uniform mat4 uProjection;
@@ -146,6 +188,27 @@ export function waterMaterial(pool,quality){
       grad+=throttle*turbulence*micro*1.36;
       foam+=throttle*turbulence*(fine*.74+h*.72);
      }
+     // Project the stems and a pair of oblique bow waves in the canoe's
+     // frame. The froth left by each blade stays in world space above.
+     float contact=0.,spume=0.;
+     vec2 dp=p-skiff.xy;
+     if(dot(dp,dp)<72.){
+      vec2 flank=vec2(-skiff.w,skiff.z);
+      float s=dot(dp,skiff.zw),l=dot(dp,flank);
+      float edge=abs(l)-.414+.097*s*s;
+      contact=(1.-smoothstep(-.29,.32,edge))*(1.-smoothstep(1.87,2.38,abs(s)));
+      float aft=1.97-s*sign(stroke);
+      float line=abs(l)-(.306*aft+.049)+.076*(h-.5);
+      float head=smoothstep(-.19,.47,aft);
+      float strength=abs(stroke)*head*(1.-smoothstep(.75,7.56,aft));
+      float pressure=strength*exp(-abs(line)*4.1);
+      float trough=cos(23.*line+.91*fine+.47*swell.y);
+      grad+=.34*pressure*trough*(sign(l)*flank+.38*skiff.zw);
+      float stern=strength*smoothstep(2.99,4.16,aft)*exp(-2.76*abs(l));
+      spume=(pressure*.84+stern)*smoothstep(.16,.73,fine+.18*h);
+      foam+=spume*.72;
+      grad+=micro*stern;
+     }
      float beach=smoothstep(-57.8,-56.6,p.x)*(1.-smoothstep(-28.4,-27.3,p.x));
      float shore=30.4+1.04*sin(.37*p.x)+.49*sin(.72*p.x);
      float sand=p.y-shore+crest*6.3;
@@ -210,7 +273,8 @@ export function waterMaterial(pool,quality){
       float radius=2.44-.98*smoothstep(5.3,9.45,hull.x);
       float keelShade=1.-smoothstep(-.35,.63,max(hull.x-9.,hull.y-radius));
       occlusion=max(under,keelShade)*(.24+.76*smoothstep(.023,.254,uSun.y))*(1.-.82*uCloud);
-      water*=1.-.51*occlusion;
+      occlusion=max(occlusion,contact);
+      water*=(1.-.51*occlusion)*(1.-.56*contact);
      }
     #endif
     vec3 col=mix(water*tint,bank,.1+.805*fresnel);
@@ -218,6 +282,35 @@ export function waterMaterial(pool,quality){
     float glint=pow(light,342.)*2.25+pow(light,26.)*.172;
     col+=glint*mix(vec3(.26,.41,.71),vec3(1.,.85,.59),uLight)*(1.-uCloud)*(1.-occlusion);
     col=mix(col,vec3(.76,.89,.91)*tint,clamp(foam,0.,.87));
+    #ifndef POOL
+     col*=1.-.55*contact;
+     float dark=1.-smoothstep(.04,.41,uLight);
+     col+=vec3(.011,.117,.169)*spume*dark;
+     if(afterglow.w>.001){
+      vec2 q=(p-afterglow.xy)*afterglow.z;
+      float edge=max(abs(q.x-.5),abs(q.y-.5));
+      if(edge<.496){
+       vec2 drift=(swell-.5)*.32+micro*.49+vec2(h-.5,fine-.5)*.119;
+       float flux=texture2D(traces,q+drift*afterglow.z).r;
+       float energy=flux*(1.-smoothstep(.417,.492,edge))*afterglow.w;
+       // Bright grains fade out before they shrink below one pixel.
+       // Advect them with the swell instead of tying them to the camera.
+       vec2 cell=(p+.112*(swell-.5)+.008*micro)*28.;
+       vec2 key=floor(cell);
+       vec2 r=fract(cell)-.5+.59*(vec2(hash(key),hash(key+8.44))-.5);
+       float sampleSize=max(.048,length(fwidth(cell))*.44);
+       float dust=1.-smoothstep(.033,.106+sampleSize,length(r));
+       float lit=smoothstep(.72,.889,hash(key+4.9))*(1.-smoothstep(.25,.798,sampleSize));
+       float salt=noise(a*vec2(21.9,14.331)+swell*2.51-t*.79);
+       float s=.19*h+.38*fine+.43*salt;
+       float flash=smoothstep(.596,.821,s)*smoothstep(.05,.598,energy);
+       float glower=energy*(.132+.741*s)+.33*flash;
+       vec3 glow=mix(vec3(.001,.113,.621),vec3(.013,.933,.83),s);
+       vec3 grains=vec3(.196,1.41,1.7)*dust*lit*smoothstep(.051,.432,energy);
+       col+=(glow*glower+grains)*(1.-contact);
+      }
+     }
+    #endif
     gl_FragColor=vec4(col,coverage);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

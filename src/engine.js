@@ -196,6 +196,8 @@ export function blob(p,x,y,z,w,d,alpha=.5){
   const g=q.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(6,8,12,'+alpha+')');g.addColorStop(1,'rgba(6,8,12,0)')
   q.fillStyle=g;q.fillRect(0,0,64,64)
  },true,true)
+ // A flat contact shadow never needs separate front/back transparency passes.
+ m.forceSinglePass=true
  return floor(p,w,d,x,y,z,m)
 }
 export function glow(p,x,y,z,w,h,color,alpha=.45){

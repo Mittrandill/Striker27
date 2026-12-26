@@ -1,3 +1,4 @@
+import {kept} from './evening-stories.js'
 import {before,day,available,gain,update,record} from './career.js'
 
 export const launch={x:-42.5,z:23.8}
@@ -51,6 +52,7 @@ export class SeaTrial{
   this.next=-1
   const best=!c.seaBest||time<c.seaBest
   if(best)c.seaBest=time
+  kept(c,'swim')
   const reward=available(c,'seaTrial')
   if(reward){
    c.dates.seaTrial=day(c)

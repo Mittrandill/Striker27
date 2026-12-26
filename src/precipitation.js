@@ -30,6 +30,7 @@ function shelter(home,stadium){
   for(const [x,z] of [[-14,-33],[14,-33],[0,0],[28,0]])cover(x,z-4.3,14.22,9.4)
   cover(0,1,14,2,3.1);cover(0,-35,4.6,4.6,13)
   for(const x of [-14,14])cover(x,-18.1,4.64,2.44,3.12)
+  cover(-9.832,24.471,5.736,2.274,2.967)
   cover(table.x,table.z+.57,2.59,2.62,2.43)
   cover(26.56,24.78,2.38,1.74,2.23)
  }

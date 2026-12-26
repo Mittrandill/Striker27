@@ -19,6 +19,9 @@ export function nextTurn(line){
 }
 
 const special={rod:'olta balık saffet reis rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
+ evening:'mavi saat turkuaz camlı fener deniz ışık akşam arkadaşlar buluşma sahil',
+ kiln:'çömlek vazo toprak atölye çark seramik fener deniz camı mavi saat gar',
+ kayak:'kano kürek plaj yüzme deniz camı sepet fener deniz feneri mavisaat mavi saat',
  ferry:'vapur tekne boğaz gezi tur iskele martı gemi',
  cat:'kedi mama',grocer:'manav market sebze kedi maması',home:'evim dolap fesleğen uyku',
  books:'defne sergi kitap',sports:'kıyafet forma giyim',gym:'pulse fitness spor salon egzersiz',
@@ -28,8 +31,8 @@ export const normal=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u03
 export const keywords=(id,name)=>normal(name+' '+(special[id]||''))
 export const matches=(text,search)=>normal(search).trim().split(/\s+/).every(word=>text.includes(word))
 export function category(id){
- if(['rod','supper','grocer','cat','bakery','books','fruit','juice','roastery','home','sports','cafe','store','florist','pottery'].includes(id))return 'life'
+ if(['rod','supper','grocer','cat','bakery','books','fruit','juice','roastery','home','sports','cafe','store','florist','pottery','kiln','evening'].includes(id))return 'life'
  if(['gym','club','stadium','court','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
- if(['cycle','bus','station','ferry','petrol','workshop','car'].includes(id))return 'go'
+ if(['cycle','bus','station','ferry','kayak','petrol','workshop','car'].includes(id))return 'go'
  return 'town'
 }

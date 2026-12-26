@@ -1,3 +1,4 @@
+import {kept} from './evening-stories.js'
 import {cash,clamp,contacts} from './data.js'
 import {advance,before,day,gain,pay,record,update} from './career.js'
 import {meetTabby,squareCat} from './cat-care.js'
@@ -111,6 +112,7 @@ export function land(c,cast,choice){
  }
  if(choice==='free'){
   s.released++
+  kept(c,'release')
   update(c,{mood:4})
   return record(c,fish+' · Denize döndü. Moral +4'+(s.released===1?' · Saffet Reis’ten çizgili tişört askında.':''))+finishLetter(c,'release')
  }
@@ -140,6 +142,7 @@ export function plateUp(c,stove){
  s.recipes[i]=Math.max(grade,s.recipes[i]);s.cooked++
  stove.settled=true
  advance(c,r.minutes)
+ kept(c,'cook')
  jot(c,'food',bagName(s.tin),prepNames[grade])
  return record(c,bagName(s.tin)+' · '+prepNames[grade]+' · Sefer tasında.')
 }

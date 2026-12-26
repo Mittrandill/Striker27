@@ -1,6 +1,7 @@
 import {cash} from './data.js'
 import {record} from './career.js'
 import {stamps} from './letters.js'
+import {ordersDone,artisanGoal} from './commissions.js'
 import {merchants,trading,opening} from './shops.js'
 
 export const sports=merchants.find(s=>s.id==='sports')
@@ -13,13 +14,14 @@ export const clothes=[
  {id:'rain',model:'denim',name:'Yağmur sonrası',description:'Kapüşonlu koyu mont, kanvas pantolon ve bilekli spor ayakkabı.',colors:['#232832','#b7b8b6','#604645'],price:1190},
  {id:'linen',model:'grey',name:'Kıyı sofrası',description:'Düğmeli gömlek, deri kemer ve kum rengi pantolon.',colors:['#888882','#ddc597','#693722'],unlock:c=>c.shore?.suppers>0,hint:'Rıhtımda ilk sofranı kur.'},
  {id:'suit',model:'suit',name:'Deplasman',description:'Lacivert takım elbise, beyaz gömlek ve kravat.',colors:['#20263c','#faf5ea','#594857'],price:1970},
- {id:'post',model:'tee',name:'Son Sefer',description:'Köprünün ardında gün batımı. Pamuklu tişörtün üzerinde bir hatıra pulu.',colors:['#8b382d','#edbb76','#132d38'],unlock:c=>stamps(c)>=3,hint:'Mesajlar’da üç mahalle pulu topla.'}
+ {id:'post',model:'tee',name:'Son Sefer',description:'Köprünün ardında gün batımı. Pamuklu tişörtün üzerinde bir hatıra pulu.',colors:['#8b382d','#edbb76','#132d38'],unlock:c=>stamps(c)>=3,hint:'Mesajlar’da üç mahalle pulu topla.'},
+ {id:'craft',model:'tee',name:'Mavi Saat',description:'Gece mavisi pamuk. Önünde cam fener, sırtında koyun yıldızları.',colors:['#122c4a','#7acfb7','#f0b250'],unlock:c=>ordersDone(c)>=artisanGoal,hint:'Kıyı Defteri’nde üç vitrin siparişini tamamla.'}
 ]
 export const outfit=id=>clothes.find(o=>o.id===id)
 export const owns=(c,o)=>!!o&&(o.unlock?o.unlock(c):!o.price||!!c.closet?.includes(o.id))
 // Older careers keep their club colours until the first trip to the rack.
 export const wearing=c=>owns(c,outfit(c.outfit))?c.outfit:'kit'
-export function wear(c,id,store=false){
+export function wear(c,id,store=false,stencil){
  const o=outfit(id)
  if(!o)return
  if(c.hand!=null)return 'Önce elini boşalt.'
@@ -33,6 +35,7 @@ export function wear(c,id,store=false){
   ;(c.closet??=[]).push(id)
   note=record(c,'Tribün Spor · '+o.name+' · −'+cash(o.price))
  }
+ if(id==='craft'&&(stencil===0||c.mavi.lamps.some(p=>p.id===stencil)))c.mavi.stencil=stencil
  c.outfit=o.id
  return note
 }

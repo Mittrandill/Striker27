@@ -9,7 +9,7 @@ export async function checkTown(page,pic){
  const tour=process.argv.includes('--tour')
  // Supply the test runner with the game's normal input/update functions in an isolated build.
  const {outputFiles}=await build({
-  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw,key,modal,workout,updateLife})',resolveDir:process.cwd()+'/src'},
+  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,advance:sim.advance,destinations:addresses(c),district,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw,key,modal,workout,updateLife})',resolveDir:process.cwd()+'/src'},
   bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary','.mp3':'dataurl'},minify:true,
   plugins:[{name:'http-textures',setup(b){
    b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify('maps/'+path.replaceAll('\\','/').split('/maps/').pop()),loader:'json'}))
@@ -19,6 +19,14 @@ export async function checkTown(page,pic){
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--blue')){
+  if(process.argv.includes('--timing')){
+   const {blueTiming}=await import('./blue-timing.mjs')
+   return blueTiming(page)
+  }
+  const {blue}=await import('./blue-browser.mjs')
+  return blue(page,pic)
+ }
  if(process.argv.includes('--shore')){
   const {shore}=await import('./shore-browser.mjs')
   return shore(page,pic)

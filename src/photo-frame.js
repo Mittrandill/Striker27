@@ -3,6 +3,8 @@ import {studio} from './starter-layout.js'
 import {merchants,localPoint} from './shops.js'
 import {getRoll,photoData,printAt} from './postcards.js'
 import {time} from './data.js'
+import {framed} from './keepsakes.js'
+import {drawPrint} from './street-print.js'
 
 const ivory='#fff4d9',teal='#143e43',vermillion='#b04c34'
 function seascape(g,x,y,w,h){
@@ -64,7 +66,8 @@ export function photoFrame(w){
  poster(q,width,height,0,0,.069,mat)
  let current=-1
  function change(){
-  const roll=getRoll(w.c),id=home?roll.pin:roll.cover
+  const card=home&&framed(w.c)
+  const roll=getRoll(w.c),id=card?card.id:home?roll.pin:roll.cover
   if(id===current)return
   current=id
   const print=printAt(w.c,id)
@@ -72,6 +75,14 @@ export function photoFrame(w){
    g.fillStyle=color;g.font=font;g.textAlign='center';g.fillText(text,512,y,880)
   }
   g.fillStyle=ivory;g.fillRect(0,0,1024,862)
+  if(card){
+   text(vermillion,'700 24px Arial',72,'V İ T R İ N    I Ş I K L A R I')
+   g.save();g.translate(32,121);drawPrint(g,w.c,card);g.restore()
+   g.strokeStyle=teal;g.lineWidth=3;g.strokeRect(52,141,921,469)
+   text(teal,'italic 38px Georgia',791,card.order.title+'      •      '+(Math.floor(card.arrival/1440)+1)+'. gün')
+   tex.needsUpdate=true
+   return
+  }
   text(vermillion,'700 24px Arial',53,home?'B E B E K    /    2 7':'L İ M O N    K İ T A B E V İ')
   text(teal,'bold 67px Georgia',131,home?(print?.name||'Sahilden'):'Kıyı Kartpostalları')
   g.strokeStyle=teal;g.lineWidth=3;g.strokeRect(42,163,940,592)

@@ -9,6 +9,7 @@ import {atHome,homeReady,fed,visitsNeeded} from './cat-care.js'
 import {subjects,rollLimit,seriesSize,getRoll,caughtOnFilm,readyToPrint,printAt} from './postcards.js'
 import {caption,printed,shotInfo} from './camera-ui.js'
 import {letterIndex} from './letters.js'
+import {blueLink,blueHelp,bluePage,promises,collection,lampCard,guide,duskPrint,orderBook,orderPage} from './blue-book.js'
 import {dayButtons,dailyHint,dailyAgenda,journal} from './daybook.js'
 
 const jump=(k,text,style='paperLink')=>btn('coast:'+k,text,style)
@@ -18,6 +19,7 @@ const stamp=text=>'<small class="seaStamp">'+text+'</small>'
 const tabs=[['journal','Bugün'],['pantry','Çanta'],['waters','Avlar'],['memories','Sofra'],['photos','Kareler']]
 const countMemories=c=>Object.keys(c.shore.album).length
 const pageHelp={
+ ...blueHelp,
  agenda:['İdman ve mahalle','Ajandam'],diary:['Son yedi gün','Günlüğüm'],
  photos:['Kıyı Kartpostalları','Fotoğraflarım'],series:['Defne’nin sergisi','Üç ayrı kare'],
  frame:['Fotoğraflarım','Baskı'],erase:['Fotoğraflarım','Silmek istiyor musun?'],
@@ -32,12 +34,12 @@ function plantNote(c){
  return state==='dry'?'Biraz su istiyor.':state==='ready'?'Yapraklar toplanabilir.':
   duration(c.shore.plant.watered+growth-c.date)+' sonra toplayabilirsin.'
 }
-function cover(c){
+function cover(c,blue,n){
  const w=forecast(c)
  return '<section class="shoreCover">'+
   '<div class="shoreBrand">'+icon('pin')+' BEBEK　/　'+seasons[w.season].toLocaleUpperCase('tr-TR')+'</div>'+
-  '<div class="shoreHeading">Kıyı <em>Defteri</em></div>'+
-  '<div class="shoreVignette">'+postcard(w)+'</div>'+
+  '<div class="shoreHeading">'+(blue?'Mavi <em>Saat</em>':'Kıyı <em>Defteri</em>')+'</div>'+
+  '<div class="shoreVignette">'+(blue?duskPrint(c,n):postcard(w))+'</div>'+
   '<div class="shoreStampRow"><b>Gün '+(day(c)+1)+'</b><span>'+time(c.date)+'　·　'+w.degrees+'°</span></div>'+
   '<div class="shoreName">'+w.label.split(' · ')[1]+'　 /　 '+cash(c.cash)+'</div>'+
   '</section>'
@@ -45,6 +47,7 @@ function cover(c){
 function today(c){
  const s=c.shore,meal=packedMeal(c)
  return dayButtons()+'<p class="inkNote">'+dailyHint(c)+'</p>'+
+  blueLink(c)+
   (meal?jump('meal',imprint('tin')+'<span>'+bagName(meal)+'<small>Sefer tasını aç</small></span>'+icon('next')):'')+
   jump('recipes',imprint('pot')+'<span>Evde yemek pişir<small>'+s.recipes.filter(v=>v>=0).length+' / 3 tarif denendi</small></span>'+icon('next'))+
   jump('way:rod',fishPrint(0)+'<span>Saffet Reis’in oltası<small>'+(s.catches?s.catches+' balık tuttun':'Oltayı rıhtımdan ücretsiz al')+'</small></span>'+icon('pin'))+
@@ -212,7 +215,10 @@ function frame(c,near,n,erase){
 }
 
 export function paper(c,near,k,n){
+ const blue=Object.hasOwn(blueHelp,k)
  const routes={
+  shops:()=>orderBook(c),order:()=>orderPage(c,near,n),
+  blue:()=>bluePage(c),promises:()=>promises(c),lamps:()=>collection(c,n),lamp:()=>lampCard(c,n),guide:()=>guide(c),
   agenda:()=>dailyAgenda(c),diary:()=>journal(c,+n),
   photos:()=>gallery(c,near,false),series:()=>gallery(c,near,true),
   frame:()=>frame(c,near,+n,false),erase:()=>frame(c,near,+n,true),
@@ -222,8 +228,8 @@ export function paper(c,near,k,n){
   memories:()=>album(c),print:()=>album(c,+n),supper:()=>supper(c),meal:()=>mealCard(c,near)
  }
  const [section,name]=k==='recipe'?['Tariflerim',recipes[n].name]:pageHelp[k]
- const active=({agenda:'journal',diary:'journal',bait:'waters',grocer:'pantry',meal:'pantry',print:'memories',recipe:'pantry',recipes:'pantry',series:'photos',frame:'photos',erase:'photos'})[k]||k
- return '<article class="shoreBook" aria-label="Kıyı Defteri">'+cover(c)+
+ const active=blue?'journal':({agenda:'journal',diary:'journal',bait:'waters',grocer:'pantry',meal:'pantry',print:'memories',recipe:'pantry',recipes:'pantry',series:'photos',frame:'photos',erase:'photos'})[k]||k
+ return '<article class="shoreBook" aria-label="Kıyı Defteri">'+cover(c,blue,n)+
  '<section class="shorePage"><nav>'+tabs.map(([id,name])=>jump(id,name,'paperTab'+(active===id?' marked':''))).join('')+btn('close',icon('close'),'shut','Kapat')+'</nav>'+
  '<div class="shoreBody"><div class="shoreKicker">'+section+'</div><h2>'+name+'</h2>'+routes[k]()+'</div></section></article>'
 }
