@@ -1,3 +1,4 @@
+import {checkOff} from './threads.js'
 import {kept} from './evening-stories.js'
 import {day,record,update} from './career.js'
 import {finishLetter} from './letters.js'
@@ -14,8 +15,8 @@ export const homeReady=c=>c.tabby.visits>=visitsNeeded
 export const fed=c=>c.tabby.fed===day(c)
 export function feedProblem(c){
  if(c.hand!=null)return 'Önce elini boşalt.'
- if(fed(c))return 'Tarçın bugün karnını doyurdu.'
- if(!c.shore.stock.kibble)return 'Dalından’da kedi maması bulabilirsin.'
+ if(fed(c))return 'Mochi bugün karnını doyurdu.'
+ if(!c.shore.stock.kibble)return 'Verde’de kedi maması bulabilirsin.'
 }
 export function careFor(c,feed=false){
  const t=c.tabby,today=day(c)
@@ -24,22 +25,23 @@ export function careFor(c,feed=false){
   if(error)return error
   c.shore.stock.kibble--;t.fed=today
   kept(c,'feed')
+  checkOff(c,'feed')
  }else{
-  if(c.catDay===today)return 'Tarçın gözlerini kısıp eline sokuldu.'
+  if(c.catDay===today)return 'Mochi gözlerini kısıp eline sokuldu.'
   c.catDay=today
  }
  const first=t.last!==today
- if(first||feed)jot(c,'mood',feed?'Tarçın’a mama verdim.':'Tarçın’ı sevdim.',atHome(c)?'Evim':'Çınar Meydanı')
+ if(first||feed)jot(c,'mood',feed?'Mochi’ye mama verdim.':'Mochi’yi sevdim.',atHome(c)?'Evim':'Atlas Meydanı')
  if(first){t.visits++;t.last=today}
- const message=feed?'Tarçın mama kabını tertemiz yaptı.':'Tarçın kuyruğunu kaldırıp mırladı.'
+ const message=feed?'Mochi mama kabını tertemiz yaptı.':'Mochi kuyruğunu kaldırıp mırladı.'
  const note=feed?finishLetter(c,'feed'):''
  if(!first)return message+note
  update(c,{mood:6})
- if(t.visits===visitsNeeded)return record(c,'Tarçın artık seni tanıyor. Kıyı Defteri’nden evine bir minder koyabilirsin.')+note
+ if(t.visits===visitsNeeded)return record(c,'Mochi artık seni tanıyor. Kıyı Defteri’nden evine bir minder koyabilirsin.')+note
  return message+' Moral +6'+note
 }
 export function makeRoom(c){
  if(!homeReady(c)||c.tabby.visiting||c.place!=='home')return
  c.tabby.visiting=true
- return record(c,'Tarçın’ın minderi hazır. Akşam altıdan sabah yediye kadar evinde.')
+ return record(c,'Mochi’nin minderi hazır. Akşam altıdan sabah yediye kadar evinde.')
 }

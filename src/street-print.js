@@ -246,7 +246,7 @@ export function drawPrint(g,c,card){
  stillLife(g,order.id)
  g.restore()
  label(navy,'bold 49px Georgia',32,554,order.shop.name,414)
- label(red,'bold 18px Arial',925,522,'B E B E K      /      M A V İ   S A A T',400,'right')
+ label(red,'bold 18px Arial',925,522,'A S T E R      /      M A V İ   S A A T',400,'right')
  label(ink,'italic 29px Georgia',925,562,cleanName(piece.name)+'    •    '+cleanName(c.name),459,'right')
  tooth(g)
  g.restore()
@@ -271,7 +271,7 @@ export function drawNote(g,c,card){
  dot('#ffc66a',76,73,43)
  if(visit)stampSun(g,tools(g))
  else{g.save();g.translate(35,26);g.scale(.24,.24);light(g,card.piece);g.restore()}
- label(milk,'bold 19px Arial',74,143,'KIYI   27',117,'center')
+ label(milk,'bold 19px Arial',74,143,'BAY   27',117,'center')
  g.restore()
  g.save();g.translate(732,179);g.rotate(-.319)
  g.globalAlpha=.749
@@ -279,7 +279,7 @@ export function drawNote(g,c,card){
  for(const r of [67,76]){
   g.beginPath();g.arc(0,0,r,0,PI*2);g.stroke()
  }
- label(ink,'bold 21px Georgia',0,-21,'BEBEK',106,'center')
+ label(ink,'bold 21px Georgia',0,-21,'ASTER',106,'center')
  label(ink,'bold 28px Georgia',0,12,(Math.floor(arrival/1440)+1)+'. gün',112,'center')
  label(ink,'bold 18px Arial',0,40,'07.00',93,'center')
  for(const y of [-14,5,24])path(ink,'M61 '+y+'q37 20 73 -1t78 0',3)
@@ -299,7 +299,7 @@ export function drawNote(g,c,card){
   label(ink,'italic 36px Georgia',48+2*sin(j),213+51*j,text,531)
  })
  label(red,'italic bold 34px Georgia',576,530,card.sender,477,'right')
- const to=visit?[cleanName(visit.name),'Forma no. '+visit.number,'Bebek']: [cleanName(c.name),c.starter?'Kiremit Sk. 3':'Riva 27', 'Bebek']
+ const to=visit?[cleanName(visit.name),'Forma no. '+visit.number,'Aster']: [cleanName(c.name),c.starter?'Terra Sk. 3':'Riviera 27', 'Aster']
  to.forEach((t,i)=>{
   rect('#c4aa8b',680,361+i*64,219,2)
   label(navy,'italic 29px Georgia',683,349+i*64,t,218)

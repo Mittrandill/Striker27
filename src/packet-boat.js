@@ -10,7 +10,7 @@ function nameplate(){
   g.fillStyle=navy;g.fillRect(0,0,w,h)
   g.strokeStyle='#efbf72';g.lineWidth=5;g.strokeRect(7,7,w-14,h-14)
   g.textAlign='center';g.fillStyle=cream;g.font='bold 99px Georgia'
-  g.fillText('K I Y I    2 7',512,106)
+  g.fillText('B A Y    2 7',512,106)
   for(const k of [-1,1]){
    const x=512+397*k
    g.beginPath();g.arc(x,72,27,0,tau);g.stroke()
@@ -42,7 +42,7 @@ function paint(){
   }
   for(const k of [-1,1]){
    g.textAlign='center';g.fillStyle='#ffeacf';g.font='bold 31px Georgia'
-   g.fillText('KIYI 27',1024+k*776,79)
+   g.fillText('BAY 27',1024+k*776,79)
   }
  },false)
  m.roughness=.51;m.metalness=.24
@@ -133,7 +133,7 @@ function salon(q,fine){
 }
 export function packetBoat(){
  const q=group(),body=group(q),fine=group(q)
- q.name='Kıyı 27'
+ q.name='Bay 27'
  hull(body)
  salon(body,fine)
  upperDeck(body,fine)

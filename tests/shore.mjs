@@ -444,7 +444,7 @@ for(const i of [0,1,2,3,4,5])for(const choice of [0,1]){
 }
 {
  const c=player(),start=c.cash
- assert.match(wear(c,'rain'),/Tribün Spor/)
+ assert.match(wear(c,'rain'),/Vector Sport/)
  c.date=1320
  assert.match(wear(c,'rain',true),/kapalı/)
  c.date=500
@@ -469,7 +469,7 @@ for(const i of [0,1,2,3,4,5])for(const choice of [0,1]){
  assert.equal(c.shore.stock.kibble,0)
  assert.equal(c.tabby.visits,1)
  c.date+=1440
- assert.match(feedProblem(c),/Dalından/)
+ assert.match(feedProblem(c),/Verde/)
  buyProduce(c,'kibble')
  careFor(c,true);careFor(c)
  assert.equal(c.tabby.visits,2)
@@ -522,10 +522,14 @@ for(const i of [0,1,2,3,4,5])for(const choice of [0,1]){
  assert.equal(nextTurn([[0,2],[0,0],[.4,0]]),undefined)
  assert.equal(nextTurn([[0,0],[.001,2],[-.01,4]]),undefined,'no turn across ±π')
  assert.equal(routeLength(path),10.23)
- assert.ok(matches(keywords('rod','Saffet Reis · Olta yeri'),'BALIK'))
- assert.ok(matches(keywords('grocer','Dalından'),'daliNDAN manav'))
- assert.ok(matches(keywords('books','Limon Kitabevi'),'SERGI'))
- assert.ok(!matches(keywords('books','Limon Kitabevi'),'spor'))
+ assert.ok(matches(keywords('rod','Carlo Marino · Olta yeri'),'BALIK'))
+ assert.ok(matches(keywords('grocer','Verde'),'veRDE manav'))
+ assert.ok(matches(keywords('books','Orbit Books'),'SERGI'))
+ assert.ok(matches(keywords('books','Orbit Books'),'kitabevi Iris'))
+ assert.ok(matches(keywords('bakery','Alba Bakery'),'fırın alba'))
+ assert.ok(matches(keywords('pottery','Terra Studio'),'Alma çömlek'))
+ assert.ok(matches(keywords('cafe','Café Mira'),'cafe Clara'))
+ assert.ok(!matches(keywords('books','Orbit Books'),'spor'))
 }
 {
  const replies=new Set()
@@ -540,6 +544,17 @@ for(const i of [0,1,2,3,4,5])for(const choice of [0,1]){
   }
  }
  assert.equal(replies.size,36)
+}
+// Landmark prints survive a save and trigger Sofia's own response at the shop.
+for(const [subject,title,answer] of [['lighthouse','Cape Sol Feneri',/dilek/],['fortress','Luna Hisarı',/mavi/],['windmill','Cypress Yel Değirmeni',/sayfa/],['aqueduct','Cypress Su Kemeri',/lavanta/]]){
+ const c=player(true)
+ for(const name of ['clock','bridge',subject])keepShot(c,{subject:name,film:0,src:'data:image/jpeg;base64,/9j/2Q=='})
+ const copy=JSON.parse(JSON.stringify(c)),p=copy.postcards.photos[0]
+ assert.equal(p.name,title)
+ assert.equal(caughtOnFilm(copy).size,3)
+ assert.ok(exhibit(copy,p.id))
+ assert.match(copy.chats[1].at(-1)[2],answer)
+ assert.equal(copy.postcards.cover,p.id)
 }
 for(const early of [true,false]){
  const c=player(early),held=[]
@@ -607,7 +622,7 @@ for(const early of [true,false]){
  assert.doesNotMatch(arrival(c),/onload|<img/)
  c.date=c.next-30
  assert.match(arrival(c),/takım otobüsüne bin/)
- assert.match(arrival({...c,round:1}),/Boğaz Arena/)
+ assert.match(arrival({...c,round:1}),/Azure Arena/)
  for(const sky of [0,3,4,5,6]){
   c.climate={sky,season:3,time:3}
   const report=outlook(c)

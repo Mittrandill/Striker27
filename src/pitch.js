@@ -1,50 +1,27 @@
+import {nearFigure,crowdShading} from './terrace-figures.js'
 import {surfaceWeather,air} from './weather-surfaces.js'
-import {T,random,quality,tex,floor,box} from './engine.js'
+import {T,random,quality,floor,box} from './engine.js'
 
-// Lit directional mowing stripes, with irregular traffic wear through midfield and in the boxes.
-export function pitch(p){
- const grass=tex('turf',33,49,false,0xccdbb6)
- if(quality){
-  grass.roughness=.84
-  grass.bumpMap=grass.map;grass.bumpScale=.009
- }
- grass.onBeforeCompile=shader=>{
-  shader.vertexShader='varying vec2 vField;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-    #include <begin_vertex>
-    vField=(modelMatrix*vec4(position,1.)).xz;
-  `)
-  shader.fragmentShader='varying vec2 vField;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-    #include <map_fragment>
-    vec2 grainUV=mat2(.68,.57,-.57,.68)*vField;
-    float cut=sin((vField.y+.003)*.5983986);
-    float blade=smoothstep(-.09,.09,cut);
-    vec3 growth=texture2D(map,vField.yx*.0221).rgb;
-    float wear=exp(-abs(abs(vField.y)-48.)*.32-abs(vField.x)*.143);
-    float scuff=(texture2D(map,grainUV).g-.22)*.41;
-    wear+=.54*exp(-length(abs(vField)-vec2(0.,41.5))*.87);
-    wear+=.34*exp(-length(vField)*.33);
-    diffuseColor.rgb*=.79+.27*blade+scuff;
-    diffuseColor.rgb*=.86+growth.g*.68;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.206,.157,.066),wear*clamp(.76-growth.g,0.,.53));
-  `)
- }
- floor(p,96,140,0,-.01,0,grass)
- return turfBlades(p,-.01)
+import {playingSurface,chalk} from './playing-surface.js'
+
+export function pitch(p,studs){
+ floor(p,96,140,0,.011,0,playingSurface(studs))
+ return turfBlades(p,.011)
 }
 
-// One small instanced triangle per tuft. Wrap a stable bank around the
+// Two narrow, splayed blades per clump. Wrap a stable bank around the
 // player in pitch coordinates. Only the tips move in gusts of wind.
 export function turfBlades(parent,height){
  if(!quality)return null
- const count=quality===2?47000:17500,span=quality===2?11:9
+ const count=quality===2?64000:30100,span=quality===2?7.1:6.16
  const blades=new Float32Array(count*4)
  for(let j=0;j<count;j++){
   blades.set([span*(random(j*3+11)-.5),span*(random(j*3+97)-.5),random(j*5),random(j*7+5)],j*4)
  }
  const geo=new T.InstancedBufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute([-.005,-.003,0,.005,-.003,0,0,.034,.011],3))
- geo.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3))
- geo.setAttribute('color',new T.Float32BufferAttribute([.017,.066,.013,.018,.077,.016,.078,.246,.034],3))
+ geo.setAttribute('position',new T.Float32BufferAttribute([-.0027,-.002,0,.0027,-.002,0,.009,.026,.015, -.003,-.002,.004,.001,-.002,.005,-.011,.021,.014],3))
+ geo.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0],3))
+ geo.setAttribute('color',new T.Float32BufferAttribute([.043,.148,.026,.041,.124,.031,.109,.311,.054,.049,.141,.028,.033,.136,.019,.077,.264,.036],3))
  geo.setAttribute('tuft',new T.InstancedBufferAttribute(blades,4))
  geo.instanceCount=count
  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
@@ -59,19 +36,31 @@ export function turfBlades(parent,height){
    uniform float span;
    uniform vec4 air,weather;
    attribute vec4 tuft;
+   ${chalk}
   `+shader.vertexShader.replace('#include <begin_vertex>',`
    vec2 rel=tuft.xy-turfEye;
    vec2 offset=rel-span*floor(rel/span+.5);
    vec2 base=offset+turfEye;
    float distanceFade=1.-smoothstep(.21,.495,length(offset)/span);
-   float lengthScale=(.65+.63*tuft.z)*distanceFade*(1.-smoothstep(.05,.62,weather.y));
+   // Once blades are sub-pixel the filtered pitch material already
+   // contains their colour. Fade by true eye distance, also in replays.
+   vec3 eye=(modelViewMatrix*vec4(base.x,0.,base.y,1.)).xyz;
+   float closeView=1.-smoothstep(1.86,4.35,length(eye));
+   distanceFade*=closeView;
+   float lengthScale=(.637+.756*tuft.z)*distanceFade*(1.-.48*smoothstep(.05,.62,weather.y));
    vec3 transformed=position;
    float a=tuft.w*6.283;
    transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xz;
-   transformed.xz+=base;
-   transformed.y=mix(-.004,position.y,lengthScale);
+   transformed.xz=base+transformed.xz*distanceFade;
+   transformed.z+=max(.0,transformed.y)*.354*sign(sin(base.y*.5983986));
+   transformed.y=mix(-.0016,position.y,lengthScale);
    transformed.x+=max(0.,transformed.y)*air.y*(.35+.28*sin(dot(base,vec2(.86,.72))+air.x*2.));
-   vColor.rgb*=(.68+.51*tuft.w)*(.97+.117*sign(sin(base.y*.5983986)));
+   float paint=chalkPaint(base,vec2(.012));
+   float wear=exp(-.846*abs(abs(base.y)-51.91)-.512*max(abs(base.x)-2.3,0.));
+   transformed.y*=1.-.686*wear;
+   vColor.rgb=mix(vColor.rgb,vec3(.714,.792,.698),paint);
+   vColor.rgb*=(.848+.438*tuft.w)*(.98+.103*sign(sin(base.y*.5983986)))*(1.-.15*weather.x);
+   vColor.rgb=mix(vColor.rgb,vec3(.63,.704,.731),.217*weather.y);
   `)
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
    #include <normal_fragment_begin>
@@ -81,6 +70,7 @@ export function turfBlades(parent,height){
  const turf=new T.Mesh(geo,mat)
  turf.position.y=height
  turf.userData.center=center
+ turf.userData.reach=4.35+span*.5
  turf.frustumCulled=false;turf.receiveShadow=true;parent.add(turf)
  return turf
 }
@@ -177,10 +167,14 @@ export function terrace(side,distance,section,club,guests){
   for(let j=0;j<11;j++){
    const y=y0+j*.56,z=z0-j*.666
    const half=other+3.95+k*7.35+j*.666
-   box(side,half*2,.59,.71,0,y-.3,z,'#233247')
+   const cut=section===1&&!k&&j<=2
+   if(cut){
+    for(const s of [-1,1])box(side,half-2.699,.59,.71,s*(half+2.699)*.5,y-.3,z,'#233247')
+   }else box(side,half*2,.59,.71,0,y-.3,z,'#233247')
    const count=Math.floor(half/.595)
    for(let i=-count;i<=count;i++){
     const x=i*.595,u=section*81274+k*8174+j*399+i+175
+    if(cut&&Math.abs(x)<3.048)continue
     if(Math.abs(x-Math.round(x/12.5)*12.5)<.82||random(u+124)<.064)continue
     const sx=x+.075*(random(u+7)-.5)
     const block=Math.floor(x/12.5)
@@ -198,79 +192,46 @@ export function terrace(side,distance,section,club,guests){
   }
  }
  const uniforms={clock:{value:0},cheer:{value:0},tension:{value:0},home:{value:new T.Color(club[2])},trim:{value:new T.Color(club[3])}}
- const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
-  vertexShader:`
-   attribute vec3 seat,tint,variation,lift;
-   attribute vec2 detail;
-   uniform vec3 home,trim;
-   uniform float clock,cheer,tension;
-   varying vec3 cloth;
-   varying vec4 printUV;
-   void main(){
-    float phase=variation.y*25.0+clock*(2.3+variation.x);
-    float wave=sin(phase+seat.x*.13);
-    float block=abs(seat.x)*.003+seat.y*.006;
-    float joy=smoothstep(block,.98,cheer);
-    float lean=tension*(1.-joy)*(.57+.43*variation.x);
-    float scarf=step(.925-.18*joy,variation.z);
-    float arms=max(scarf,max(smoothstep(.86,.99,variation.z+.08*wave),smoothstep(.08,.75,joy-.46*variation.x)*(.73+.27*variation.y)));
-    vec3 v=position+lift*arms;
-    if(detail.x>3.5){
-     v.y+=.031*wave*position.x;
-     if(scarf<.5)v=vec3(0.);
-    }
-    float jump=joy*(.17+.17*sin(phase*2.4));
-    v.y*=.85+.21*variation.x;
-    v.x*=.92+.17*variation.y;
-    if(lift.y>.1)v.x+=arms*(.145*sin(phase)+.14*(variation.x-.5));
-    float upper=max(0.,v.y-.4);
-    v.z+=.075*variation.y+.17*upper*lean;
-    v.y+=jump+.022*wave-.08*upper*lean;
-    v.x+=v.y*(.032*wave+.07*joy*sin(phase*1.6));
-    vec3 skin=mix(vec3(.14,.063,.037),vec3(.68,.39,.24),variation.x);
-    vec3 hair=mix(vec3(.026,.016,.016),vec3(.23,.125,.055),pow(variation.y,5.));
-    vec3 c=detail.x<.5?vec3(.021,.032,.055):detail.x<1.5?tint:detail.x<2.5?skin:detail.x<3.5?hair:detail.x<4.5?trim:home;
-    cloth=c*(.57+.32*position.y)*detail.y*(.81+.17*variation.y)*(1.-.41*smoothstep(6.,24.,seat.y));
-    printUV=vec4(position.xy,detail.x,variation.y);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(seat+v,1.);
-   }`,
-  fragmentShader:`
-   varying vec3 cloth;
-   varying vec4 printUV;
-   uniform vec3 trim;
-   void main(){
-    vec3 c=cloth;
-    vec2 p=printUV.xy;
-    if(printUV.z==1.&&abs(p.x)<.176){
-     float band=abs(p.y-.705);
-     if(printUV.w>.73&&abs(p.x)<.049)c=mix(c,trim,.62);
-     if(printUV.w<.24&&band<.049)c=mix(c,trim,.73);
-     c*=.96+.075*sin(63.*p.x+5.*p.y);
-     if(length(p-vec2(.084,.811))<.026)c=vec3(.83,.72,.51);
-     if(p.y>.823+abs(p.x)*.64)c*=.34;
-    }
-    if(printUV.z==2.&&p.y>.939&&abs(p.x)<.107){
-     float eye=length(vec2(abs(p.x)-.047,(p.y-1.049)*1.6));
-     if(eye<.019||length(vec2(p.x,(p.y-.984)*2.3))<.031)c*=.24;
-    }
-    gl_FragColor=vec4(c,1.);
-    #include <colorspace_fragment>
-   }`})
- const profile=supporter()
+ const mat=crowdShading(uniforms)
+ const profile=supporter(),fine=nearFigure(),districts=[]
  for(const [slot,data] of sections){
   const g=new T.InstancedBufferGeometry().setIndex(profile.index)
   for(const [id,a] of Object.entries(profile.attributes))g.setAttribute(id,a)
   for(const [id,a] of Object.entries(data))g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
   g.instanceCount=data.seat.length/3
-  // Account for arm extension, leaning, the high point of a jump and the scarf.
   const bounds=new T.Box3().setFromArray(data.seat)
   bounds.min.add(new T.Vector3(-.91,-.12,-.61))
-  bounds.max.add(new T.Vector3(.91,2.15,.76))
+  bounds.max.add(new T.Vector3(.91,2.536,.88))
   g.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
   const fans=new T.Mesh(g,mat)
   fans.name='Tribün '+section
   side.add(fans)
+  districts.push({fans,bounds,g,close:null})
   if(slot==='front')guests.occupy=near=>{fans.visible=!near}
  }
- return uniforms
+ const eye=new T.Vector3(),inverse=new T.Matrix4(),lens=new T.Frustum()
+ // The same seat attributes are shared across both meshes. Switch before
+ // renderer traversal, after the ceremony or replay has chosen its lens.
+ return {...uniforms,focus(camera){
+  inverse.copy(side.matrixWorld).invert()
+  eye.copy(camera.position).applyMatrix4(inverse)
+  lens.setFromProjectionMatrix(inverse.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(side.matrixWorld))
+  const limit=(quality===2?18.6:quality?13.3:8.4)*camera.zoom
+  for(const district of districts){
+   const {fans,bounds,g}=district
+   if(bounds.distanceToPoint(eye)>limit+(fans.geometry===g?0:1.7)||!lens.intersectsBox(bounds)){
+    fans.geometry=g;continue
+   }
+   if(!district.close){
+    const model=district.close=new T.InstancedBufferGeometry().setIndex(fine.index)
+    for(const [id,a] of Object.entries(fine.attributes))model.setAttribute(id,a)
+    for(const id of ['seat','tint','variation'])model.setAttribute(id,g.attributes[id])
+    model.instanceCount=g.instanceCount
+    model.boundingSphere=g.boundingSphere
+   }
+   fans.geometry=district.close
+  }
+ },dispose(){
+  for(const {fans,close,g} of districts)if(close)(fans.geometry===g?close:g).dispose()
+ }}
 }

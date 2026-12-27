@@ -1,5 +1,10 @@
 import {T,group,box,beam,cyl,ell,floor,mesh,finish,flat,label,PI,batch} from './engine.js'
-import {clad} from './house-fabric.js'
+import {stoneOven} from './stone-oven.js'
+import {coffeeRoom} from './coffee-room.js'
+import {showroom} from './showroom.js'
+import {playerEntrance} from './arena-lobby.js'
+import {pulseRoom} from './pulse-room.js'
+import {clad,flattenShell} from './house-fabric.js'
 
 const coal='#222932',gold='#bb8754',paper='#f2d8b1'
 // A barrel opening with a solid spandrel. The collision strips flank its clear span.
@@ -24,7 +29,14 @@ function ring(p,x,z,r,y){
   beam(p,[x,y+.7,z],[x+r*Math.cos(a),y,z+r*Math.sin(a)],.009,coal)
  }
 }
-function changingRoom(p,wall){
+function changingRoom(p,wall,w){
+ pulseRoom(p,w,wall)
+ for(const y of [.882,2.916]){
+  box(p,.122,.082,4.071,-6.686,y,-2.647,coal)
+  box(p,.022,.019,4.041,-6.617,y,-2.647,flat('#bafb62',1.123))
+ }
+ for(const z of [-.637,-4.657])box(p,.122,2.116,.076,-6.686,1.899,z,coal)
+ for(const z of [-1.989,-3.305])box(p,.032,1.978,.017,-6.661,1.899,z,coal)
  const pine=finish('walnut','#ffd4aa'),tile=finish('ceramic','#bdc9cf',1.36,.85)
  const casing=finish('painted','#9eabb5'),light=flat('#cdff6a',1.8)
  floor(p,5.12,2.48,4.15,.023,-6.08,tile)
@@ -40,7 +52,6 @@ function changingRoom(p,wall){
   box(p,.523,2.17,.51,x,1.13,-7.07,i%3?'#224151':'#36606a')
   for(const y of [.23,1.86,1.92,1.98])box(p,.29,.023,.016,x,y,-6.804,coal)
   box(p,.043,.205,.075,x+.164,1.13,-6.79,gold)
-  box(p,.102,.06,.021,x,1.54,-6.79,paper)
  }
  wall(4.14,-7.07,4.85,.56)
  for(let i=0;i<4;i++)clad(p,2.15,.07,.1,5.23,.48,-6.15+.116*i,pine)
@@ -52,8 +63,6 @@ function changingRoom(p,wall){
  floor(p,5.61,2.36,-3.91,.023,-6.09,finish('floor','#e1bc94',3,1.5))
  for(let i=0;i<3;i++){
   const x=-5.74+i*1.71
-  box(p,.763,.025,1.78,x,.044,-6,'#254647')
-  cyl(p,.1,.1,.72,x,.135,-6.82,'#88a59e').rotation.z=PI/2
   for(const s of [-1,1])clad(p,.08,2.53,.124,x+s*.55,1.32,-7.17,pine)
   for(let j=0;j<10;j++)cyl(p,.026,.026,1.09,x,.32+j*.235,-7.1,pine,8).rotation.z=PI/2
  }
@@ -66,15 +75,14 @@ function changingRoom(p,wall){
   for(let i=0;i<14;i++)box(p,.11,.009,.026,.85*s,.019,-.42-i*.466,light)
  }
 }
-function bedrooms(p,wall){
+function bedrooms(p,wall,w){
+ showroom(p,w,wall)
  const plaster=finish('limewash','#ffe7c8'),timber=finish('walnut','#bb895c')
  panel(p,wall,1.39,-4.86,.18,5.02,plaster)
  panel(p,wall,1.96,-2.37,1.31,.18,plaster)
  panel(p,wall,5.74,-2.37,2.08,.18,plaster)
  arch(p,3.66,-2.37,1.045,1.89,3.87,.18,plaster,timber)
  floor(p,5.24,4.87,4.12,.02,-4.89,finish('floor','#e3b080',3,3))
- floor(p,3.5,3.69,3.95,.026,-5.21,finish('canvas','#e8cba4',5,5))
- floor(p,4.27,4.13,-3.61,.019,-3.69,finish('canvas','#93553f',6,6))
  for(let i=0;i<23;i++)clad(p,.158,3.312,.12,1.66+i*.22,1.656,-7.29,timber,true)
  for(const x of [2,5.91]){
   clad(p,.74,.45,.61,x,.247,-6.82,timber)
@@ -85,7 +93,8 @@ function bedrooms(p,wall){
  for(const z of [-1.41,-3.71,-6])clad(p,.128,2.94,1.992,-6.69,1.78,z,finish('lining','#395249'))
  ring(p,4.01,-4.99,1.04,2.98);ring(p,-3.6,-4.52,1.33,3.02)
 }
-function cafe(p,wall){
+function cafe(p,wall,w){
+ coffeeRoom(p,w,wall)
  const oak=finish('walnut','#f4c293'),tile=finish('ceramic','#4f8e80',2.7,1)
  box(p,7.15,2.84,.083,0,1.45,-7.35,tile)
  clad(p,7,.96,.538,0,.48,-7.023,oak)
@@ -104,7 +113,8 @@ function cafe(p,wall){
   ring(p,5.23*s,-5.38,.55,2.735)
  }
 }
-function tunnel(p,wall){
+function tunnel(p,wall,w){
+ playerEntrance(p,w)
  const steel=finish('lining','#213956'),lime=flat('#bfff64',1.87)
  for(const s of [-1,1]){
   for(let i=0;i<7;i++){
@@ -123,8 +133,8 @@ function tunnel(p,wall){
 export function fitOut(w,decor,x,id){
  const p=group(decor,x,0,0)
  const wall=(dx,z,width,depth,tall)=>w.wall(x+dx,z,width,depth,tall)
- ;({gym:changingRoom,store:bedrooms,cafe,stadium:tunnel})[id](p,wall)
- batch(p)
+ ;({gym:changingRoom,store:bedrooms,cafe,stadium:tunnel})[id](p,wall,w)
+ flattenShell(p);batch(p)
 }
 export function entrance(p,x,id){
  if(id==='cafe')return
@@ -132,18 +142,18 @@ export function entrance(p,x,id){
  if(id==='store'){
   for(let i=-8;i<=8;i++){
    const u=i*.31
-   clad(p,.121,.185,1.85-.128*Math.abs(u),x+u,2.93,.784,finish('walnut','#d59d62'))
+   clad(p,.121,.185,1.85-.128*Math.abs(u),x+u,2.791,.784,finish('walnut','#d59d62'))
   }
-  box(p,5.21,.079,.114,x,2.8,1.435,brass)
+  box(p,5.21,.079,.114,x,2.661,1.435,brass)
  }else if(id==='gym'){
   for(const s of [-1,1]){
-   box(p,2.64,.258,1.57,x+s*1.24,2.934,.689,coal).rotation.z=-s*.09
-   box(p,2.64,.039,.047,x+s*1.24,2.922,1.481,flat('#c5fe5d',1.56)).rotation.z=-s*.09
+   box(p,2.64,.258,1.57,x+s*1.24,2.705,.689,coal).rotation.z=-s*.09
+   box(p,2.64,.039,.047,x+s*1.24,2.693,1.481,flat('#c5fe5d',1.56)).rotation.z=-s*.09
   }
  }else{
-  const cap=cyl(p,2.93,2.97,.206,x,2.927,.158,finish('lining','#233650'),48)
+  const cap=cyl(p,2.93,2.97,.206,x,2.708,.158,finish('lining','#233650'),48)
   cap.scale.z=.61
-  const rim=mesh(p,new T.TorusGeometry(2.92,.043,6,42),flat('#baff51',1.68),x,2.823,.158)
+  const rim=mesh(p,new T.TorusGeometry(2.92,.043,6,42),flat('#baff51',1.68),x,2.604,.158)
   rim.rotation.x=PI/2;rim.scale.y=.61
  }
 }
@@ -154,16 +164,9 @@ export function annex(p,s,wall){
  panel(p,wall,2.159*sign,-4.372,.117,2.427,plaster)
  arch(p,x,-3.19,.865,1.962,3.75,.132,plaster,oak)
  floor(p,1.78,2.27,x,.027,-4.369,finish(bakery?'ceramic':'canvas',bakery?'#d7af89':'#a65037'))
+ let fire
  if(bakery){
-  clad(p,1.71,2.44,.67,x,1.22,-5.252,finish('brick','#ffbe8e'))
-  box(p,1.22,.56,.062,x,1.26,-4.896,coal)
-  ell(p,.61,.32,.051,x,1.51,-4.878,coal,18)
-  clad(p,1.62,.117,.848,x,.945,-5.181,finish('masonry',paper))
-  for(let j=-2;j<=2;j++){
-   const u=x+.193*j
-   ell(p,.096,.16+(j%2)*.077,.051,u,1.154,-4.824,flat('#ff8029',2.46))
-   cyl(p,.079,.079,.346,u,1.064,-4.817,'#763622').rotation.z=1.47
-  }
+  fire=stoneOven(p,x)
   wall(x,-5.214,1.71,.754)
  }else{
   clad(p,1.674,.81,.46,x,.429,-5.317,oak)
@@ -172,4 +175,5 @@ export function annex(p,s,wall){
   ring(p,x,-4.44,.47,2.35)
  }
  label(p,bakery?'TAŞ FIRIN':'OKUMA',1.31,.26,x,3.137,-3.102,null,coal)
+ return fire
 }

@@ -1,4 +1,6 @@
-import {T,PI,sin,cos,box,cyl,floor,label,mesh,group,glow,flat,batch,finish,quality} from './engine.js'
+import {dropLantern} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
+import {T,scene,PI,sin,cos,box,cyl,floor,label,mesh,group,glow,flat,batch,finish,quality} from './engine.js'
 import {tree,shrub} from './foliage.js'
 import {district} from './lots.js'
 
@@ -8,6 +10,9 @@ const stone='#ebd9b4',bronze='#334c46',ochre='#b98d52',charcoal='#354040'
 // a continuous, level opening from the fountain to the north crossing.
 export function passage(t,q,body){
  const radius=1.41,spring=2.36
+ fixedLamp(scene,0,2.859,-35,4.28,5.3,{clip:[-1.68,1.68,-40.6,-29.4]})
+ cyl(q,.021,.021,.49,0,3.515,0,bronze)
+ dropLantern(q,0,2.927,0,1.24)
  const profile=new T.Shape()
  profile.moveTo(-radius,spring)
  profile.absarc(0,spring,radius,PI,0,true)
@@ -28,13 +33,14 @@ export function passage(t,q,body){
   for(const j of [-1,1]){
    box(q,.289,1.145,.191,j*1.562,1.668,s*2.187,stone)
    const x=j*1.937,z=s*2.38
+   fixedLamp(scene,x,2.597,z-35+.184*s,3.35,4.49,{cone:.46})
    box(q,.238,.063,.498,x,2.86,z,bronze)
    cyl(q,.098,.157,.435,x,2.62,z+.113*s,flat('#ffe6a0',1.83),6)
    cyl(q,.173,.069,.099,x,2.384,z+.113*s,bronze,6)
    glow(q,x,2.531,z+.184*s,1.057,1.285,'#ffb75b',.54)
   }
  }
- floor(q,2.7,15.606,0,-.009,-4.29,finish('plaza','#efd0a1',1,5))
+ floor(q,2.7,15.606,0,-.009,-4.29,finish('setts','#eeddbd',1,5.78))
  for(const side of [-1,1])for(const k of [1.25,1.15])
   box(q,.057,.008,15.6,k*side,-.003,-4.29,bronze)
 }
@@ -42,7 +48,7 @@ export function passage(t,q,body){
 // The outer streets have room for planting at the bends and in the spaces
 // between front gates. Keep the narrow stretches free for pedestrians.
 const islands=[
- [-44.76,-51.87,'olive'],[-32.28,-53.78,'plane'],[-23.39,-55.17,'olive'],
+ [-46.818,-50.417,'olive'],[-32.28,-53.78,'plane'],[-23.39,-55.17,'olive'],
  [11.64,-55.37,'plane'],[23.43,-56.14,'olive'],[34.49,-54.24,'plane'],[44.84,-51.71,'lemon'],
  [-47.96,-48.56,'cypress'],[48,-49,'cypress'],[-49.06,-19.14,'olive'],[49.08,-19.14,'olive'],
  [-49.42,.312,'plane'],[49.82,-2.34,'plane'],[-38.44,1.84,'lemon'],[39.22,1.84,'lemon'],
@@ -97,8 +103,8 @@ export function avenues(t){
  }
  for(const [i,[x,z,kind]] of islands.entries())island(t,x,z,kind,i)
  for(const side of [-1,1]){
-  lamp(t,side*2.06,-43.24,side>0?['↑  ÇAMLI YOL','↑  ÇINAR MEYDANI']:['↓  MEYDAN','↓  ÇAMLI YOL'],0)
-  lamp(t,side*47.92,-23.91,side>0?'YASEMİN SOKAK':'DEFNE SOKAK',-side*PI/2)
+  lamp(t,side*2.06,-43.24,side>0?['↑  PINE YOLU','↑  ATLAS MEYDANI']:['↓  MEYDAN','↓  PINE YOLU'],0)
+  lamp(t,side*47.92,-23.91,side>0?'JASMINE SOKAK':'LAUREL SOKAK',-side*PI/2)
   lamp(t,side*36.48,-12.14,'',0)
   lamp(t,side*14.11,-56.57,'',0)
   lamp(t,side*37.68,-52.67,'',0)

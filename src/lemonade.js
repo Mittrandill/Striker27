@@ -12,11 +12,11 @@ export const onLine=f=>f>=lowMark&&f<=highMark
 const drain=5.76,lag=1/16,rate=.466
 export const stash=c=>c.car?.cargo?.find(item=>item.crate)?.crate
 export const fullCase=c=>c.farm?.case||stash(c)
-export const crateName=b=>b.herb?'Fesleğenli limonata':'Güneş limonatası'
+export const crateName=b=>b.herb?'Fesleğenli limonata':'Solis limonatası'
 export const blendName=b=>b.grade===3?'Tam ölçü':b.grade>0?'Ev usulü':'Dolu dolu'
 const emptyHands=c=>c.riding||c.driving||c.swim||c.outing?'Yaya ve tek başına gel.':c.hand!=null?'Önce elindekini bırak.':undefined
 export function mixIssue(c,herb=c.farm?.juice?.herb){
- if(!knowsRecipe(c))return 'Güneş ailesine dört işte de yardım et.'
+ if(!knowsRecipe(c))return 'Solis ailesine dört işte de yardım et.'
  if(nightAtFarm(c))return 'Tezgâh 06.00–20.00 arasında açık.'
  if(c.date%1440+mixMinutes>1200)return 'Tezgâh kapanmadan yetişmez. Yarın yine uğra.'
  if(stash(c))return 'Kasan arabanın bagajında.'
@@ -161,7 +161,7 @@ export function teamHours(c,minutes=0){
  return emptyHands(c)
 }
 export function breakIssue(c){
- if(!c.farm?.case)return stash(c)?'Önce bagajı açıp G ile kasanı al.':'Güneş Çiftliği’nden üç şişe limonata getir.'
+ if(!c.farm?.case)return stash(c)?'Önce bagajı açıp G ile kasanı al.':'Solis Çiftliği’nden üç şişe limonata getir.'
  if(c.farm.shared===day(c))return 'Takım bugün molasını verdi. Yarın yine bekleriz.'
  return teamHours(c,breakMinutes)
 }

@@ -1,41 +1,32 @@
-import {T,PI,group,box,cyl,beam,mesh,floor,finish,label,flat,batch,cos,sin,random} from './engine.js'
+import {T,PI,group,box,cyl,beam,mesh,floor,finish,label,flat,scene,batch,cos,sin,random} from './engine.js'
 import {tree,shrub} from './foliage.js'
+import {fixedLamp} from './street-lights.js'
+import {railing} from './seawalk.js'
+import {seawall} from './quay-stone.js'
+import {streetCoating} from './street-coating.js'
+import {tactile,drain} from './street-fittings.js'
+import {forecourt} from './apron-surface.js'
 import {limits} from './lots.js'
 
 const ivory='#ede3ce',steel='#414e50',amber='#edaa3f'
-const half=3.8,begin=39.6
-const bend=143-begin,back=bend+PI*16.6,corner=back+65.7,spur=corner+5*PI
-const end=spur+19.4
-
-// Distance along the two-lane road in metres. The east hairpin and west
-// approach are tangent to their straights. Positive offset is the outer kerb.
-export function coastPoint(d,offset=0){
- let x,z,yaw
- if(d<bend){x=begin+d;z=9;yaw=0}
- else if(d<back){
-  yaw=(d-bend)/16.6
-  x=143+16.6*sin(yaw);z=-7.6+16.6*cos(yaw)
- }else if(d<corner){x=143-(d-back);z=-24.2;yaw=PI}
- else if(d<spur){
-  yaw=PI+(d-corner)/10
-  x=77.3+10*sin(yaw);z=-14.2+10*cos(yaw)
- }else{x=67.3;z=-14.2+d-spur;yaw=1.5*PI}
- return {x:x+offset*sin(yaw),z:z+offset*cos(yaw),yaw}
-}
+import {liftApron} from './civic-sites.js'
+import {half,begin,bend,back,corner,spur,end,coastPoint,coastCrossings} from './road-plan.js'
+export {coastPoint}
 
 export const coastPath='M'+Array.from({length:133},(_,i)=>{
  const {x,z}=coastPoint(end*i/132)
  return x.toFixed(2)+' '+z.toFixed(2)
 }).join(' L')+' V9'
 
-function ribbon(p,a,b,left,right,y,material){
+function ribbon(p,a,b,left,right,y,material,asphalt=false){
  const steps=Math.ceil((b-a)/.58),positions=[],uv=[],indices=[]
  for(let j=0;j<=steps;j++){
   const d=a+(b-a)*j/steps
   for(const side of [left,right]){
    const {x,z}=coastPoint(d,side)
    positions.push(x,y,z)
-   uv.push((side-left)/3.21,d/3.21)
+   if(asphalt)uv.push((side-left)/(right-left),d/end)
+   else uv.push((side-left)/3.21,d/3.21)
   }
   const k=2*j
   if(j)indices.push(k-2,k-1,k,k,k-1,k+1)
@@ -48,29 +39,28 @@ function ribbon(p,a,b,left,right,y,material){
 }
 
 function roadbed(w){
- const asphalt=finish('road','#998f88'),stone=finish('stone','#e9d7b9')
- const crossings=[57-begin,130-begin,back+13,back+48]
+ const stone=finish('stone','#e9d7b9')
+ const crossings=coastCrossings
+ const asphalt=streetCoating(end,crossings,true)
  // Independent blocks keep the far return leg out of the camera frustum.
  for(const [a,b] of [[0,42],[42,bend],[bend,back],[back,corner],[corner,end]]){
   const p=group(w.static)
-  ribbon(p,a,b,-half,half,-.006,asphalt)
+  ribbon(p,a,b,-half,half,-.006,asphalt,true)
   if(a>=bend)ribbon(p,a,b,half,half+1.74,-.013,stone)
   if(a>=bend&&a<corner)ribbon(p,a,b,-half-1.58,-half,-.016,stone)
   const count=Math.ceil((b-a)/1.128),step=(b-a)/count
   for(let j=0;j<count;j++){
    const d=a+(j+.5)*step,{x,z,yaw}=coastPoint(d)
    const cross=crossings.some(value=>Math.abs(d-value)<1.848)
-   const mouth=d<bend&&x>62.48&&x<72.14
-   if(!cross&&!mouth&&j%3===1&&d>5&&d<end-2.56)
-    box(p,1.441,.006,.089,x,.002,z,ivory).rotation.y=yaw
+   w.floors.add(x,-.006,z,step+.123,half*2,cos(yaw),-sin(yaw))
    for(const side of [-1,1]){
     // The filling station can be entered from either side of the block.
-    const apron=side<0&&(d<bend&&x>62.72&&x<116.28||d>spur&&z> -9.62)||
-     side>0&&d>back&&d<corner&&(Math.abs(x-100.8)<2.82||Math.abs(x-125)<3.26)
+    const apron=side<0&&(liftApron(x,z)||d<bend&&x>62.72&&x<116.28||d>spur&&z> -9.62)||
+     side>0&&d>back&&d<corner&&(Math.abs(x-100.8)<2.82||Math.abs(x-125)<3.26||Math.abs(x-108.64)<4.04)
     if(apron||d<5.21)continue
-    const stripe=coastPoint(d,side*3.418),curb=coastPoint(d,side*half)
+    const curb=coastPoint(d,side*half)
     const arc=d<bend||d>=back&&d<corner||d>spur?1:1+side*half/(d<back?16.6:10)
-    if(!cross)box(p,step*arc+.023,.006,.073,stripe.x,.002,stripe.z,ivory).rotation.y=yaw
+    if(!cross&&j%14===3)drain(p,coastPoint(d,side*3.558),.008)
     box(p,step*arc-.018,cross?.029:.103,.164,curb.x,0,curb.z,
      ['#b7b1a3','#d5cabb','#c5bcad'][j%3]).rotation.y=yaw
    }
@@ -78,12 +68,7 @@ function roadbed(w){
   batch(p)
  }
  const paint=group(w.static)
- for(const d of crossings){
-  const {x,z}=coastPoint(d)
-  for(let j=-2;j<=2;j++)box(paint,.327,.008,6.466,x+j*.619,.003,z,ivory)
-  for(const side of [-1,1])for(let j=-5;j<=5;j++)
-   box(paint,.176,.015,.322,x+.242*j,.009,z+4.12*side,'#e5b853')
- }
+ tactile(paint,{at:coastPoint},crossings,4.13)
  for(const x of [65.43,69.18])box(paint,3.27,.007,.196,x,.004,4.89,ivory)
  for(const [d,side] of [[49-begin,1],[103-begin,-1],[137-begin,1],[back+6,1],[back+58,1],[spur+13,1]]){
   const {x,z,yaw}=coastPoint(d,1.842*side),q=group(paint,x,.003,z)
@@ -96,15 +81,12 @@ function roadbed(w){
 }
 
 function quay(w){
- const p=group(w.static),iron='#233437'
- floor(p,104.8,12.74,114,-.017,19.18,finish('stone','#ede4d6',24,3))
- box(p,99.18,1.47,.38,117.09,-.74,25.61,finish('masonry','#9b917e',48,1))
- for(let x=67.5;x<166;x+=2.5){
-  const width=Math.min(2.5,166-x)
-  cyl(p,.047,.06,1.1,x,.53,25.75,iron,8)
-  for(const y of [.39,.7,1.05])box(p,width,.038,.044,x+width*.5,y,25.75,iron)
- }
- for(const z of [13.272,23.626,24.168])box(p,104,.016,.089,114,-.001,z,z<14?'#a97f5c':ivory)
+ const p=group(w.static)
+ floor(p,104.8,2.69,114,-.017,14.155,finish('stone','#ede4d6',24,.632))
+ seawall(p,67.5,166.68)
+ railing(p,67.5,166)
+ p.traverse(o=>o.layers.enable(2))
+ box(p,104,.016,.089,114,-.001,13.272,'#a97f5c')
  batch(p)
 }
 
@@ -128,9 +110,9 @@ function curveSigns(w){
   batch(q)
  }
  for(const [x,z,yaw,name] of [
-  [120.4,4.119,-PI/2,'İĞDE PARKI   •   10 m'],
-  [136.4,13.373,-PI/2,'YAMAÇ CADDESİ   ↰'],
-  [72.02,-14.674,PI,'↱   BEBEK MERKEZ'],
+  [120.4,4.119,-PI/2,'OLIVE PARKI   •   10 m'],
+  [136.4,13.373,-PI/2,'ALTIS CADDESİ   ↰'],
+  [72.02,-14.674,PI,'↱   ASTER MERKEZ'],
   [61.7,13.395,PI/2,'←   MEYDAN  •  SAHİL']
  ]){
   cyl(p,.052,.075,2.965,x,1.49,z,steel,9)
@@ -175,6 +157,7 @@ function plantedEdge(w){
   beam(p,[x,4.3,z],[x,4.81,z-1.137],.051,steel)
   box(p,.326,.106,.83,x,4.71,z-1.324,steel)
   box(p,.237,.049,.756,x,4.639,z-1.322,flat('#ffe8b4',1.56))
+  fixedLamp(scene,x,4.591,z-1.322,18.164,11.956,{cone:.91})
   w.wall(x,z,.337,.337)
  }
  batch(p)
@@ -185,11 +168,11 @@ export function coastRoad(w){
  w.wall(limits.side+1.45,-37-height/2,2.9,height)
  const p=group(w.static)
  floor(p,115,86.6,119.5,-.024,-17.7,finish('lawn','#c5c790',29,22))
- floor(p,46.12,25.39,93,-.012,-7.263,finish('plaza','#c6bdb0',18,10))
+ forecourt(p)
  floor(p,77,2.23,112,-.019,-28.9,finish('stone','#e9d7b9',23,1))
  floor(p,7.71,3.54,152.62,-.017,-7.92,finish('plaza','#ddc7ab',3,1))
  // A narrow garden boundary closes the backs of the existing houses.
- // The crossing at -21.06 connects directly to Yasemin Sokak.
+ // The crossing at -21.06 connects directly to Jasmine Sokak.
  for(const [a,b] of [[-37,-22.19],[-19.93,3.83]]){
   const len=b-a,z=(a+b)*.5
   box(p,.46,.651,len,62.39,.315,z,finish('stonework','#c7b5a1'))

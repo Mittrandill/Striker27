@@ -1,7 +1,9 @@
 import * as T from 'three'
+import {fitWardrobe} from './physique.js'
 import {registerDetail} from './human-detail.js'
 import {preserveDetail} from './texels.js'
 import {outfit} from './wardrobe.js'
+import {servicePrint,serviceColor} from './service-shirt.js'
 import {glass} from './blue-hour.js'
 import {glazes,radius,contour} from './throwing.js'
 
@@ -127,7 +129,7 @@ function cotton(map,id,piece,previous){
   for(let j=0;j<4;j++)for(let i=0;i<5;i++)
    strip(-13+5.4*i,3.3+j*1.84,2.3+1.74*Math.abs(Math.sin(i*13+j)),.34,(i+j)%3?ink:gold)
   g.fillStyle=ink;g.font='bold 4.4px Georgia';g.textAlign='center'
-  g.fillText('BEBEK   27',0,15.37)
+  g.fillText('ASTER   27',0,15.37)
   g.restore()
  }else{
   // Bow, double deck, rails, funnel, sea and two gulls.
@@ -164,15 +166,117 @@ function cotton(map,id,piece,previous){
  return tex
 }
 
-// Garment atlases store different hand complexions. Match the wrist and
-// fingers to the player without tinting the shirt cuffs, shoes or watch.
-const sourceSkin={tee:0xe6b491,red:0xe2ae8c,grey:0xdbad91,denim:0xaa7251,track:0xca9771,suit:0xdca782}
+// Hands, forearms, neckline and shorts occupy separate regions on the
+// different Rocketbox atlases. Keep shading, fabric and prints intact.
+const sourceSkin={
+ red:0xc99377,tee:0xd09d7c,grey:0xc79279,denim:0x98674b,coat:0x82513c,
+ track:0xaa7858,suit:0xc28e71,courier:0xca8f72,chef:0xd4a78a,rose:0xd3a085,
+ blue:0xd2a084,pink:0xd19879,jacket:0xd2a084,trainer:0xd2a085
+}
+const hands='side<.198&&y<.257',legs='side<.29&&y>.781',neck='side>.413&&y>.388&&y<.561'
+const arms='side<.345&&y>.264&&y<.537'
+const zones={
+ chef:hands,rose:hands+'||(side<.226&&y>.299&&y<.517)||('+neck+')',
+ trainer:hands+'||(y>.248&&y<.56)',blue:hands+'||('+arms+')',pink:hands,
+ jacket:hands+'||('+legs+')||('+neck+')',
+ tee:'side<.302&&y>.568',red:'side<.251&&y>(vMapUv.x<.5?.721:.853)'
+}
+// The original f008 tee has an open panel under a long ponytail.
+// Reuse the hem vertices so the fabric still follows its skin weights.
+export function mendShirt(body){
+ const g=body.geometry
+ if(body.material.name!=='f008_body'||g.attributes.position.count!==2721)return
+ const tri=Array.from(g.index.array)
+ const hem=[349,346,345,343,344,293,290,289,287,285]
+ for(let i=1;i<hem.length;i++)tri.push(352,hem[i],hem[i-1])
+ g.setIndex(tri)
+}
+
+// Garment colours stay with people even when they switch scenes. Use
+// the original print and luminance for folds, seams and worn patches.
+const dye={
+ 810:0x142d52,811:0x1b2952,812:0x98beb6,813:0x0b5965,814:0x02304c,815:0x745646,
+ 816:0x087579,818:0x0b294d,819:0x187377,820:0x663724,807:0x115966,
+ 202:0xa94752,204:0x74a9a8,206:0x44433c,207:0x88482c,209:0x445378,
+ 212:0x499991,215:0x841e32,216:0x884b23,217:0x427b7a,219:0x71819e,
+ 220:0x8d4257,221:0x324759,222:0x2c4841,223:0x855846,224:0xc4893d,231:0xb67158,
+ 233:0x70607e,234:0xa5566f,235:0x39644c,236:0x45314c,238:0x426571,
+ 240:0x483b36,242:0x4a7896,243:0x738664,244:0x719cbb,249:0x9d5629,
+ 250:0x633239,251:0x635782,255:0x384967,321:0x337275,323:0x846648,
+ 324:0xa55f55,325:0x1b5658,427:0x19334c,568:0x937e6b,569:0x384870,
+ 665:0x7b4651,666:0x567982,667:0x325e4d,731:0x447865,733:0xb14934
+}
+const shirts={
+ // Test the atlas island before applying dye. Hands can be a similar
+ // colour to the old fabric. Each swatch is measured in linear light.
+ rose:['side>.312||(y>.268&&y<.552)',.31],
+ pink:['(y<.76&&(side>.30||(y>.27&&y<.53)))&&diffuseColor.r>1.17*diffuseColor.b',.53],
+ blue:['side>.328&&y<.78',.18],
+ trainer:['side>.326&&y<.78',.28],
+ courier:['side>.31&&y<.79||(side<.277&&y>.419&&y<.84)',.069],
+ grey:['(side>.268&&y<.875)||(y>.423&&y<.84)',.151],
+ track:['diffuseColor.b>diffuseColor.r*1.7&&diffuseColor.b>diffuseColor.g*1.67&&diffuseColor.b>.022',.032],
+ red:['side>.32&&y<.879||side<.311&&y>.451&&y<(vMapUv.x<.5?.729:.853)',.10],
+ tee:['(side>.28&&y<.85)||(y>.451&&y<.575)',.019],
+ chef:['(side>.31&&y>.05)||(y>.241&&y<.62)',.766],
+ jacket:['side>.296||y>.265&&y<.516',.024]
+}
+function handTint(model,identity){
+ const target=new T.Color(identity.complexion??[0xebb68c,0xe7a57a,0xc48765,0x936045][identity.skin])
+ const base=new T.Color(sourceSkin[model])
+ return new T.Color(target.r/base.r,target.g/base.g,target.b/base.b)
+}
+// Keep a single GPU program for the street wardrobes. The atlas selection
+// is constant for the whole draw, even when two people wear different dyes.
+const layouts=Object.keys(sourceSkin)
+const regions=layouts.map((model,i)=>{
+ const skin=zones[model]||'side<.238&&y>.824'
+ const fabric=shirts[model]?.[0]||'false'
+ return `case ${i}: exposed=(${skin}); dyed=(${fabric}); break;`
+}).join('\n')
+const clothShader=`
+   #include <color_fragment>
+   float side=min(vMapUv.x,1.-vMapUv.x),y=vMapUv.y;
+   bool exposed=false,dyed=false;
+   switch(clothLayout){
+    ${regions}
+   }
+   if(exposed&&diffuseColor.r>diffuseColor.b*1.27&&diffuseColor.g>diffuseColor.b*1.04){
+    diffuseColor.rgb*=skinBalance;
+    if(clothLayout==${layouts.indexOf('rose')}&&side>.414)diffuseColor.rgb*=1.33;
+   }else if(garment.r>0.&&dyed){
+    if(clothLayout==${layouts.indexOf('blue')}||clothLayout==${layouts.indexOf('trainer')}){
+     // Sample an adjacent patch of cotton in the area of the old
+     // ponytail shadow. The normal map retains the original creases.
+     vec2 back=(vMapUv-vec2(.5,clothLayout==${layouts.indexOf('blue')}?.355:.298))/vec2(.094,.134);
+     float blend=1.-smoothstep(.69,1.18,length(back));
+     diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,vec2(vMapUv.x,.128+.35*y)).rgb,blend);
+    }
+    float luma=dot(diffuseColor.rgb,vec3(.308,.594,.098));
+    diffuseColor.rgb=mix(diffuseColor.rgb,luma*garment,.95);
+   }
+`
+export function streetMaterial(source,model,identity){
+ if(!source.map||!sourceSkin[model])return source
+ const material=source.clone()
+ const grey=shirts[model]?.[1]??1
+ const swatch=dye[identity.seed]
+ const patch=servicePrint(material,identity.seed,model)
+ material.customProgramCacheKey=()=>patch?'service-shirt':'street-body'
+ material.onBeforeCompile=s=>{
+  s.uniforms.clothLayout={value:layouts.indexOf(model)}
+  s.uniforms.skinBalance={value:handTint(model,identity)}
+  s.uniforms.garment={value:new T.Color(swatch??0xffffff).multiplyScalar(swatch?1/grey:0)}
+  if(patch)s.uniforms.serviceMark={value:patch}
+  s.fragmentShader='uniform vec3 skinBalance,garment; uniform int clothLayout;\n'+(patch?'uniform sampler2D serviceMark;\n':'')+
+   s.fragmentShader.replace('#include <color_fragment>',patch?serviceColor(clothShader,layouts.indexOf('rose')):clothShader)
+ }
+ return preserveDetail(material)
+}
 function fabric(source,choice,identity,piece){
  const m=source.clone(),tee=choice.model==='tee'
  if(tee)m.map=cotton(source.map,choice.id,piece)
- const tone=identity.base==='keeper'?0xac7353:[0xebb68c,0xe7a57a,0xc48765,0x936045][identity.skin]
- const skin=new T.Color(tone),base=new T.Color(sourceSkin[choice.model])
- skin.r/=base.r;skin.g/=base.g;skin.b/=base.b
+ const skin=handTint(choice.model,identity)
  m.customProgramCacheKey=()=>tee?'cotton-print':'outerwear'
  m.onBeforeCompile=shader=>{
   shader.uniforms.skinBalance={value:skin}
@@ -212,6 +316,7 @@ export function layers(parent,root,kit,cast,identity){
    const bones=body.skeleton.bones.map(b=>kit.skeleton.bones.find(t=>t.name===b.name))
    if(!bones.every(Boolean))return
    next.skeleton=new T.Skeleton(bones,body.skeleton.boneInverses)
+   fitWardrobe(next,identity.form,choice.model)
    next.material=fabric(body.material,choice,identity,piece)
    if(id==='craft'){atlas=body.material.map;printed=piece}
    next.boundingSphere=kit.boundingSphere.clone()
@@ -223,9 +328,10 @@ export function layers(parent,root,kit,cast,identity){
    cotton(atlas,id,piece,next.material.map)
    printed=piece
   }
-  if(current===next)return
+  if(current===next)return current
   current.visible=false;current.userData.shelved=true
   next.visible=true;next.userData.shelved=false
   current=next
+  return current
  }
 }

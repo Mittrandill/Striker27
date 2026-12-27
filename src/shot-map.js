@@ -1,3 +1,4 @@
+import {minuteLabel} from './match-time.js'
 import {clubs} from './data.js'
 import {btn,icon} from './ui.js'
 import {shotTotals} from './shots.js'
@@ -9,7 +10,7 @@ const finishes={normal:'Şut',driven:'Yerden sert',power:'Güçlü şut',finesse
 const metres=n=>n.toFixed(1).replace('.',',')+' m'
 const symbol=s=>'<i class="shotSymbol '+s.outcome+'"></i>'
 const who=(s,teams)=>teams[s.side][1]+' · #'+s.number+(s.you?' · Sen':'')
-const label=(s,teams)=>s.minute+'′ · '+who(s,teams)+' · '+outcomes[s.outcome]
+const label=(s,teams)=>minuteLabel(s.minute,s.half)+'′ · '+who(s,teams)+' · '+outcomes[s.outcome]
 
 function totals(shots){
  const {count,onTarget,goals,average}=shotTotals(shots)
@@ -136,7 +137,7 @@ export class ShotMap{
   this.visible=this.shots.filter(s=>!i||(i===3?s.you:s.side===i-1))
   this.panel.querySelector('.shotTotals').innerHTML=totals(this.visible)
   this.list.innerHTML=this.visible.map(s=>'<button data-shot="'+s.id+'">'+
-   '<b>'+s.minute+'′</b>'+symbol(s)+'<span><strong>'+outcomes[s.outcome]+'</strong><small>'+who(s,this.teams)+'</small></span>'+
+   '<b>'+minuteLabel(s.minute,s.half)+'′</b>'+symbol(s)+'<span><strong>'+outcomes[s.outcome]+'</strong><small>'+who(s,this.teams)+'</small></span>'+
    '<span>'+metres(s.distance)+'</span></button>').join('')
   if(!this.visible.length){
    this.graph.innerHTML='<p class="shotEmpty">'+(i===3?'Henüz şut çekmedin.':'Bu takım henüz şut çekmedi.')+'</p>'
@@ -159,7 +160,7 @@ export class ShotMap{
   const index=this.clips.findIndex(c=>c.strike?.id===id)
   this.graph.innerHTML='<div class="shotCanvas">'+(this.sideView?profile(shot):pitch(this.visible,shot,this.teams))+
    '<button class="shotView">'+(this.sideView?icon('back')+'Üstten':icon('up')+'Yükseklik')+'</button></div>'+
-   '<div class="shotDetail"><div><b>'+shot.minute+'′　'+finishes[shot.kind]+' · '+outcomes[shot.outcome]+
+   '<div class="shotDetail"><div><b>'+minuteLabel(shot.minute,shot.half)+'′　'+finishes[shot.kind]+' · '+outcomes[shot.outcome]+
    '</b><small>'+who(shot,this.teams)+' · Kaleye '+metres(shot.distance)+' · '+shot.speed+' km/sa</small></div>'+
    (index<0?'':btn('watch:'+index,icon('play')+'İzle','watchShot','Pozisyonu izle'))+'</div>'
  }

@@ -50,6 +50,35 @@ function braceHand(o,s,k,z,w){
  o.reach(b[s+'UpperArm'],b[s+'Forearm'],b[s+'Hand'],k,o.root.localToWorld(hand),w,.006,.32,.44,-.42)
 }
 
+// The whistle starts on a physics tick, often between displayed frames.
+// Let the striking toe and the planted ankle meet at the measured point
+// for the first instant of the fall. The legs keep their own lengths.
+function tripContact(o,p,m){
+ const incident=m.foul
+ if(!incident?.contact)return
+ const {contact,at,victim,fouler}=incident
+ const weight=1-smooth(.051,.136,m.clock-at)
+ if(weight<=0)return
+ hand.set(contact.x,.132,contact.z)
+ o.root.worldToLocal(hand)
+ if(p===victim){
+  const k=hand.x<0?-1:1
+  hips(o,.801,weight)
+  o.plantFoot(k,hand.x,.113,hand.z,.143,weight)
+ }else if(p===fouler){
+  const k=p.action.foot
+  const z=hand.z-.193
+  const x=hand.x-k*.016
+  const leg=k===1?'L':'R'
+  const b=o.bones,h=o.jointInRoot(b[leg+'Thigh'])
+  const distance=hypot(x-h.x,.115-h.y,z-h.z)
+  const reach=b[leg+'Calf'].position.length()+b[leg+'Foot'].position.length()
+  // Allow the pelvis to follow the momentum on the way to ground.
+  o.actor.position.z+=clamp(distance-reach,0,.142)*weight
+  o.plantFoot(k,x,.115,z,.69,weight)
+ }
+}
+
 // The same extension curve determines both the collision and the boot.
 // On a clean hook the toe returns towards the body with the ball.
 function tackle(o,p,m,a){
@@ -89,6 +118,7 @@ function tackle(o,p,m,a){
    arm(o,s,foot,.91,-.47+.68*down,.19+.26*stretch,.72,-.27+.53*down,.42,w)
   }
  }
+ if(slide&&m.foul?.fouler===p)tripContact(o,p,m)
  aboveTurf(o,slide)
 }
 
@@ -116,6 +146,7 @@ function stumble(o,p,m,a){
   arm(o,s,foot,.89,lead?-.49:-.14,lead?.66:-.51,.42,-.46,lead?.79:.42,weight)
   if(down)braceHand(o,s,foot,.59,down)
  }
+ if(fall&&m.foul?.victim===p)tripContact(o,p,m)
  aboveTurf(o,fall)
 }
 

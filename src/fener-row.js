@@ -1,4 +1,6 @@
 import {T,PI,tau,group,finish,mat,cyl,box,beam,ell,poster,canvasMat,lightString,batch,cam,sin} from './engine.js'
+import {canvas} from './canvas-shades.js'
+import {fixedLamp} from './street-lights.js'
 import {cord,clothPatch} from './cedar.js'
 import {clamp} from './data.js'
 import {crafts} from './blue-hour.js'
@@ -17,7 +19,7 @@ function script(){
   g.lineWidth=5;g.strokeStyle='#e0b57b';g.strokeRect(10,10,w-20,h-20)
   g.textAlign='center';g.fillStyle='#f5dbab'
   g.font='bold 124px Georgia';g.fillText('Mavi Saat',512,137)
-  g.font='700 32px Arial';g.fillText('B E B E K     /     1 8 . 3 0',512,187)
+  g.font='700 32px Arial';g.fillText('A S T E R     /     1 8 . 3 0',512,187)
   for(const x of [123,901]){
    g.beginPath();g.arc(x,103,51,0,tau);g.stroke()
    g.beginPath();g.arc(x-2,87,21,0,tau);g.fill()
@@ -35,7 +37,7 @@ function pavilion(w){
  const iron=mat('#304541',.568),brass=bronze(),oak=finish('timber','#804629'),paint=finish('enamel','#1c504f')
  const lights=group(roof),beads=[]
  const bulbs=new T.MeshBasicMaterial({color:0xffb562})
- const cream=finish('canvas','#f1dfb6'),blue=finish('canvas','#206766')
+ const cream=canvas('#f1dfb6',.384,2.277),blue=canvas('#206766',.384,2.277)
  for(const side of [-1,1]){
   const u=side*2.706
   cyl(roof,.063,.101,3.223,u,1.61,.043,oak,14)
@@ -55,12 +57,8 @@ function pavilion(w){
  for(let j=0;j<15;j++){
   const shade=(j%5===0||j%5===4)?blue:cream
   const x=-2.88+j*.384
-  const fabric=clothPatch(roof,8,9,(u,v)=>[x+.384*u,2.935+v*.206-.106*sin(v*PI)-.039*sin(u*PI),v*2.277-1.946],shade)
-  const trim=clothPatch(roof,8,1,(u,v)=>[x+.384*u,2.964-v*(.155+.121*sin(PI*u)),-1.942-v*.063],shade)
-  for(const part of [fabric,trim]){
-   const a=part.geometry.index.array
-   part.geometry.setIndex([...a,...a.slice().reverse()])
-  }
+  clothPatch(roof,8,9,(u,v)=>[x+.384*u,2.935+v*.206-.106*sin(v*PI)-.039*sin(u*PI),v*2.277-1.946],shade)
+  clothPatch(roof,8,1,(u,v)=>[x+.384*u,2.964-v*(.155+.121*sin(PI*u)),-1.942-v*.063],shade)
   beam(roof,[x,2.929,-1.935],[x+.384,2.929,-1.935],.016,brass,6)
  }
  // Brass hooks along the hand rail. The centre is kept free during lighting.
@@ -95,6 +93,7 @@ function pavilion(w){
    }
    ell(lights,size,size*1.162,size,x,h,z,bulbs,paper?12:7)
    beads.push([x,h,z])
+   if(paper)fixedLamp(w.static.parent,pier.x+x,h,pier.z+z,.821,4.312,{cone:.237})
   }
  }
  for(const d of [-1,1]){
@@ -115,7 +114,10 @@ function pavilion(w){
  halos.material.onBeforeCompile=ink.onBeforeCompile
  halos.material.opacity=.245
  batch(roof)
- roof.traverse(o=>{o.layers.enable(2);o.castShadow=false})
+ roof.traverse(o=>o.layers.enable(2))
+ lights.traverse(o=>{o.castShadow=false;o.layers.enable(2)})
+ fixedLamp(w.static.parent,x,2.64,z-1.106,2.23,5.68,{width:4.56,cone:.622})
+ fixedLamp(w.static.parent,x,2.709,z-2.31,1.366,3.734,{width:1.81,cone:.51})
  return {roof,lights}
 }
 

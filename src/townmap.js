@@ -4,7 +4,7 @@ import {wheelStop} from './throwing.js'
 import {blueStops} from './blue-hour.js'
 import {shoreStops} from './shore.js'
 import {landing} from './voyage.js'
-import {blocks,meeting} from './training.js'
+import {blocks,meeting,changingRoom} from './training.js'
 import {swimStops} from './swimming.js'
 import {circuit} from './open-water.js'
 import {course} from './cycle-trial.js'
@@ -16,10 +16,13 @@ import {atHome} from './cat-care.js'
 import {district,courts} from './lots.js'
 import {sites,visits} from './world.js'
 import {stops} from './town.js'
+import {lineStops} from './municipal-routes.js'
+import {civicStops} from './civic-sites.js'
 import {roadPoints} from './streets.js'
 import {coastPath} from './coast-road.js'
 import {countryPath} from './country-path.js'
 import {teamStop} from './team-bus.js'
+import {arches,mill,track} from './valley-layout.js'
 import {eastStops} from './retail.js'
 import {rows as coastBlocks} from './coast-frontage.js'
 import {contacts,clamp} from './data.js'
@@ -27,16 +30,18 @@ import {keywords,matches,category,routeLength} from './wayfinding.js'
 import {icon,btn} from './ui.js'
 
 export const destinations=[
- ...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
+ ...civicStops,...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
+ [changingRoom.id,changingRoom.name,changingRoom.x,changingRoom.z],
  ['team','Takım idmanı · Orta saha',meeting.x,meeting.z],['freeKick','Kulüp · Frikik',blocks.freeKick.x,blocks.freeKick.z],
  ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
- ['igde','İğde Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
+ ['igde','Olive Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
  ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,...blueStops,wheelStop,blueWalk,
- ['ferry','Bebek İskelesi · Kıyı 27',landing.x,landing.z],teamStop,...eastStops
+ ['ferry','Aster İskelesi · Bay 27',landing.x,landing.z],teamStop,...eastStops,
+ ...lineStops.map(a=>['line'+a.i,'27A · '+a.name+' durağı',a.x,a.z])
 ]
 export function addresses(c){
  return destinations.map(p=>p[0]==='home'?homeDestination(c):p[0]==='cycle'?bikeDestination(c):p[0]==='car'?carDestination(c):
-  p[0]==='cat'&&c.tabby&&atHome(c)?['cat','Tarçın · Evim',...homeDestination(c).slice(2)]:p)
+  p[0]==='cat'&&c.tabby&&atHome(c)?['cat','Mochi · Evim',...homeDestination(c).slice(2)]:p)
 }
 // Small pen-and-ink details on the paper. The routes and markers above
 // this layer always use the same metres as the town's collision grid.
@@ -87,6 +92,16 @@ function countrysideMap(){
   '<circle cx="481" cy="-49" r="9" stroke="#dfcda8" stroke-width="2" fill="#938e82"/>'+
   '<path stroke="#938e82" stroke-width="7.4" d="'+road+'"/>'+
   '<path stroke="#fff0cb" stroke-width=".38" stroke-dasharray="2 1.5" d="'+road+'"/></g>'+
+  '<path d="M'+track.map(([x,z])=>x.toFixed(2)+' '+z.toFixed(2)).join(' L')+'L204 -112" fill="none" stroke="#efd6aa" stroke-width="3.5"/>'+
+  '<g transform="translate('+mill.x+' '+mill.z+')"><circle r="8.13" fill="#cfae7d"/><circle r="4.49" fill="#b95f43" stroke="#69442d" stroke-width=".6"/>'+
+  '<path d="M0 0 -6-4 -4-6ZM0 0 6 4 4 6ZM0 0 -6 4 -4 6ZM0 0 6-4 4-6Z" fill="#fff2cd" stroke="#644733" stroke-width=".32"/></g>'+
+  '<rect x="316" y="-59.56" width="20" height="11.91" rx=".9" fill="#dac5a0"/>'+
+  '<path stroke="#aa8057" stroke-width="2.3" d="M320-52h12"/>'+
+  '<path stroke="#9981a3" stroke-width="1.41" d="M312-45h28 M312-43h28 M312-41h28"/>'+
+  '<path stroke="#f1d8b2" stroke-width="1.7" d="M326-53v15"/>'+
+  '<g transform="translate('+(arches.x-arches.width*arches.bays/2)+' '+arches.z+')">'+
+  '<path stroke="#b38657" stroke-width="1.73" d="M0 0h'+arches.width*arches.bays+'"/>'+
+  Array.from({length:arches.bays+1},(_,i)=>'<rect x="'+(i*arches.width-1.31)+'" y="-1.85" width="2.62" height="3.72" fill="#e2c08f" stroke="#945732" stroke-width=".37"/>').join('')+'</g>'+
   '<rect x="264.5" y="-98" width="31" height="14" fill="#c5b899"/>'+
   '<rect x="241" y="-126" width="78" height="26" fill="#527964" stroke="#dfcca6" stroke-width=".66"/>'+
   '<path d="M242-112H318M280-126V-91" stroke="#e2d3af" stroke-width="3"/>'+
@@ -97,7 +112,7 @@ function countrysideMap(){
   '<path d="M392-85H468M443-106V-83M456-84V-99H485" fill="none" stroke="#ebd3aa" stroke-width="3"/>'+
   '<path fill="#b75d41" stroke="#764535" stroke-width=".45" d="M392-121h16v12h-16ZM435-114h16v10h-16ZM416-104h6v5h-6ZM447-88h6v4h-6Z"/>'+
   '<g fill="#315847" font-family="Georgia" font-size="4" font-weight="bold" font-style="italic" text-anchor="middle">'+
-  '<text x="209" y="-64">Servili yolu</text><text x="443" y="-119">Güneş Çiftliği</text></g>'
+  '<text x="209" y="-64">Cypress yolu</text><text x="443" y="-119">Solis Çiftliği</text></g>'
 }
 function survey(world,c,goal){
  const path='M'+roadPoints.map(p=>p.join(' ')).join(' L')+' Z'
@@ -126,6 +141,8 @@ function survey(world,c,goal){
  '<path d="'+path+'" fill="none" stroke="#b2a387" stroke-width=".31" stroke-dasharray="1.2 1.5"/>'+
  '<rect x="-21" y="-32" width="42" height="22" rx="2" fill="#d6b78d"/>'+
  '<g fill="#bb8269" stroke="#77513d" stroke-width=".3">'
+ v+='<rect x="-40.7" y="-10.82" width="6.15" height="10.31" fill="#768c96"/><rect x="35.61" y="-10.26" width="4.69" height="9.38" fill="#30608b"/>'+
+  '<rect x="103.81" y="-35.33" width="17.67" height="5.4" fill="#569285"/><path d="M112.6-34.5v3.66M110.8-32.7h3.6" stroke="#fff" stroke-width="1.2"/>'
  for(const block of coastBlocks)for(const [x,width] of block)
   v+='<rect x="'+(x-width/2)+'" y="-35.15" width="'+width+'" height="5.5" rx=".5" fill="#b67653"/>'
  for(const [id,,x,z] of sites)if(id!=='home')v+='<rect x="'+(x-7)+'" y="'+(z-9)+'" width="14" height="9" rx=".8"/>'
@@ -148,9 +165,9 @@ function survey(world,c,goal){
  '<path d="M-57 49H54" stroke="#efc164" stroke-dasharray="1.1 2"/>'
  v+='<rect x="-370" y="31" width="970" height="137" fill="url(#bayWaves)"/>'+
   '<g fill="#315847" font-family="Georgia" font-size="4" font-weight="bold" font-style="italic" text-anchor="middle">'+
-  '<text x="-119" y="-121">Bebek SK</text><text x="104" y="-45">Yamaç Caddesi</text>'+
-  '<text x="-33" y="-72">Sedir</text><text x="34" y="-70">Kiremit</text>'+
-  '<text fill="#fcf6d6" x="63" y="45" letter-spacing="2">BOĞAZ</text></g>'
+  '<text x="-119" y="-121">Aster AC</text><text x="104" y="-45">Altis Caddesi</text>'+
+  '<text x="-33" y="-72">Cedar</text><text x="34" y="-70">Terra</text>'+
+  '<text fill="#fcf6d6" x="63" y="45" letter-spacing="2">AZURE</text></g>'
  v+=countrysideMap()+margins(world)
  if(world.cycleTrial?.active){
   const {next,target}=world.cycleTrial
@@ -174,7 +191,7 @@ function survey(world,c,goal){
 
 const categories={all:'Tümü',life:'Günlük',sport:'Spor',go:'Ulaşım',town:'Semt',friends:'Dostlar'}
 
-function directory(c,loc){
+function directory(c,loc,w){
  const rows=addresses(c).map(([id,name,x,z],i)=>{
   const shop=merchants.find(s=>s.id===id)
   const hours=shop?opening(shop):['fruit','juice','grocer'].includes(id)?'07.00–20.00':''
@@ -183,7 +200,9 @@ function directory(c,loc){
   return {id,name,x,z,closed,info:hoursLine,type:category(id),key:'target:'+id,pin:String(i+1),text:keywords(id,name)}
  })
  visits.forEach((p,i)=>{
-  const [x,z]=c.positions[i]||p,[name,info]=contacts[i]
+  const actor=w.walkers.find(o=>o.friend&&o.i===i)
+  const [x,z]=actor&&!actor.aboard&&!actor.closed?[actor.x,actor.z]:p
+  const [name,role]=contacts[i],info=actor?.closed?'Evinde · Buluşma yeri':actor?.activity||role
   rows.push({id:'friend'+i,x,z,name,info,type:'friends',key:'find:'+i,pin:name[0],text:keywords('',name+' '+info)})
  })
  for(const e of rows)e.distance=Math.round(Math.hypot(loc[0]-e.x,loc[1]-e.z))
@@ -207,13 +226,13 @@ function locator(p,x,y,gap,w,h,occupied){
 }
 
 export function townMap(overlay,w,c,goal,canClear){
- const loc=w.home?homeDestination(c).slice(2):[c.x,c.z],places=directory(c,loc)
+ const loc=w.home?homeDestination(c).slice(2):[c.x,c.z],places=directory(c,loc,w)
  const pins=places.map((p,j)=>'<button data-place="'+j+'" data-act="'+p.key+'" tabindex="-1" class="pin '+p.type+(p.closed?' shutShop':'')+'" aria-label="'+p.name+'" title="'+p.name+'">'+p.pin+'</button>').join('')
  const list=places.map((p,j)=>'<button data-place="'+j+'" data-act="'+p.key+'" class="mapRow '+p.type+(p.closed?' shutShop':'')+'">'+
   '<b>'+p.pin+'</b><span>'+p.name+(p.info?'<small>'+p.info+'</small>':'')+'</span><i>~'+p.distance+' m</i></button>').join('')
  const tabs=Object.entries(categories).map(([id,n])=>'<button data-filter="'+id+'" aria-pressed="'+(id==='all')+'">'+n+'</button>').join('')
  const surveyLine=goal?goal.name:(w.home?'Evinin kapısı':w.location())
- overlay.innerHTML='<article id="atlas" aria-label="Bebek haritası"><div class="chartTitle"><b>Bebek <i>·</i> <span>Semt haritası</span></b>'+
+ overlay.innerHTML='<article id="atlas" aria-label="Aster haritası"><div class="chartTitle"><b>Aster <i>·</i> <span>Semt haritası</span></b>'+
   '<div>'+btn('phone',icon('phone'),'','Telefon')+btn('close',icon('close'),'','Haritayı kapat')+'</div></div>'+
   '<div class="chartLayout"><section class="places"><div class="placeQuery">'+icon('pin')+
   '<input type="search" autocomplete="off" id="searchTown" aria-label="Semtte ara" placeholder="Mekân, kişi veya etkinlik ara" maxlength="60"/></div>'+

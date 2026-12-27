@@ -1,4 +1,6 @@
-import {scene,cam,PI,arc} from './engine.js'
+import {scene,cam,PI,arc,prepareModels} from './engine.js'
+import {platform} from './vine-slot.js'
+import {liftHeight} from './civic-sites.js'
 import {car,showCar} from './vehicles.js'
 import {carKit} from './car-kit.js'
 import {Boarding} from './boarding.js'
@@ -21,6 +23,7 @@ export class PlayerCar{
   this.w=world
   this.p=c.car??={...garage,cargo:[],open:false}
   initialise(this.p)
+  if(this.p.store)c.driving=false
   this.manual=0
   this.station=new Forecourt(this)
   this.fleet=new Map()
@@ -34,9 +37,13 @@ export class PlayerCar{
   this.spec=cars[id]
   let model=this.fleet.get(id)
   if(!model){
-   model=car(scene,this.spec.index,true,true)
+   const level=scene
+   model=car(level,this.spec.index,true,true)
    this.fleet.set(id,model)
-   model.userData.ready=model.userData.ready.then(()=>{model.userData.kit=carKit(model)})
+   model.userData.ready=model.userData.ready.then(()=>{
+    model.userData.kit=carKit(model,this.w.player.identity.seed,this.w.c)
+    prepareModels(level,[model])
+   })
   }
   this.model=model
   this.pushDistance=this.spec.length/2+.593
@@ -59,11 +66,12 @@ export class PlayerCar{
  paths(){
   const w=this.w
   this.near=null
-  w.paths=new Walkways(w.c.driving||this.manual?w.walls:[...w.walls,...parkedWalls(this.p)])
+  w.paths=new Walkways(w.c.driving||this.manual||this.p.store?w.walls:[...w.walls,...parkedWalls(this.p)])
  }
  spot(){
   const {c}=this.w
-  if(this.busy)return
+  if(this.busy||this.p.store)return
+  if(c.driving&&this.stopped&&platform(this.p))return {id:'tower',name:'Vine · Park asansörü'}
   if(this.manual)return {id:'releaseCar',name:'Arabayı bırak'}
   if(c.driving)return {id:'driver',name:!this.stopped?'İnmek için dur':'Arabadan in'}
   const [along,side]=relative(this.p,c.x,c.z)
@@ -75,7 +83,7 @@ export class PlayerCar{
  }
  get busy(){return !!this.boarding||this.station.active===true}
  get stopped(){return Math.hypot(this.drive.speed,this.drive.slip)<.2}
- get nearby(){return Math.hypot(this.p.x-this.w.c.x,this.p.z-this.w.c.z)<4.42}
+ get nearby(){return !this.p.store&&Math.hypot(this.p.x-this.w.c.x,this.p.z-this.w.c.z)<4.42}
  moveByHand(){
   const w=this.w,c=w.c,p=this.p
   if(this.manual){
@@ -98,6 +106,7 @@ export class PlayerCar{
  }
  tow(pump=false){
   const w=this.w,c=w.c,p=this.p,d=this.drive
+  if(p.store)return 'Önce Vine otoparkından arabanı indir.'
   if(!this.stopped||c.swim||c.riding||w.companion||w.pose||w.trial?.active)return 'Önce dur ve etkinliği tamamla.'
   this.manual=0
   Object.assign(d,{speed:0,slip:0,spin:0,steer:0,braking:false,signal:'',impact:null})
@@ -109,11 +118,11 @@ export class PlayerCar{
   w.pov=false;w.ready=false;w.yaw=-Math.PI/2;w.pace=w.jump=0
   this.paths()
   this.update(0,{},0,0)
-  return pump?'Kıyı 27’ye geldin. Y ile benzin al.':'Çekici arabanı Sahil Oto’ya getirdi. Y ile servisi aç.'
+  return pump?'Bay 27’ye geldin. Y ile benzin al.':'Çekici arabanı Apex Auto’ya getirdi. Y ile servisi aç.'
  }
  toggle(){
   const w=this.w,c=w.c,p=this.p,d=this.drive
-  if(this.boarding)return
+  if(this.boarding||p.store)return
   const start={x:c.x,z:c.z},heading=w.player.root.rotation.y
   if(c.driving){
    if(!this.stopped)return 'Önce fren yap ve dur.'
@@ -146,7 +155,7 @@ export class PlayerCar{
   return c.driving?'W / S · Gaz ve geri　 A / D · Direksiyon　 V · Kamera':'Arabanı park ettin. Bagaj için arka tampona yaklaş.'
  }
  inTraffic(x,z,r){
-  for(const v of this.w.streets.traffic){
+  for(const v of this.w.streets.moving){
    if(!v.point||abs(v.point.x-x)>5||abs(v.point.z-z)>5)continue
    const [u,h]=relative(v.point,x,z)
    if(abs(u)<v.model.userData.length/2+r&&abs(h)<v.model.userData.width/2+r)return true
@@ -180,9 +189,9 @@ export class PlayerCar{
   const [, ,bx,bz]=bikeDestination(this.w.c)
   if(abs(bx-x)<3&&abs(bz-z)<3&&closing(owner,x,z,yaw,bx,bz,.36,.36))return true
   for(const o of this.w.walkers){
-   if(!o.closed&&abs(o.x-x)<3&&abs(o.z-z)<3&&closing(owner,x,z,yaw,o.x,o.z,.23,.23))return true
+   if(!o.closed&&!o.aboard&&abs(o.x-x)<3&&abs(o.z-z)<3&&closing(owner,x,z,yaw,o.x,o.z,.23,.23))return true
   }
-  for(const traffic of this.w.streets.traffic){
+  for(const traffic of this.w.streets.moving){
    const point=traffic.point
    if(!point||abs(point.x-x)>5.5||abs(point.z-z)>5.5)continue
    const {length,width}=traffic.model.userData
@@ -227,7 +236,7 @@ export class PlayerCar{
     this.saveNeeded=true
     if(!impact&&p.fuel<=0&&!atPump(p))this.message='Benzin bitti · Y ile yol yardımı.'
     d.signalTo('');d.signalTo('hazard')
-   }else if(!impact&&fuel>5&&p.fuel<=5)this.message='Yedek yakıt · M ile Kıyı 27’yi bul.'
+   }else if(!impact&&fuel>5&&p.fuel<=5)this.message='Yedek yakıt · M ile Bay 27’yi bul.'
    const rider=this.manual?carPoint(p,-this.manual*this.pushDistance,0):p
    c.x=rider.x;c.z=rider.z
    if(this.manual){
@@ -239,7 +248,7 @@ export class PlayerCar{
    this.station.arrive(dt,keys)
   }
   this.shake=(this.shake||0)*Math.exp(-dt*7)
-  q.position.set(p.x,w.snow.depth(p.x,p.z)*.18,p.z);q.rotation.y=p.yaw
+  q.position.set(p.x,p.store?liftHeight:w.snow.depth(p.x,p.z)*.18,p.z);q.rotation.y=p.yaw
   q.rotation.x=this.shake*.22*sin(w.clock*39)
   // Let the sprung body settle on braking and during cornering. Keep
   // the wheel centres at tyre height while the chassis rolls above them.

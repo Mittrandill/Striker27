@@ -1,17 +1,24 @@
+import {fixedLamp} from './street-lights.js'
+import {bindings,volume,stack,loaf,displayCase} from './shop-bays.js'
+import {dressCounter,interiorWalls} from './shop-fittings.js'
 import {glassPane} from './surfaces.js'
+import {departures} from './gar-signage.js'
+import {newspaper} from './reading-alcove.js'
+import {shopContacts} from './counter-shadows.js'
+import {craftCounter} from './merchant-tools.js'
+import {counterNote} from './counter-note.js'
 import {annex} from './shop-rooms.js'
-import {T,PI,group,box,cyl,ell,batch,finish,flat,label,poster,canvasMat,glow,random} from './engine.js'
+import {T,PI,scene,group,box,cyl,ell,batch,finish,flat,label,poster,canvasMat,glow,random} from './engine.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
 import {awning,flowers} from './townhouse.js'
-import {localPoint,trading,opening} from './shops.js'
+import {counterWidth,localPoint,trading,opening} from './shops.js'
 import {Blossoms} from './blossoms.js'
 import {sportsCounter} from './outfitter.js'
 import {morningBread} from './bakery.js'
 import {shopWindow} from './shop-light.js'
 
 const ivory='#fae8c8',oak='#91613d',gold='#dfa45b',iron='#293335'
-const covers=['#455d50','#b3352e','#dba55e','#21426b','#ede0bc','#205b5f','#7a2820']
 function signboard(parent,shop,width,x,y,z,title=shop.sign){
  const m=canvasMat(1024,176,(g,w,h)=>{
   g.clearRect(0,0,w,h)
@@ -33,18 +40,19 @@ function signboard(parent,shop,width,x,y,z,title=shop.sign){
  poster(parent,width,.672,x,y,z+.048,m)
 }
 
-function bread(p,x,y,z,i){
- const tone=['#d58a40','#d29b59','#e3a252','#bf692d'][i%4]
- const loaf=ell(p,.164,.089,.12,x,y,z,tone,8)
- loaf.rotation.y=.1*i
- for(let k=-1;k<=1;k++)box(p,.017,.017,.12,x+k*.054,y+.076,z,'#fbe2a7').rotation.y=.26
-}
 function books(p,x,y,z,w,j){
- for(let k=0;k<Math.floor(w/.087);k++){
-  const u=x-w/2+.064+k*.087,h=.235+.119*random(k*5+j)
-  const book=box(p,.074,h,.174,u,y+h*.5,z,covers[(j*12+k)%7])
-  if(k%7===4)book.rotation.z=.091
-  if(k%2)box(p,.066,.016,.009,u,y+h*.8,z+.089,gold)
+ const q=group(p,x,y,z+.045)
+ const count=Math.ceil(w/1.396)
+ const span=w/count
+ for(let k=0;k<count;k++){
+  const centre=(k-(count-1)*.5)*span
+  const seed=127*k+j*47+35
+  if((k*2+j)%3===1){
+   const small=span-.36
+   if(j%2===1)volume(q,(j+k*2)%6,centre-span/2+.17,0,.342,.083)
+   else stack(q,centre-span/2+.17,0,5+j%3,seed+4)
+   bindings(q,centre+.174,0,small,seed)
+  }else bindings(q,centre,0,span-.019,seed)
  }
 }
 
@@ -83,7 +91,7 @@ function goods(q,id,x,y,z,width,seed){
   }
  }else if(id==='bakery'){
   if(seed!==3)morningBread(q,x,y,z,width,seed)
-  else for(let j=0;j<Math.floor(width/.365);j++)bread(q,x-width*.5+.21+.353*j,y+.102,z,seed+j)
+  else for(let j=0;j<Math.floor(width/.365);j++)loaf(q,x-width*.5+.21+.353*j,y+.091,z,.93,seed+j)
  }else if(id==='books'){
   books(q,x,y,z,width,seed)
  }else if(id==='florist'){
@@ -112,22 +120,14 @@ function display(q,s,width,x,z){
  }
 }
 function counter(q,s,career){
- const w=s.width>5?4.26:s.width-1.034
+ const w=counterWidth(s)
  const board=finish('clapboard','#f2d8b1')
  clad(q,w,.959,.674,0,.475,-2.88,board)
- box(q,w+.096,.083,.784,0,.989,-2.88,finish('walnut','#ecc598'))
+ clad(q,w+.096,.083,.784,0,.989,-2.88,finish('walnut','#f6d0aa'))
  for(const y of [.115,.898])box(q,w,.065,.054,0,y,-2.531,s.color)
+ box(q,.317,.037,.239,-w*.294,1.048,-2.853,finish('enamel','#171d1e'),.008)
  box(q,.314,.066,.237,-w*.294,1.093,-2.853,iron)
  box(q,.34,.252,.05,-w*.294,1.238,-2.83,iron).rotation.x=.34
- if(s.id==='roastery'){
-  box(q,1.18,.55,.44,.764,1.316,-2.969,s.color,.05)
-  for(const y of [1.063,1.479])box(q,1.176,.074,.346,.764,y,-2.691,finish('bronze',gold))
-  for(const x of [.444,.754,1.064]){
-   cyl(q,.069,.059,.103,x,1.407,-2.656,iron)
-   cyl(q,.058,.046,.095,x,1.148,-2.643,ivory)
-  }
-  label(q,'ESPRESSO   •   80 ₺',1.96,.38,0,.54,-2.498,s.color,ivory)
- }
  const back=s.depth-.298
  box(q,w,2.35,.267,0,1.212,-back,s.color)
  if(s.id==='sports')sportsCounter(q,s,career)
@@ -136,20 +136,14 @@ function counter(q,s,career){
   box(q,w,.051,.382,0,h,-back+.114,oak)
   goods(q,s.id,0,h+.03,-back+.154,w-.233,j+1)
  }
- for(const side of [-1,1]){
-  const x=side*w*.31
-  cyl(q,.015,.015,.839,x,3.251,-2.71,iron)
-  cyl(q,.071,.21,.173,x,2.761,-2.71,oak,12)
-  cyl(q,.192,.181,.041,x,2.667,-2.71,flat('#ffdeae',2.67),10)
- }
- if(s.id==='bakery'||s.id==='books'){
-  const sign=s.id==='books'?'GÜNÜN DERGİSİ':'GÜNLÜK AÇMA'
-  label(q,sign,2.044,.414,0,.553,-2.489,'#292e28',ivory)
- }
+ for(const side of [-1,1])cyl(q,.015,.015,.839,side*w*.31,3.251,-2.71,iron)
+ dressCounter(q,s)
 }
 
 export function storefront(t,s,i){
  const m=t.materials,w=s.width,d=s.depth,h=3.95
+ fixedLamp(scene,s.x,2.481,s.z,3.3,5.08,{angle:s.angle,width:w-.784,cone:.596})
+ fixedLamp(scene,s.x,3.22,s.z,1.19,2.18,{angle:s.angle,width:w*.77,front:true})
  const root=group(t.root,s.x,0,s.z)
  root.rotation.y=s.angle
  const wood=finish('clapboard',s.color),stone=finish('masonry','#ffe1b8')
@@ -172,8 +166,15 @@ export function storefront(t,s,i){
  const glass=glassPane({color:'#73969a',roughness:.19,metalness:.42,transparent:true,opacity:.19,depthWrite:false})
  for(const side of [-1,1]){
   const x=side*(w*.5-.083),mid=side*(halfDoor+sideSpan/2)
-  clad(shell,.168,h,d,x,h*.5,0,facade)
-  clad(shell,.257,.71,d+.017,x,.345,0,stone)
+  if(narrow)clad(shell,.168,h,d,x,h*.5,0,facade)
+  else{
+   // A recessed window pocket. The original interior line stays clear
+   // of the reading counter and of the passage past the shelves.
+   for(const end of [-1,1])clad(shell,.168,h,(d-4.742)*.5,x,h*.5,end*(d+4.742)*.25,facade)
+   clad(shell,.168,.981,4.743,x,.49,0,facade)
+   clad(shell,.168,h-2.794,4.743,x,(h+2.794)*.5,0,facade)
+  }
+  clad(shell,.257,.71,d+.017,x,.345,0,narrow?stone:finish('marble','#dbc5ad'))
   wall(x,-d*.5,.168,d)
   for(const u of [side*halfDoor,x]){
    clad(root,.198,3.39,.301,u,1.69,0,wood,true)
@@ -192,18 +193,15 @@ export function storefront(t,s,i){
    flowers(detail,mid,.452,.201,sideSpan-.335,i)
    const bay=group(root,x+side*.121,0,-d*.5)
    bay.rotation.y=side*PI/2
-   clad(bay,d-.861,1.967,.095,0,1.899,0,wood)
-   for(let j=-1;j<=1;j++){
-    box(bay,1.425,1.632,.064,j*1.535,1.911,.067,m.pane)
-    for(const y of [1.397,2.225])box(bay,1.487,.045,.055,j*1.535,y,.114,ivory)
-   }
+   displayCase(bay,s,side)
    signboard(bay,s,4.14,0,3.325,.133)
    batch(bay)
   }
  }
  wall(0,-2.898,narrow?w:4.32,.768,false)
+ let fire
  if(!narrow){
-  annex(detail,s,wall)
+  fire=annex(detail,s,wall)
   wall(0,-5.3,4.29,.65,false)
   wall(0,-3.649,.46,.43,false)
  }
@@ -220,7 +218,7 @@ export function storefront(t,s,i){
  label(hatch,opening(s),1.753,.397,0,1.802,.079,iron,ivory)
  batch(hatch)
  const [x,z]=localPoint(s,0,-3.649)
- t.world.npc(x,z,(i+1)%6,s.angle,false,['chef','jacket','rose','track','chef','jacket'][i])
+ t.world.npc(x,z,(i+1)%6,s.angle,s.id)
  const seller=t.world.walkers.at(-1)
  const showcase=s.id==='pottery'?null:shopWindow(t.world,root,s,seller,halfDoor)
  t.world.hotSpot(...localPoint(s,0,-2.221),s.id,s.prompt,1.572)
@@ -231,18 +229,35 @@ export function storefront(t,s,i){
   t.world.hot.at(-1).merchant=s
   t.world.hot.at(-1).open=()=>trading(s,t.world.c.date)
  }
- const light=glow(root,0,2.589,-1.41,2.692,1.238,'#ffb459',.35)
+ const room=group(root)
+ room.userData.near=17
+ shopContacts(room,s)
+ interiorWalls(room,s)
+ craftCounter(room,s)
+ const timetable=s.id==='roastery'?departures(room,t,s.width*.5-.215,1.624,-2.467,.711):null
+ const read=s.id==='books'?newspaper(room):null
+ const note=counterNote(room,s,seller)
+ flattenShell(room);batch(room)
+ const halo=glow(root,0,2.589,-1.41,2.692,1.238,'#ffb459',.35)
  flattenShell(shell);batch(shell)
+ if(s.id==='books')flattenShell(detail)
  batch(detail);batch(root)
  t.blocks.push({q:root,x:s.x,z:s.z,range:70})
  let wasOpen
  return (date,light,clock)=>{
   showcase?.show(clock,light)
+  if(fire)fire.value=clock
+  if(room.visible){
+   note(t.world.c)
+   read?.(t.world.c)
+   timetable?.(date)
+  }
   const open=trading(s,date)
   if(wasOpen===open)return
   wasOpen=open
-  seller.closed=hatch.visible=!open
-  light.visible=open
+  hatch.visible=!open
+  if(!seller.agenda)seller.closed=!open
+  halo.visible=open
   spot.name=open?s.prompt:s.name+' kapalı · '+opening(s)
  }
 }

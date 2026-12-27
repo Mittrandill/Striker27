@@ -64,6 +64,7 @@ export function photoFrame(w){
  const mat=canvasMat(1024,862,()=>{})
  const tex=mat.map,g=tex.image.getContext('2d')
  poster(q,width,height,0,0,.069,mat)
+ if(!home&&w.town?.courtPrint)poster(w.town.courtPrint,1.319,1.109,0,0,0,mat)
  let current=-1
  function change(){
   const card=home&&framed(w.c)
@@ -83,12 +84,12 @@ export function photoFrame(w){
    tex.needsUpdate=true
    return
   }
-  text(vermillion,'700 24px Arial',53,home?'B E B E K    /    2 7':'L İ M O N    K İ T A B E V İ')
+  text(vermillion,'700 24px Arial',53,home?'A S T E R    /    2 7':'O R B I T    B O O K S')
   text(teal,'bold 67px Georgia',131,home?(print?.name||'Sahilden'):'Kıyı Kartpostalları')
   g.strokeStyle=teal;g.lineWidth=3;g.strokeRect(42,163,940,592)
   seascape(g,48,169,928,580)
   const by=home?print?(1+Math.floor(print.date/1440))+'. gün   •   '+time(print.date):'Bir yaz sabahı':
-    print?print.name+'   /   Defne & '+w.c.name:'Mahalleden üç kare    •    Defne'
+    print?print.name+'   /   Sofia & '+w.c.name:'Mahalleden üç kare    •    Sofia'
   text(teal,'italic 38px Georgia',821,by)
   tex.needsUpdate=true
   if(!photoData(print?.src))return

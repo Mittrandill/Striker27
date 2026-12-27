@@ -4,8 +4,8 @@ import {garage,carPoint} from '../src/driving.js'
 export async function drive(page,pic){
  const c=Object.assign(createCareer(),{x:.38,z:-3.6,place:'street',yaw:0,bag:['ball'],climate:{season:1,sky:0,time:1}})
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },c)
  await page.reload()
  await page.locator('[data-act="resume"]').click()
@@ -13,8 +13,20 @@ export async function drive(page,pic){
  await page.waitForLoadState('networkidle')
  await page.evaluate(async()=>{
   const {world:w,c,setHUD,interaction,draw,cam,action}=window.inspectTown()
-  await w.auto.model.userData.ready
+  const fleet=[w.auto.model,...w.streets.parked,...w.streets.traffic.map(v=>v.model)]
+  await Promise.all(fleet.map(car=>car.userData.ready))
   const check=(ok,name)=>{if(!ok)throw Error(name+' at '+c.x+','+c.z+' · '+w.spot()?.id)}
+  // Include the owner kit, individual coats and all late driver heads.
+  for(const car of fleet){
+   let count=0
+   car.traverse(o=>{
+    const m=o.material
+    if(!m?.isMeshStandardMaterial&&!m?.isMeshLambertMaterial)return
+    check(m.customProgramCacheKey().endsWith('-evening'),car.name+' lighting '+m.name)
+    count++
+   })
+   check(count>4,'no lit parts in '+car.name)
+  }
   const use=id=>{check(w.spot()?.id===id,id);interaction()}
   use('cafe');action('buy:7')
   check(c.hand==null&&c.cash===7300&&w.pastime?.type==='coffee','order placed, not yet delivered')
@@ -48,7 +60,7 @@ export async function drive(page,pic){
   use('trunk');frame(36)
   action('cargo');action('cargo:store');action('cargo:pack:0');action('close')
   check(c.car.cargo.length===2&&c.hand==null&&!c.bag.length,'load')
-  const saved=JSON.parse(localStorage.getItem('s27.career'))
+  const saved=JSON.parse(localStorage.getItem('s27.epic.career'))
   check(saved.car.open&&saved.car.cargo[0].sips===1&&saved.car.cargo[1].goods==='ball','saved cargo')
   frame()
   cam.position.set(x+1,1.6,z-1.97);cam.lookAt(x-1.3,.98,z+.17);draw()
@@ -128,7 +140,7 @@ export async function drive(page,pic){
   updateLife(.48)
   check(w.grasp.drop.landed&&!w.grasp.current.o.visible,'cup fell inside bin')
   updateLife(.08);frame()
-  const save=JSON.parse(localStorage.getItem('s27.career'))
+  const save=JSON.parse(localStorage.getItem('s27.epic.career'))
   check(c.hand===null&&!c.cups.length&&!save.car.cargo.length&&save.car.x===p.x&&save.hand===null,'save')
  })
  console.log('Coffee, tables, cargo, car controls, wipers, cornering, brake, reverse, parking and disposal passed')
@@ -171,7 +183,7 @@ export async function drive(page,pic){
   check(hood.rotation.z===0&&mirror.visible,'intact body')
   for(let i=0;i<160&&p.health.front===100;i++)frame(1,{KeyW:true})
   check(p.health.front<90&&p.health.engine>35&&p.health.leftMirror===100&&p.x>143&&p.x<156,'pole damage without total loss')
-  check(JSON.parse(localStorage.getItem('s27.career')).car.health.engine>35,'driveable after pole strike')
+  check(JSON.parse(localStorage.getItem('s27.epic.career')).car.health.engine>35,'driveable after pole strike')
   const initial=hood.rotation.z
   frame(3)
   check(hood.rotation.z>initial&&mirror.parent!==null,'hood impact animation')
@@ -182,7 +194,7 @@ export async function drive(page,pic){
   w.wall(155.9,9,.25,8)
   for(let i=0;i<30&&p.health.engine>0;i++)frame(1,{KeyW:true})
   check(p.health.front===0&&p.health.engine===0,'severe barrier impact')
-  check(JSON.parse(localStorage.getItem('s27.career')).car.health.engine===0,'silent crash saved')
+  check(JSON.parse(localStorage.getItem('s27.epic.career')).car.health.engine===0,'silent crash saved')
   frame(3)
   check(mirror.parent!==local&&mirror.position.y>.2,'mirror separation')
   frame(62)
@@ -227,7 +239,7 @@ export async function drive(page,pic){
   const {w,c,check,go,frame,draw,cam,use,action}=window.carTest
   c.next=c.date+4
   use('mechanic')
-  check(document.querySelector('#overlay').textContent.includes('Cem Usta'),'mechanic dialogue')
+  check(document.querySelector('#overlay').textContent.includes('Bruno Usta'),'mechanic dialogue')
   check(document.querySelector('[data-act="maintenance:front"]').textContent.includes('4 dk'),'repair time capped at kickoff')
   action('maintenance:front');action('close');frame(6)
   check(c.date===c.next,'repair reached kickoff')
@@ -290,7 +302,7 @@ export async function drive(page,pic){
  await act('tip:50')
  await page.evaluate(next=>{
   const {w,c,check,frame}=window.carTest
-  const saved=JSON.parse(localStorage.getItem('s27.career'))
+  const saved=JSON.parse(localStorage.getItem('s27.epic.career'))
   check(saved.car.fuel===5&&saved.car.health.engine>99.9,'saved refuel and repair')
   check(saved.date===saved.next&&c.date===c.next,'workshop and pump preserve kickoff')
   check(saved.cash===window.tipMoney-50,'optional tip')

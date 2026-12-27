@@ -5,7 +5,7 @@ import {merchants,trading,opening} from './shops.js'
 import {crafts,bagSize} from './blue-hour.js'
 
 export const studio=merchants.find(m=>m.id==='pottery')
-export const wheelStop=['kiln','Toprak Atölye · Fener çarkı',studio.x+.706,studio.z-1.471]
+export const wheelStop=['kiln','Terra Studio · Fener çarkı',studio.x+.706,studio.z-1.471]
 export const workMinutes=25
 export const firingTime=45
 export const glazes=[
@@ -16,7 +16,7 @@ export const glazes=[
  {name:'Gece',hex:'#283442',detail:'#e8b469',clay:'#a46646'}
 ]
 export const motifs=['Badem','Pupa','Lomboz']
-const words=['Ay izi','Gün doğumu','Yakamoz','Poyraz','Demir yeri','Yaz gecesi','Sırdaş','Lodos']
+const words=['Ay izi','Gün doğumu','Yakamoz','Breeze','Demir yeri','Yaz gecesi','Sırdaş','Lodos']
 export const lampName=c=>words[crafts(c).serial%words.length]
 export const cleanName=text=>Array.from(String(text||'').replace(/[^\p{L}\p{M}\p{N} .,'’!?-]/gu,'').trim().replace(/\s+/gu,' ')).slice(0,23).join('')
 export const workFee=c=>crafts(c).serial?65:0
@@ -25,7 +25,7 @@ export const lampById=(c,id)=>crafts(c).lamps.find(o=>o.id===+id)
 export const atHomeLamp=c=>lampById(c,crafts(c).home)
 
 export function benchIssue(c,mode='form'){
- if(!trading(studio,c.date))return 'Toprak Atölye kapalı · '+opening(studio)
+ if(!trading(studio,c.date))return 'Terra Studio kapalı · '+opening(studio)
  if(c.riding||c.driving||c.swim||c.outing)return 'Tezgâha yalnız ve yaya gel.'
  if(c.hand!=null)return 'Çark için önce elindekini bırak.'
  const s=crafts(c)
@@ -36,7 +36,7 @@ export function benchIssue(c,mode='form'){
  }else{
   if(s.studio)return 'Önce fırındaki fenerini al.'
   if(!bagSize(c))return 'Deniz kanosuyla en az bir parça cam getir.'
-  if(c.cash<workFee(c))return 'Malzeme için ₺'+workFee(c)+' gerekiyor.'
+  if(c.cash<workFee(c))return 'Malzeme için €'+workFee(c)+' gerekiyor.'
  }
  const minutes=mode==='wait'?kilnLeft(c):workMinutes
  if(before(c)<minutes)return 'Maç saatine yetişmiyor.'
@@ -172,7 +172,7 @@ export function collect(c){
   update(c,{mood:4});gain(c,8)
   c.dates.ceramic=day(c)
  }
- jot(c,'home',piece.name,'Toprak Atölye · '+motifs[piece.motif]+' fener')
+ jot(c,'home',piece.name,'Terra Studio · '+motifs[piece.motif]+' fener')
  record(c,'Fenerin hazır · '+piece.name)
  return piece
 }

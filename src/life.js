@@ -4,35 +4,54 @@ import {T,group,box,ell,cyl,beam,blob,batch,finish,PI,hypot,cos,sin,random,min,m
 
 import {catAt} from './cat-view.js'
 function dove(t,j){
- const p=group(t.root),tone=['#857977','#565c60','#ede6d8','#6a7686'][j%4]
+ const p=group(t.root),tone=['#857977','#656b70','#ede6d8','#6a7686'][j%4]
+ const neck=j%4===2?'#e7ddca':j%2?'#314846':'#35434a'
  p.userData.moving=true
  ell(p,.081,.081,.148,0,.111,0,tone,7)
- ell(p,.051,.066,.063,0,.192,.102,'#474e51',7)
+ ell(p,.051,.066,.063,0,.192,.102,neck,8)
+ ell(p,.063,.058,.061,0,.153,.086,neck,8)
+ for(const s of [-1,1]){
+  ell(p,.008,.009,.008,s*.047,.212,.124,'#dc9234',6)
+  ell(p,.006,.006,.006,s*.05,.212,.126,'#181c1e',6)
+  beam(p,[s*.032,.015,.037],[s*.034,.077,.009],.007,'#b95649',5)
+  beam(p,[s*.022,.011,.011],[s*.047,.011,.068],.007,'#b95649',5)
+ }
  ell(p,.021,.013,.034,0,.196,.161,'#e6a157',6)
  box(p,.09,.021,.142,0,.111,-.139,tone).rotation.x=-.24
  const wings=[-1,1].map(s=>{
   const w=group(p,s*.044,.133,-.043)
   ell(w,.133,.018,.079,.115*s,0,0,tone,6)
   ell(w,.103,.016,.051,.268*s,0,-.043,'#404b50',6)
+  for(let i=0;i<3;i++){
+   const feather=ell(w,.088,.01,.018,(.307-i*.013)*s,0,-.062-i*.024,'#323e48',6)
+   feather.rotation.y=-s*(.13+i*.17)
+  }
   return w
  })
  batch(p,true)
  const a=j*2.398,hx=4.45*cos(a),hz=-20.6+4.45*sin(a)
- let air=0
+ p.position.set(hx,.003,hz)
+ let air=0,escape=a
  return (clock,dt,c)=>{
   const x=hx+.446*sin(clock*.51+a),z=hz+.502*cos(clock*.74+j*13)
-  if(hypot(c.x-x,c.z-z)<1.8)air=1
-  else air=max(0,air-dt*.38)
+  // Peel off to the side of an approaching walker. A straight radial
+  // take-off from the rim would send a bird right through the camera.
+  if(hypot(c.x-x,c.z-z)<1.8){
+   if(air<.05){
+    const side=(z-c.z)*cos(a)-(x-c.x)*sin(a)>0?1:-1
+    escape=a+side*(.96+.63*random(j+40))
+   }
+   air=1
+  }else air=max(0,air-dt*.38)
   const lift=min(1,air*3)
-  p.position.x+=(x+cos(a)*4*lift-p.position.x)*min(1,dt*3.2)
-  p.position.z+=(z+sin(a)*4*lift-p.position.z)*min(1,dt*3.2)
+  p.position.x+=(x+cos(escape)*4*lift-p.position.x)*min(1,dt*3.2)
+  p.position.z+=(z+sin(escape)*4*lift-p.position.z)*min(1,dt*3.2)
   p.position.y+=(lift*2.226-p.position.y)*min(1,dt*4.2)
   p.rotation.y=air>0?Math.atan2(hx-p.position.x,hz-p.position.z)+(air>.713?PI:0):a+.52*sin(clock*.7)
   p.rotation.x=air>0?-.097:.46*max(0,sin(clock*3+j))
   for(let i=0;i<2;i++)wings[i].rotation.z=(i?1:-1)*(air>0?.92*sin(clock*22+j):0)
   for(const w of wings)w.scale.x=air>0?1:.117
   p.visible=hypot(c.x-x,c.z-z)<25
-  if(clock===0)p.position.set(x,0,z)
  }
 }
 // The coordinates mark walkable bends. The third value is a pause for browsing or a conversation.
@@ -56,7 +75,7 @@ const daily=[
 ]
 export function residents(t){
  const people=daily.map((path,i)=>{
-  const [x,z]=path[0],q=t.world.npc(x,z,(i*5+1)%6,0,false,i===4?'trainer':i===7?'track':null),o=t.world.walkers.at(-1)
+  const [x,z]=path[0],q=t.world.npc(x,z,(i*5+1)%6,0,'route'+i),o=t.world.walkers.at(-1)
   o.warmup=i===4
   q.root.scale.multiplyScalar(.9+.145*random(i+61))
   if(!q.actor&&i%3!==0){
@@ -65,7 +84,7 @@ export function residents(t){
    ell(hat,i%2?.166:.094,.011,.144,0,-.035,i%2?0:.054,color)
    batch(hat)
   }
-  return {q,o,path,j:1,rest:i*.28,rate:i===4?3.76:i===7?3.09:.89+.36*random(i)}
+  return o.route={q,o,path,j:1,rest:i*.28,rate:i===4?3.76:i===7?3.09:.89+.36*random(i)}
  })
  const cat=catAt(t.world,t.root),doves=Array.from({length:9},(_,i)=>dove(t,i))
  return (dt,time,c)=>{
@@ -73,9 +92,10 @@ export function residents(t){
   for(const bird of doves)bird(time,dt,c)
   for(const [i,v] of people.entries()){
    const {o}=v
+   if(o.aboard||o.commuting)continue
    const hour=c.date/60%24
-   o.closed=(hour<6||hour>=22)&&i!==2&&i!==5
-   if(o.closed)continue
+   if(!o.agenda)o.closed=(hour<6||hour>=22)&&i!==2&&i!==5
+   if(o.closed||o.chatting||o.resting)continue
    if(o.jump>0)o.jump=max(0,o.jump-dt)
    const depth=t.world.snow?.depth(o.x,o.z)||0
    if(followPath(t.world,v,dt,v.rate*(1-1.68*depth))&&o.warmup&&v.rest>jumpDuration)o.jump=jumpDuration

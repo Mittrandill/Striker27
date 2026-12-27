@@ -9,8 +9,8 @@ export async function checkTown(page,pic){
  const tour=process.argv.includes('--tour')
  // Supply the test runner with the game's normal input/update functions in an isolated build.
  const {outputFiles}=await build({
-  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {countryPoints} from "./country-path.js"\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,advance:sim.advance,destinations:addresses(c),district,countryPoints,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw,key,modal,workout,updateLife,field,match,ceremony,sequence})',resolveDir:process.cwd()+'/src'},
-  bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary','.mp3':'dataurl'},minify:true,
+  stdin:{contents:readFileSync('src/main.js','utf8')+'\nimport {countryPoints} from "./country-path.js"\nimport {district} from "./lots.js"\nimport {FrameBudget} from "./frame-budget.js"\nimport {person} from "./people.js"\nimport {commit as commitDive,advanceSave} from "./keeper.js"\nconst normal=FrameBudget.prototype.sample;window.inspectTown=()=>({T,opts,training,dismiss,commitDive,advanceSave,cameraMode,photoData,keepShot,person,scale:s=>FrameBudget.prototype.sample=s===1?normal:()=>s,world,c,keys,advance:sim.advance,destinations:addresses(c),district,countryPoints,cam,visits,interaction,setHUD,action,consume,renderer,scene,draw,key,modal,workout,updateLife,field,match,ceremony,sequence})',resolveDir:process.cwd()+'/src'},
+  bundle:true,write:false,format:'iife',loader:{'.hdr':'binary','.glb':'binary','.gz':'binary','.mp3':'dataurl'},minify:true,
   plugins:[{name:'http-textures',setup(b){
    b.onLoad({filter:/\.jpg$/},({path})=>({contents:JSON.stringify('maps/'+path.replaceAll('\\','/').split('/maps/').pop()),loader:'json'}))
   }}]
@@ -19,6 +19,26 @@ export async function checkTown(page,pic){
  trace('Browser')
  await page.goto('http://127.0.0.1:5277/')
  trace('Menu')
+ if(process.argv.includes('--arena-light')){
+  const {arenaReview}=await import('./arena-light.mjs')
+  return arenaReview(page)
+ }
+ if(process.argv.includes('--lighting')){
+  const {reviewLighting}=await import('./lighting.mjs')
+  return reviewLighting(page)
+ }
+ if(process.argv.includes('--story')){
+  const {storyTest}=await import('./story-browser.mjs')
+  return storyTest(page,pic)
+ }
+ if(process.argv.includes('--residents')){
+  const {checkResidents}=await import('./residents-browser.mjs')
+  return checkResidents(page,pic)
+ }
+ if(process.argv.includes('--faces')){
+  const {faces}=await import('./faces-browser.mjs')
+  return faces(page)
+ }
  if(process.argv.includes('--farm')){
   if(process.argv.includes('--timing')){
    const {farmTiming}=await import('./farm-timing.mjs')
@@ -35,6 +55,26 @@ export async function checkTown(page,pic){
   const {blue}=await import('./blue-browser.mjs')
   return blue(page,pic)
  }
+ if(process.argv.includes('--daylife')){
+  const {daylife}=await import('./daylife-browser.mjs')
+  return daylife(page,pic)
+ }
+ if(process.argv.includes('--doors')){
+  const {frontDoor}=await import('./front-door-browser.mjs')
+  return frontDoor(page,pic)
+ }
+ if(process.argv.includes('--tower')){
+  const {checkTower}=await import('./city-lift-browser.mjs')
+  return checkTower(page,pic)
+ }
+ if(process.argv.includes('--cycle')){
+  const {seasonCycle}=await import('./day-cycle-browser.mjs')
+  return seasonCycle(page,pic)
+ }
+ if(process.argv.includes('--ferry')){
+  const {ferry}=await import('./ferry-browser.mjs')
+  return ferry(page,pic)
+ }
  if(process.argv.includes('--shore')){
   const {shore}=await import('./shore-browser.mjs')
   return shore(page,pic)
@@ -42,6 +82,10 @@ export async function checkTown(page,pic){
  if(process.argv.includes('--yamac')){
   const {yamac}=await import('./yamac-browser.mjs')
   return yamac(page,pic)
+ }
+ if(process.argv.includes('--waterfront-walk')){
+  const {waterfrontWalk}=await import('./waterfront-walk.mjs')
+  return waterfrontWalk(page,pic)
  }
  if(process.argv.includes('--visual')){
   const {review}=await import('./field-review.mjs')
@@ -74,8 +118,8 @@ export async function checkTown(page,pic){
   const rain=process.argv.includes('--rain')
   await page.setViewportSize(timing?{width:1920,height:1080}:{width:800,height:500})
   await page.evaluate(({c,high})=>{
-    localStorage.setItem('s27.options',JSON.stringify({quality:high?1:0,sound:false,adaptive:false}))
-    localStorage.setItem('s27.career',JSON.stringify(c))
+    localStorage.setItem('s27.epic.options',JSON.stringify({quality:high?1:0,sound:false,adaptive:false}))
+    localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },{high,c:{...makePlayer(),...(winter?{climate:{season:3,sky:6,time:1}}:rain?{climate:{season:1,sky:3,time:1}}:{}),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1}})
   await page.reload()
   trace('Save loaded')
@@ -211,8 +255,8 @@ export async function checkTown(page,pic){
   const motion=process.argv.includes('--motion')
   if(motion)await page.setViewportSize({width:768,height:432})
   await page.evaluate(c=>{
-    localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-    localStorage.setItem('s27.career',JSON.stringify(c))
+    localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+    localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },{...makePlayer(),x:9.41,z:4.28,yaw:-.27,place:'street',townVersion:1})
   await page.reload()
   trace('Save loaded')
@@ -406,8 +450,8 @@ export async function checkTown(page,pic){
   return
  }
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:0,sound:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },{...makePlayer(),x:-11.65,z:-1.52,place:'street',positions:{5:[-16.2,-3.5,0]}})
  await page.reload()
  await page.locator('[data-act="resume"]').click()
@@ -490,7 +534,7 @@ export async function checkTown(page,pic){
    }
   }
   // Follow the same direction hints with the normal walking update, without setting the player position.
-  for(const id of ['club','slalom','rondo','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','kiremit','juice','store','park','books','cafe','stadium','home']){
+  for(const id of ['club','slalom','rondo','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','dutlu','kiremit','juice','store','park','books','cafe','stadium','home']){
    const [,,x,z]=destinations.find(a=>a[0]===id)
    for(let j=0;j<1400&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
     if(w.spot()?.id==='reader'&&x< -64)interaction()
@@ -546,6 +590,14 @@ export async function checkTown(page,pic){
   assert(c.mood===mood+6&&!w.pose&&c.tabby.visits===1,'one daily reward')
   assert(move(-11.65,-34.52)==='bike','training')
   assert(move(14,-35)==='store','furniture shop')
+  for(const [id,x,z,angle] of [['bed',18,-36.92,0],['sofa',12,-35.86,-1.57],['tv',10,-38.2,0],['book',14,-39.07,0],['light',19.75,-34.9,3.14]]){
+   w.yaw=angle
+   assert(w.can(x,z)&&move(x,z)==='store'&&w.spot().product===id,'Display at '+id)
+   interaction()
+   const panel=document.querySelector('#overlay [data-act^="furn:"]')
+   assert(panel?.dataset.act==='furn:'+id,'Catalogue opens on '+id)
+   window.inspectTown().dismiss()
+  }
   assert(move(28,-3.34)==='stadium','stadium')
   const walker=w.walkers.find(o=>o.i===0&&o.friend)
   assert(!!walker,'friend')
@@ -583,6 +635,36 @@ export async function checkTown(page,pic){
   assert(Math.abs(w.town.swing.rotation.x)>.001,'swing motion')
   updateLife(3.7)
   assert(!w.onSwing&&c.date===before+35,'garden rest completed')
+  for(const z of [-14.13,-15.55]){
+   assert(w.can(77.08,z)&&move(77.08,z)==='parkseat','Stool by the market window')
+   interaction()
+   assert(w.pose==='sit'&&Math.abs(c.x-76.406)<.001,'Sit at Nadia’s table')
+   updateLife(4.01)
+   assert(!w.pose&&w.can(c.x,c.z)&&c.date===545,'Market rest and free path back')
+  }
+  const deck=w.hot.filter(spot=>spot.lounge&&spot.restPlace==='Cedar')
+  assert(deck.length===12,'Two chairs at each of the six pools')
+  for(const seat of deck){
+   const {x,z,lounge:{angle}}=seat
+   const near=z+1.104*Math.sign(angle)
+   assert(move(x,near)==='parkseat'&&w.spot()===seat,'Pool lounger prompt '+[x,near])
+   interaction()
+   updateLife(1.23)
+   assert(w.lounge&&w.pose==='sit'&&w.can(c.x,c.z),'Rest above the deck')
+   updateLife(2.62)
+   assert(!w.pose&&!w.lounge&&w.can(c.x,c.z)&&c.date===545&&Math.hypot(c.x-x,c.z-near)<.01,'Back on the deck')
+  }
+  const seats=w.hot.filter(spot=>spot.lounge&&spot.restPlace==='Plaj')
+  assert(seats.length===8,'Both seats under the four parasols')
+  for(const seat of seats){
+   const {x,z}=seat
+   assert(move(x,z+1.517)==='parkseat'&&w.spot()===seat,'Beach lounger prompt')
+   interaction()
+   updateLife(1.2)
+   assert(w.pose==='sit'&&w.lounge&&w.player.root.visible&&w.can(c.x,c.z),'Recline on the canvas')
+   updateLife(2.62)
+   assert(!w.pose&&!w.lounge&&w.can(c.x,c.z)&&Math.hypot(c.x-x,c.z-z-1.517)<.01&&c.date===545,'Back on the sand')
+  }
   return result
  })
  console.log(JSON.stringify(results).slice(0,900))
@@ -593,13 +675,14 @@ export async function checkTown(page,pic){
  await page.keyboard.press('h')
  await page.selectOption('#season','3')
  await page.selectOption('#sky','6')
- await page.selectOption('#lighting','3')
+ assert.equal(await page.locator('#lighting').count(),0)
+ assert.equal(await page.locator('#outlook .dayArc time').count(),2)
  await page.locator('[data-act="forecast"]').click()
- assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')).climate),{season:3,sky:6,time:3})
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')).climate),{season:3,sky:6})
  assert.ok((await page.locator('#conditions').textContent()).includes('Tipi'))
  await page.keyboard.press('m');await pic('town-map',100)
  await page.locator('[data-act="target:square"]').first().click()
- assert.ok((await page.locator('.mission').textContent()).includes('Çınar Meydanı'))
+ assert.ok((await page.locator('.mission').textContent()).includes('Atlas Meydanı'))
  assert.deepEqual(results.errors,[])
  console.log('Town walkthrough passed')
 }

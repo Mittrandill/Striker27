@@ -2,7 +2,7 @@ import {btn,icon} from './ui.js'
 import {farmHint} from './farm-book.js'
 import {clubs,contacts,time,cash,clamp} from './data.js'
 import {before,day,duration,opponent,away} from './career.js'
-import {blocks,venues,lastStart,nextSession,nextBlock,sessions,status} from './training.js'
+import {blocks,venues,lastStart,joinUntil,nextSession,nextBlock,sessions,status} from './training.js'
 import {week,notesFor} from './diary.js'
 import {shiftSize,cupTime} from './barista.js'
 import {photoData,printAt} from './postcards.js'
@@ -26,23 +26,23 @@ const hot=(c,s)=>s&&c.date<=lastStart(c,s)&&lastStart(c,s)-c.date<=90
 export function dailyHint(c){
  const s=nextSession(c),meal=packedMeal(c)
  if(c.outing)return contacts[c.outing.i][0]+' ile planın var. Yolu görmek için defteri kapat.'
- if(before(c)<90)return away(c)?clubs[opponent(c)][0]+' deplasmanı için kulüp otoparkındaki takım otobüsüne bin.':'Boğaz Arena’da '+clubs[opponent(c)][0]+' maçı var. Oyuncu girişine geçme zamanı.'
- if(hot(c,s))return venues[s.venue]+' için yola çık. '+blocks[nextBlock(c,s)].name+' en geç '+time(lastStart(c,s))+' saatinde başlamalı.'
- if(s&&c.date>lastStart(c,s))return 'Bugünkü idmanın kalan hareketlerine süre yetmiyor. Programı ajandadan kontrol et.'
- if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Çınar Meydanı’nda çeşme var.')
- if(c.mavi?.studio&&studioAt(c)<=c.date)return 'Toprak Atölye’de fenerin soğudu. 20.00’den önce teslim alabilirsin.'
+ if(before(c)<90)return away(c)?clubs[opponent(c)][0]+' deplasmanı için kulüp otoparkındaki takım otobüsüne bin.':'Azure Arena’da '+clubs[opponent(c)][0]+' maçı var. Oyuncu girişine geçme zamanı.'
+ if(hot(c,s))return venues[s.venue]+' için yola çık. '+blocks[nextBlock(c,s)].name+' için önerilen saat '+time(lastStart(c,s))+'.'
+ if(s&&c.date>lastStart(c,s))return 'Takım sahada. Saat '+time(joinUntil(c,s))+' olmadan idmana katılabilirsin.'
+ if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Atlas Meydanı’nda çeşme var.')
+ if(c.mavi?.studio&&studioAt(c)<=c.date)return 'Terra Studio’da fenerin soğudu. 20.00’den önce teslim alabilirsin.'
  if(unreadCards(c))return 'Evine kart geldi. Girişteki ipe asılı, kırmızı işaretli. T ile alıp E ile çevirebilirsin.'
  if(newReplies(c))return 'Mavi Saat’ten haber var. Arkadaşlarının bıraktığı notlara “Verdiğim sözler”den bakabilirsin.'
  const farm=farmHint(c)
  if(farm)return farm
  if(meal)return bagName(meal)+' hazır. Rıhtımdaki masada bir arkadaşınla paylaşabilirsin.'
- if(c.tabby&&homeReady(c)&&!c.tabby.visiting)return 'Tarçın artık seni tanıyor. Akşamları uğraması için evine bir minder koyabilirsin.'
+ if(c.tabby&&homeReady(c)&&!c.tabby.visiting)return 'Mochi artık seni tanıyor. Akşamları uğraması için evine bir minder koyabilirsin.'
  if(plantState(c)==='ready'&&count(c,'herb')<bagLimit)return 'Fesleğen büyümüş. Pencere önünden bir tutam toplayıp yemeğe katabilirsin.'
  if(count(c,'fish'))return 'Bugünkü menüde '+fishName[c.shore.fish[0].kind].toLocaleLowerCase('tr-TR')+' var. '+
-  (count(c,'lemon')?'Limon hazır. Ocağın başına geçebilirsin.':'Dalından’a uğrayıp bir limon al.')
+  (count(c,'lemon')?'Limon hazır. Ocağın başına geçebilirsin.':'Verde’ye uğrayıp bir limon al.')
  if(!missing(c,recipes[0]).length)return 'Evde menemenlik malzeme var. İki kişilik yapıp rıhtıma bir arkadaşını çağırabilirsin.'
- if(c.shore.best.some(n=>n))return 'Buzluk boşalmış. Oltanı alıp Saffet Reis’e uğramaya ne dersin?'
- return 'Menemen için '+(count(c,'eggs')?'domates ve biber':count(c,'veg')?'yumurta':'yumurta, domates ve biber')+' lazım. Dalından’ı haritada işaretleyebilirsin.'
+ if(c.shore.best.some(n=>n))return 'Buzluk boşalmış. Oltanı alıp Carlo Marino’ya uğramaya ne dersin?'
+ return 'Menemen için '+(count(c,'eggs')?'domates ve biber':count(c,'veg')?'yumurta':'yumurta, domates ve biber')+' lazım. Verde’yi haritada işaretleyebilirsin.'
 }
 
 export function dayButtons(active='journal'){
@@ -64,34 +64,34 @@ export function dailyAgenda(c){
   const title=venues[s.venue]
   const id=nextBlock(c,s),start=lastStart(c,s)
   const date=sameDay(c,s.open)?time(s.open):dateLabel(c,Math.floor(s.open/1440))
-  const sub=done?tag:blocks[id].name+' · '+(c.date>start?'Süre yetmiyor':'Son başlangıç '+time(start))
+  const sub=done?tag:blocks[id].name+' · '+(c.date>start?'Katılım '+time(joinUntil(c,s))+' öncesi':'Önerilen başlangıç '+time(start))
   const marker=done?date:date+'<br><i>'+time(sameDay(c,s.open)?s.close:s.open)+'</i>'
   notes.push([s.open,item(done?'trainingPlan':'routeTraining:'+id,marker,title,sub,done&&state==='complete'?'checked':state==='missed'||hot(c,s)?'hot':'')])
  }
  const match=clubs[opponent(c)][0]
  notes.push([c.next,item('coast:way:'+(away(c)?'teamBus':'stadium'),sameDay(c,c.next)?time(c.next):dateLabel(c,Math.floor(c.next/1440)),
-  (away(c)?'Deplasman · ':'Boğaz Arena · ')+match,'Maç '+time(c.next)+' · '+(away(c)?'Kulüp otoparkı · Takım otobüsü':before(c)?duration(before(c))+' kaldı':'Oyuncu girişine git'),before(c)<90?'hot':'')])
+  (away(c)?'Deplasman · ':'Azure Arena · ')+match,'Maç '+time(c.next)+' · '+(away(c)?'Kulüp otoparkı · Takım otobüsü':before(c)?duration(before(c))+' kaldı':'Oyuncu girişine git'),before(c)<90?'hot':'')])
  const close=nowAt(c)+1260,shift=c.kahve?.shift?.day===n?c.kahve.shift:null
  const count=shift?.served||0
  const done=count===shiftSize,closed=c.date+cupTime>close
  const info=done?'Tamamlandı · '+cash(shift.earned):closed?'Vardiya kapandı · Yarın 07:00':
   'Son sipariş '+time(close-cupTime)+(count?' · '+cash(shift.earned):' · İsteğe bağlı')
- notes.push([nowAt(c)+420,item('coast:way:cafe','07:00<br><i>21:00</i>','Kıyı Kahve · '+count+' / '+shiftSize,info,done?'checked':'')])
+ notes.push([nowAt(c)+420,item('coast:way:cafe','07:00<br><i>21:00</i>','Café Mira · '+count+' / '+shiftSize,info,done?'checked':'')])
  const boat=sailTimes(c)
  const from=sameDay(c,boat.at)?time(boat.at):'Yarın'
  const infoBoat=boat.sky.thunder||boat.sky.index===6?'Fırtına nedeniyle sefer iptal':
   time(boat.at)+' – '+time(boat.arrive)+' · Kişi başı '+cash(fare)
- notes.push([boat.at,item('coast:way:ferry',from,'Kıyı 27 · Vapur turu',infoBoat)])
+ notes.push([boat.at,item('coast:way:ferry',from,'Bay 27 · Vapur turu',infoBoat)])
  const basil=plantState(c)
  if(basil==='growing'){
   const at=c.shore.plant.watered+growth
   notes.push([at,item('coast:plant',time(at),'Fesleğeni topla',dateAt(c,at)+' · Pencere önü')])
  }
  if(c.tabby.visiting)notes.push([nowAt(c)+1080,item('coast:cat','18:00<br><i>07:00</i>',
-  'Tarçın’ın ziyareti',atHome(c)?'Şu anda evinde':'Akşam eve uğrayacak')])
+  'Mochi’nin ziyareti',atHome(c)?'Şu anda evinde':'Akşam eve uğrayacak')])
  if(c.mavi?.studio){
   const at=studioAt(c)
-  notes.push([at,item('coast:way:kiln',at===c.date?'Şimdi':sameDay(c,at)?time(at):'Yarın','Toprak Atölye · Teslim',kilnLine(c))])
+  notes.push([at,item('coast:way:kiln',at===c.date?'Şimdi':sameDay(c,at)?time(at):'Yarın','Terra Studio · Teslim',kilnLine(c))])
  }
  const order=pinnedOrder(c)
  if(order){

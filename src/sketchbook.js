@@ -47,7 +47,7 @@ function watercolour(g,w,h){
  g.fillStyle='#fff4df';g.fillRect(108,214,115,39)
  g.fillStyle=navy;g.fillRect(92,251,154,11);g.fillRect(143,196,18,21)
  for(let j=0;j<8;j++)g.fillRect(115+j*13,222,8,18)
- g.font='italic 27px Georgia';g.fillText('Bebek',40,386)
+ g.font='italic 27px Georgia';g.fillText('Aster',40,386)
 }
 function pencil(panel){
  const p=group(panel)

@@ -1,6 +1,9 @@
+import {overlook} from './kemer-overlook.js'
 import {at,smooth,turn} from './country-path.js'
-import {T,PI,cos,sin,random,quality,group,mesh,floor,box,beam,cyl,label,finish,flat,batch,glow} from './engine.js'
+import {T,PI,cos,sin,random,quality,group,mesh,box,beam,cyl,label,finish,scene,batch,glow} from './engine.js'
 import {GroundFlowers,Leaves,sage,tree} from './foliage.js'
+import {frosted} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
 import {surfaceWeather} from './weather-surfaces.js'
 
 const cream='#f2ead4',ink='#233437',ochre='#d89b47',pine='#145944',blue='#255484'
@@ -143,50 +146,20 @@ function lamp(w,p,x,side,lights){
  beam(p,[u,4.87,v],[head.x,5.46,head.z],.064,steel)
  beam(p,[u,4.34,v],[(u+head.x)/2,5.14,(v+head.z)/2],.044,steel)
  box(p,.46,.127,1.16,head.x,5.39,head.z,steel).rotation.y=yaw
- box(p,.362,.055,1.062,head.x,5.3,head.z,flat('#ffedc0',2.34)).rotation.y=yaw
+ box(p,.362,.055,1.062,head.x,5.3,head.z,frosted()).rotation.y=yaw
+ fixedLamp(scene,head.x,5.222,head.z,29,12.8,{cone:.965})
  lights.push(glow(p,head.x,5.23,head.z,2.9,2.3,'#ffdb91',.59))
  w.wall(u,v,.41,.41)
 }
 
-function layby(w,p){
- const timber=finish('timber','#87522f')
- floor(p,19.5,6.4,326,-.009,-51.1,finish('plaza','#d3be9f',6,2))
- for(let j=0;j<=3;j++)box(p,.089,.007,2.83,315.6+6.61*j,.005,-57.66,cream)
- for(let j=0;j<8;j++)box(p,1.15,.007,.081,316+j*2.78,.005,-59.67,cream)
- // The timber shade and both benches face out towards the southern hills.
- for(const s of [-1,1]){
-  const x=326+s*4
-  for(const t of [-1,1]){
-   const u=x+t*1.78
-   box(p,.19,2.73,.19,u,1.36,-52.81,timber)
-   box(p,.282,.387,.284,u,.192,-52.81,'#b4c0be')
-   beam(p,[u,1.96,-52.81],[u,2.66,-51.68],.085,timber)
-   w.wall(u,-52.81,.31,.31)
-   box(p,.134,.438,.52,x+t*.91,.218,-52,ink)
-   box(p,.103,.894,.092,x+t*.91,.485,-52.25,ink)
-  }
-  for(let n=0;n<4;n++)box(p,2.48,.068,.122,x,.46,-52.21+n*.14,timber)
-  for(let n=0;n<3;n++)box(p,2.48,.112,.07,x,.61+n*.15,-52.28,timber)
-  w.wall(x,-52,2.48,.65,false)
-  w.hotSpot(x,-52,'roadBench','Yol kenarında dinlen',1.35)
- }
- for(const z of [-52.84,-51.73])box(p,12.15,.18,.172,326,2.69,z,timber)
- for(let j=0;j<33;j++)box(p,.164,.115,2.88,320+j*.375,2.83,-52.18,timber)
- for(const x of [316.87,335.1]){
-  cyl(p,.049,.068,2.38,x,1.2,-54.65,ink)
-  label(p,'P',.66,.66,x,2.11,-54.65,blue,cream,PI)
-  w.wall(x,-54.65,.157,.157)
- }
-}
-
 const lamps=[166,192,219,244,267,290,313,338,360,382,405,431,454,464]
 const signs=[
- [176,1,[['↑    SERVİLİ MEZARLIĞI',pine],['↑    GÜNEŞ ÇİFTLİĞİ',blue]]],
- [262,1,[['←    SERVİLİ MEZARLIĞI',pine],['↑    GÜNEŞ ÇİFTLİĞİ',blue]]],
- [296,-1,[['SERVİLİ MEZARLIĞI   →',pine],['↑    YAMAÇ AVM',blue]]],
- [305,1,[['P    SEYİR CEBİ    →',blue]]],
- [425,1,[['←    GÜNEŞ ÇİFTLİĞİ',pine]]],
- [459,-1,[['GÜNEŞ ÇİFTLİĞİ   →',pine],['↑    YAMAÇ AVM',blue]]]
+ [176,1,[['↑    CYPRESS MEZARLIĞI',pine],['↑    SOLIS ÇİFTLİĞİ',blue]]],
+ [262,1,[['←    CYPRESS MEZARLIĞI',pine],['↑    SOLIS ÇİFTLİĞİ',blue]]],
+ [296,-1,[['CYPRESS MEZARLIĞI   →',pine],['↑    ALTIS AVM',blue]]],
+ [305,1,[['P    KEMER SEYİR YERİ    →',blue]]],
+ [425,1,[['←    SOLIS ÇİFTLİĞİ',pine]]],
+ [459,-1,[['SOLIS ÇİFTLİĞİ   →',pine],['↑    ALTIS AVM',blue]]]
 ]
 function verges(w,p,near,a,b){
  const plants=new Leaves(),flowers=new GroundFlowers()
@@ -223,7 +196,7 @@ export function countryRoad(w,parent){
   verges(w,p,near,a,b)
   for(const [i,x] of lamps.entries())if(a<=x&&x<b)lamp(w,p,x,i%2||x===313||x===338?-1:1,lights)
   for(const [x,s,lines] of signs)if(a<=x&&x<b)routes(w,p,x,s,lines)
-  if(a===304)layby(w,p)
+  if(a===304)overlook(w,w.static)
   batch(p)
   parts.push({p,near,x:(a+b)/2,z:at((a+b)/2).z})
  }
@@ -242,7 +215,7 @@ export function countryRoad(w,parent){
   }
   if(point&&dark>0){
    w.streetLight.position.copy(point)
-   w.streetLight.intensity=dark*51*(1-best*.01)
+   w.streetLight.intensity=dark*19*(1-best*.01)
   }
  }
 }

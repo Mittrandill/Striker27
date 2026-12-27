@@ -134,6 +134,8 @@ for(const [kind,call,answer] of [['header','headGoal','aHead'],['chip','chipGoal
  booth.event('goal',0)
  assert.equal(calls[0],call)
  booth.replay(booth.until+.3,1)
+ assert.equal(calls.length,1,'give the goal and crowd a beat before the analysis')
+ booth.replay(.26,1.26)
  assert.equal(calls[1],answer)
  if(answer==='askGoal'){
   booth.replay(booth.until-booth.now+.28,2.2)
@@ -178,7 +180,7 @@ for(const muted of ['commentary','analyst','both']){
  m.result.scoring.push({side:0,score:[1,0],number:9})
  m.result.shots.push({kind:'header',outcome:'goal'})
  booth.event('goal')
- booth.replay(booth.until+.37,1.5)
+ booth.replay(booth.until+.57,1.5)
  assert.deepEqual(calls,muted==='commentary'?['aHead']:muted==='analyst'?['headGoal']:[])
 }
 {

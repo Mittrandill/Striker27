@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import * as sim from '../src/career.js'
-import {blocks,prepareSchedule,sessions,status,nextSession,nextBlock,takesAttendance,lastStart,restConflict,meeting,strain,gathering,routeTo} from '../src/training.js'
-import {lineup,trainingPlan,restWarning} from '../src/ui.js'
+import {blocks,prepareSchedule,sessions,status,nextSession,nextBlock,takesAttendance,checkIn,lastStart,restConflict,meeting,strain,gathering,routeTo} from '../src/training.js'
+import {lineup,fieldMenu,trainingPlan,restWarning} from '../src/ui.js'
 import {GymSet} from '../src/gym-set.js'
 import {Juggling,Tactics} from '../src/technique.js'
 import {Slalom,Finishing,PaceRun,freeDistance} from '../src/drill.js'
@@ -216,6 +216,50 @@ assert.equal(routeTo('run').x,meeting.x)
 const outside=fresh()
 outside.x=-72
 assert.equal(takesAttendance(outside,'stretch','club',true),false)
+
+// The published closing time is the check-in deadline. A late start still
+// includes both exercises, even when the first moves us past the hour.
+for(const set of [0,1])for(const left of [.002,.65,9,22,46,59]){
+ const c=fresh(),s=sessions(c)[set]
+ if(set)c.training.excused.push('fitness')
+ c.date=s.close-left
+ const [a,b]=s.ids
+ const end=c.date+blocks[a].minutes+blocks[b].minutes
+ const before=structuredClone(c)
+ assert.match(fieldMenu(c),/joinTeam/)
+ assert.doesNotMatch(trainingPlan(c)+fieldMenu(c),/yetmiyor|yeterli süre/)
+ assert.deepEqual(c,before,'opening the calendar does not check in')
+ assert.ok(takesAttendance(c,a,'club',true))
+ assert.equal(takesAttendance(c,b,'club',true),false)
+ sim.completeTraining(c,a,'club',5,true)
+ assert.equal(c.training.absences,0)
+ assert.equal(nextBlock(c),b)
+ const resume=JSON.parse(JSON.stringify(c))
+ prepareSchedule(resume)
+ assert.ok(takesAttendance(resume,b,'club',true))
+ sim.completeTraining(resume,b,'club',5,true)
+ assert.equal(resume.training.absences,0)
+ assert.equal(resume.training.attended,1)
+ assert.equal(resume.training.deduction,0)
+ assert.equal(resume.date,end)
+ sim.advance(resume,120)
+ assert.equal(resume.training.absences,0)
+ sim.advance(c,120)
+ assert.equal(c.training.absences,1,'abandoning a late session is still an absence')
+}
+const quit=fresh()
+checkIn(quit)
+quit.date=first.close-.25
+sim.completeTraining(quit,'stretch','club',4,true)
+assert.equal(nextBlock(quit),'run')
+sim.completeTraining(quit,'run','club',5,true)
+assert.equal(quit.training.attended,1)
+const noShow=fresh()
+sim.advance(noShow,first.close-noShow.date)
+assert.equal(gathering(noShow),null)
+assert.equal(noShow.training.absences,1)
+console.log('Training check-in, both late sessions, partial save, return to practice and misses passed')
+
 sim.completeTraining(outside,'stretch','gym',5)
 assert.deepEqual(outside.training.done,[])
 assert.equal(nextSession(outside).venue,'club')

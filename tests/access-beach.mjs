@@ -5,10 +5,23 @@ import {SandBed} from '../src/sand.js'
 import {strand} from '../src/sediment.js'
 import {SeaTrial,buoys,launch} from '../src/open-water.js'
 import {CycleTrial,course} from '../src/cycle-trial.js'
-import {shore} from '../src/waves.js'
+import {shore,sandHeight} from '../src/waves.js'
+import {walkway,slatHeight} from '../src/beach-layout.js'
 
+// On the parking side (and the matching north walk) the gate is recessed.
+for(const z of [-116,-94,-78,-57.65,-50.16,-46.24,-40,-26,-19,-4]){
+ const g=new Access(),club={x:-72,z:-47.3},outside={x:-61,z}
+ for(const x of [-63.99,-63.28,-62.7]){
+  const save={x,z,clubCard:null}
+  assert.equal(g.target(save,club),club)
+  assert.equal(g.target(outside,save),reader)
+  assert.ok(g.can(save,-64.04,z),'saved inside the rail must be able to walk back to parking')
+  assert.ok(g.can(club,x,z))
+  assert.ok(!g.can(outside,x,z),'cannot approach from the road through a solid rail')
+ }
+}
 for(const hz of [30,60,120]){
- const g=new Access(),c=Object.assign(createCareer(),reader,{name:'Deniz Kaya'})
+ const g=new Access(),c=Object.assign(createCareer(),reader,{name:'Alex Rowan'})
  const step=(seconds)=>{for(let i=0;i<Math.round(seconds*hz);i++)g.update(c,null,1/hz)}
  const club={x:-74,z:-60}
  assert.equal(g.target(c,club),reader)
@@ -66,6 +79,17 @@ for(const hz of [30,60,120]){
  assert.ok(bed.read(x+2,z+1)>.6)
 }
 console.log('Club admission, exit, sand resistance, footprint, bicycle and wave erosion passed at 30/60/120 Hz')
+
+const sand=new SandBed(160)
+for(const board of walkway){
+ const {x,z,top,dx,dz}=board
+ for(const a of [-.928,0,.928])for(const b of [-.147,0,.147]){
+  const y=slatHeight(x+a,z+b)
+  assert.ok(Math.abs(y-(top+dx*a+dz*b))<1e-6)
+  assert.ok(Math.abs(y-sand.height(x+a,z+b))<1e-6)
+  assert.ok(y>sandHeight(x+a,z+b),'Slat sits above the sand')
+ }
+}
 
 // A translated copy of a tile has correlation 1 even if recoloured.
 // Test the exposed dry sand in both axes at the former repeat distances.

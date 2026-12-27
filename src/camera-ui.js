@@ -17,12 +17,12 @@ export function cameraHUD(c,s){
   const added=s.shot.subject&&!caughtOnFilm(c).has(s.shot.subject)
   return '<div class="photoReview"><figure>'+printed(s.shot)+
    '<figcaption><b>'+caption(s.shot)+'</b><span>'+shotInfo(s.shot)+'</span></figcaption></figure>'+
-   '<div>'+(added?'<span>Defne’nin serisi için yeni bir kare</span>':'')+
+   '<div>'+(added?'<span>Sofia’nın serisi için yeni bir kare</span>':'')+
    button('saveShot','Albüme koy','acceptPrint')+button('retake','Tekrar çek')+btn('close','Vazgeç')+'</div></div>'
  }
  return '<div class="lens" data-glass><div class="sight lined" aria-hidden="true"><i></i></div>'+
   '<div class="cameraTop">'+btn('close',icon('close'),'','Kapat')+
-   '<div><small>KIYI　/　27</small><b id="focal"></b></div>'+
+   '<div><small>BAY　/　27</small><b id="focal"></b></div>'+
    button('photos',icon('book')+n+' / '+rollLimit,'','Fotoğraflarım')+'</div>'+
   '<div class="focusPill"><span id="looking"></span>'+button('aim','Odakla','','Yakındaki bir konuya çevir')+'</div>'+
   '<div class="lensSettings">'+button('film','','','Film değiştir')+

@@ -1,12 +1,12 @@
 export const clubs=[
- ['Boğaziçi FK','BOĞ','#132c52','#bcfb3d',58,'İstanbul'],
- ['İzmir Yıldız','İZM','#cf223e','#ffffff',59,'İzmir'],
- ['Ankara Atlas','ATL','#f4f5fa','#23305c',60,'Ankara'],
- ['Akdeniz SK','AKD','#29adce','#fcffff',59,'Antalya'],
- ['Sarıova','SAR','#fec531','#132633',61,'Adana'],
- ['Kuzeyspor','KZY','#863798','#f6cce5',60,'Trabzon'],
- ['Bursa Çınar','BUR','#078958','#ffffff',62,'Bursa'],
- ['Galata 1907','GLT','#ec5225','#181728',63,'İstanbul']
+ ['Azure FC','AZR','#132c52','#bcfb3d',58,'Port Azure'],
+ ['Nova Stars','NVS','#cf223e','#ffffff',59,'Nova'],
+ ['Arden Atlas','ATL','#f4f5fa','#23305c',60,'Arden'],
+ ['Maris SC','MAR','#29adce','#fcffff',59,'Maris'],
+ ['Solara United','SOL','#fec531','#132633',61,'Solara'],
+ ['Northhaven','NHV','#863798','#f6cce5',60,'Northhaven'],
+ ['Verdon Rovers','VER','#078958','#ffffff',62,'Verdon'],
+ ['Arclight 1912','ARC','#ec5225','#181728',63,'Port Azure']
 ]
 export const roles=[
  ['Santrfor','ST',[65,69,54,62,60],'Ceza sahasında son dokunuşu sen yap.'],
@@ -25,8 +25,8 @@ export const food=[
  ['Köfte ve ayran',280,50,{food:76,water:35,mood:11},'Kafenin özel menüsü'],
  ['Çift espresso',80,15,{energy:22,water:-8,mood:4},'Kısa süreli enerji'],
  ['Limonata',65,15,{water:46,mood:7},'Ev yapımı'],
- ['Dalından elma',35,5,{food:16,water:8,energy:4},'Çınar Meydanı'],
- ['Peynirli açma',45,8,{food:25,energy:6,mood:3},'Köşe Fırını']
+ ['Taze elma',35,5,{food:16,water:8,energy:4},'Atlas Meydanı'],
+ ['Peynirli açma',45,8,{food:25,energy:6,mood:3},'Alba Bakery']
 ]
 // Footprint in metres, price, interaction
 export const catalog={
@@ -61,35 +61,71 @@ export const furniture=[
  ['bed',5.28,-3.25,0,4],['desk',5.8,1.9,3,2],['chair',2.11,-1.15,3,2],['plant',6.52,-.89,0,1]
 ]
 export const contacts=[
- ['Emir','Takım arkadaşı','Daha iyi pas uyumu','court',[
- ['Hocanın planı tamam da bir de bizim eski duvar pasını deneyelim mi?',['Sahilde çalışalım.',14,'pas','O zaman ben topu getiririm. Seken pasları denize kaçırmak yok.'],['Önce hocayla konuşalım.',5,'coach','Hocaya sen söyle. Ben anlatınca hemen tahtaya üç ok daha çiziyor.']],
- ['Dünkü idmanda herkesin önünde bana çıkıştın. Haberim olmadan koşu değiştirdin.',['Haklısın, konuşmalıydım.',16,'pas','Bir dahakine elimle işaret vereceğim. Görmezsen seslenirsin.'],['O boşluğu sen de görmeliydin.',-9,'star','O tarafta iki kişi vardı. Bir daha aynı koşuyu yan yana izleyelim.']],
- ['Kaptanlık oylamasında adını yazdım. Benden duyduğunu söyleme.',['Ben de seninkini yazdım.',12,'mood','Ciddi misin? İki oy da boşa gitti galiba!'],['İkimize birden iş düşüyor.',9,'coach','Sen sahada konuş, ben soyunma odasında. İş bölümü tamam.']]]],
- ['Defne','Çocukluk arkadaşın','Tribünde daha çok destek','cafe',[
- ['İlk kramponlarınla o yamuk kalenin önünde çektiğim fotoğrafı buldum. Paylaşayım mı?',['Paylaş, mahalleyi etiketle.',12,'star','Mahalle dedin de arka sıradaki çocukları tek tek bulmam lazım.'],['Bizde kalsın, bir baskı isterim.',17,'mood','Fotoğrafçının sokağındayım zaten. Sana bir tane de çerçeve seçerim.']],
- ['Sergimin açılışı yaklaşıyor. Afişte senin fotoğrafını kullanabilir miyim?',['Birlikte yeni bir kare çekelim.',15,'star','Bu kez ben de karedeyim. Zamanlayıcıyı kurmayı öğrendim.'],['Afiş senin hikâyen olsun.',7,'mood','O zaman şu duvarın üstünde oturduğumuz kareyi büyüteceğim.']],
- ['Bütün tribün seni izlerken sen kime bakıyorsun?',['Eskiden oturduğumuz sıraya.',14,'mood','Hâlâ oraya mı bakıyorsun? İlk maçta yine aynı koltuğu alacağım.'],['Bir sonraki boşluğa.',6,'star','Bir gün ben de senin gördüğün boşluğu yakalayacağım. Makine hep yarım saniye geç kalıyor.']]]],
- ['Malik','Takım kaptanı','Daha dayanıklı takım','locker',[
- ['İlk deplasmanda çantaları çaylaklar taşırmış. Ben bu geleneği bırakalım diyorum.',['Beraber taşıyalım.',15,'coach','Tamamdır. İlk çantayı ben aldım. Bakalım kim peşimizden gelecek.'],['Ben hallederim kaptan.',7,'fit','Tek başına olmaz. Ortadaki büyük çanta benim.']],
- ['Gençler duran top çalışmak istiyor. Bir saatimizi verir miyiz?',['Topları ben getiririm.',16,'pas','Ben de kalecileri ayarlarım. Barajın arkasında ilk kimin saklanacağı belli.'],['Bugün biraz dinlenmeliyim.',3,'rest','O zaman sen bize tribünden bak. Nereler boş kalıyor sonra anlatırsın.']],
- ['Sezon sonu gidip gitmeyeceğini soruyorlar.',['İmza atarsam ilk sen bilirsin.',12,'mood','Sözünü aldım. Gazeteden öğrenmek istemem.'],['Menajerim konuşsun.',-5,'star','Ben sana sordum. Neyse, hazır olduğunda kapım açık.']]]],
- ['Selim Hoca','Teknik direktör','İlk 11 için güven','locker',[
- ['Skor eşit. Kaleciyi karşına aldın. Emir sağında bomboş. Ne yaparsın?',['Topu Emir’e bırakırım.',14,'pas','Top ayağına gelmeden kararını verdiysen yetişemezler. Bir sonraki idmanda göster.'],['Kalecinin ayaklarına bakıp vururum.',7,'shot','Ağırlığını hangi ayağına vermiş, ona da bak. Vurduğun köşeyi sonra konuşuruz.']],
- ['Gazeteler oyundan alınmana kızdığını yazmış.',['Sahada kalmak istedim hocam.',12,'coach','İyi. Çıkınca suratını asmak yerine yanımda dur. Sahada ne gördüğünü anlat.'],['Basınla ben konuşurum.',-6,'star','Başlığı çoktan atmışlar. Yarın sabah önce seninle konuşacağız.']],
- ['İlk antrenmanın sonunda sahanın çizgilerini topladığını hatırlıyorum.',['Burayı evim gibi görüyorum.',14,'mood','O zaman anahtar sende. En son çıkan ışıkları kapatır.'],['Başarmak için ne gerekirse.',9,'fit','Öyleyse yarın ilk çizgiyi ben tozlayayım, sen ipi tut.']]]],
- ['Ece','Menajerin','Sözleşme primi','cafe',[
- ['Yerel bir marka ilk reklam teklifini gönderdi. Ücreti az ama seni çocuklarla buluşturacaklar.',['Çocuklarla maça varım.',15,'star','Markaya yazıyorum. Krampon getiremeyen çocuklara da ayakkabı ayırsınlar.'],['Biraz daha ücret isteyelim.',5,'money','İlk rakamı kabul etmedim. Dönüş yapınca sana haber veririm.']],
- ['Transfer döneminde telefonunu kapat. Seni bulmak isteyen bana gelsin.',['Sana güveniyorum.',15,'mood','Telefonu kapattıktan on dakika sonra beni arama yeter.'],['Her teklifi kendim duymalıyım.',3,'money','Sana ayrı bir dosya açıyorum. Ama rakamları gece yatarken okuma.']],
- ['İlk sponsor hâlâ formalarını saklıyormuş.',['Birini imzalayıp yollayayım.',14,'star','Arkasına bir de tarih at. İlk sahaya çıktığın günü yazalım.'],['Yeniden anlaşalım.',7,'money','Bu kez küçük yazıları da okuyoruz. İlk sözleşmeni hâlâ saklıyorum.']]]],
- ['Can','Kondisyoner','Salonda daha verimli antrenman','gym',[
- ['Sprintin iyi. Ama son on metrede omuzların düşüyor. Bugün neye bakalım?',['Koşu formumu düzeltelim.',12,'fit','Yarın ilk turu yandan izleyeceğim. Çeneni kaldırınca farkı sen de hissedersin.'],['Topla bitiriş yapalım.',8,'shot','Ben kaleye geçerim. Beni de biraz koştur bakalım.']],
- ['Bugün dinlenmek en az idman kadar değerli.',['Esneme ve toparlanma yapalım.',14,'rest','Minderi pencerenin yanına bıraktım. Orada biraz daha serin.'],['Bir set daha çıkartırım.',3,'fit','Peki. Sayıları ben tutacağım, yarım tekrarları saymam.']],
- ['Altyapıdaki çocuklara kendi programını anlatır mısın?',['İlk koşumu da anlatayım.',15,'star','Ayakkabının tekini kaybettiğin kısmı atlama. Çocuklar en çok oraya gülecek.'],['Birlikte örnek çalışma yapalım.',12,'fit','Sana bir düdük buldum. Bu kez ısınmayı sen yönet.']]]]
+ ['Luca','Takım arkadaşı','Daha iyi pas uyumu','court',[
+  ['Dar alanda topu sana verince nereye koşacağımı kestiremiyorum. Sen nasıl oynamayı seviyorsun?',
+   ['Tek dokunuş. Üçe birde deneyelim.',14,'pas','Ben sol tarafı boşaltırım. Ortadaki oyuncu üstüne geldiğinde pası bekletme.','rondo','Şimdi anladım. Sen topu kontrol ederken koşmaya başlarsam geç kalıyorum. Bir sonraki maçta daha erken çıkacağım.'],
+   ['Önce adamımı geçeyim. Slalom çalışacağım.',8,'fit','O zaman koşuya başlamadan son çalımını beklerim. Özellikle çıkıştaki iki kapıya dikkat et.','slalom','Kapılar arasındaki dönüşünü gördüm. Pası son çalımdan sonra bekleyeceğim.']],
+  ['Bizim sokakta frikik olunca herkes baraja benden önce girerdi. Hiç topun başına geçemedim. Sen bana hangisini gösterirsin?',
+   ['Barajın üstünden aşırtmayı deneyeyim.',13,'shot','Kulübün frikik noktasından beş tane vur. Kaçının barajı geçtiğinden çok, nereye düştüğüne bak.','freeKick','Top düşmeye başladığında kaleci hâlâ havadaysa iş bitiyor. Bu kez ben de topun başına geçeceğim.'],
+   ['Önce kaleciyle karşı karşıya çalışalım.',12,'pas','Güney kalesine geç. Beş top boyunca kalecinin ilk adımına bak, sonra konuşuruz.','drill','O ilk adımı izlemek işe yarıyor. Ben hep vuracağım köşeye bakıp kendimi ele veriyordum.']],
+  ['Saha dışında da görüşsek iyi olacak. İkimizin de boş olduğu bir gün ne yapalım?',
+   ['Sahilde yürüyelim, birer çay içeriz.',12,'mood','Yanıma gelince sahilde buluşmayı seç. Banka beraber yürürüz.','bench','Bugün eve giderken fark ettim, yolun yarısında futboldan hiç söz etmedik. İyi geldi.'],
+   ['Pulse’a beraber gidelim.',9,'fit','Tamam, beni al. Isınmayı beraber yapınca son setten kaçamıyorum.','together','Son tekrarda sen bırakmayınca ben de bırakamadım. Beni böyle çalıştıran biri lazımmış.']]]],
+ ['Sofia','Çocukluk arkadaşın','Tribünde daha çok destek','cafe',[
+  ['Kıyının sabah seslerini tek bir fotoğrafla anlatmak istesem ilk neyi çekerdin?',
+   ['İskeleden ayrılan vapuru. Bir kare getiririm.',12,'star','Martılar peşine takıldığında deklanşöre bas. Vapur adıyla albüme girince bana haber ver.','boat','Fotoğrafa bakınca halatların iskeleye düştüğü anı duydum. Serginin girişine bu kareyi koyuyorum.'],
+   ['Günün ilk kahvesini. Tezgâha geçeyim.',11,'mood','Café Mira’da bir sipariş hazırla. Ben fincanı alanın yüzüne bakacağım.','serve','Fincanı iki eliyle tuttuğu anı yakaladım. Sabah dediğin tam da böyle bir şey.']],
+  ['Makineyi bir gün evde bırakmaya niyetlendim. Birlikte kıyıya insek mi?',
+   ['Sahilde oturup gelip geçenleri izleyelim.',14,'mood','Olur. Beni al, banka birlikte yürüyelim.','bench','Makine olmadan da yüzler aklımda kalıyormuş. En çok bunu merak ediyordum.'],
+   ['Bir vapur turuna ne dersin?',15,'star','Gişede yolcu olarak beni seç. İki kişilik bilet alırsan üst güverteye çıkarız.','guest','Köprünün altına girerken ikimiz de aynı anda yukarı baktık. İnsan bazı anları çekmediğine seviniyor.']],
+  ['Bazen bütün günü bir görüntünün peşinde geçiriyorum. Sen maç düşünmekten yorulunca ne yapıyorsun?',
+   ['Yemek yapıyorum. Bu akşam da yapayım.',12,'mood','Hazır olunca bana yaz. Tezgâhtaki dağınıklığı da anlat, işin en sevdiğim kısmı o.','cook','Senden haberi alınca ben de tencereyi ocağa koydum. İlk kez akşam yemeğine vakit ayırdım.'],
+   ['Mochi’ye mama götüreceğim.',11,'star','Mama kabını doldururken ön patilerine bak. Her seferinde aceleden kabın içine basıyor.','feed','Şu ufaklığın mama saatini ikimizden iyi bildiğine eminim. Yarın nöbet bende.']]]],
+ ['Malik','Takım kaptanı','Takım dayanışması','locker',[
+  ['Gençler maçtan önce yanıma gelip ilk on dakikayı soruyor. Sence önce neyi anlatayım?',
+   ['İlk pası basit tutmayı. Üçe bir çalışacağım.',15,'pas','Sen bir seri oyna, kaç kere güvenli pası seçebildiğini konuşalım.','rondo','İlk pası kısa tutunca ikincisi için düşünmeye zaman kaldı. Gençlere bunu göstereceğim.'],
+   ['Panik yapmadan ilk maçı bitirmeyi.',9,'coach','O zaman sıradaki lig maçını tamamla. Son düdükten sonra ilk dakikaları anlatırsın.','match','Maçı bitirince ilk top kaybının gözünde ne kadar küçüldüğünü hatırla. Gençlere de böyle anlatacağım.']],
+  ['Kornerde ceza sahasını göremeyenlere taktik çizmek istiyorum. Bana yardım eder misin?',
+   ['Orbit’teki taktik dergisine bakacağım.',14,'coach','Duran toplarla ilgili sayıyı bulursan özellikle arka direk koşularını incele.','study','Notunu tahtaya çizdim. Arka direkteki adamın neden beklediğini şimdi herkes anladı.'],
+   ['Frikik noktasından beş top vurayım.',12,'shot','Vuruşları tamamla. Ben dönen topun düştüğü alanı işaretlerim.','freeKick','Bütün baraj ileri çıkınca oluşan boşluğu gördün mü? Birini oraya bırakacağım.']],
+  ['Kaptan olunca herkes bana bir şey soruyor. Bugün de ben sana sorayım, biraz mola verelim mi?',
+   ['Café Mira’da birlikte yemek yiyelim.',13,'mood','Gel, şu masaları senden önce kapmasınlar. Hesabı bu kez sen mi alıyorsun?','lunch','Yemekte çalan telefona bakmadığımı fark ettin mi? İhtiyacım varmış.'],
+   ['Birlikte spor salonuna gidelim.',11,'fit','Yanıma uğra, beraber çıkalım. Bugün tekrarları ben sayarım.','together','Son sette nefesimizi aynı anda verdiğimizi duydum. Kaptanlık biraz da bu galiba.']]]],
+ ['Adrian Hoca','Teknik direktör','İlk 11 için güven','locker',[
+  ['Skor eşit. Kaleci üzerine çıkıyor, sağında bir arkadaşın var. Kararını nasıl verirsin?',
+   ['Savunma üstüme gelsin, pası çıkarırım.',14,'pas','Üçe birde aynı baskıyı bulacaksın. Bir seri bitirip seçimini anlat.','rondo','Savunmacıyı kendine çektiğinde arkadaşına fazladan bir saniye veriyorsun. Aradığım düşünce buydu.'],
+   ['Kalecinin ağırlığını verdiği ayağa bakarım.',10,'shot','Güney kalesinde bir seri bitiricilik yap. Her vuruşta kaleciyi izle.','drill','Köşeyi erken seçmekle kaleciyi okumak arasındaki farkı artık biliyorsun.']],
+  ['Topu kaybedince ilk işin ne olacak?',
+   ['Hemen en yakın pas yolunu kapatırım.',12,'coach','Orbit’teki taktik dergisinden pres örneklerine bak. İkinci adamın konumuna dikkat et.','study','İşte bu yüzden ilk hamlenin yönü önemli. İkinci oyuncu da ne yapacağını biliyor.'],
+   ['Dönüşümü hızlandırmam gerek. Slalom çalışırım.',10,'fit','Son iki kapıya girerken adımlarını kısalt. Bitirince sonucu getir.','slalom','Ayağını yere sağlam basıp yön değiştirmen, düz koşu hızın kadar değerli.']],
+  ['Bir sonraki lig maçı için kendine nasıl bir hedef koyuyorsun?',
+   ['Son düdüğe kadar oyunun içinde kalacağım.',13,'coach','Sonucu ne olursa olsun maçı tamamla. Maçtan sonra birlikte değerlendirelim.','match','Bazen her şeyi bir kenara bırakıp maçın tamamına bakmak gerekiyor. Şimdi nerede zorlandığını konuşabiliriz.'],
+   ['Bir golün hazırlığında ben de olacağım.',11,'star','O zaman bir lig maçında gol ya da asist yap. Acele etme, fırsat gelene kadar bu hedef açık.','contribute','Skora katkını gördüm. O pozisyonun öncesindeki koşunu da unutma.']]]],
+ ['Eva','Menajerin','Sözleşme primi','cafe',[
+  ['Yerel bir marka iki iş önerdi. Maç primi mi istersin, mahallede bir etkinlik mi?',
+   ['Maç primi. Şartı ne?',10,'money','Sıradaki lig maçını tamamlayınca 1.200 avro. Maçtan sonra bana dön, ödemeyi onaylayayım.','match','Maç raporunu aldım. Şart yerine geldi, 1.200 avroyu hesabına aktardım.'],
+   ['Etkinlik olsun. Nerede yapılıyor?',14,'star','Café Mira’da bir siparişin başına sen geç. İnsanlar seni saha dışında da tanısın.','serve','Kahveyi senin yaptığını öğrenince ilk müşterinin yüzünü görmeliydin. Fotoğraf kulübün sayfasına çıktı.']],
+  ['Markalardan gelen her teklifi kabul etmiyorum. Senin için hangisini takip edeyim?',
+   ['Hayvanlara destek veren kampanyayı.',15,'star','Mochi’nin mama kabını doldur. Başladığımızı duyurmak için bana haber vermen yeter.','feed','Haberi verdim. Mama desteğine mahalleden de katılanlar oldu.'],
+   ['Spor malzemesi anlaşmasını.',9,'money','Deneme için Pulse’ta bir bisiklet seti gerekiyor. Tamamlayınca bana dön. Ücret 1.200 avro.','bike','Testin onaylandı. Deneme ücretini hesabına yatırdım.']],
+  ['Sezon dosyanda hep istatistikler var. Biraz da saha dışını eklesek?',
+   ['Bir gün birlikte oturup konuşalım.',14,'mood','Beni al, Café Mira’ya geçelim. İlk yarım saat telefonu çantamdan çıkarmayacağım.','lunch','Yemekte anlattıklarını dosyanın en başına koydum. Bu kez sayılardan önce sen varsın.'],
+   ['Kıyıdan bir vapur fotoğrafı yollayayım.',11,'star','Albümüne vapuru ekle, sonra bana haber ver. Şehre neden bağlandığını o kareyle anlatırız.','boat','Dosyaya fotoğrafını ekledim. Yanına da “Evine dönerken gördüğü ilk şey” yazdım.']]]],
+ ['Diego','Kondisyoner','Salonda daha verimli antrenman','gym',[
+  ['Bugünkü çalışmayı neye ayıralım?',
+   ['Pulse’ta bisikletle tempo çalışacağım.',12,'fit','Üç tempo aralığını da bitir. En hızlı olduğun anla en rahat olduğun anı karşılaştır.','bike','Son aralıkta temponu ölçmeyi öğrendin. Bir sonraki çalışmayı bunun üzerine kurarız.'],
+   ['Esneyip toparlanmak istiyorum.',11,'rest','Pulse’ta dört hareketi tamamla. Bittiğinde omuzlarının nasıl hissettiğini soracağım.','stretch','Şimdi kollarını iki yana bırak. Omzunun ne kadar rahat hareket ettiğini hissettin mi?']],
+  ['Birlikte çalışırsak sana saymak dışında nasıl yardım edebilirim?',
+   ['Salonda formuma göz kulak olur musun?',14,'fit','Yanıma uğra, birlikte idmanı seç. Son tekrarı da ilkini de göreceğim.','together','Son tekrarda nefesini tutmadın. Bunu kendi başına çalışırken de sürdür.'],
+   ['Bugünlük uyku düzenimi toparlasam yeter.',10,'rest','Alarmı kur. En az altı saatlik bir uykuya zaman ayırdıktan sonra bana yaz.','sleep','Dinlenmeye de idman kadar yer ayırman hoşuma gitti. Bugün acele etmeden başlarız.']],
+  ['Topla çalışırken dengeni de ölçelim. Hangisini tercih edersin?',
+   ['Topu ayağıma yakın tutarak slalom yapayım.',14,'fit','Kulüpte bütün kapıları geç. Çıkışlarda hızlanmadan önce topun nerede olduğuna bak.','slalom','Dönüşleri bitirdin. Şimdi aynı hareketi yaparken başını biraz daha uzun süre yukarıda tutabilirsin.'],
+   ['Bitiricilikte kaleciyi deneyeceğim.',12,'shot','Beş vuruşta da destek ayağının yerini hatırla. Bitirince raporu getir.','drill','Şut çalışmasını bitirdiğine göre şimdi en dengeli hissettiğin vuruşu tekrar edebiliriz.']]]]
 ]
 export function smooth(t,start,end){
  const x=Math.min(1,Math.max(0,(t-start)/(end-start)))
  return x*x*(3-2*x)
 }
 export const clamp=(v,a=0,b=100)=>Math.min(b,Math.max(a,v))
-export const cash=n=>'₺'+Math.round(n).toLocaleString('tr-TR')
+export const cash=n=>'€'+Math.round(n).toLocaleString('tr-TR')
 export const time=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(Math.floor(n)%60).padStart(2,'0')

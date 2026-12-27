@@ -189,7 +189,7 @@ export function farmActivity(w,canvas,spot){
  const prev={near:cam.near,fov:cam.fov}
  const s=new FarmRound(c,id,rowAt(id,spot.x))
  s.onSound=sound
- s.film=0;s.name='Güneş Çiftliği · '+chores[id].name
+ s.film=0;s.name='Solis Çiftliği · '+chores[id].name
  s.capture=()=>captureFrame(canvas,0,cam.fov)
  s.pose='talk';s.arms=true;s.wide=false
  s.marks=[V(),V(),V()]

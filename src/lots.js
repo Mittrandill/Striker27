@@ -6,10 +6,10 @@ const parcels=[]
 function parcel(street,x,z,frontage,depth,angle,style,detail=false,home=false){
  parcels.push({street,x,z,frontage,depth,angle,style,detail,home})
 }
-parcel('Riva 27',-28,-2.415,13.72,10.57,0,6,true,true)
+parcel('Riviera 27',-28,-2.415,13.72,10.57,0,6,true,true)
 for(const side of [-1,1]){
  const east=side>0
- const street=east?'Zeytin Yokuşu':'İncir Sokağı'
+ const street=east?'Oliva Yokuşu':'Fig Sokağı'
  // The two park entrances face a residential mews, separated from the square by shops.
  parcel(street,side*25.72,-35.86,8.46,9.38,0,east?3:2,true)
  parcel(street,side*34.04,-35.65,7.74,9.31,0,east?1:4,true)
@@ -20,13 +20,13 @@ for(const side of [-1,1]){
  for(const [j,w] of frontages.entries()){
   const z=start+w/2,d=[10.5,9.74,10.12,10.6,9.21,10.48][j]
   const streetEdge=[49.55,48.5,48.82,50.1,51.2,50.73][j]
-  parcel(east?'Yasemin Sokak':'Defne Sokak',side*(streetEdge+d/2),z,w,d,-side*PI/2,(j*5+(east?1:3))%6,j===1||j===4)
+  parcel(east?'Jasmine Sokak':'Laurel Sokak',side*(streetEdge+d/2),z,w,d,-side*PI/2,(j*5+(east?1:3))%6,j===1||j===4)
   start+=w+[.68,.83,2.41,.93,east?.88:1.55,.74][j]
  }
  let edge=1.87
  for(const [j,w] of [9.24,10.06,8.58,9.54,8.79].entries()){
   const x=side*(edge+w/2),d=9.77+.57*cos(j*3.41)
-  parcel('Çamlı Yol',x,[-57.7,-57.58,-56.78,-55.75,-54.61][j]-d/2,w,d,0,(j*5+(east?0:3))%6,j===0||j===3)
+  parcel('Pine Yolu',x,[-57.7,-57.58,-56.78,-55.75,-54.61][j]-d/2,w,d,0,(j*5+(east?0:3))%6,j===0||j===3)
   edge+=w+[.92,2.7,1.82,.64,.57][j]
  }
 }
@@ -64,7 +64,7 @@ for(const b of [1,-1]){
   const len=villa?9.59:6.08+.32*(style%3),rear=villa?1.61:1.76
   const d=depth-len-rear,h=villa?6.36:3.19
   const u=x,v=z+b*(depth/2-len)
-  const street=villa?'Sedir Evleri':'Kiremit Sokak'
+  const street=villa?'Cedar Evleri':'Terra Sokak'
   extension.push({street,x,z,villa,frontage,depth,angle:b===1?0:PI,style,
     u,v,a:0,b,w,d,h,len,rear,side,door:[u,v],gate:[u,v+b*len],approach:[u,v+b*(len+1.21)],
     bounds:[x-frontage/2,z-depth/2,x+frontage/2,z+depth/2]})

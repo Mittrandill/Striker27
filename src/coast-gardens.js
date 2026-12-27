@@ -1,5 +1,11 @@
-import {T,V,PI,group,box,beam,cyl,finish,flat,label,batch,quality,cos,sin,random} from './engine.js'
+import {T,V,PI,scene,group,box,beam,cyl,ell,finish,label,batch,blob,quality,cos,sin,random} from './engine.js'
 import {Leaves,GroundFlowers,sage,tree} from './foliage.js'
+import {fixedLamp} from './street-lights.js'
+import {quaySeat} from './promenade.js'
+import {dropLantern,festoon,frosted,signLight} from './lamp-fittings.js'
+import {drinkingFountain} from './park-spring.js'
+import {oliveMedallion} from './park-tiles.js'
+import {Meadow} from './meadow.js'
 import {clad} from './house-fabric.js'
 
 const limestone='#e4d2ac',glaze='#28716e',ink='#254945',copper='#c6934c',clay='#af5e39'
@@ -33,6 +39,11 @@ function oleaster(b,x,z,size,seed){
  const lean=.14*sin(seed),fork=[x+lean,1.82*size,z+.05]
  beam(q,[x,-.15,z],fork,.118*size,bark,9)
  wall(x,z,.37,.37,true)
+ blob(q,x,.011,z,3.173*size,3.102*size,.622)
+ for(let j=0;j<5;j++){
+  const a=seed+2.4*j
+  beam(q,[x,.593,z],[x+.193*sin(a),.013,z+.209*cos(a)],.073,bark,6)
+ }
  const o=V(),d=V()
  for(let j=0;j<8;j++){
   const a=2.4*j+seed,r=size*(1.18-j*.108)
@@ -101,37 +112,27 @@ function border(b,x,z,length,width,seed,vertical=false){
 }
 
 function seat(b,x,z){
- const {q,wall,hot}=b,wood=finish('timber','#b97941')
- for(const s of [-1,1]){
-  const u=x+s*.86
-  box(q,.083,.49,.572,u,.235,z,ink)
-  box(q,.061,.59,.07,u,.693,z-.236,ink)
-  box(q,.081,.096,.589,u,.697,z,ink)
-  beam(q,[u,.412,z+.148],[u,.683,z+.23],.032,ink)
- }
- for(let j=-2;j<=2;j++)box(q,2.2,.07,.091,x,.488,z+.105*j,wood)
- for(let j=0;j<3;j++)box(q,2.2,.1,.057,x,.658+.128*j,z-.247,wood)
+ const {q,wall,hot}=b
+ quaySeat(q,x,z)
  wall(x,z,2.2,.592)
- hot(x,z,'parkseat','İğde Parkı · Gölgede dinlen',1.58)
+ hot(x,z,'parkseat','Olive Parkı · Gölgede dinlen',1.58)
 }
 
-function drinkingFountain(b,x,z){
- const {q,wall,hot}=b,marble=finish('concrete','#f0e3cc'),brass=finish('bronze',copper)
- for(const [r,h,y,m] of [[.69,.12,.054,marble],[.572,.125,.163,glaze],[.294,1.12,.754,marble],[.373,.117,1.349,glaze],[.4,.108,1.437,limestone]]){
-  cyl(q,r,r,h,x,y,z,m,8).rotation.y=PI/8
+function lawnEdge(b){
+ const lawn=new Meadow()
+ const n=[670,1570,2280][quality]
+ // Clear the two crossing paths, benches and fountain apron. Reuse the
+ // meadow wind and frost at a shorter cut throughout the public park.
+ for(let i=0;i<n;i++){
+  const x=11.894-23.631*random(i+131),z=12.581-24.057*random(i+301)
+  if(Math.abs(x)<1.6||Math.abs(z)<1.51)continue
+  if(x>6.286&&z<-1.103&&z>-8.32||Math.abs(x+6)<2.57&&z>-.14&&z<6.32)continue
+  if(Math.abs(x-4.7)<2.18&&Math.abs(z-.2)<2.29)continue
+  const scale=.066+.172*random(i+543)**3
+  const flower=i%18?null:i%5?'#fff8cf':'#febd31'
+  lawn.grass(x,-.027,z,scale,.062+scale*.397,i,random(i+19),flower)
  }
- cyl(q,.071,.403,.226,x,1.6,z,brass,8).rotation.y=PI/8
- cyl(q,.043,.057,.236,x,1.773,z,brass)
- for(const s of [-1,1]){
-  const v=z+s*.437
-  beam(q,[x,1.09,z+s*.216],[x,1.09,v],.039,brass)
-  cyl(q,.055,.04,.108,x,1.052,v,brass)
-  cyl(q,.011,.016,.483,x,.757,v,flat('#afd9de',.88),6)
-  cyl(q,.267,.14,.182,x,.416,v,marble,12)
-  cyl(q,.223,.225,.019,x,.515,v,glaze,12)
- }
- wall(x,z,1.21,1.29,true)
- hot(x,z,'spring','İğde Çeşmesi’nden su iç',1.81)
+ lawn.grow(b.near)
 }
 
 function pergola(b,x,z){
@@ -164,10 +165,12 @@ function pergola(b,x,z){
  }
  for(const s of [-1,1]){
   const u=x+1.17*s
-  cyl(q,.014,.014,.301,u,2.655,z,ink,6)
-  cyl(q,.101,.176,.096,u,2.5,z,ink,8)
-  cyl(q,.104,.121,.184,u,2.371,z,flat('#ffdea6',1.38),8)
+  cyl(q,.014,.014,.252,u,2.746,z,ink,6)
+  dropLantern(q,u,2.419,z,.833)
+  fixedLamp(scene,q.position.x+u,2.419,q.position.z+z,4.238,6.417,{cone:.491})
  }
+ festoon(q,[x-2.248,2.636,z+1.589],[x+2.248,2.636,z+1.589],9,.229,0)
+ fixedLamp(scene,q.position.x+x,2.385,q.position.z+z+1.579,1.917,5.004,{width:4.48,cone:.758})
  seat(b,x,z-.6)
 }
 
@@ -175,8 +178,11 @@ function pergola(b,x,z){
 // has a wider apron, with a route around either side of the stone plinth.
 function park(w){
  const b=section(w,130,-8,74),{q}=b
- const paving=finish('plaza','#eddaba')
- const path=(x,z,a,d,y)=>clad(q,a,.022,d,x,y-.011,z,paving)
+ const paving=finish('setts','#e6ccaa',.289,.289)
+ const path=(x,z,a,d,y)=>{
+  clad(q,a,.022,d,x,y-.011,z,paving).castShadow=false
+  w.floors.add(x+130,y,z-8,a,d)
+ }
  path(0,.45,3,25.5,-.003)
  path(1.45,0,24.5,2.76,-.008)
  path(4.7,.2,4.1,4.4,-.005)
@@ -186,15 +192,8 @@ function park(w){
   for(const [a,d] of [[-6.863,10.874],[7.313,11.774]])box(q,.083,.009,d,s*1.365,.001,a,glaze)
   for(const [x,a] of [[-6.145,9.29],[7.445,11.89]])box(q,a,.008,.082,x,-.001,s*1.253,clay)
  }
- // Blue ceramic wind rose where the two paths meet.
- for(const [r,y,m] of [[1.162,.002,glaze],[1.104,.005,limestone],[.984,.008,glaze]]){
-  cyl(q,r,r,.004,0,y,0,m,40)
- }
- for(let j=0;j<8;j++){
-  const a=PI*j/4,r=j%2?.34:.465
-  box(q,.081,.007,1.78*r,sin(a)*r,.015,cos(a)*r,j%2?copper:limestone).rotation.y=a
- }
- cyl(q,.196,.196,.009,0,.021,0,copper,16)
+ oliveMedallion(q)
+ lawnEdge(b)
  drinkingFountain(b,4.7,.2)
  seat(b,-6,4.4)
  pergola(b,9.2,-5.9)
@@ -207,16 +206,33 @@ function park(w){
  }
  for(const s of [-1,1]){
   const x=2.42*s
-  for(const z of [-9.34,9.43]){
+  for(const z of [-9.34,9.43,-2.539,2.771]){
    cyl(q,.093,.122,.716,x,.33,z,ink,8)
-   cyl(q,.125,.125,.167,x,.754,z,flat('#ffda98',1.32),8)
+   cyl(q,.125,.125,.167,x,.754,z,frosted(),8).castShadow=false
    cyl(q,.143,.143,.048,x,.856,z,ink,8)
+   cyl(q,.048,.147,.081,x,.907,z,ink,8)
+   cyl(q,.135,.135,.027,x,.657,z,copper,8)
+   ell(q,.043,.066,.043,x,.965,z,copper,8)
+   for(let j=0;j<4;j++)cyl(q,.016,.015,.18,x+.122*sin(j*PI/2),.756,z+.122*cos(j*PI/2),ink,6)
+   fixedLamp(scene,q.position.x+x,.882,q.position.z+z,2.934,4.417,{cone:.383})
    b.wall(x,z,.26,.26)
   }
  }
  box(q,3.42,.51,.146,-6,.85,8.989,ink)
- label(q,'İ Ğ D E    P A R K I',3.14,.411,-6,.859,9.071,ink,'#ffebbb')
+ label(q,'O L I V E    P A R K I',3.14,.411,-6,.859,9.071,ink,'#ffebbb')
  for(const x of [-7.33,-4.67])box(q,.083,.98,.071,x,.494,8.957,copper)
+ for(const u of [-7.046,-4.957]){
+  signLight(q,u,1.111,9.051,.093)
+  fixedLamp(scene,130+u,1.092,1.423,1.336,3.514,{cone:.759})
+ }
+ const a=-4.363,v=3.799
+ cyl(q,.033,.071,2.58,a,1.257,v,ink,10)
+ cyl(q,.118,.14,.321,a,.146,v,ink)
+ beam(q,[a,2.495,v],[a-.45,2.496,v],.027,copper)
+ beam(q,[a,2.105,v],[a-.371,2.479,v],.019,copper)
+ dropLantern(q,a-.439,2.231,v,.974)
+ b.wall(a,v,.261,.261,true)
+ fixedLamp(scene,130+a-.439,2.231,-8+v,5.123,6.23,{cone:.536})
  b.finish()
 }
 

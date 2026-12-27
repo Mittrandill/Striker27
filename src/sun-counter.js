@@ -17,7 +17,7 @@ function badge(){
   g.fillStyle=cream;g.fillRect(0,0,w,h)
   g.strokeStyle=red;g.lineWidth=6;g.strokeRect(14,14,w-28,h-28)
   fruitSeal(g,135,120,90)
-  g.fillStyle=green;g.font='italic bold 123px Georgia';g.textAlign='center';g.fillText('Güneş',602,129)
+  g.fillStyle=green;g.font='italic bold 123px Georgia';g.textAlign='center';g.fillText('Solis',602,129)
   g.font='bold 32px Arial';g.fillStyle=red;g.fillText('S O Ğ U K    L İ M O N A T A',608,194)
   for(let i=0;i<9000;i++){
    g.fillStyle=i%2?'#ad46121b':'#fffeea33'
@@ -193,7 +193,7 @@ function familyPicture(parent){
  const mat=canvasMat(896,616,(g,w,h)=>{
   g.fillStyle=cream;g.fillRect(0,0,w,h)
   g.font='italic bold 34px Georgia';g.textAlign='center'
-  g.fillStyle=green;g.fillText('Güneş ailesine sevgilerle',448,580)
+  g.fillStyle=green;g.fillText('Solis ailesine sevgilerle',448,580)
  },false)
  poster(frame,.409,.281,0,0,.003,mat)
  let current
@@ -218,7 +218,7 @@ export function pressStand(w,farm){
  p.rotation.y=PI
  cabinet(p)
  w.wall(pressAt.x,pressAt.z-.659,1.854,.692,false)
- w.hotSpot(pressAt.x,pressAt.z,'lemonPress','Güneş · Limonata presi',1.47)
+ w.hotSpot(pressAt.x,pressAt.z,'lemonPress','Solis · Limonata presi',1.47)
  let objects,near,portrait
  function setup(){
   if(!objects){

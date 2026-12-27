@@ -1,4 +1,5 @@
 import {cam,group,human,PI,scene} from './engine.js'
+import {trainingCoach} from './residents.js'
 import {footballer} from './squad.js'
 import {goal} from './drill.js'
 import {roleSlot} from './formations.js'
@@ -81,7 +82,7 @@ export class TrainingGroup{
   if(this.players)return
   const {passing,world:{c}}=this.court
   passing.prepare(c)
-  this.coach=human(scene,{look:'track',street:true,coach:true,identity:427,hair:2,skin:1})
+  this.coach=human(scene,trainingCoach)
   this.root.add(this.coach.root)
   this.players=[...passing.actors]
   for(let j=1;j<=10;j++){

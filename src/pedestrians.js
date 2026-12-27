@@ -61,7 +61,7 @@ export function followPath(world,v,dt,speed){
 // contact normal, so an obstructed walker can always sidestep or back out.
 export function passPeople(world,x,z,stepX,stepZ){
  for(const o of world.walkers){
-  if(o.closed||o.serving||o===world.companion||o.friend||o.staff)continue
+  if(o.closed||o.aboard||o.serving||o===world.companion||o.staff&&!o.commuting)continue
   const dx=x-o.x,dz=z-o.z
   if(abs(dx)>.98||abs(dz)>.98)continue
   const dist=hypot(dx,dz)
@@ -87,6 +87,9 @@ export function pedestrian(world,o,nx,nz,speed,dt,stopAt=Infinity){
  function predict(q){
   const dx=q.x-o.x,dz=q.z-o.z
   if(abs(dx)>horizon||abs(dz)>horizon)return
+  // Two members of a household may step through the same gate in the
+  // same frame. Break the tie before steering them towards the same wall.
+  if(o.commuting&&q.commuting&&dx*dx+dz*dz<.133&&q.id>o.id)return
   const gap=dx*nx+dz*nz,side=nx*dz-nz*dx
   if(gap<-.05||gap>horizon||abs(side)>.79)return
   const threat=clamp((horizon-gap)/(.72*horizon),0,1)
@@ -96,7 +99,7 @@ export function pedestrian(world,o,nx,nz,speed,dt,stopAt=Infinity){
   braking=min(braking,1-.88*clamp((.93-gap)/.5,0,1)*clearance)
  }
  if(!world.c.driving)predict(world.c)
- for(const q of world.walkers)if(q!==o&&!q.closed&&!q.serving)predict(q)
+ for(const q of world.walkers)if(q!==o&&!q.closed&&!q.aboard&&!q.serving)predict(q)
  avoid=clamp(avoid,-1,1)
  const tx=nx-nz*avoid,tz=nz+nx*avoid
  const wanted=min(speed*braking,sqrt(2*11*max(0,stopAt-.048)))

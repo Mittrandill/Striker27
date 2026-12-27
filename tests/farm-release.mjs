@@ -12,11 +12,11 @@ export async function farmRelease(page,pic,go){
   climate:{season:1,sky:0,time:-1},farm:{feedCows:0,feedHens:0,harvestVeg:0,harvestLemon:0}})
  settleIn(initial)
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:true}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:true}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },initial)
  const key=k=>page.keyboard.press(k)
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
  const click=id=>page.locator('[data-act="'+id+'"]:visible').first().click({timeout:9500})
  const trace=process.argv.includes('--trace')
  const wait=async selector=>{
@@ -38,13 +38,13 @@ export async function farmRelease(page,pic,go){
  for(const id of ['journal','farm','way:lemonPress'])await click('coast:'+id)
  await wait('#prompt[data-id="lemonPress"]')
  await key('e');await wait('.mixHUD')
- await until(()=>JSON.parse(localStorage.getItem('s27.career')).farm.juice?.squeeze===1)
- await until(()=>JSON.parse(localStorage.getItem('s27.career')).farm.juice?.squeeze===2)
+ await until(()=>JSON.parse(localStorage.getItem('s27.epic.career')).farm.juice?.squeeze===1)
+ await until(()=>JSON.parse(localStorage.getItem('s27.epic.career')).farm.juice?.squeeze===2)
  for(let i=0;i<3;i++){
   await wait('.mixHUD .dose:visible')
   await until(()=>!!document.querySelector('.dose.rightAmount'))
   await page.waitForFunction(i=>{
-   const f=JSON.parse(localStorage.getItem('s27.career')).farm
+   const f=JSON.parse(localStorage.getItem('s27.epic.career')).farm
    return !!f.case||f.juice?.filled.length===i+1
   },i,{timeout:7000})
  }
@@ -52,7 +52,7 @@ export async function farmRelease(page,pic,go){
  assert(before.farm.case&&before.farm.case.levels.length===3)
  assert.equal(before.shore.stock.lemon,0)
  await key('m')
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.career')).waypoint==='teamBreak')
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.epic.career')).waypoint==='teamBreak')
  await go(-85.34,-46,Math.PI/2)
  await page.waitForSelector('#fade',{state:'hidden'})
  await wait('#prompt[data-id="teamBreak"]')
@@ -86,7 +86,7 @@ export async function farmRelease(page,pic,go){
  await go(28,-4.27)
  await wait('#prompt[data-id="stadium"]');await key('e')
  await click('startmatch')
- await page.waitForFunction(()=>document.querySelector('#sequence strong')?.textContent.includes('Güneş ailesi'),null,{timeout:45000})
+ await page.waitForFunction(()=>document.querySelector('#sequence strong')?.textContent.includes('Solis ailesi'),null,{timeout:45000})
  await pic(local?'guests-offline':'guests-hosted',275)
  await key('Space')
  await wait('#kickoff')
@@ -97,5 +97,5 @@ export async function farmRelease(page,pic,go){
  assert(ended.farm.visit.forfeit)
  assert(!ended.farm.letters,'Leaving before full time must not earn a drawing')
  assert(!ended.farm.ticket)
- console.log('Shipped Güneş · '+(local?'offline':'HTTP')+' · bottles, sharing, promise, invitation, simulation, supporters and result passed')
+ console.log('Shipped Solis · '+(local?'offline':'HTTP')+' · bottles, sharing, promise, invitation, simulation, supporters and result passed')
 }

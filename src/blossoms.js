@@ -45,6 +45,7 @@ export class Blossoms{
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices);geo.computeVertexNormals()
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x170b09})
+  geo.userData.maxDistance=94
   const garden=new T.InstancedMesh(geo,mat,this.samples.length)
   this.samples.forEach(([matrix,color],i)=>{garden.setMatrixAt(i,matrix);garden.setColorAt(i,color)})
   garden.receiveShadow=true

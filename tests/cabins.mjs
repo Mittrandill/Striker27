@@ -3,8 +3,8 @@ import {createCareer} from '../src/career.js'
 export async function cabins(page,pic){
  const c=Object.assign(createCareer(),{x:15,z:3.46,place:'street',climate:{season:1,sky:0,time:1}})
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },c)
  await page.reload()
  await page.locator('[data-act="resume"]').click()
@@ -33,7 +33,7 @@ export async function cabins(page,pic){
    action('choose:'+id)
    check(p.model===id&&a.model.name===id,'vehicle selection '+id)
    await a.model.userData.ready
-   const saved=JSON.parse(localStorage.getItem('s27.career'))
+   const saved=JSON.parse(localStorage.getItem('s27.epic.career'))
    check(saved.car.model===id&&p.fuel===initial&&p.cargo[0].sips===1,'saved vehicle and luggage')
    frame()
    check(w.spot()?.id==='driver','door '+id)

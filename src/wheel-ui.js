@@ -15,7 +15,7 @@ function checkList(order,piece){
  const tags=spec(order,piece).map(([label,ok])=>'<span class="'+(ok?'hit':'')+'">'+(ok?'✓ ':'○ ')+label+'</span>')
  return '<small>'+order.shop.name+'</small><div>'+tags.join('')+'</div>'
 }
-const tag=s=>'<small>TOPRAK ATÖLYE　/　'+(s.piece?'№ '+String(s.piece.id).padStart(2,'0'):'EL İŞİ')+'</small>'
+const tag=s=>'<small>TERRA STUDIO　/　'+(s.piece?'№ '+String(s.piece.id).padStart(2,'0'):'EL İŞİ')+'</small>'
 const inventory=(w,c)=>{
  const have=crafts(c).glass,spend=colorsNeeded(w.beads)
  return glass.map(({name,hex},i)=>'<button '+(canSet(c,w.beads,i)?'':'disabled ')+'style="--gem:'+hex+'" data-act="blue:bead:'+i+'">'+
@@ -40,13 +40,13 @@ function content(s,c){
    '<small>MOTİF</small><div class="tileTabs">'+motifs.map((m,i)=>option('motif:'+i,m,i===w.motif)).join('')+'</div>'+
    '<small>DENİZ CAMI　·　'+w.beads.length+' / 3</small><div class="tileTray">'+inventory(w,c)+'</div>'
   actions=back+(bagSize(c)?act('undo','Son camı al')+submit('İmzala'):act('route','Kano rotası','blueGo'))
-  if(!bagSize(c))body+='<p>Saffet Reis’in sepetlerinden cam getir. Tasarımını saklarım.</p>'
+  if(!bagSize(c))body+='<p>Carlo Marino’nun sepetlerinden cam getir. Tasarımını saklarım.</p>'
  }else if(k==='sign'){
   const cost=workFee(c)
   body='<label>FENERİN ADI<input autocomplete="off" maxlength="23" value="'+cleanName(s.name)+'" id="potName" spellcheck="false"></label>'+
    '<p>'+glazes[w.glaze].name+' sır · '+motifs[w.motif]+' · '+w.beads.length+' deniz camı</p>'+
    '<p>Çarkta '+workMinutes+' dk · Fırında '+firingTime+' dk<br>Hazır olacağı saat '+time(c.date+workMinutes+firingTime)+'</p>'+
-   '<p>'+(cost?'Malzeme ücreti ₺'+cost:'İlk fenerin atölyeden.')+'</p>'
+   '<p>'+(cost?'Malzeme ücreti €'+cost:'İlk fenerin atölyeden.')+'</p>'
   actions=back+submit('Fırına ver')
  }else if(k==='warning'){
   return '<section class="wheelConflict">'+restWarning(c,s.duration)

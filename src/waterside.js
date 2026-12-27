@@ -1,18 +1,9 @@
 import {T,PI,cam,scene,cos,sin,group,mesh,box,beam,finish,batch,random,quality,canvasMat} from './engine.js'
+import {fixedLamp} from './street-lights.js'
 import {GroundFlowers,Leaves} from './foliage.js'
 import {foliageWeather} from './weather-surfaces.js'
 import {glazing} from './room-windows.js'
 import {seaSampler} from './water-material.js'
-
-// The front row looks straight over the water. Cut a shallow terrace into
-// the hill and blend back to the old ridge behind the first row of houses.
-export function terrace(u,s,h){
- const a=Math.min(1,Math.max(0,(s-7)/10))
- const b=Math.min(1,Math.max(0,(92-Math.abs(u-8))/17))
- const ledge=(1.49+.368*sin(u*.35)+.303*cos(u*.77))*(1-Math.exp(-s*.49))+s*.11
- const f=b*b*(3-2*b)*(1-a*a*(3-2*a))
- return h+(ledge-h)*f
-}
 
 const sand='#efdfbe',iron='#2d474b',wood='#95562e',terracotta='#ba613d'
 const bushes=['#ffdfd5','#bfd2b5','#e7f0cc','#afcaad','#ffedad']
@@ -20,8 +11,10 @@ const flowers=['#ff6d5c','#e14061','#ffab84','#ffe3cb','#eb99c0']
 
 // Local X spans the boat, local Z points to the bow. Plank edges and the
 // painted sheer follow the same cross sections, including at the transom.
-function dinghy(parent,x,z,angle,colour){
+import {moorings,assignVehicle} from './transport.js'
+function dinghy(parent,x,z,angle,colour,owner){
  const boat=group(parent,x,-.49,z)
+ assignVehicle(boat,owner)
  const n=14
  const timber=finish('timber','#b3733a')
  const panel=finish('paint',colour)
@@ -87,6 +80,9 @@ export function waterside(root,instances,{stonework,trim,lamps,trees}){
   const gate=id%3===0?'#315d60':id%3===1?'#8d4135':'#4f6653'
   const post=(u,v,f,h,color=iron,size=.056)=>part(slats,u,v+.5*h,f,size,h,size,color)
   const local=(u,v,f)=>[x+u*cos(angle)+f*sin(angle),y+v,z+f*cos(angle)-u*sin(angle)]
+  function shine(u,v,f,power,range,width,cone){
+   fixedLamp(root,...local(u,v,f),power,range,{angle,width,cone})
+  }
   const contact=(u,v,f,width,d)=>part(shade,u,v+.015,f,width,1,d,'#ffffff')
   function flora(u,v,f,size,flower=false){
    const key=seed+leaves.length
@@ -154,6 +150,7 @@ export function waterside(root,instances,{stonework,trim,lamps,trees}){
     post(u,low+.35,far+.091,.132,iron,.085)
     part(lamps,u,low+.52,far+.091,.167,.172,.167,'#ffe49d')
     part(glows,u,low+.549,far+.091,.81,.81,1,'#ffb34f')
+    shine(u,low+.604,far+.094,2.36,3.86,.21,.293)
    }
   }
   if([17,19,21,23,25,27,29].includes(id)){
@@ -162,7 +159,7 @@ export function waterside(root,instances,{stonework,trim,lamps,trees}){
    const u=x+dx*cos(angle)+local*sin(angle)
    const v=z+local*cos(angle)-dx*sin(angle)
    const color=['#2a7775','#f1e6c1','#903626','#2c5e7b'][id%4===1?id%3:3]
-   boats.push(dinghy(launches,u,v,angle+PI/2+(random(seed+91)-.52)*.246,color))
+   boats.push(dinghy(launches,u,v,angle+PI/2+(random(seed+91)-.52)*.246,color,moorings[(id-17)/2].id))
   }
 
   // Set the door into a painted frame. Upper casements keep the same head.
@@ -217,6 +214,7 @@ export function waterside(root,instances,{stonework,trim,lamps,trees}){
   post(shelter,low,f,.744,iron,.149)
   if(id%4!==0){
    part(boards,shelter,low+2.193,f-depth2*.5+.143,2.679,.101,.114,wood)
+   shine(shelter,low+1.953,f-depth2*.5+.326,5.84,4.271,2.017,.65)
    for(let j=-2;j<=2;j++){
     const u=shelter+j*.493,v=low+1.963+.028*j*j
     post(u,v,f-depth2*.5+.141,low+2.19-v,iron,.023)
@@ -245,6 +243,7 @@ export function waterside(root,instances,{stonework,trim,lamps,trees}){
    part(lamps,k*.839,2.057,front-.254,.163,.26,.162,'#ffcc84')
    part(slats,k*.839,2.216,front-.254,.241,.075,.241,iron)
    part(glows,k*.839,2.057,front-.254,1.061,1.11,1,'#ffaf63')
+   shine(k*.839,2.057,front-.731,4.6,4.29,.15,.578)
   }
  }
  let candles,halo,distant

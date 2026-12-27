@@ -1,5 +1,14 @@
-import {T,group,box,cyl,beam,flat,finish,floor,canvasMat,poster,batch,label,PI,combineInterior} from './engine.js'
+import {group,box,beam,flat,finish,floor,poster,batch,label,PI,combineInterior} from './engine.js'
+import {crest} from './club-insignia.js'
+import {recovery} from './club-physio.js'
+import {reception,officeHands} from './club-counter.js'
+import {clubKeepsakes} from './club-memories.js'
+import {changingRoom} from './training.js'
+import {kitRoom} from './kit-room.js'
+import {trophies} from './club-cups.js'
+import {clubhouseLamps,gateLights} from './club-lamps.js'
 import {buildGate} from './club-gate.js'
+import {eastRail} from './club-access.js'
 import {clad} from './house-fabric.js'
 import {glassPane} from './surfaces.js'
 import {Leaves,sage} from './foliage.js'
@@ -10,45 +19,11 @@ export const inClub=(x,z)=>Math.abs(x-origin.x)<5.99&&z<origin.z&&z>origin.z-19
 export function clubRoom(x,z){
  if(z< -71)return 'Kulüp · Soyunma odası'
  if(z< -64.5)return 'Kulüp · Fizyoterapi'
- return 'Bebek Spor Kulübü'
-}
-
-function crest(){
- return canvasMat(384,448,q=>{
-  q.beginPath();q.moveTo(20,26);q.lineTo(364,26);q.lineTo(364,226)
-  q.bezierCurveTo(364,341,249,397,192,424);q.bezierCurveTo(135,397,20,341,20,226)
-  q.closePath();q.fillStyle=sea;q.fill()
-  q.strokeStyle=gold;q.lineWidth=18;q.stroke()
-  q.fillStyle=navy;q.fillRect(29,35,326,142)
-  q.fillStyle=white;q.textAlign='center';q.font='900 105px Arial';q.fillText('BSK',192,144)
-  q.strokeStyle=white;q.lineWidth=13
-  for(let y=228;y<332;y+=43){
-   q.beginPath();q.moveTo(108,y);q.quadraticCurveTo(147,y-35,192,y)
-   q.quadraticCurveTo(237,y+35,276,y);q.stroke()
-  }
- },true,true)
-}
-
-function tactics(){
- return canvasMat(1024,650,(q,w,h)=>{
-  q.fillStyle='#235946';q.fillRect(0,0,w,h)
-  q.lineWidth=4;q.strokeStyle='#e3f3c4'
-  q.strokeRect(24,24,w-48,h-48);q.strokeRect(24,129,148,392);q.strokeRect(w-172,129,148,392)
-  q.strokeRect(510,24,4,h-48);q.beginPath();q.arc(512,325,81,0,2*PI);q.stroke()
-  for(let j=0;j<2;j++){
-   const points=[[76,330],[194,100],[205,255],[211,421],[194,562],[312,185],[356,330],[319,489],[473,98],[479,318],[443,558]]
-   for(const [i,[x,y]] of points.entries()){
-    q.fillStyle=j?'#ea6a45':'#f8d771';q.beginPath();q.arc(j?w-x:x,y,23,0,2*PI);q.fill()
-    q.fillStyle=navy;q.font='bold 27px Arial';q.textAlign='center';q.fillText(i+1,j?w-x:x,y+8)
-   }
-  }
-  q.setLineDash([14,9]);q.beginPath();q.moveTo(332,182);q.quadraticCurveTo(491,35,716,90);q.stroke()
-  q.setLineDash([]);q.beginPath();q.moveTo(675,55);q.lineTo(716,90);q.lineTo(660,108);q.stroke()
- })
+ return 'Aster Athletic'
 }
 
 // The canopy, two rows of windows and the open central aisle give a line
-// of sight from the turning at Çamlı Yol to the tactics board inside.
+// of sight from the turning at Pine Yolu to the tactics board inside.
 export function clubhouse(world,root){
  const {x:ox,z:oz}=origin,p=group(root,ox,0,oz),inside=group(p)
  const wall=(x,z,w,d,tall=true)=>world.wall(ox+x,oz+z,w,d,tall)
@@ -57,7 +32,19 @@ export function clubhouse(world,root){
  const timber=finish('timber','#a45e36'),bronze=finish('bronze',gold)
  const glass=glassPane({color:'#8bb2b6',transparent:true,depthWrite:false,opacity:.28,roughness:.17,metalness:.4})
  const badge=crest()
- floor(p,12,19,0,.008,-9.5,finish('ceramic','#c7b8a4',4,7))
+ floor(p,12,19,0,.008,-9.5,finish('marble','#e4d8c5',3.9,6.175))
+ for(const s of [-1,1]){
+  floor(p,.107,5.341,s*1.312,.012,-2.703,navy)
+  floor(p,.027,5.341,s*1.184,.012,-2.703,bronze)
+  floor(p,.094,5.341,s*5.613,.012,-2.703,navy)
+  for(const z of [-.31,-5.26])floor(p,4.338,.086,s*3.481,.013,z,navy)
+ }
+ for(const [z,name] of [[-5.5,'FİZYOTERAPİ'],[-12,'SOYUNMA ODASI']]){
+  box(p,2.914,.61,.223,0,3.402,z,navy)
+  box(p,2.94,.051,.257,0,3.088,z,bronze)
+  label(p,name,2.15,.348,0,3.357,z+.117,navy,white)
+  label(p,z===-12?'FİZYOTERAPİ':'DANIŞMA',2.15,.348,0,3.357,z-.117,navy,white,PI)
+ }
  clad(p,12.42,.23,19.22,0,3.86,-9.694,paint)
  clad(p,12,3.78,.25,0,1.88,-18.875,paint)
  wall(0,-18.875,12,.25)
@@ -82,110 +69,88 @@ export function clubhouse(world,root){
   for(const z of [-5.5,-12]){
    clad(p,4.49,3.8,.18,s*3.63,1.9,z,paint)
    box(p,.123,3.02,.269,1.38*s,1.51,z,sea)
-   box(p,4.49,.13,.24,s*3.63,.085,z,navy)
+   box(p,4.49,.13,.28,s*3.63,.085,z,navy)
+   for(const dir of [-1,1]){
+    const end=z+.121*dir
+    box(p,4.273,.713,.057,s*3.594,.493,end,finish('enamel',z===-5.5&&dir>0?navy:'#26606b'))
+    box(p,4.328,.069,.098,s*3.594,.871,end,timber)
+    box(p,4.324,.023,.101,s*3.594,.82,end,bronze)
+    for(let j=0;j<11;j++)box(p,.021,.633,.021,s*(1.609+.387*j),.492,z+dir*.153,navy)
+   }
    wall(s*3.63,z,4.49,.18)
   }
   box(p,.22,.44,19.61,s*6.26,4.03,-9.692,navy)
   box(p,.122,.096,19.62,s*6.362,3.756,-9.692,gold)
   if(s<0){
    box(p,.23,1.02,18.93,-6.11,3.215,-9.5,navy)
-   label(p,'B E B E K   S P O R   K U L Ü B Ü',12,.83,-6.238,3.216,-9.5,navy,white,-PI/2)
+   label(p,'A S T E R   S P O R   K U L Ü B Ü',12,.83,-6.238,3.216,-9.5,navy,white,-PI/2)
    for(const z of [-17.5,-1.5])poster(p,.753,.865,-6.239,3.207,z,badge,-PI/2)
   }
-  for(let i=0;i<3;i++){
-   const z=-2.7-i*6.2
-   box(p,2.78,.084,.27,s*3,3.699,z,flat('#fff7e2',1.67))
-  }
+
  }
  box(p,12.7,1.21,.4,0,3.59,0,navy)
  box(p,12.69,.096,.09,0,4.217,.19,bronze)
- label(p,'B E B E K    S P O R    K U L Ü B Ü',8.7,.74,0,3.692,.211,navy,white)
- for(const s of [-1,1])poster(p,.84,.991,s*5.11,3.63,.211,badge)
+ clubhouseLamps(p,ox,oz)
+ for(const s of [-1,1]){
+  box(p,.611,.649,.193,s*3.574,3.113,2.094,navy)
+  poster(p,.474,.551,s*3.574,3.113,2.202,badge)
+ }
  box(p,6.34,.128,2.32,0,2.945,.99,sea)
- box(p,6.39,.081,.083,0,2.939,2.156,bronze)
+ box(p,6.39,.081,.087,0,2.939,1.876,bronze)
  for(const s of [-1,1])beam(p,[s*3.03,3.19,.19],[s*3.03,3,1.96],.025,iron)
  floor(p,2.61,1.09,0,.02,.78,finish('rubber',navy))
  // An open trophy vitrine and registration desk, one on each side of the entrance.
- box(inside,3.33,2.44,.438,-3.56,1.23,-5.11,navy)
- for(const y of [.48,1.37,2.33])box(inside,3.28,.058,.55,-3.56,y,-4.72,timber)
- for(const s of [-1,1])box(inside,.066,1.96,.49,-3.56+1.57*s,1.39,-4.73,timber)
- for(let i=-2;i<=2;i++)for(let j=0;j<2;j++){
-  const x=-3.56+i*.599,y=.512+j*.89,z=-4.708
-  const cup=finish('bronze',j?'#d9b75e':'#cfddda')
-  box(inside,.32,.091,.29,x,y+.043,z,iron)
-  cyl(inside,.046,.11,.23,x,y+.204,z,cup)
-  cyl(inside,.179,.06,.286,x,y+.441,z,cup)
-  for(const s of [-1,1])beam(inside,[x+s*.08,y+.348,z],[x+s*.229,y+.532,z],.024,cup,6)
- }
- label(inside,'KUPALAR',1.71,.28,-3.56,2.603,-5.386,sea,white)
+ const refreshCups=trophies(inside,world.c,ox,oz)
  wall(-3.56,-4.9,3.36,.94)
  hot(-3.56,-4.134,'trophy','Kariyer kupalarını incele',1.23)
  box(inside,3.28,.96,.83,3.51,.48,-3.17,sea)
  for(let i=-7;i<=7;i++)box(inside,.092,.85,.067,3.51+i*.217,.48,-2.742,timber)
- box(inside,3.48,.087,1,3.51,.981,-3.17,white)
+ box(inside,3.46,.064,.973,3.51,.965,-3.17,navy)
+ reception(inside)
  box(inside,.238,.31,.109,4.46,1.169,-3.14,iron)
  box(inside,.81,.45,.096,4.46,1.463,-3.14,navy)
  poster(inside,1.4,1.64,3.58,2.07,-5.385,badge)
  label(inside,'DANIŞMA',1.92,.29,3.51,.534,-2.68,navy,white)
  wall(3.51,-3.17,3.48,1,false)
- hot(3.51,-2.19,'reception','Aslı · Danışma ve kadro',1.66)
+ hot(3.51,-2.19,'reception','Bianca · Danışma ve kadro',1.66)
  // Recovery room. Keep the mats passable and the two therapy tables solid.
  label(inside,'TOPARLANMA',2.7,.36,3.56,2.44,-11.882,sea,white)
  floor(inside,10.96,5.87,0,.014,-8.75,finish('gymFloor','#858982',6,3))
- for(const x of [2.39,3.79,5.09]){
-  box(inside,.893,.018,2.1,x,.026,-8.76,finish('rubber',x===3.79?sea:navy))
-  cyl(inside,.096,.096,.89,x,.125,-9.74,gold).rotation.z=PI/2
- }
- for(const z of [-7.31,-10.12]){
-  const x=-3.63
-  for(const a of [-1,1])for(const b of [-1,1])box(inside,.067,.724,.067,x+.69*a,.38,z+.27*b,iron)
-  box(inside,2.1,.16,.83,x,.795,z,finish('leather','#a3d0c7'),.048)
-  box(inside,.35,.13,.56,x-.79,.914,z,finish('canvas',white),.06)
-  wall(x,z,2.1,.83,false)
- }
+ recovery(inside)
+ for(const z of [-7.31,-10.12])wall(-3.63,z,2.1,.83,false)
+ wall(-3.894,-11.663,2.811,.45,false)
  box(inside,1.31,1.31,.24,-3.62,2.19,-11.758,white)
  box(inside,.71,.206,.11,-3.62,2.19,-11.624,'#ba3926')
  box(inside,.205,.713,.11,-3.62,2.19,-11.621,'#ba3926')
- // Mirrored changing bays, slatted benches and team shirts.
+ const updateBoard=kitRoom(inside,world.c)
+ world.hotSpot(changingRoom.x,changingRoom.z,changingRoom.id,world.c.num+' · Dolabını aç',1.18)
+ const updateMemories=clubKeepsakes(inside,world.c)
+ updateMemories()
  for(const s of [-1,1]){
-  for(let j=0;j<7;j++){
-   const z=-12.744-j*.856
-   box(inside,.55,2.18,.808,5.48*s,1.1,z,navy)
-   box(inside,.42,.38,.754,5.13*s,.235,z,timber)
-   box(inside,.42,.12,.757,5.13*s,2.123,z,sea)
-   box(inside,.81,2.086,.048,5.24*s,1.09,z-.404,timber)
-   const shirt=finish('canvas',j%3===2?white:sea)
-   box(inside,.076,.677,.38,5.135*s,1.343,z,shirt)
-   for(const v of [-1,1])box(inside,.089,.248,.16,5.13*s,1.522,z+.239*v,shirt).rotation.x=.34*v
-   box(inside,.083,.61,.045,5.125*s,1.341,z-.104,gold)
-  }
   wall(5.285*s,-15.29,1.04,6)
-  for(let i=-2;i<=2;i++)box(inside,.089,.084,3.8,3.264*s+i*.113,.467,-15.41,timber)
-  for(const v of [-1,1])box(inside,.477,.43,.068,3.264*s,.216,-15.41+v*1.39,iron)
   wall(3.264*s,-15.41,.56,3.8,false)
  }
- box(inside,3.36,2.16,.109,0,1.747,-18.675,timber)
- poster(inside,3.206,2.014,0,1.747,-18.601,tactics())
- label(inside,'TAKTİK',1.38,.26,0,3.124,-18.701,navy,white)
  hot(0,-17.73,'study','Taktik çalış · 65 dk',1.47)
  batch(inside);combineInterior(inside);batch(p)
+ const updateTime=officeHands(inside,world.c)
+ inside.userData.refresh=()=>{refreshCups();updateBoard();updateMemories();updateTime()}
  return inside
 }
 
 // The three desks are off the main aisle. Staff use the same gaze and
 // greeting animations as the other people who work in town.
 export function clubStaff(world){
- for(const [x,z,angle,look,i] of [
-  [-71.1,-63.17,0,'blue',1],[-76.5,-67.7,1.3,'trainer',4],[-72.05,-73.85,-1.16,'denim',2],
-  [-66.24,-57.52,.91,'suit',0],[-72.14,-60.06,-.63,'suit',3]
+ for(const [x,z,angle,key,i] of [
+  [-71.1,-63.17,0,'reception',1],[-76.5,-67.7,1.3,'physio',4],[-72.05,-73.85,-1.16,'kitman',2],
+  [-66.24,-57.52,.91,'gate',0],[-72.14,-60.06,-.63,'lobby',3]
  ]){
-  world.npc(x,z,i,angle,false,look)
+  world.npc(x,z,i,angle,key)
   world.walkers.at(-1).staff={angle}
-  if(look==='suit')world.walkers.at(-1).guard=true
+  if(key==='gate'||key==='lobby')world.walkers.at(-1).guard=true
   world.wall(x,z,.45,.45,false)
  }
- world.hotSpot(-76.3,-67.7,'physio','Dilan · Fizyoterapist',1.88)
- world.hotSpot(-72.25,-73.85,'kitman','Orhan · Malzemeci',1.62)
+ world.hotSpot(-76.3,-67.7,'physio','Maya · Fizyoterapist',1.88)
+ world.hotSpot(-72.25,-73.85,'kitman','Frank · Malzemeci',1.62)
 }
 
 // Routes are kept at the same grade as the neighbourhood, with open crossings
@@ -204,7 +169,7 @@ export function approach(world,p){
   world.wall(x,z,.36,d,false)
  }
  for(const [a,b] of [[-117,-94],[-90,-78.6],[-58,-57],[-51,-23],[-19,-.7]])railing(-81.58,a,b)
- for(const [a,b] of [[-117.65,-57],[-51,1.3]])railing(-62.25,a,b)
+ for(const [a,b] of [[-117.65,-57],[-51,1.3]])railing(eastRail,a,b)
  for(const z of [-92,-54,-21.06]){
   const d=z===-54?5.64:3.55
   floor(p,19.91,d,-72,-.006,z,finish('plaza','#d8b898',7,1))
@@ -220,6 +185,7 @@ export function approach(world,p){
    }
   }
  }
+ gateLights(p)
  world.access=buildGate(world,p,crest())
  // Timber fins mark the club gate from the neighbourhood side.
  for(const s of [-1,1]){
@@ -229,7 +195,7 @@ export function approach(world,p){
  }
  box(p,.79,1.24,7,-64,4.65,-54,navy)
  box(p,.848,.064,7.04,-64,4.035,-54,gold)
- label(p,'BEBEK   SPOR   KULÜBÜ',5.9,.67,-63.58,4.81,-54,navy,white,PI/2)
+ label(p,'ASTER   ATHLETIC',5.9,.67,-63.58,4.81,-54,navy,white,PI/2)
  label(p,'TAKIM   SAHASI   ›',4.02,.55,-64.42,4.64,-54,navy,gold,-PI/2)
  for(const [z,d] of [[-105,16],[-83,7],[-10,10]]){
   for(const x of [-79,-65]){

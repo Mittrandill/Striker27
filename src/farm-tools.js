@@ -167,9 +167,9 @@ function eggCarton(parent){
   g.fillStyle='#fff0cc';g.fillRect(0,0,w,h)
   g.strokeStyle='#a6522c';g.lineWidth=7;g.strokeRect(12,12,w-24,h-24)
   g.fillStyle='#14584a';g.textAlign='center';g.font='italic bold 84px Georgia'
-  g.fillText('Güneş',256,110)
+  g.fillText('Solis',256,110)
   g.fillStyle='#a6522c';g.font='bold 32px Arial';g.fillText('KÖY YUMURTASI',256,165)
-  g.font='italic 30px Georgia';g.fillText('Elif’ten, afiyet olsun.',256,207)
+  g.font='italic 30px Georgia';g.fillText('Isabel’den, afiyet olsun.',256,207)
  },false)
  const label=poster(lid,.158,.078,0,.039,-.067,card)
  label.rotation.set(PI/2,0,PI)

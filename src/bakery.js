@@ -1,4 +1,4 @@
-import {T,PI,scene,mesh,cos,sin,random,canvasMat,box,finish,poster} from './engine.js'
+import {T,PI,scene,quality,mesh,cos,sin,random,canvasMat,box,finish,poster} from './engine.js'
 
 const cache=new WeakMap(),tau=2*PI
 const dim=simit=>simit?[.057,.0174,17]:[.036,.027,9]
@@ -94,6 +94,7 @@ function product(simit,held){
  if(!stock.tray){
   stock.tray=dough(simit,false)
   stock.tray.userData.distant=dough(simit,false,true)
+  stock.tray.userData.switchDistance=[3.1,4.25,6.77][quality]
  }
  return [stock.tray,stock.m]
 }

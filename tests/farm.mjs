@@ -13,7 +13,7 @@ import {postbag,mailTime,unreadCards,unreadShopCards,framed,frameCard,readCard,m
 import {keepShot,pinShot,removeShot} from '../src/postcards.js'
 
 function save(){
- const c=createCareer('Bora')
+ const c=createCareer('Theo')
  settleIn(c)
  return Object.assign(c,{place:'street',x:465,z:-82})
 }

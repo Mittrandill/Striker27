@@ -1,4 +1,5 @@
-import {T,PI,group,mesh,box,ell,cyl,beam,finish,flat,batch,blob,sin,cos,hypot,canvasMat,quality,random} from './engine.js'
+import {RiderView,forkRig} from './cycle-cockpit.js'
+import {T,cam,PI,group,mesh,box,ell,cyl,beam,finish,flat,batch,blob,sin,cos,hypot,canvasMat,quality,random} from './engine.js'
 
 import {onBeach} from './waves.js'
 
@@ -27,7 +28,7 @@ function bicyclePaint(){
     g.fillStyle='#505153';g.fillRect(i+15,15,5,13)
    }
    g.fillStyle='#352b26';g.font='bold 15px Arial'
-   for(let i=0;i<4;i++)g.fillText('BEBEK    •    700 × 38 C',i*512+56,49)
+   for(let i=0;i<4;i++)g.fillText('ASTER    •    700 × 38 C',i*512+56,49)
    g.restore()
   }
  },false)
@@ -49,7 +50,7 @@ function bicyclePaint(){
    g.save()
    g.translate(w*(s===1?.75:.25),h*.5);g.rotate(-s*PI/2)
    g.textAlign='center';g.fillStyle='#fff2ca';g.font='italic 900 52px Arial'
-   g.fillText('B E B E K   27',0,18)
+   g.fillText('A S T E R   27',0,18)
    g.fillStyle='#ffd475';g.fillRect(-121,27,242,4)
    g.restore()
   }
@@ -64,12 +65,14 @@ function model(){
  const brass=finish('bronze','#e9ae5f'),leather=finish('leather','#633a24',2,1)
  const fender=new T.TorusGeometry(.366,.013,6,29,PI*.78).rotateZ(.106*PI).rotateY(PI/2).scale(2.7,1,1)
  const rubber=new T.TorusGeometry(.313,.032,14,64),rim=new T.TorusGeometry(.278,.013,8,48)
+ const fork=forkRig(q,blue,metal,black,brass)
  for(const z of [-.49,.63]){
-  const wheel=group(q,0,.345,z)
-  mesh(frame,fender,blue,0,.345,z)
+  const mount=z>0?fork.front:frame
+  const wheel=group(z>0?fork.front:q,0,.345,z)
+  mesh(mount,fender,blue,0,.345,z)
   for(const side of [-1,1]){
    const a=z>0?-.204:.193
-   beam(frame,[side*.042,.345,z],[side*.032,.655,z+a],.006,metal,4)
+   beam(mount,[side*.042,.345,z],[side*.032,.655,z+a],.006,metal,4)
   }
   for(const [geo,color] of [[rubber,tyre],[rim,metal]])mesh(wheel,geo,color,0,0,0).rotation.y=PI/2
   for(let i=0;i<14;i++){
@@ -90,26 +93,15 @@ function model(){
  for(const s of [-1,1]){
   const rear=[s*.061,.345,-.49]
   beam(frame,rear,seat,.017,blue);beam(frame,rear,crank,.016,blue)
-  beam(frame,[s*.058,.345,.63],[0,.705,.549],.021,blue)
-  beam(frame,[s*.29,1.13,.545],[s*.158,1.13,.545],.024,black,16)
-  for(let k=0;k<10;k++)cyl(frame,.025,.025,.003,s*(.17+.011*k),1.13,.545,finish('rubber','#4b3b34')).rotation.z=PI/2
-  for(const x of [.157,.289])cyl(frame,.026,.026,.007,s*x,1.13,.545,brass).rotation.z=PI/2
-  beam(frame,[s*.145,1.12,.545],[s*.251,1.091,.594],.008,metal,6)
-  const wire=new T.CatmullRomCurve3([[s*.149,1.12,.55],[s*.06,.987,.71],[-s*.095,.91,.63],[-s*.056,.712,.56]].map(p=>new T.Vector3(...p)))
-  mesh(frame,new T.TubeGeometry(wire,15,.0043,4),black,0,0,0)
+  beam(fork.front,[s*.058,.345,.63],[0,.705,.549],.021,blue)
   beam(frame,[.079,.34+.065*s,-.49],[.079,.329+.085*s,.088],.008,black,4)
  }
  beam(frame,[0,.94,-.109],seat,.022,metal)
  ell(frame,.126,.047,.172,0,.958,-.111,leather,18)
  ell(frame,.107,.028,.154,0,.932,-.113,black)
  for(let k=-3;k<=3;k++)ell(frame,.008,.008,.008,.116*sin(k*.39),.956,-.111-.17*cos(k*.39),brass,6)
- ell(frame,.038,.027,.038,-.11,1.165,.545,brass)
- cyl(frame,.026,.026,.025,-.11,1.148,.545,metal)
- beam(frame,[0,.74,.539],[0,1.13,.48],.021,metal)
- beam(frame,[0,1.13,.48],[0,1.13,.545],.019,metal)
- beam(frame,[-.26,1.13,.545],[.26,1.13,.545],.016,metal)
- cyl(frame,.058,.04,.092,0,.923,.544,metal,18).rotation.x=PI/2
- ell(frame,.046,.046,.02,0,.923,.589,flat('#fff4b4',1.3))
+ cyl(fork.front,.058,.04,.092,0,.923,.544,metal,18).rotation.x=PI/2
+ ell(fork.front,.046,.046,.02,0,.923,.589,flat('#fff4b4',1.3))
  box(frame,.088,.04,.029,0,.823,-.159,flat('#ef4228',1.5))
  cyl(frame,.037,.037,.13,...crank,metal,22).rotation.z=PI/2
  mesh(frame,new T.TorusGeometry(.081,.009,6,27),metal,.08,.329,.088).rotation.y=PI/2
@@ -120,15 +112,15 @@ function model(){
   beam(pedals,[.102*s,0,0],[.102*s,.17*s,0],.015,metal)
   box(pedals,.105,.026,.079,.135*s,.17*s,0,black)
  }
- batch(pedals);batch(frame)
+ batch(pedals);batch(frame);batch(fork.front)
  blob(q,0,.023,0,.79,2.12,.57)
- return {q,wheels,pedals}
+ return {q,wheels,pedals,view:new RiderView(fork)}
 }
 export class Bicycle{
  constructor(world){
   Object.assign(this,model())
   this.world=world
-  this.phase=0
+  this.phase=0;this.q.userData.ownerId='player'
   const {x,z}=bicycle(world.c)
   world.hotSpot(x,z,'cycle','Bisiklete bin',1.48)
   this.spot=world.hot.at(-1)
@@ -140,6 +132,8 @@ export class Bicycle{
    c.bicycle={x:c.x,z:c.z,yaw:w.player.root.rotation.y}
    this.spot.x=c.x;this.spot.z=c.z
    c.riding=false
+   w.player.root.rotation.set(0,c.bicycle.yaw,0,'YXZ')
+   this.view.release(cam)
    for(const s of [-1,1]){
     const x=c.x+s*.73*cos(c.bicycle.yaw),z=c.z-s*.73*sin(c.bicycle.yaw)
     if(w.can(x,z)){c.x=x;c.z=z;break}
@@ -155,15 +149,44 @@ export class Bicycle{
   c.x=x;c.z=z;w.jump=w.pace=0;w.pose='';w.travelAngle=null
   w.player.root.rotation.y=PI-w.yaw
   this.update(0)
-  return 'WASD ile sür · Boşluk ile fren yap · E ile in'
+  return 'WASD ile sür · V bakış · Boşluk fren · E in'
  }
- update(distance,pedalling=false,braking=false){
+ clear(x,z,yaw){
+  // The frame, both wheels and the rider must fit. Test the swept front
+  // end before accepting a steering change next to a planter or a wall.
+  const w=this.world,s=sin(yaw),c=cos(yaw)
+  for(const d of [-.64,.45,.815]){
+   if(w.paths.hits(x+s*d,z+c*d,d===.45?.278:.167))return false
+  }
+  return true
+ }
+ room(x,z,yaw){
+  const w=this.world,c=w.c
+  const s=sin(yaw),f=cos(yaw)
+  for(const o of w.walkers){
+   const dx=o.x-x,dz=o.z-z
+   if(o.closed||o.aboard||Math.abs(dx)>1.5||Math.abs(dz)>1.5)continue
+   if(dx*s+dz*f<0||Math.abs(dx*f-dz*s)>.49)continue
+   if(dx*dx+dz*dz<1.33&&(x-c.x)*dx+(z-c.z)*dz>0)return false
+  }
+  return !w.auto?.inTraffic(x+s*.52,z+f*.52,.39)
+ }
+ update(distance,pedalling=false,braking=false,dt=0){
   const w=this.world,c=w.c,{x,z,yaw}=c.riding?c:bicycle(c)
+  if(!c.riding||!w.pov)this.view.release(cam)
+  if(!c.riding&&this.view.yaw!=null){
+   this.view.yaw=null
+   this.view.bank=this.view.swing=this.view.pull=this.view.effort=this.view.speed=0
+   this.view.rig.steer.rotation.y=0
+   this.view.rig.needle.rotation.z=-2.3
+   for(const lever of this.view.rig.brakes)lever.rotation.y=0
+  }
   this.q.visible=hypot(c.x-x,c.z-z)<35
   if(!this.q.visible)return
   const depth=w.snow.depth(x,z)
   this.q.position.set(x,.019+depth*.34+(onBeach(x,z)?w.sand.height(x,z):0),z)
-  this.q.rotation.set(0,c.riding?w.player.root.rotation.y:yaw,c.riding?0:.105,'YXZ')
+  if(c.riding)this.view.update(w,dt?distance/dt:0,pedalling,braking,dt)
+  this.q.rotation.set(0,c.riding?w.player.root.rotation.y:yaw,c.riding?-this.view.bank:.105,'YXZ')
   if(c.riding){
    if(pedalling)this.phase=(this.phase+distance/.88)%(2*PI)
    this.pedals.rotation.x=this.phase

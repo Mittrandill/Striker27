@@ -1,3 +1,5 @@
+import {defaultSiren,passingSound} from './passing-alert.js'
+let sirenLevel=0,nextAlert=0
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stadiumBus,stands,terraces,pitchBus,practiceBus,musicLevel=0,crowdReady,fieldReady
 let voiceBus,analysisBus,duck,voice,voiceLevel=0,analysisLevel=0
@@ -143,16 +145,22 @@ export function stopComment(){
  duck.gain.cancelScheduledValues(t)
  duck.gain.setTargetAtTime(1,t,.12)
 }
+// Keep a full final syllable when a save follows a short shot call.
+export function speechDelay(current,t,priority,analysis){
+ if(current&&t<current.until+.16&&priority<5&&
+    (analysis||priority<=current.priority||priority<3&&!current.analysis))return false
+ const tail=(current?.until??0)-t
+ const grace=priority===5?.13:priority===4&&current?.priority===3?.34:.23
+ return tail>0&&tail<grace?tail:0
+}
 // Immediate play can interrupt analysis. Let the last syllable finish
 // for a rapid exchange without playing two voices over each other.
 export function comment(start,end,priority,analysis=false){
  const level=analysis?analysisLevel:voiceLevel
  if(!clips.spiker||!level||mode!=='match'||document.hidden)return false
  const t=ctx.currentTime
- if(voice&&t<voice.until+.16&&priority<5&&
-    (analysis||priority<=voice.priority||priority<3&&!voice.analysis))return false
- const tail=(voice?.until??0)-t
- const wait=tail>0&&tail<.32?tail:0
+ const wait=speechDelay(voice,t,priority,analysis)
+ if(wait===false)return false
  if(!wait)stopComment()
  const source=ctx.createBufferSource(),out=gain(analysis?analysisBus:voiceBus,1)
  source.buffer=clips.spiker;source.connect(out)
@@ -164,7 +172,7 @@ export function comment(start,end,priority,analysis=false){
  duck.gain.cancelScheduledValues(t)
  duck.gain.setTargetAtTime(1-Math.min(.34,level*.51),t,.085)
  duck.gain.setTargetAtTime(1,until-.06,.24)
- return true
+ return at-t
 }
 export function listen(opts){
  if(!window.AudioContext)return
@@ -196,6 +204,7 @@ export function listen(opts){
  }
  ctx.resume().catch(()=>{})
  bus.gain.setTargetAtTime(opts.sound&&!document.hidden?.76:0,ctx.currentTime,.06)
+ sirenLevel=opts.sound?(opts.sirenVolume??defaultSiren):0
  voiceLevel=opts.sound?(opts.commentary??62)/100:0
  analysisLevel=opts.sound?(opts.analyst??58)/100:0
  voiceBus.gain.setTargetAtTime(voiceLevel,ctx.currentTime,.04)
@@ -438,6 +447,11 @@ export function sound(k,contact){
  if(k==='goal'||k==='save'||k==='nearMiss')return reaction(k,t,contact)
  if(contact?.kind||k==='whistle')return playPitch(contact?.kind||k,contact,t)
  if(k==='indicator'){hiss(1240,.17,.043,t);tone(630,.048,.05,t,370)}
+ if(k==='rescue'){
+  if(!sirenLevel||document.hidden||mode!=='street'||t<nextAlert)return
+  nextAlert=t+45
+  return passingSound(ctx,bus,contact,sirenLevel)
+ }
  if(k==='horn'){tone(392,.15,.34,t,388,'square');tone(494,.085,.31,t,490,'triangle')}
  if(k==='latch'){hiss(780,.35,.13,t);tone(124,.19,.14,t,47)}
  if(k==='doorOpen'){hiss(1100,.14,.064,t);tone(360,.074,.065,t,135);tone(122,.08,.16,t+.06,83)}

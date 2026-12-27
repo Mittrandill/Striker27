@@ -35,7 +35,7 @@ export function farmTouch(s){
  }
  s.mount=overlay=>{
   const caption=s.feed?'Yemlik':'Sepet'
-  overlay.innerHTML='<section class="sunHUD"><header>'+sunSeal+'<span><small>Güneş Çiftliği · '+job.minutes+' dk</small><b>'+job.name+
+  overlay.innerHTML='<section class="sunHUD"><header>'+sunSeal+'<span><small>Solis Çiftliği · '+job.minutes+' dk</small><b>'+job.name+
     '</b></span><em>'+caption+' <strong></strong></em></header>'+fieldKeys()+
     '<div class="pickRing">'+[0,1,2].map(i=>'<button data-spot="'+i+'" aria-label="'+(i+1)+'. '+(names[s.id]?.[i]||'Yemlik')+'">'+circle+'</button>').join('')+'</div>'+
     '<footer>'+btn('farm:left','<kbd>A</kbd>'+'<span style="display:flex;rotate:180deg">'+icon('next')+'</span>','','Sola')+
@@ -76,8 +76,8 @@ export function farmTouch(s){
      pin.innerHTML='<kbd>M</kbd>'+icon('pin')+next.name
      pin.title=next.name+' için rota çiz'
     }
-    done.querySelector('p').textContent=job.note+' '+(s.learned?'Emine’nin limonata tarifi sende.':
-     familyProgress(s.c)<4?'Emine’nin tarifi · '+familyProgress(s.c)+' / 4 iş':'')
+    done.querySelector('p').textContent=job.note+' '+(s.learned?'Lucia’nın limonata tarifi sende.':
+     familyProgress(s.c)<4?'Lucia’nın tarifi · '+familyProgress(s.c)+' / 4 iş':'')
    }
    const act=s.feed?s.id==='feedHens'?'Yem serp':'Ot koy':names[s.id][s.target]+' kopar'
    tip.textContent=s.stage==='pass'?s.feed?'Yem dökülüyor':'Sepete bırak':act+' · Basılı tut'

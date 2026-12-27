@@ -1,4 +1,5 @@
 import {T,cam,group,canvasMat,human,beam,sin,cos,PI,V} from './engine.js'
+import {supporterCast} from './residents.js'
 import {familyCast} from './farm-life.js'
 import {banners} from './farm-tickets.js'
 import {clubs,clamp} from './data.js'
@@ -118,11 +119,10 @@ export function homeEnd(c,bay){
  const row=group(root),flag=cloth(root,c,false)
  flag.mesh.position.set(0,.442,.832)
  flag.update(0)
- for(const s of [-1,1])beam(root,[s*1.553,.58,.56],[s*1.501,.906,.841],.014,'#ebd5a3',7)
+ for(const s of [-1,1])beam(root,[s*1.553,.899,.56],[s*1.501,.906,.841],.014,'#ebd5a3',7)
  const actors=[1,2,0,3,4,5,6].map((i,j)=>{
   const x=[-.954,0,.954,-1.794,1.836,-2.626,2.637][j]
-  const local={look:['track','blue','jacket','red'][i-3],identity:661+i,serial:145+i,skin:i%3,hair:i%4,street:true}
-  const o=human(row,i<3?familyCast(i):local)
+  const o=human(row,i<3?familyCast(i):supporterCast(i-3))
   o.root.position.set(x,0,i<3?.163:.059)
   o.root.rotation.y=-x*(i<3?.056:.096)
   o.root.traverse(p=>{p.castShadow=false})

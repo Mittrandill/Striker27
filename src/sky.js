@@ -14,8 +14,8 @@ function skyMap(src){
  return cache.get(src)
 }
 
-export function sky(scene){
- const u={sun:{value:new T.Vector3()},luna:{value:new T.Vector3()},level:{value:1},twilight:{value:0},
+export function sky(scene,path){
+ const u={sun:{value:path.sun},luna:{value:path.moon},level:{value:1},twilight:{value:0},
   cloud:{value:0},wind:{value:0},phase:{value:0},flash:{value:0},bolt:{value:.3},
   dayMap:{value:skyMap(clear)},cloudMap:{value:skyMap(grey)},duskMap:{value:skyMap(evening)},
   moonMap:{value:skyMap(moon)}}
@@ -71,18 +71,24 @@ export function sky(scene){
    // Recover cloud contrast from the linear photograph. Thin upper clouds
    // move on a different wind layer to the main cumulus bank.
    float cotton=smoothstep(.105,.55,a.r);
-   vec3 day=mix(vault*.68+a*vec3(.38,.48,.54),a*vec3(1.43,1.51,1.59),cotton);
+   vec3 day=mix(vault*.64+a*vec3(.28,.4,.52),a*vec3(1.48,1.56,1.64),cotton);
    day+=vec3(.17,.19,.205)*smoothstep(.28,.73,grey)*(1.-cotton)*horizon;
    day=mix(day,vec3(.74,.84,.96),.37*haze);
-   vec3 warm=mix(e*vec3(1.68,1.15,1.13),a*vec3(1.22,.72,.49),.32);
-   warm+=vec3(1.,.32,.073)*(.15+.78*pow(toward,8.))*haze;
-   day=mix(day,warm,twilight);
+   // The last light catches high clouds before the shaded upper sky.
+   float sunward=pow(toward,5.);
+   float rim=pow(max(0.,1.-abs(d.y-.075)),6.);
+   vec3 lilac=mix(vec3(.61,.32,.39),vec3(.045,.082,.24),smoothstep(.04,.58,d.y));
+   vec3 warm=mix(lilac,e*vec3(1.55,.98,1.18),.53);
+   warm+=a*(.08+.36*cotton)*vec3(1.,.55,.51);
+   warm+=vec3(1.,.305,.067)*(.21+1.17*sunward)*rim;
+   warm+=vec3(1.,.58,.22)*pow(toward,25.)*(.28+.46*cotton);
+   day=mix(day,warm,sqrt(twilight));
    day=mix(day,storm,cover);
    vec3 night=mix(vec3(.053,.089,.165),vec3(.004,.012,.046),horizon);
    night+=b*vec3(.037,.061,.1)*cloud;
    vec3 col=mix(night,day,level);
    float disc=length(d-sun);
-   col+=vec3(1.,.76,.44)*(1.-cover)*level*(6.*(1.-smoothstep(.019,.023,disc))+.065/(.011+disc*disc*11.));
+   col+=mix(vec3(1.,.89,.64),vec3(1.,.58,.24),twilight)*(1.-cover)*level*(11.*(1.-smoothstep(.015,.018,disc))+.04/(.006+disc*disc*7.));
    float dark=1.-level;
    vec2 stars=vec2(az*2.,alt)*449.;
    float mag=hash(floor(stars));
@@ -118,13 +124,11 @@ export function sky(scene){
   }`})
  const dome=new T.Mesh(new T.SphereGeometry(10,40,22),mat)
  dome.frustumCulled=false;dome.renderOrder=100
- dome.layers.enable(2);scene.add(dome)
+ dome.layers.enable(2);dome.layers.enable(3);dome.layers.enable(4);scene.add(dome)
  return (v,w)=>{
   u.wind.value=w.windOffset;u.cloud.value=v.cloud;u.level.value=v.daylight
   u.twilight.value=v.dusk;u.phase.value=v.phase
-  u.sun.value.set(v.sunX*.9,v.sunY*.88,.52).normalize()
-  u.luna.value.set(-v.sunX*.54,.18+.36*Math.max(0,-v.sunY),1).normalize()
-  scene.userData.water?.sun.value.copy(v.daylight>.15?u.sun.value:u.luna.value)
+  scene.userData.water?.sun.value.copy(path.key)
   u.flash.value=w.lightning
   u.bolt.value=.22+.37*Math.sin(Math.floor(w.age*.07)*6.9)
  }

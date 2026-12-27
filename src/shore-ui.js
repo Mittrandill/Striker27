@@ -2,6 +2,7 @@ import {cash,contacts,time} from './data.js'
 import {day,duration} from './career.js'
 import {forecast,seasons} from './climate.js'
 import {btn,icon} from './ui.js'
+import {face} from './portraits.js'
 import {anglingMinutes,picnicMinutes,bagName,fishName,fishLimit,goods,bagLimit,count,recipes,recipeFor,missing,cookError,prepNames,plantState,growth,pickedToday,freshMood,inviteError,packedMeal,mealInHand} from './shore.js'
 import {fishHabits,seaWarning} from './angling.js'
 import {postcard,imprint,fishPrint} from './shore-art.js'
@@ -21,14 +22,14 @@ const tabs=[['journal','Bugün'],['pantry','Çanta'],['waters','Avlar'],['memori
 const countMemories=c=>Object.keys(c.shore.album).length
 const pageHelp={
  ...blueHelp,
- farm:['Yamaç · 06.00 – 20.00','Güneş Çiftliği'],
+ farm:['Altis · 06.00 – 20.00','Solis Çiftliği'],
  agenda:['İdman ve mahalle','Ajandam'],diary:['Son yedi gün','Günlüğüm'],
- photos:['Kıyı Kartpostalları','Fotoğraflarım'],series:['Defne’nin sergisi','Üç ayrı kare'],
+ photos:['Kıyı Kartpostalları','Fotoğraflarım'],series:['Sofia’nın sergisi','Üç ayrı kare'],
  frame:['Fotoğraflarım','Baskı'],erase:['Fotoğraflarım','Silmek istiyor musun?'],
- cat:['Mahalle arkadaşım','Tarçın'],
+ cat:['Mahalle arkadaşım','Mochi'],
  journal:['Mahalleden','Bugünkü planım'],pantry:['Mutfak','Malzemeler'],waters:['Rıhtım notları','Balık rehberi'],
- memories:['İki kişilik','Sofra albümü'],grocer:['Çınar Meydanı','Dalından'],recipes:['Ev mutfağı','Tariflerim'],
- bait:['Rıhtım','Saffet Reis'],supper:['Rıhtım','Kimi çağırayım?'],plant:['Pencere önü','Fesleğen'],
+ memories:['İki kişilik','Sofra albümü'],grocer:['Atlas Meydanı','Verde'],recipes:['Ev mutfağı','Tariflerim'],
+ bait:['Rıhtım','Carlo Marino'],supper:['Rıhtım','Kimi çağırayım?'],plant:['Pencere önü','Fesleğen'],
  meal:['Mutfak','Sefer tası'],print:['Sofra albümü','Hatıra']
 }
 function plantNote(c){
@@ -39,8 +40,8 @@ function plantNote(c){
 function cover(c,blue,n,farm){
  const w=forecast(c)
  return '<section class="shoreCover">'+
-  '<div class="shoreBrand">'+icon('pin')+' BEBEK　/　'+seasons[w.season].toLocaleUpperCase('tr-TR')+'</div>'+
-  '<div class="shoreHeading">'+(farm?'Güneş <em>Ailesi</em>':blue?'Mavi <em>Saat</em>':'Kıyı <em>Defteri</em>')+'</div>'+
+  '<div class="shoreBrand">'+icon('pin')+' ASTER　/　'+seasons[w.season].toLocaleUpperCase('tr-TR')+'</div>'+
+  '<div class="shoreHeading">'+(farm?'Solis <em>Ailesi</em>':blue?'Mavi <em>Saat</em>':'Kıyı <em>Defteri</em>')+'</div>'+
   '<div class="shoreVignette">'+(farm?farmPrint(c):blue?duskPrint(c,n):postcard(w))+'</div>'+
   '<div class="shoreStampRow"><b>Gün '+(day(c)+1)+'</b><span>'+time(c.date)+'　·　'+w.degrees+'°</span></div>'+
   '<div class="shoreName">'+w.label.split(' · ')[1]+'　 /　 '+cash(c.cash)+'</div>'+
@@ -52,23 +53,23 @@ function today(c){
   farmLink(c)+blueLink(c)+
   (meal?jump('meal',imprint('tin')+'<span>'+bagName(meal)+'<small>Sefer tasını aç</small></span>'+icon('next')):'')+
   jump('recipes',imprint('pot')+'<span>Evde yemek pişir<small>'+s.recipes.filter(v=>v>=0).length+' / 3 tarif denendi</small></span>'+icon('next'))+
-  jump('way:rod',fishPrint(0)+'<span>Saffet Reis’in oltası<small>'+(s.catches?s.catches+' balık tuttun':'Oltayı rıhtımdan ücretsiz al')+'</small></span>'+icon('pin'))+
+  jump('way:rod',fishPrint(0)+'<span>Carlo Marino’nun oltası<small>'+(s.catches?s.catches+' balık tuttun':'Oltayı rıhtımdan ücretsiz al')+'</small></span>'+icon('pin'))+
   jump('plant',imprint('herb')+'<span>Pencere önü<small>'+plantNote(c)+'</small></span>'+icon('next'))+
-  jump('cat',imprint('cat')+'<span>Tarçın<small>'+(atHome(c)?'Evinde':homeReady(c)&&!c.tabby.visiting?'Minderi hazırla':'Çınar Meydanı')+'</small></span>'+icon('next'))+
-  jump('series',icon('shutter')+'<span>Kıyı Kartpostalları<small>'+(c.postcards.issued?'Limon Kitabevi · Sergi açıldı':'Defne için '+Math.min(seriesSize,caughtOnFilm(c).size)+' / '+seriesSize+' konu')+'</small></span>'+icon('next'))+
-  (c.place==='home'?jump('closet',icon('shirt')+' Kıyafet değiştir','inkLink'):way('sports','Tribün Spor'))+
-  way('grocer','Dalından’a git')
+  jump('cat',imprint('cat')+'<span>Mochi<small>'+(atHome(c)?'Evinde':homeReady(c)&&!c.tabby.visiting?'Minderi hazırla':'Atlas Meydanı')+'</small></span>'+icon('next'))+
+  jump('series',icon('shutter')+'<span>Kıyı Kartpostalları<small>'+(c.postcards.issued?'Orbit Books · Sergi açıldı':'Sofia için '+Math.min(seriesSize,caughtOnFilm(c).size)+' / '+seriesSize+' konu')+'</small></span>'+icon('next'))+
+  (c.place==='home'?jump('closet',icon('shirt')+' Kıyafet değiştir','inkLink'):way('sports','Vector Sport'))+
+  way('grocer','Verde’ye git')
 }
 function catCard(c){
  const t=c.tabby,here=atHome(c)
- const line=t.visiting?'Akşam altıdan sabah yediye kadar minderde uyuyor. Gündüzleri Çınar Meydanı’nda.':
+ const line=t.visiting?'Akşam altıdan sabah yediye kadar minderde uyuyor. Gündüzleri Atlas Meydanı’nda.':
   homeReady(c)?'Artık yanına gelince seni tanıyor. Akşamları sana uğraması için evine bir minder koyabilirsin.':
-  'Meydanda üç ayrı gün Tarçın’ı sev veya besle. Sana alışınca akşamları evine uğrayabilir.'
- return stamp(t.visits+' gün birlikte')+note(here?'Evde dinleniyor':'Çınar Meydanı’nda',line)+
+  'Meydanda üç ayrı gün Mochi’yi sev veya besle. Sana alışınca akşamları evine uğrayabilir.'
+ return stamp(t.visits+' gün birlikte')+note(here?'Evde dinleniyor':'Atlas Meydanı’nda',line)+
   '<p>E ile sev, T ile mama ver. Çantanda '+count(c,'kibble')+' paket var. '+(fed(c)?'Bugün karnı tok.':'')+'</p>'+
   (!homeReady(c)?stamp(t.visits+' / '+visitsNeeded+' gün'):'')+
   (homeReady(c)&&!t.visiting?(c.place==='home'?jump('bed','Minderi yerleştir','inkButton'):way('home','Minder için eve git')):'')+
-  (here&&c.place==='home'?jump('journal','Geri dön','inkLink'):way(here?'home':'cat','Tarçın’ı bul'))+
+  (here&&c.place==='home'?jump('journal','Geri dön','inkLink'):way(here?'home':'cat','Mochi’yi bul'))+
   way('grocer','Mama al')
 }
 function supplies(c,shopping){
@@ -83,7 +84,7 @@ function supplies(c,shopping){
   const limit=k==='fish'?fishLimit:bagLimit
   const icon=imprint(k),ready=shopping&&pieces<limit&&item.price<=c.cash
   return jump(link,icon+'<span>'+name+'<small>'+(shopping?'Çantada '+pieces+' / '+limit:
-   pickedToday(c,k)?'Güneş Çiftliği · Bugün topladın':k==='fish'?'Saffet Reis’in oltası':k==='herb'?'Pencere önü':'Dalından · Çınar Meydanı')+'</small></span><b>'+
+   pickedToday(c,k)?'Solis Çiftliği · Bugün topladın':k==='fish'?'Carlo Marino’nun oltası':k==='herb'?'Pencere önü':'Verde · Atlas Meydanı')+'</small></span><b>'+
    (shopping?pieces>=limit?'Dolu':'+1　'+cash(item.price):pieces+' / '+limit)+'</b>',ready?'paperLink shopBuy':'paperLink')
  }).join('')+(shopping?jump('recipes','Tariflere bak','inkLink'):way('grocer','Manavı göster'))
 }
@@ -148,7 +149,7 @@ function supper(c){
  return stamp(bagName(meal)+'　·　'+picnicMinutes+' dk')+
   contacts.map(([name,role],i)=>{
    const why=inviteError(c,i)
-   return jump('invite:'+i,'<i class="face" style="background-position:'+i%3*50+'% '+(i>2?100:0)+'%"></i><span>'+name+'<small>'+(why||role)+'</small></span><b>'+c.bonds[i]+'</b>',why?'paperLink dim':'paperLink')
+   return jump('invite:'+i,face(i)+'<span>'+name+'<small>'+(why||role)+'</small></span><b>'+c.bonds[i]+'</b>',why?'paperLink dim':'paperLink')
   }).join('')
 }
 function mealCard(c,near){
@@ -180,7 +181,7 @@ function photo(src){
 function gallery(c,near,series){
  const r=getRoll(c),caught=caughtOnFilm(c),enough=readyToPrint(c)
  const message=r.issued?'Sergi açıldı. İstersen kitabevine uğrayıp kapağı değiştirebilirsin.':
-  enough?'Üç ayrı konuyu çektin. Limon Kitabevi’nde bir fotoğrafını kapak olarak seç.':
+  enough?'Üç ayrı konuyu çektin. Orbit Books’ta bir fotoğrafını kapak olarak seç.':
    '“Kasabayı senin gözünden görmek istiyorum. Listeden üç farklı konu çek. En sevdiğini vitrine asalım.”'
  const shots=series?r.photos.filter(p=>p.subject):r.photos
  const grid=shots.length?'<div class="albumGrid negatives">'+shots.map(p=>
@@ -189,9 +190,9 @@ function gallery(c,near,series){
   '<p>Albüm dolu. Yeni bir kare için bir baskıyı seçip silebilirsin.</p>'
  if(!series)return stamp(r.photos.length+' / '+rollLimit+' baskı')+
   (shots.length?'':'<p>Kasabadan bir kare çek. Sevdiğin fotoğrafı evdeki ahşap çerçeveye asabilirsin.</p>')+
-  camera+jump('series','Defne’nin sergisi　·　'+(r.issued?'Açıldı':Math.min(caught.size,seriesSize)+' / '+seriesSize),'inkLink')+grid
+  camera+jump('series','Sofia’nın sergisi　·　'+(r.issued?'Açıldı':Math.min(caught.size,seriesSize)+' / '+seriesSize),'inkLink')+grid
  const here=near.books&&near.open
- const action=near.books?(here?'':'<p>Kitabevi 08.00 – 22.00 arasında açık.</p>'):way('books','Limon Kitabevi’ne git')
+ const action=near.books?(here?'':'<p>Kitabevi 08.00 – 22.00 arasında açık.</p>'):way('books','Orbit Books’a git')
  const list=Object.entries(subjects).map(([id,[title,hint,route]])=>{
   const done=caught.has(id),cat=id==='cat'&&atHome(c)
   const link=done?'frame:'+shots.find(p=>p.subject===id).id:cat&&c.place==='home'?'camera':'way:'+(cat?'home':route)
@@ -208,7 +209,7 @@ function frame(c,near,n,erase){
  if(erase)return photo+'<p>Bu baskı albümden'+(r.pin===p.id?' ve evindeki çerçeveden':'')+
   (r.cover===p.id?' ve vitrinden':'')+' kaldırılacak. Geri alınamaz.</p>'+
   jump('frame:'+n,'Vazgeç','inkButton')+jump('remove:'+n,'Fotoğrafı sil','inkLink')
- const show=r.cover===p.id?stamp('Limon Kitabevi’nin vitrininde'):
+ const show=r.cover===p.id?stamp('Orbit Books’un vitrininde'):
   p.subject&&readyToPrint(c)?near.books?near.open?jump('exhibit:'+n,'Vitrine as','inkButton'):
   '<p>Kitabevi 08.00 – 22.00 arasında açık.</p>':way('books','Sergi için kitabevine git'):''
  const i=letterIndex(p.subject)

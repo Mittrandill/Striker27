@@ -87,7 +87,7 @@ export function catAt(w,parent){
  const p=group(parent,x,w.home?.104:.004,z)
  p.userData.moving=true
  const animate=tabbyModel(p),dish=bowl(p)
- w.hotSpot(x,z,'cat','Tarçın’ı sev',w.home?1.286:1.83)
+ w.hotSpot(x,z,'cat','Mochi’yi sev',w.home?1.286:1.83)
  const spot=w.hot.at(-1)
  w.catSpot=spot
  spot.open=()=>atHome(w.c)===w.home

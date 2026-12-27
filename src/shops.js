@@ -1,3 +1,4 @@
+import {checkOff} from './threads.js'
 import {catalog,food} from './data.js'
 import {kept} from './evening-stories.js'
 import {day,update,pay,gain,record,before} from './career.js'
@@ -5,13 +6,14 @@ import {day,update,pay,gain,record,before} from './career.js'
 // Frontage centres, facing the pedestrian streets or the clock plaza.
 // Local -Z leads from the open doorway to the counter.
 export const merchants=[
- {id:'bakery',name:'Köşe Fırını',sign:'KÖŞE FIRINI',x:-14.59,z:-4.88,angle:Math.PI/2,width:8.34,depth:5.86,style:0,color:'#953e2c',hours:[6,19],prompt:'Peynirli açma al · ₺45',item:10},
- {id:'books',name:'Limon Kitabevi',sign:'LİMON KİTABEVİ',x:14.59,z:-4.88,angle:-Math.PI/2,width:8.34,depth:5.86,style:1,color:'#205759',hours:[8,22],prompt:'Taktik dergisi oku · ₺80'},
- {id:'florist',name:'Filiz Çiçek',sign:'FİLİZ ÇİÇEK',x:-4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:1,color:'#335945',hours:[8,20],prompt:'Deve tabanı al · ₺430',goods:'plant'},
- {id:'sports',name:'Tribün Spor',sign:'TRİBÜN SPOR',x:4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:2,color:'#253850',hours:[8,21],prompt:'İmzalı top al · ₺900',goods:'ball'},
- {id:'roastery',name:'Peron Kahvecisi',sign:'PERON KAHVECİSİ',x:-22,z:-122,angle:0,width:4.84,depth:5.68,style:3,color:'#6c3927',hours:[5,22],prompt:'Çift espresso al · ₺80',item:7},
- {id:'pottery',name:'Toprak Atölye',sign:'TOPRAK ATÖLYE',x:22,z:-122,angle:0,width:4.68,depth:5.48,style:1,color:'#31626a',hours:[8,20],prompt:'Saksıda kaktüs al · ₺270',goods:'cactus'}
+ {id:'bakery',name:'Alba Bakery',sign:'ALBA BAKERY',x:-14.59,z:-4.88,angle:Math.PI/2,width:8.34,depth:5.86,style:0,color:'#953e2c',hours:[6,19],prompt:'Peynirli açma al · €45',item:10},
+ {id:'books',name:'Orbit Books',sign:'ORBIT BOOKS',x:14.59,z:-4.88,angle:-Math.PI/2,width:8.34,depth:5.86,style:1,color:'#205759',hours:[8,22],prompt:'Taktik dergisi oku · €80'},
+ {id:'florist',name:'Flora Bloom',sign:'FLORA BLOOM',x:-4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:1,color:'#335945',hours:[8,20],prompt:'Deve tabanı al · €430',goods:'plant'},
+ {id:'sports',name:'Vector Sport',sign:'VECTOR SPORT',x:4.925,z:-32.85,angle:0,width:3.77,depth:5.67,style:2,color:'#253850',hours:[8,21],prompt:'İmzalı top al · €900',goods:'ball'},
+ {id:'roastery',name:'Platform Roasters',sign:'PLATFORM ROASTERS',x:-22,z:-122,angle:0,width:4.84,depth:5.68,style:3,color:'#6c3927',hours:[5,22],prompt:'Çift espresso al · €80',item:7},
+ {id:'pottery',name:'Terra Studio',sign:'TERRA STUDIO',x:22,z:-122,angle:0,width:4.68,depth:5.48,style:1,color:'#31626a',hours:[8,20],prompt:'Saksıda kaktüs al · €270',goods:'cactus'}
 ]
+export const counterWidth=s=>s.width>5?4.26:s.width-1.034
 export const opening=shop=>shop.hours.map(h=>String(h).padStart(2,'0')+'.00').join('–')
 export function trading(shop,date){
  const hour=date%1440/60
@@ -63,7 +65,7 @@ export function visitShop(c,s){
   const error=pay(c,price,0)
   if(error)return error
   c.bag.push(s.goods)
-  record(c,s.name+' · '+name+' · −₺'+price)
+  record(c,s.name+' · '+name+' · −€'+price)
   return name+' eve teslim edildi. B ile yerleştir.'
  }
  const error=readingError(c,s)
@@ -72,7 +74,8 @@ export function visitShop(c,s){
  c.readIssue=day(c)
  gain(c,18);update(c,{mood:4})
  const {title}=dailyIssue(c)
- record(c,'Limon Kitabevi · '+title+' · −₺80')
+ record(c,'Orbit Books · '+title+' · −€80')
  kept(c,'study')
+ checkOff(c,'study')
  return title+' · +18 XP · Moral +4'
 }

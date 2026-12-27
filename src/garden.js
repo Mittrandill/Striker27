@@ -1,4 +1,4 @@
-import {T,PI,box,group,cyl,beam,blob,floor,finish,canvasMat,label,batch,sin,cos,random,flat,quality} from './engine.js'
+import {T,PI,box,group,cyl,beam,blob,floor,finish,label,batch,sin,cos,random,flat,quality} from './engine.js'
 import {tree,Leaves,sage,GroundFlowers} from './foliage.js'
 
 const iron='#284c43',stone='#e3d0a6',brass='#c6934c',clay='#b65e3f'
@@ -19,7 +19,7 @@ function seat(t,p,centre,x){
 
 function walk(q,east){
  const inset=east?'#255749':'#95462c'
- floor(q,12.64,12.78,0,-.013,0,finish('plaza',east?'#f5dcb8':'#dfc694',4,4))
+ floor(q,12.64,12.78,0,-.013,0,finish('setts',east?'#ffe3bc':'#e4cfb6',4,4))
  for(const d of [-1,1]){
   box(q,.085,.009,12.78,d*1.17,-.006,0,inset)
   box(q,12.64,.009,.085,0,-.005,d*1.59,inset)
@@ -195,27 +195,4 @@ export function gardens(t){
   batch(close);batch(q)
   t.blocks.push({q,x,z:parkZ,range:59})
  }
-}
-// A dry fan-pattern sett border. Irregular joints retain a small cast shadow.
-export function pavingRing(p){
- const m=canvasMat(1024,1024,(g,w,h)=>{
-  g.translate(w/2,h/2)
-  for(let j=0;j<10;j++){
-   const r=217+28*j,n=Math.round(2*PI*r/48)
-   for(let k=0;k<n;k++){
-    const a=(k+j*.5)*2*PI/n,b=a+2*PI/n
-    g.beginPath();g.arc(0,0,r,a,b);g.arc(0,0,r+28,b,a,true);g.closePath()
-    const v=128+random(n*k+67)*49+(j===1||j===8?-47:0)
-    g.fillStyle='rgb('+v+','+(v*.913)+','+(v*.817)+')'
-    g.fill();g.strokeStyle='#645343';g.lineWidth=1.37;g.stroke()
-    g.beginPath();g.arc(0,0,r+1.92,a,b);g.strokeStyle='#ffffff50';g.lineWidth=1.48;g.stroke()
-   }
-  }
-  for(let j=0;j<59000;j++){
-   const r=219+276*random(j),a=PI*2*random(7*j)
-   g.fillStyle=j%2?'#69472e44':'#ffeac654';g.fillRect(r*sin(a),r*cos(a),2,2)
-  }
- },false,true)
- m.transparent=false;m.depthWrite=true;m.alphaTest=.6;m.roughness=.964;m.bumpMap=m.map;m.bumpScale=.023;m.map.anisotropy=6
- floor(p,10.32,10.32,0,-.004,-20.6,m)
 }

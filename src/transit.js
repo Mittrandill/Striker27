@@ -1,3 +1,5 @@
+import {byId} from './cast-list.js'
+import {servicePlates} from './transport.js'
 import {pay} from './career.js'
 
 // The shuttle stops on the avenue and outside the station concourse.
@@ -8,6 +10,9 @@ export function ride(c,id,world){
  const toStation=id==='bus'
  const [x,z,yaw]=toStation?[0,-120,0]:[-36,-51.7,Math.PI]
  Object.assign(c,{x,z,yaw})
+ const passengers=['player']
+ if(world?.companion)passengers.push(world.companion.id)
+ ;(c.civic??={}).shuttle={date:c.date,id:820,plate:servicePlates[820],passengers,toStation}
  if(world){
   world.ready=false
   world.jump=world.pace=0
@@ -22,5 +27,5 @@ export function ride(c,id,world){
    world.trail.length=0
   }
  }
- return (toStation?'Bebek Garı':'Çamlı Yol')+' · 27G ile 5 dakika'
+ return (toStation?'Aster Garı':'Pine Yolu')+' · '+byId.get(820).name+' · 27G ile 5 dakika'
 }

@@ -12,7 +12,7 @@ export function cardAt(c,id){
   const v=c.farm?.letters?.[id]
   if(!v||signIds[v.sign]!==id||c.date<mailTime(v))return
   return {id,visit:v,sign:v,arrival:mailTime(v),title:banners[v.sign],
-   sender:'Elif Güneş',message:matchLetter(v),subject:'Boğaz Arena · '+banners[v.sign]}
+   sender:'Isabel Solis',message:matchLetter(v),subject:'Azure Arena · '+banners[v.sign]}
  }
  const order=findOrder(id)
  const sign=order&&c.mavi?.signs?.[id]

@@ -30,7 +30,7 @@ const stories=[
  ],
  [
   'Kaç tur koştuğumu artık saatten saymıyorum. Nasıl sayıyorum dersin?',
-  ['Her dönüşte Tarçın bir kez miyavlıyor.','Üçüncü turda sıkılıyor. Kalanını da ben tahmin ediyorum.','Tarçın bu sabah dördüncü turu da bekledi. Formumuzu bulduk.'],
+  ['Her dönüşte Mochi bir kez miyavlıyor.','Üçüncü turda sıkılıyor. Kalanını da ben tahmin ediyorum.','Mochi bu sabah dördüncü turu da bekledi. Formumuzu bulduk.'],
   ['Her tur başka bir vapura yetişiyorsun.','Öyle yavaş mıyım ben? Daha ilk düdükte köşeyi dönmüş oluyorum.','Sabah ilk düdükle çıktım. Sahili bir de o saatte görmelisin.']
  ]
 ]

@@ -1,3 +1,4 @@
+import {stamp,played} from './match-time.js'
 import {Quaternion,Vector3} from 'three'
 
 // One rolling set of local transforms. No scene clones, match ticks or
@@ -18,7 +19,7 @@ export class GoalReplay{
  }
  clear(){
   this.count=0;this.next=0;this.playing=false;this.goal=null
-  this.pending=null;this.sounds=[]
+  this.pending=null;this.sounds=[];this.contact=null
  }
  event(m,kind,data){
   const time=m.clock
@@ -36,7 +37,7 @@ export class GoalReplay{
   const score=m.result.score.slice(),before=score.slice()
   if(kind==='goal')before[side]--
   this.pending={kind,time,dir,side,flank:kind==='goal'?m.goalFlank:Math.sign(m.ball.x)||1,
-   score,before,minute:Math.max(1,Math.ceil(m.minute)),scorer:kind==='goal'?m.result.scoring.at(-1):null,
+   score,before,...stamp(m),scorer:kind==='goal'?m.result.scoring.at(-1):null,
    // The keeper may already be holding the ball when a save is announced.
    strike:kind==='save'?m.result.shots.at(-1):m.attempt,
    caught:kind==='save'&&m.owner?.side===side}
@@ -68,16 +69,18 @@ export class GoalReplay{
   const sounds=this.sounds.filter(s=>s.time>=start&&s.time<=end)
   this.clips.push({...event,impact:this.goal?.impact,start,end,data,times,scenes,sounds})
  }
- write(frame){
+ write(frame,data=this.data){
   let i=frame*this.size
   for(const node of this.nodes){
-   node.position.toArray(this.data,i)
-   node.quaternion.toArray(this.data,i+3)
+   node.position.toArray(data,i)
+   node.quaternion.toArray(data,i+3)
    i+=7
   }
  }
  record(m,field){
-  if(m.awaiting||this.playing)return
+  if(m.awaiting||m.interval||this.playing)return
+  const pass=m.passFrame||m.attackFrame?.frame
+  if(pass&&!pass.pose){pass.pose=new Float32Array(this.size);this.write(0,pass.pose)}
   // Set pieces reposition everyone instantly. Never interpolate through that cut.
   if(m.dead&&this.restart!==m.dead){this.archive();this.clear()}
   this.restart=m.dead
@@ -86,10 +89,12 @@ export class GoalReplay{
    if(m.netImpact)this.goal.impact=m.netImpact
    if(m.clock>this.goal.time+.64){this.archive();return}
   }
-  if(this.count&&m.clock-this.times[(this.next+frames-1)%frames]<1/hz-.0001)return
+  const first=m.foul&&m.foul.at!==this.contact?.time
+  if(first)this.contact={time:m.foul.at,frame:m.clock}
+  if(this.count&&m.clock-this.times[(this.next+frames-1)%frames]<(first||m.review?1e-7:1/hz-.0001))return
   this.write(this.next)
   this.times[this.next]=m.clock
-  const scene={minute:m.minute}
+  const scene={minute:played(m)}
   if(field){
    const {age,windOffset,lightning,now}=field.weather.climate
    Object.assign(scene,{age,windOffset,lightning,gust:now.gust,rain:now.rain,snow:now.snow,daylight:now.daylight})
@@ -102,6 +107,30 @@ export class GoalReplay{
   this.next=(this.next+1)%frames
   this.count=Math.min(frames,this.count+1)
   if(this.pending&&m.clock>=this.pending.time+.76)this.archive()
+ }
+ // Allow a referee to inspect the ring in either direction without
+ // consuming it. A confirmed goal can still be saved as a highlight.
+ inspection(now){
+  this.write(frames)
+  const order=[]
+  for(let i=this.count;i>0;i--)order.push((this.next+frames-i)%frames)
+  const {times}=this
+  const first=times[order[0]]??now,last=times[order.at(-1)]??now
+  return {
+   first,last,
+   seek:time=>{
+    if(!order.length){this.pose(frames,frames,0);return}
+    let i=0
+    while(i+1<order.length&&times[order[i+1]]<=time)i++
+    const a=order[i],b=order[i+1]??a
+    this.pose(a,b,b===a?0:Math.max(0,(time-times[a])/(times[b]-times[a])))
+   },
+   freeze:pass=>{
+    if(pass.pose?.length===this.size)this.pose(0,0,0,pass.pose)
+    else this.pose(frames,frames,0)
+   },
+   restore:()=>this.pose(frames,frames,0)
+  }
  }
  hold(){
   this.write(frames)

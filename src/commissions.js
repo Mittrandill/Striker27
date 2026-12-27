@@ -24,7 +24,7 @@ export const orders=[
  {
   id:'books',price:260,colors:[2],motif:1,rows:2,title:'Satır arası',
   line:'Kapağın arasında unutulmuş bir ayraç buldum. Lacivert baklavalarla dolu. İki sıra camla şu köşeyi bir okuma yerine çevirsek?',
-  offer:'Çizgileri tam sayfa arasındaki gibi. Nermin Usta’ya gidecek ilk iş bu çizim. Adını da pirince kazıtırım.',
+  offer:'Çizgileri tam sayfa arasındaki gibi. Alma Usta’ya gidecek ilk iş bu çizim. Adını da pirince kazıtırım.',
   installed:'Kapanıştan sonra bile biri gelip o ışığın altında kitabının son sayfasını okuyor.'
  },
  {
@@ -123,7 +123,7 @@ export function signOff(c,order,piece){
   gain(c,10)
  }
  const completed=completeCollection(c)
- const gift=unlocked?' · Mavi Saat tişörtü dolabında.':completed?' · Saffet Reis kanona beş desen işledi.':''
+ const gift=unlocked?' · Mavi Saat tişörtü dolabında.':completed?' · Carlo Marino kanona beş desen işledi.':''
  const text=order.shop.name+' · '+cleanName(piece.name)+' · +'+cash(price)+gift
  jot(c,'wallet',order.title,text)
  return record(c,text)

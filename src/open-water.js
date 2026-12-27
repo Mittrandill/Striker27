@@ -59,7 +59,7 @@ export class SeaTrial{
    gain(c,24);update(c,{mood:4})
   }
   const message=(best?'Yeni rekor':'Tur')+' · '+seconds(time)+(reward?' · +24 XP · Moral +4':'')
-  if(best||reward)record(c,'Bebek Plajı · '+message)
+  if(best||reward)record(c,'Aster Plajı · '+message)
   return message
  }
 }

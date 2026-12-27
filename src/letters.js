@@ -1,3 +1,4 @@
+import {promises} from './threads.js'
 import {clamp,contacts} from './data.js'
 import {jot} from './diary.js'
 
@@ -9,15 +10,15 @@ export const letters=[
   ask:'Bizim eski vapur hâlâ o iskeleden mi geçiyor? Bir gün denk gelirsen fotoğrafını yollasana.',
   answer:'Bak, yine aynı yerden geçiyor.',
   plan:'Şu bacayı görsem yeter. Eskiden aç aç binerdik, hatırlıyor musun? Bir sabah sen menemen yap, rıhtımdaki masada buluşalım.',
-  task:'Menemen pişir ve Emir’i rıhtımdaki masaya çağır.',link:'coast:recipes',go:'Tarifi aç',
+  task:'Menemen pişir ve Luca’yı rıhtımdaki masaya çağır.',link:'coast:recipes',go:'Tarifi aç',
   done:'Ekmek almaya bir daha ben gidiyorum. Tavayı sıyıracak son parçayı da bana bıraktın ya…',
  },
  {
   subject:'clock',title:'Akrep ile yelkovan',mark:'shutter',event:'exhibition',
   ask:'Meydandaki saatin dibinde buluşurduk ya, kadranını bir çekebilir misin? Çizim yapacağım.',
   answer:'Tepeye bakınca eskisi kadar büyük gelmiyor.',
-  plan:'Üstündeki çizikler bile duruyor! Üç farklı kareyi tamamlayınca Limon Kitabevi’ne uğra. Vitrini sana ayırdık.',
-  task:'Üç farklı konuyu çek ve Limon Kitabevi’nde birini vitrinde sergile.',link:'coast:series',go:'Sergiye bak',
+  plan:'Üstündeki çizikler bile duruyor! Üç farklı kareyi tamamlayınca Orbit Books’a uğra. Vitrini sana ayırdık.',
+  task:'Üç farklı konuyu çek ve Orbit Books’ta birini vitrinde sergile.',link:'coast:series',go:'Sergiye bak',
   done:'Bugün bir çocuk annesini vitrinin önüne çekti. “Bak, bizim orası!” dedi. Tam istediğim buydu.',
  },
  {
@@ -29,27 +30,27 @@ export const letters=[
   done:'O bankta anlattıklarımı takıma da anlatacağım. Bir sonraki deplasmanda cam kenarı senin.',
  },
  {
-  subject:'fishmonger',title:'Reis’in sözü',mark:'cup',event:'release',
+  subject:'fishmonger',title:'Carlo’nun sözü',mark:'cup',event:'release',
   ask:'İskeledeki balıkçı benim eski kalecim olabilir. Bir fotoğrafını göstersen hemen tanırım.',
-  answer:'Saffet Reis’i mi diyorsun hocam?',
+  answer:'Carlo Marino’yu mu diyorsun hocam?',
   plan:'Ta kendisi! Balık ne kadar büyük olursa olsun ilkini suya bırakırdı. Bir dahaki avda sen de birini onun için bırak.',
   task:'İskelede balık tut. Yakaladığında denize geri bırak.',link:'coast:way:rod',go:'Oltaya git',
-  done:'Reis aradı. “Bizim çocuk da eldivensiz yakalıyor hocam,” dedi. O kadar güldüm ki.',
+  done:'Carlo aradı. “Bizim çocuk da eldivensiz yakalıyor hocam,” dedi. O kadar güldüm ki.',
  },
  {
   subject:'bridge',title:'İki yaka',mark:'people',event:'cafe',
   ask:'Şu köprünün altından o kadar kez geçtim, hiç kıyıdan bakmamışım. Bana senin gördüğün hâlini gönderir misin?',
   answer:'Bu taraftan iki yakayı da görebiliyorsun.',
-  plan:'Telefonuma arka plan oldu bile. Bugün işi bir kenara bırakalım. Yanıma uğra, Kıyı Kahve’ye birlikte geçelim.',
-  task:'Ece’yi bul. “Kafede yemek ye” deyip birlikte kasaya yürü.',link:'find:4',go:'Ece’yi bul',
+  plan:'Telefonuma arka plan oldu bile. Bugün işi bir kenara bırakalım. Yanıma uğra, Café Mira’ya birlikte geçelim.',
+  task:'Eva’yı bul. “Kafede yemek ye” deyip birlikte kasaya yürü.',link:'find:4',go:'Eva’yı bul',
   done:'Yemeğin sonuna kadar tek bir teklif konuşmadık. Kahve bitince fark ettim. Arada yine yapalım.',
  },
  {
   subject:'cat',title:'Mahallenin forveti',mark:'mood',event:'feed',
-  ask:'Sabah koşusunda turuncu bir kedi bütün tur peşimden geldi. Sizin Tarçın mı? Bir fotoğrafı var mı sende?',
+  ask:'Sabah koşusunda turuncu bir kedi bütün tur peşimden geldi. Sizin Mochi mi? Bir fotoğrafı var mı sende?',
   answer:'Şu bıyıklıyı mı diyorsun?',
   plan:'Evet! Önce beni geçti, sonra dönüp bekledi. Bir dahaki mama saatinde ona benim için de bir kap koyar mısın?',
-  task:'Tarçın’ın yanına gidip mama kabını doldur.',link:'coast:cat',go:'Tarçın’a bak',
+  task:'Mochi’nin yanına gidip mama kabını doldur.',link:'coast:cat',go:'Mochi’ye bak',
   done:'Sabah yine kapının önünde bekliyordu. Bu sefer karnı tok, ilk virajda beni solladı.',
  }
 ]
@@ -58,7 +59,7 @@ export const finished=(c,i)=>c.mail?.[i]?.done!=null
 export const stamps=c=>letters.filter((_,i)=>finished(c,i)).length
 export const printFor=(c,i)=>c.postcards?.photos.find(p=>p.subject===letters[i]?.subject)
 export const nextQuestion=(c,i)=>c.dates['chat'+i]!==Math.floor(c.date/1440)&&contacts[i][4][c.talked[i]]
-export const hasMessage=(c,i)=>!!(nextQuestion(c,i)||!c.mail?.[i]&&printFor(c,i)||c.mail?.[i]?.unread)
+export const hasMessage=(c,i)=>!!(nextQuestion(c,i)||promises(c,i)[0]?.ready||!c.mail?.[i]&&printFor(c,i)||c.mail?.[i]?.unread)
 export function remember(c,i,prompt,answer,reply,photo){
  c.chats[i].push([prompt,answer,reply,{at:Math.floor(c.date),photo}])
 }

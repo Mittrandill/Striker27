@@ -1,4 +1,6 @@
-import {PI,group,box,cyl,flat,label,floor,blob,finish,batch,quality,random,poster,canvasMat} from './engine.js'
+import {quaySeat} from './promenade.js'
+import {fixedLamp} from './street-lights.js'
+import {PI,scene,group,box,cyl,flat,label,floor,finish,batch,quality,random,poster,canvasMat} from './engine.js'
 import {tree,Leaves,sage,GroundFlowers} from './foliage.js'
 import {limits} from './lots.js'
 import {railway} from './railway.js'
@@ -42,19 +44,13 @@ function sign(t,x,z,lines,angle=0){
   box(p,2.441,.378,.163,0,y,0,gold)
   for(const s of [-1,1])label(p,s===1?a:b,2.399,.344,0,y,s*.088,i?'#8a4634':teal,ivory,s>0?0:PI)
  })
- floor(p,8,8,0,.024,0,t.world.pools)
+ fixedLamp(scene,x,3.331,z,7.845,7.511,{cone:.715})
  batch(p);t.world.wall(x,z,.36,.36)
  t.blocks.push({q:p,x,z,range:44})
 }
 
 function bench(t,p,x,z){
- for(const s of [-1,1]){
-  box(p,.095,.45,.58,x+s*.789,.226,z,iron)
-  box(p,.093,.64,.065,x+s*.789,.681,z-.257,iron).rotation.x=-.145
- }
- for(let i=-2;i<=2;i++)box(p,1.976,.062,.102,x,.448,z+.116*i,oak)
- for(let i=0;i<3;i++)box(p,1.976,.119,.059,x,.631+.143*i,z-.241-.019*i,oak)
- blob(p,x,.019,z,3.06,1.62,.68)
+ quaySeat(p,x,z)
  const u=p.position.x+x,v=p.position.z+z
  t.world.wall(u,v,1.98,.594,false)
  t.world.hotSpot(u,v,'parkseat','Gölgede dinlen',1.39)
@@ -142,14 +138,14 @@ function shelter(t){
  box(p,2.71,.124,1.577,0,2.564,.585,teal).rotation.x=.069
  box(p,2.658,.243,.088,0,2.461,1.344,gold)
  box(p,2.289,.036,.14,0,2.471,.693,flat('#ffecc3',1.7))
- label(p,'27G    ÇAMLI YOL   •   GAR',2.613,.221,0,2.465,1.397,teal,ivory)
+ label(p,'27G    PINE YOLU   •   GAR',2.613,.221,0,2.465,1.397,teal,ivory)
  const posterMap=canvasMat(224,284,g=>{
   g.fillStyle='#f9f1e4';g.fillRect(0,0,224,284)
   g.fillStyle='#133b3f';g.fillRect(0,0,224,65)
   g.fillStyle='#fbe4ad';g.font='bold 37px Arial';g.fillText('27G',15,45)
   g.font='bold 17px Arial';g.fillText('5 DAKİKA',124,40)
   g.fillStyle='#bb5a41';g.fillRect(25,103,7,89)
-  for(const [i,name] of ['Çamlı Yol','Bebek Garı'].entries()){
+  for(const [i,name] of ['Pine Yolu','Aster Garı'].entries()){
    g.fillStyle='#175858';g.beginPath();g.arc(28,103+i*89,10,0,PI*2);g.fill()
    g.font='bold 24px Arial';g.fillText(name,52,113+i*89)
   }
@@ -160,7 +156,7 @@ function shelter(t){
  for(let i=-8;i<=8;i++)box(p,.084,.018,.183,i*.166,.009,1.011-.041*i,'#e0ae65').rotation.y=.242
  t.world.wall(x,z,2.46,.114)
  t.world.wall(x,z+.25,1.76,.437,false)
- t.world.hotSpot(-36,-51.7,'bus','27G ile Bebek Garı’na git · 5 dk',1.474)
+ t.world.hotSpot(-36,-51.7,'bus','27G ile Aster Garı’na git · 5 dk',1.474)
  batch(p)
  t.blocks.push({q:p,x,z,range:50})
 }
@@ -184,13 +180,13 @@ export function neighbourhood(t){
  lane(t,-34.302,-53.15,-34.302,-66.86,1.461)
  lane(t,-61.46,-66.86,-33.61,-66.86,2.33)
  lane(t,-61.58,-118.93,61.58,-118.93,4.584)
- sign(t,-1.938,-70.45,[['↑  BEBEK GARI','↑  ÇAMLI YOL'],['DUTLU AVLU  ›','‹  DUTLU AVLU']])
- sign(t,46.815,-70.855,[['‹  SEDİR GEÇİDİ','SEDİR GEÇİDİ  ›']])
+ sign(t,-1.938,-70.45,[['↑  ASTER GARI','↑  PINE YOLU'],['LINDEN AVLU  ›','‹  LINDEN AVLU']])
+ sign(t,46.815,-70.855,[['‹  CEDAR GEÇİDİ','CEDAR GEÇİDİ  ›']])
  sign(t,-54.806,-55.431,[['‹  KULÜP TESİSLERİ','KULÜP TESİSLERİ  ›']])
  sign(t,10.96,-116.91,[['‹  KAHVECİ','KAHVECİ  ›'],['ATÖLYE  ›','‹  ATÖLYE']])
  for(const [x,z,w,k,seat] of [
   [-56.78,-63.28,4.18,'olive',true],[56.69,-63.91,4.02,'lemon',true],
-  [-50.88,-51.61,3.29,null],[48.32,-51.25,3.51,null],
+  [-50.88,-51.159,3.29,null],[48.32,-51.25,3.51,null],
   [-44.568,-88.36,4.563,null],[-26.628,-88.35,3.793,null],
   [-6.97,-88.36,4.215,null],[10.313,-88.36,2.64,null],
   [29.66,-88.4,2.12,null],[52.14,-88.387,2.621,null],

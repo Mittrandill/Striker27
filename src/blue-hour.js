@@ -11,7 +11,7 @@ export const glass=[
  {name:'Kobalt',hex:'#659dff',ink:'#29599b'}
 ]
 export const blueStops=[
- ['kayak','Bebek Plajı · Deniz kanosu',boathouse.x,boathouse.z]
+ ['kayak','Aster Plajı · Deniz kanosu',boathouse.x,boathouse.z]
 ]
 export function crafts(c){
  return c.mavi??={
@@ -74,5 +74,5 @@ export function beachKayak(c,trip,k){
  }
  const message=metres+' m · '+trip.found.length+' deniz camı'+(award?' · Moral +7':'')
  jot(c,'anchor',all?'Altı şamandıra':ashore?'Kürekle plaja döndüm':'Kano turu',message)
- return record(c,'Bebek Plajı · '+message)
+ return record(c,'Aster Plajı · '+message)
 }

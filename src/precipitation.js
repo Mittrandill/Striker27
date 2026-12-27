@@ -1,32 +1,61 @@
 import * as T from 'three'
 import {merchants} from './shops.js'
+import {starterLot,studio} from './starter-layout.js'
 import {district} from './lots.js'
+import {shades} from './beach-layout.js'
+import {mill,arches,awning} from './valley-layout.js'
+import {pavilion,roofAt} from './linden-layout.js'
+import {overhang} from './cafe-layout.js'
 import {table} from './shore.js'
 
 // Coordinates are world XZ. Roof masks cut precipitation off at the eaves,
 // including when looking from indoors through the doors and windows.
-function shelter(home,stadium){
+function shelter(home,stadium,starter){
  const n=2160,px=new Uint8Array(n*1152),index=x=>Math.round((x+192)*3)
  function cover(x,z,w,d,h=4.16){
   for(let j=index(z-d/2);j<index(z+d/2);j++)
    px.fill(Math.round(h*16),n*j+index(x-w/2),n*j+index(x+w/2))
  }
- if(home)cover(0,0,14.1,10.3,8)
+ function stationRoof(x,z){
+  cover(x,z-125.5,18.4,7.42,5.21)
+  cover(x,z-125.5,5.68,7.79,7.87)
+  cover(x,z-130.422,37.12,3.52,3.52)
+ }
+ if(home&&starter){
+  const offset=starterLot.v-starterLot.d*.5
+  cover(0,0,studio.x*2+.52,studio.z*2+.64,5.8)
+  stationRoof(-starterLot.u,-offset)
+ }else if(home)cover(0,0,14.1,10.3,8)
  else if(!stadium){
+  for(let i=index(mill.x-4);i<=index(mill.x+4);i++)for(let j=index(mill.z-4);j<=index(mill.z+4);j++){
+   const d=Math.hypot((i+.5)/3-192-mill.x,(j+.5)/3-192-mill.z)
+   if(d<3.94)px[n*j+i]=Math.round((12.29-.764*d)*16)
+  }
+  for(const s of [-1,1])cover(arches.x+s*4,awning.z,awning.width,awning.depth,awning.top-.046)
+  cover(280,-100,7.24,1.07,5.14)
+  cover(280,-125.15,4.06,1.15,2.66)
   cover(82,-2.2,16.8,11,4.6)
   cover(82,-15.34,14.4,6.1,3.45)
   cover(104,-12.41,16.54,11.1,4.87)
   cover(400,-115,16.1,12.8,6.4)
   cover(443,-109,16.9,10.7,7.2)
-  cover(443,-102.4,9.4,2.5,3.15)
-  cover(450,-85,5.6,3,3)
+  cover(443,-102.4,5.55,2.9,3.78)
+  cover(419,-101.5,6.4,5.4,3.92)
+  cover(450,-85,5.6,3.1,3.1)
+  cover(446.14,-83.865,2.224,1.728,2.86)
+  const {x:gx,z:gz}=pavilion
+  for(let i=index(gx-3.8);i<=index(gx+3.8);i++)for(let j=index(gz-3.8);j<=index(gz+3.8);j++){
+   const y=roofAt((i+.5)/3-192-gx,(j+.5)/3-192-gz)
+   if(y)px[n*j+i]=Math.round(16*y)
+  }
   cover(89,-84,30.5,20.5,4.6)
   cover(134,-84,32.5,20.5,13.8)
   cover(-74,-68.5,12.7,19.7,4.1);cover(-74,-58.2,6.4,2,3.3)
   for(const z of [-46,-70])cover(-83.6,z,1.8,6,2.2)
   cover(-162,-58,6.5,38,5.9)
-  cover(0,-126,17,6.4,4);cover(-36,-52.3,5,1.9,2.6)
-  cover(0,-130.422,37.12,3.52,3.52)
+  stationRoof(0,0)
+  cover(-36,-52.3,5,1.9,2.6)
+  cover(starterLot.u,starterLot.v+.613,2.302,1.326,2.517)
   cover(63.75,25.52,3.38,2.16,3.31)
   for(const {u,v,a,b,d,w,h} of district)cover(u-a*d*.5,v-b*d*.5,(a?d:w)+.6,(a?w:d)+.6,h+1.45)
   for(const s of merchants){
@@ -34,19 +63,34 @@ function shelter(home,stadium){
    cover(s.x-d*Math.sin(s.angle),s.z-d*Math.cos(s.angle),s.angle?s.depth+1:s.width,s.angle?s.width:s.depth+1)
   }
   for(const [x,z] of [[-14,-33],[14,-33],[0,0],[28,0]])cover(x,z-4.3,14.22,9.4)
-  cover(0,1,14,2,3.1);cover(0,-35,4.6,4.6,13)
+  cover(-14,-32.17,5.22,1.35,2.868)
+  cover(14,-32.17,5.12,1.42,2.853)
+  cover(28,.855,5.328,1.713,2.816)
+  for(const s of [-1,1])for(let i=0;i<6;i++){
+   const {centre,depth,width,top,slope}=overhang,t=(i+.5)/6
+   cover(centre*s,depth*t,width,depth/6,top-slope*t)
+  }
+  cover(0,-35,4.6,4.6,13)
   for(const x of [-14,14])cover(x,-18.1,4.64,2.44,3.12)
   cover(-9.832,24.471,5.736,2.274,2.967)
   cover(table.x,table.z+.57,2.59,2.62,2.43)
-  cover(26.56,24.78,2.38,1.74,2.23)
+  cover(26.56,24.7,2.48,1.69,2.18)
+  cover(99,17.23,2.926,2.024,2.63)
+  // Circular panels descend towards the rim, one texel per third of a metre.
+  for(const {x,y,z} of shades)for(let i=index(x-1.45);i<=index(x+1.45);i++)
+   for(let j=index(z-1.45);j<=index(z+1.45);j++){
+    const radius=Math.hypot((i+.5)/3-192-x,(j+.5)/3-192-z)/1.356
+    if(radius<1.035)px[n*j+i]=Math.round(16*(y+2.48-.51*radius*(.285+.715*radius)))
+   }
  }
  const map=new T.DataTexture(px,n,1152,T.RedFormat)
+ map.minFilter=map.magFilter=T.LinearFilter
  map.needsUpdate=true
  return map
 }
 
-export function precipitation(scene,quality,home,stadium){
- const roof=shelter(home,stadium)
+export function precipitation(scene,quality,home,stadium,starter=false){
+ const roof=shelter(home,stadium,starter)
  scene.userData.roof=roof
  const umbrella={value:scene.userData.umbrella=new T.Vector4(0,0,0,0)}
  let seed=27
@@ -129,6 +173,7 @@ export function precipitation(scene,quality,home,stadium){
      gl_FragColor=vec4(.8,.9,1.,v);
      #include <colorspace_fragment>
     }`})
+  mat.userData.prewarm=true
   const layer=new T.Mesh(geo,mat)
   layer.frustumCulled=false;layer.renderOrder=125
   scene.add(layer)

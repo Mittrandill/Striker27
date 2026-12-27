@@ -9,6 +9,24 @@ export const layouts=[
  {up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',pass:'KeyS',shoot:'KeyD',loft:'KeyA',through:'KeyW',
   run:'KeyE',chip:'KeyQ',finesse:'KeyZ',shield:'KeyC',slow:'KeyX',power:'KeyF',camera:'KeyR',flick:'Backquote',skill:'ShiftLeft'}
 ]
+// Keep match directions and the chosen shot key in individual free kicks.
+// Pointer controls send arrow codes too, so D can never aim while charging.
+export function practiceTurn(keys,layout=0){
+ const right=keys.ArrowRight||layout===0&&keys.KeyD
+ const left=keys.ArrowLeft||layout===0&&keys.KeyA
+ return +!!right-+!!left
+}
+export function practiceKick(g,keys,layout,code,down){
+ const shoot=layouts[layout].shoot
+ const turn=practiceTurn(keys,layout)
+ keys[code]=down
+ const direction=practiceTurn(keys,layout)
+ if(down&&direction&&direction!==turn)g.turn(direction*.084)
+ if(code==='Space'||code==='KeyK'||code===shoot){
+  if(down||!keys.Space&&!keys.KeyK&&!keys[shoot])g.shoot(down)
+ }
+}
+
 const arrows={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
 const english={Semicolon:';',Comma:',',Period:'.',Slash:'/',Equal:'=',Backquote:'`'}
 const turkish={Semicolon:'Ş',Comma:'Ö',Period:'Ç',Slash:'.',Equal:'-',Backquote:'"'}
@@ -81,6 +99,7 @@ export function keyboard(m,index,code,down,ctrl=false){
  if(!down){
   const action=held.get(code)
   held.delete(code)
+  if((action==='left'||action==='right')&&[...held.values()].includes(action))return
   if(action==='gesture'&&m.gesture?.code===code){
    m.dribble('body',m.gesture.side);m.gesture=null
   }else if(action==='skill'){
@@ -92,6 +111,12 @@ export function keyboard(m,index,code,down,ctrl=false){
   return
  }
  if(held.has(code))return
+ if(m.dead?.turn&&(code==='ArrowLeft'||code==='ArrowRight')){
+  const action=code==='ArrowLeft'?'left':'right'
+  held.set(code,action)
+  m.command(action,true,true)
+  return
+ }
  if(arrows[code]&&(held.has(layout.skill)||ctrl)){
   m.skillTap=null
   held.set(code,'gesture')

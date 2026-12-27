@@ -1,3 +1,4 @@
+import {checkOff} from './threads.js'
 import {kept} from './evening-stories.js'
 import {cash,clamp,contacts} from './data.js'
 import {advance,before,day,gain,pay,record,update} from './career.js'
@@ -12,10 +13,10 @@ export const quay={x:23.75,z:25.09}
 export const table={x:17.65,z:24.22}
 export const produce={x:-15.47,z:-16.13}
 export const shoreStops=[
- ['rod','Saffet Reis · Olta yeri',quay.x,quay.z-.5],
- ['grocer','Dalından · Mutfak alışverişi',produce.x,produce.z],
+ ['rod','Carlo Marino · Olta yeri',quay.x,quay.z-.5],
+ ['grocer','Verde · Mutfak alışverişi',produce.x,produce.z],
  ['supper','Rıhtım · İki kişilik masa',table.x,table.z-1.1],
- ['cat','Tarçın · Çınar Meydanı',squareCat.x,squareCat.z]
+ ['cat','Mochi · Atlas Meydanı',squareCat.x,squareCat.z]
 ]
 export const anglingMinutes=15, picnicMinutes=40, bagLimit=8, fishLimit=4
 export const goods={
@@ -65,11 +66,11 @@ export const recipeFor=item=>recipes.find(r=>r.id===item?.id)
 export const bagName=meal=>recipeFor(meal)?.name+(meal.herb?' · Fesleğenli':'')+(freshMood(meal)?' · Çiftlikten':'')
 export const missing=(c,r)=>r.needs.filter(key=>!count(c,key))
 export const minutesError=(c,m)=>before(c)<m?'Maça '+Math.ceil(before(c))+' dk kaldı. Bu iş '+m+' dk sürüyor.':''
-export function buyProduce(c,key,qty=1,store='Dalından'){
+export function buyProduce(c,key,qty=1,store='Verde'){
  const item=goods[key],cost=item?.price*qty
  if(!item?.price||!Number.isInteger(qty)||qty<1)return
  if(count(c,key)+qty>bagLimit)return 'Çantada '+bagLimit+' porsiyonluk yer var.'
- if(store==='Dalından'&&(c.date%1440<420||c.date%1440>=1200))return 'Manav kapalı. Sabah 07.00’de açılır.'
+ if(store==='Verde'&&(c.date%1440<420||c.date%1440>=1200))return 'Manav kapalı. Sabah 07.00’de açılır.'
  const error=pay(c,cost,0)
  if(error)return error
  c.shore.stock[key]+=qty
@@ -114,7 +115,7 @@ export function land(c,cast,choice){
  cast.settled=true;s.casts++
  if(choice==='miss')return 'Bir sonrakinde şamandırayı izle.'
  const fish=fishName[f.kind]+' · '+f.cm+' cm'
- jot(c,'anchor',fish,choice==='free'?'Denize bıraktım.':choice==='sell'?'Saffet Reis · +'+cash(f.price):'Eve ayırdım.')
+ jot(c,'anchor',fish,choice==='free'?'Denize bıraktım.':choice==='sell'?'Carlo Marino · +'+cash(f.price):'Eve ayırdım.')
  s.catches++
  s.best[f.kind]=Math.max(f.cm,s.best[f.kind])
  if(choice==='keep'){
@@ -125,10 +126,10 @@ export function land(c,cast,choice){
   s.released++
   kept(c,'release')
   update(c,{mood:4})
-  return record(c,fish+' · Denize döndü. Moral +4'+(s.released===1?' · Saffet Reis’ten çizgili tişört askında.':''))+finishLetter(c,'release')
+  return record(c,fish+' · Denize döndü. Moral +4'+(s.released===1?' · Carlo Marino’dan çizgili tişört askında.':''))+finishLetter(c,'release')
  }
  c.cash+=f.price
- return record(c,fish+' · Saffet Reis aldı. +'+cash(f.price))
+ return record(c,fish+' · Carlo Marino aldı. +'+cash(f.price))
 }
 
 export function cookError(c,r){
@@ -156,6 +157,7 @@ export function plateUp(c,stove){
  stove.settled=true
  advance(c,r.minutes)
  kept(c,'cook')
+ checkOff(c,'cook')
  jot(c,'food',bagName(s.tin),prepNames[grade])
  return record(c,bagName(s.tin)+' · '+prepNames[grade]+' · Sefer tasında.')
 }

@@ -1,3 +1,4 @@
+import {doorCut,rivieraDoor} from './home-door.js'
 import {glassPane} from './surfaces.js'
 import {glazing} from './room-windows.js'
 import {Blossoms} from './blossoms.js'
@@ -111,9 +112,16 @@ export function house(t,x,z,plot,depth,angle,i,detail=true,home=false){
  const plaster=finish(cladding,style===5?'#fff5e6':stucco)
  const core=group(q,0,0,-d/2)
  const plinth=style===5?.316:style===1?.594:.421
- clad(core,w,h,d,0,h/2,0,plaster)
- clad(core,w+.122,plinth,d+.127,0,plinth/2-.013,0,m.stone)
- box(core,w+.169,.079,d+.169,0,plinth-.013,0,ivory)
+ const active=home&&!t.world.c.starter
+ if(active){
+  doorCut(core,w,h,d,h/2,0,plaster,.654,2.46)
+  doorCut(core,w+.122,plinth,d+.127,plinth/2-.013,0,m.stone,.654,2.46)
+  for(const s of [-1,1])box(core,w/2-.569,.079,d+.169,s*(w/2+.738)/2,plinth-.013,0,ivory)
+ }else{
+  clad(core,w,h,d,0,h/2,0,plaster)
+  clad(core,w+.122,plinth,d+.127,0,plinth/2-.013,0,m.stone)
+  box(core,w+.169,.079,d+.169,0,plinth-.013,0,ivory)
+ }
  for(const s of [-1,1]){
   for(const side of [-1,1])box(core,.166,h-plinth,.138,s*(w/2-.065),(h+plinth)/2,side*d/2,ivory)
   const end=group(core,s*w/2,0,0)
@@ -124,25 +132,28 @@ export function house(t,x,z,plot,depth,angle,i,detail=true,home=false){
  rear.rotation.y=PI
  windows(rear,m,w,1.685,0,trim,i,false,slim?1:home?4:w>8.4?3:2)
  pitchedRoof(core,m,w,d,h,i,plaster,detail)
- // Panelled door, fanlight, raised threshold and brass handle.
- box(q,1.526,2.58,.138,0,1.29,0,ivory)
- const boards=detail?finish('clapboard',trim):trim
- if(detail){
-  clad(q,1.29,2.413,.123,0,1.207,.042,boards,true)
-  box(q,1.643,.089,.189,0,2.597,.052,ivory)
-  box(q,1.312,.064,.189,0,.054,.102,'#ae9074')
- }else box(q,1.29,2.413,.123,0,1.207,.042,trim)
- box(q,1.126,.326,.045,0,2.153,.108,m.pane)
- for(const s of [-1,1]){
-  for(const y of [.585,1.476]){
-   box(q,.484,.753,.031,s*.302,y,.112,trim)
-   if(detail&&y<1)clad(q,.389,.642,.034,s*.302,y,.123,boards,true)
-   else box(q,.389,.642,.034,s*.302,y,.123,y>1?m.pane:trim)
+ if(active)rivieraDoor(t.world,q)
+ else{
+  // Panelled door, fanlight, raised threshold and brass handle.
+  box(q,1.526,2.58,.138,0,1.29,0,ivory)
+  const boards=detail?finish('clapboard',trim):trim
+  if(detail){
+   clad(q,1.29,2.413,.123,0,1.207,.042,boards,true)
+   box(q,1.643,.089,.189,0,2.597,.052,ivory)
+   box(q,1.312,.064,.189,0,.054,.102,'#ae9074')
+  }else box(q,1.29,2.413,.123,0,1.207,.042,trim)
+  box(q,1.126,.326,.045,0,2.153,.108,m.pane)
+  for(const s of [-1,1]){
+   for(const y of [.585,1.476]){
+    box(q,.484,.753,.031,s*.302,y,.112,trim)
+    if(detail&&y<1)clad(q,.389,.642,.034,s*.302,y,.123,boards,true)
+    else box(q,.389,.642,.034,s*.302,y,.123,y>1?m.pane:trim)
+   }
+   box(q,.041,.36,.048,s*.21,2.153,.129,trim)
   }
-  box(q,.041,.36,.048,s*.21,2.153,.129,trim)
+  box(q,.071,.3,.055,-.501,1.069,.156,'#c39753')
+  ell(q,.071,.069,.082,-.501,1.021,.194,'#c39753',9)
  }
- box(q,.071,.3,.055,-.501,1.069,.156,'#c39753')
- ell(q,.071,.069,.082,-.501,1.021,.194,'#c39753',9)
  if(!slim)for(const s of [-1,1])frontWindow(q,m,plaster,w,trim,i,s,detail,home)
  if(detail){
   porch(q,m,trim,home,style)
@@ -151,7 +162,7 @@ export function house(t,x,z,plot,depth,angle,i,detail=true,home=false){
   box(q,.156,.212,.12,-x,2.145,.192,flat('#ffcb8d',2.66))
   glow(q,-x,2.141,.235,1.24,1.37,'#fdbc6e',.38)
   if(home){
-   label(q,'RİVA',.481,.171,0,1.18,.167,'#f4e2b1',trim)
+   if(!active)label(q,'RIVIERA',.481,.171,0,1.18,.167,'#f4e2b1',trim)
    label(q,'27',.317,.246,x,1.773,.091,trim,ivory)
   }
  }
@@ -180,7 +191,12 @@ export function shopBack(p,x,z,t,i){
   const end=group(roof,s*7.018,0,0)
   end.rotation.y=s*PI/2
   windows(end,m,8.87,1.9,0,trim,i,false,3)
-  for(let j=0;j<3;j++)flowers(end,(j-1)*2.98,1.031,.19,1.5,i)
+  for(let j=0;j<3;j++){
+   // No room for a projecting planter behind the two shops by the clock.
+   const u=(j-1)*2.98
+   if(z===-33&&s*x<0&&roof.position.z-u*s> -38.95)continue
+   flowers(end,u,1.031,.19,1.5,i)
+  }
   for(const y of [.28,3.55])box(end,9,.156,.23,0,y,0,ivory)
  }
  flattenShell(roof)

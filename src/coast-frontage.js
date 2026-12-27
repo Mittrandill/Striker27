@@ -1,15 +1,17 @@
-import {group,box,cyl,ell,beam,finish,flat,label,batch,PI,quality} from './engine.js'
+import {scene,group,box,cyl,ell,beam,finish,flat,label,batch,PI,quality} from './engine.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
-import {awning} from './townhouse.js'
-import {food} from './data.js'
+import {fixedLamp} from './street-lights.js'
+import {festoon} from './lamp-fittings.js'
+import {trailingVines} from './trailing-vines.js'
+import {lemonade} from './juice-stand.js'
+import {quaySeat} from './promenade.js'
 
 const cream='#fae5c1',iron='#273d40',oak='#83512d',brass='#b48d4f'
 // Fronts face south. The gaps between the short rows frame the cypresses.
 // Centre, width, storeys, roof, plaster, shutters.
 export const rows=[
  [[74.6,7.36,2,1,'#ecc797','#2c6566'],[84.2,8.32,2,2,'#a8c3ba','#304951'],[94.1,7.97,1,0,'#f0dec2','#844835']],
- [[107.8,8.71,2,4,'#db9978','#394d56'],[118,7.86,2,0,'#e3d8af','#50726c']],
  [[132.4,8.05,1,2,'#eab488','#4e4b43'],[143.4,8.61,2,1,'#b2ccca','#37526a']]
 ]
 
@@ -86,58 +88,27 @@ function front(w,row,detail,[x,width,storeys,style,tint,paint]){
 
 function overlook(w,x,shade){
  const z=17.56,p=group(w.town.root,x,0,z)
- const timber=finish('timber','#a76942'),bronze=finish('bronze',iron)
- for(const side of [-1,1]){
-  box(p,.079,.568,.693,side*.824,.287,0,bronze)
-  box(p,.077,.649,.07,side*.824,.733,-.276,bronze).rotation.x=-.103
-  box(p,.077,.061,.563,side*.824,.656,-.031,timber)
- }
- for(let i=-2;i<=2;i++)box(p,2.16,.067,.103,0,.511,i*.116,timber)
- for(let i=0;i<3;i++)box(p,2.16,.102,.058,0,.721+i*.133,-.313-i*.014,timber)
+ const timber=finish('timber','#a76942')
+ quaySeat(p,0,0)
  w.wall(x,z,2.16,.691,false)
  w.hotSpot(x,z,'bench','Denize karşı dinlen',1.53)
  if(shade){
   for(const side of [-1,1]){
    const dx=side*1.575
-   box(p,.141,2.65,.141,dx,1.318,-.558,oak)
+   box(p,.141,2.65,.141,dx,1.318,-.558,timber)
+   box(p,.248,.244,.254,dx,.112,-.558,finish('concrete','#d3b891'))
+   for(const h of [.249,.975,1.929,2.388])box(p,.164,.057,.165,dx,h,-.558,brass)
+   trailingVines(p,dx*.996,2.711,.929,-side*(x===83?1.22:.882),.683,Math.round(x+side),x===83?'#d93665':'#9966b9')
    box(p,.148,.149,2.221,dx,2.568,-.103,oak)
    beam(p,[dx,1.897,-.558],[dx,2.507,.479],.055,oak)
    w.wall(x+dx,z-.558,.17,.17)
   }
+  festoon(p,[-1.562,2.541,.663],[1.562,2.541,.663],7,.223,0)
+  fixedLamp(scene,x,2.323,z+.664,3.116,5.991,{width:2.993,cone:.531})
   for(let j=-5;j<=5;j++)box(p,3.73,.091,.114,0,2.689,j*.206-.098,timber).rotation.x=.34
  }
  batch(p)
  w.town.blocks.push({q:p,x,z,range:shade?65:43})
-}
-
-function lemonade(w){
- const t=w.town,x=99,z=17.23,p=group(t.root,x,0,z),green='#245b50'
- p.rotation.y=PI
- const frame=finish('timber',oak)
- for(const s of [-1,1])for(const a of [-1,1])box(p,.071,2.462,.071,1.223*s,1.234,.766*a,frame)
- awning(p,2.862,2.691,-.924,t.materials.strips[3],1.936)
- box(p,2.546,.953,.558,0,.476,.54,finish('timber',green))
- box(p,2.702,.081,.726,0,.938,.542,frame)
- label(p,'LİMONATA',1.816,.353,0,.533,.828,green,cream)
- for(const s of [-1,1]){
-  const dx=s*.916
-  cyl(p,.134,.14,.373,dx,1.171,.488,'#e7b947',14)
-  cyl(p,.153,.148,.046,dx,1.373,.488,cream,14)
-  beam(p,[dx,1.072,.567],[dx,1.072,.703],.021,brass)
-  box(p,1.231,.092,.045,0,1.03,.533+s*.212,frame)
- }
- for(let i=-3;i<=3;i++)for(let j=-1;j<=1;j++)ell(p,.076,.071,.064,i*.156,1.054+.051*(1-Math.abs(j)),.531+j*.139,'#f1cd43',7)
- batch(p)
- // The same opening hours and sales action as the fruit market.
- const shutter=group(p)
- box(shutter,2.45,1.344,.079,0,1.631,.93,green)
- label(shutter,'07.00 – 20.00',1.542,.315,0,1.628,.972,green,cream)
- w.wall(x,z,2.663,1.92)
- w.npc(x,z+.22,4,PI,false,'blue')
- t.sellers.push({o:w.walkers.at(-1),shutter})
- w.hotSpot(x,z-1.051,'juice','Limonata al · ₺'+food[8][1],1.45)
- w.hot.at(-1).open=()=>t.open
- t.blocks.push({q:p,x,z,range:61})
 }
 
 export function coastFrontage(w){

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {microFinish} from './micro-finish.js'
 import colors from '../maps/pbr/detail_color.jpg'
 import relief from '../maps/pbr/detail_relief.jpg'
 import {bias} from './texels.js'
@@ -7,9 +8,11 @@ import {bias} from './texels.js'
 // The relief atlas contains tangent X,Y and roughness in R,G,B.
 const profiles={
  plaster:[0,.88,.01,1.38],timber:[1,.72,.01,1.32],concrete:[2,.88,.01,1.9],
- bronze:[3,.38,.79,.78],polished:[3,.24,.65,.68],rubber:[4,.83,.02,.62],
- canvas:[5,.86,0,.81],enamel:[6,.39,.24,1.03],stonework:[7,.94,0,2.42],
- paper:[0,.76,.01,.38],paint:[6,.71,.05,1.23],suede:[4,.61,.02,.62]
+ tread:[3,.46,.67,.78],rubber:[4,.83,.02,.62],gingham:[5,.86,0,.81],
+ paintedTread:[6,.52,.21,1.03],stonework:[7,.94,0,2.42],
+ enamel:[8,.38,.19,.283],paint:[8,.68,.03,.413],bronze:[9,.39,.78,.324],
+ polished:[9,.243,.723,.225],canvas:[10,.86,0,.294],
+ paper:[0,.76,.01,.38],suede:[4,.61,.02,.62]
 }
 const lookup=new Map()
 for(const [id,palette] of Object.entries({
@@ -37,6 +40,7 @@ export function applyDetailShader(mat,combined){
  mat.customProgramCacheKey=()=>combined?'detailBatch':'detailSingle'
  mat.onBeforeCompile=shader=>{
   shader.uniforms.detailBias=bias
+  shader.uniforms.finishSheets={value:microFinish()}
   if(!combined){
    shader.uniforms.surfaceProps={value:new T.Vector3(p.layer,p.r,p.m)}
    shader.uniforms.frequency={value:new T.Vector2(p.u/p.size,p.v/p.size)}
@@ -56,21 +60,30 @@ export function applyDetailShader(mat,combined){
     vNormalMapUv=vMapUv;
    #endif
   `)
-  shader.fragmentShader='uniform float detailBias; varying vec3 vProfile;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform float detailBias; uniform highp sampler2DArray finishSheets; varying vec3 vProfile;\n'+shader.fragmentShader
    .replace('#include <map_fragment>',`
-    vec2 tile=vec2(mod(floor(vProfile.x+.5),4.),1.-floor((vProfile.x+.5)*.25));
-    vec2 atlas=(tile+.015625+fract(vMapUv)*.96875)*vec2(.25,.5);
+    float layer=floor(vProfile.x+.5);
     vec2 du=dFdx(vMapUv),dv=dFdy(vMapUv);
-    float footprint=max(length(du),length(dv));
-    float closeup=1.-smoothstep(.035,.108,footprint);
-    vec2 gradients=vec2(.2421875,.484375)*min(1.,.036/max(.00001,footprint));
-    vec2 gx=du*gradients,gy=dv*gradients;
-    float lod=exp2(detailBias);
-    vec3 pattern=textureGrad(map,atlas,gx*lod,gy*lod).rgb;
-    diffuseColor.rgb*=mix(vec3(1.),max(vec3(.16),pattern*1.97-.166),closeup);
-    #ifdef USE_NORMALMAP
-     vec3 micro=textureGrad(normalMap,atlas,gx,gy).rgb;
-    #endif
+    float footprint=max(length(du),length(dv)),lod=exp2(detailBias);
+    vec3 micro;
+    float closeup;
+    if(layer>=8.){
+     vec4 coating=textureGrad(finishSheets,vec3(vMapUv,layer-8.),du*lod,dv*lod);
+     micro=coating.rgb;
+     closeup=1.-smoothstep(.067,.235,footprint);
+     diffuseColor.rgb*=1.+(coating.a-.5)*closeup;
+    }else{
+     vec2 tile=vec2(mod(layer,4.),1.-floor(layer*.25));
+     vec2 atlas=(tile+.015625+fract(vMapUv)*.96875)*vec2(.25,.5);
+     closeup=1.-smoothstep(.035,.108,footprint);
+     vec2 gradients=vec2(.2421875,.484375)*min(1.,.036/max(.00001,footprint));
+     vec2 gx=du*gradients,gy=dv*gradients;
+     vec3 pattern=textureGrad(map,atlas,gx*lod,gy*lod).rgb;
+     diffuseColor.rgb*=mix(vec3(1.),max(vec3(.16),pattern*1.97-.166),closeup);
+     #ifdef USE_NORMALMAP
+      micro=textureGrad(normalMap,atlas,gx,gy).rgb;
+     #endif
+    }
    `).replace('#include <roughnessmap_fragment>',`
     float roughnessFactor=clamp(vProfile.y+(micro.b-.61)*.42*closeup,.19,.99);
    `).replace('#include <metalnessmap_fragment>','float metalnessFactor=vProfile.z;')

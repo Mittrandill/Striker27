@@ -1,4 +1,5 @@
 import {T,mat,mesh,scene,group,cyl,box,batch,label,finish,blob} from './engine.js'
+import {tables as terrace,nearestTable} from './cafe-layout.js'
 import {liquid} from './liquid.js'
 import {hold,held,espresso,itemName} from './belongings.js'
 import {onBeach} from './waves.js'
@@ -53,12 +54,11 @@ export function wasteBins(w){
  }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const terrace=[-5,5].flatMap(x=>[2.1,-2.19,-5.31].map(z=>({x,z})))
 export function bistroSeat(w,withFriend=false){
  const {c}=w
  if(w.home||c.swim||c.driving||c.riding)return
  if(!withFriend&&(c.outing||!(c.hand===5||c.hand===6||c.hand===espresso&&held(c).sips)))return
- const near=terrace.find(p=>(p.z>0)===(c.z>0)&&dist(c,p)<1.73)
+ const near=nearestTable(c,1.73)
  if(!withFriend&&!near&&dist(c,{x:.38,z:-4.04})>1.67)return
  const {rain,snow,daylight}=w.weather.climate.now
  const outdoors=daylight>.38&&rain+snow<.05
@@ -79,6 +79,7 @@ export class Coffee{
   for(const [i,p] of (c.cups||[]).entries()){
    if(c.place!==p.place)continue
    const o=this.models[i]??=coffeeCup(scene)
+   scene.userData.evening?.add(o)
    o.scale.setScalar(.78)
    o.position.set(p.x,p.y+.057,p.z)
    o.visible=true;o.fill(p.sips,0,0,p.brew)
@@ -87,9 +88,8 @@ export class Coffee{
  table(){
   const {c,home}=this.w
   if(home)return freeTop(c,this.w.yaw)
-  for(const {x,z} of terrace){
-   if((c.z>0)===(z>0)&&dist(c,{x,z})<1.68)return {x:x-.274,z:z+.194,y:.775}
-  }
+  const table=nearestTable(c,1.68)
+  if(table)return {x:table.x-.274,z:table.z+.194,y:.775}
  }
  spot(){
   const {c,home}=this.w

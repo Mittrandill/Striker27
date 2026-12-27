@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr" data-cast="epic">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04101b">
+<title>STRIKER 27 · Futbol Kariyeri</title>
+<link rel="icon" href="art/icon.svg">
+<link rel="preload" as="image" href="art/cover.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+ <div id="art"></div>
+ <canvas id="view" aria-label="3D oyun alanı"></canvas>
+ <canvas id="rain" aria-hidden="true"></canvas>
+ <section id="ui"></section>
+ <output id="fps" hidden></output>
+ <div id="overlay" hidden></div>
+ <div id="matchTalk" hidden><b></b><span></span></div>
+ <div id="toast" role="status"></div>
+ <div id="fade" hidden></div>
+</main>
+<script>
+{
+ const classic=new URLSearchParams(location.search).has('classic')
+ if(classic){
+  document.documentElement.dataset.cast='classic'
+  document.title='STRIKER 27 · Klasik'
+ }
+ // Preserve evaluation order on both localhost and offline file launches.
+ const game=classic?['striker.js']:['striker.metahuman.js','striker.js']
+ for(const src of game){
+  const script=document.createElement('script')
+  script.async=false
+  script.src=src
+  document.head.appendChild(script)
+ }
+}
+</script>
+</body></html>

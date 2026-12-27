@@ -40,12 +40,12 @@ export async function training(page,pic){
  await practiceMix(page)
  const c=Object.assign(createCareer(),{x:-18.03,z:-39,place:'street',yaw:Math.PI,climate:{season:1,sky:0,time:1}})
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },c)
  await page.reload()
  const click=id=>page.locator((id==='resume'?'':'#overlay ')+'[data-act="'+id+'"]').first().click({timeout:12000})
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
  const start=async()=>{
   await click('resume')
   await page.waitForSelector('#where')
@@ -141,7 +141,26 @@ export async function training(page,pic){
  assert.equal(await page.locator('#setCount').textContent(),'0 / 4')
  await page.keyboard.press('Escape')
  assert.deepEqual((await read()).training.done,[])
- await page.evaluate(()=>join())
+ await page.evaluate(()=>{
+  // A late check-in from the locker reserves both sets. Opening the
+  // locker or cancelling the film cannot reserve time or change clothes.
+  go(-78.12,-75.168,'teamRoom')
+  const {action}=inspectTown(),outfit=c.outfit
+  c.date=1139.96
+  action('prepareTeam')
+  step(54)
+  key('Escape',true);key('Escape',false)
+  if(c.outfit!==outfit||c.date!==1139.96)throw Error('cancelled briefing changed the career')
+  go(-78.12,-75.168,'teamRoom')
+  action('prepareTeam')
+  step(152)
+  if(w.briefing?.shot.id!=='coach')throw Error('team talk missing')
+ })
+ await shot('training-coach')
+ await page.evaluate(()=>{
+  step(176)
+  if(inspectTown().modal!=='drill'||c.outfit!=='kit'||w.court.kind!=='stretch'||c.training.arrival.at!==1139.96)throw Error('locker to pitch')
+ })
  await page.setViewportSize({width:390,height:844})
  const button=page.locator('.setGuide button')
  const {x,y,width,height}=await button.boundingBox()
@@ -324,10 +343,19 @@ export async function training(page,pic){
  })
  await shot('training-freekick')
  await page.evaluate(()=>{
+  const {opts}=inspectTown(),initial=opts.layout
   for(let i=0;i<5;i++){
-   key('KeyD',true);step(14);key('KeyD',false)
-   key('Space',true);step(15);key('Space',false);step(66)
+   opts.layout=i%2
+   const g=w.court.game,direction=i%2?'ArrowLeft':'ArrowRight'
+   const shoot=i===4?'Space':i%2?'KeyD':'Semicolon'
+   key(direction,true);step(14);key(direction,false)
+   const aim=g.aim
+   if(w.court.focus.visible||aim*(i%2?-1:1)<2.7)throw Error('free kick direction or marker')
+   key(shoot,true);step(15)
+   if(!g.hold||g.power<.57||g.aim!==aim)throw Error('shot key also turns the player')
+   key(shoot,false);step(66)
   }
+  opts.layout=initial
   if(w.court.game||w.court.wall.visible||c.training.attended!==4)throw Error('individual practice')
   c.awake=0;c.food=4;c.water=c.energy=75
   go(-120,-16.5,'drill');key('Space',true);step(10);key('Space',false);step(52)

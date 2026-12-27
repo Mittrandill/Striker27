@@ -22,7 +22,7 @@ function draw(g,p,c){
  }
  g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(22,22,468,660)
  g.fillStyle=ink;g.textAlign='center'
- g.font='bold 24px Arial';g.fillText('T O P R A K    /    № '+String(p.id).padStart(3,'0'),256,61)
+ g.font='bold 24px Arial';g.fillText('T E R R A    /    № '+String(p.id).padStart(3,'0'),256,61)
  g.font='bold 43px Georgia';g.fillText(cleanName(p.name),256,120,406)
  g.strokeStyle=ink;g.lineWidth=5
  g.beginPath();g.moveTo(256-p.r.at(-1),265)

@@ -24,7 +24,7 @@ export function pressHUD(s){
  }
  s.mount=overlay=>{
   overlay.innerHTML='<section class="sunHUD mixHUD"><header>'+sunSeal+
-    '<span><small>Güneş Çiftliği · '+mixMinutes+' dk</small><b>Limonata</b></span><em>Şişe<strong></strong></em></header>'+fieldKeys()+
+    '<span><small>Solis Çiftliği · '+mixMinutes+' dk</small><b>Limonata</b></span><em>Şişe<strong></strong></em></header>'+fieldKeys()+
     '<footer class="mixKeys"><div class="blend">'+btn('farm:taste:0','<kbd>1</kbd>Klasik')+btn('farm:taste:1','<kbd>2</kbd>Fesleğen')+
     '</div><section class="dose"><small></small><div><i></i><em></em><u></u></div></section>'+
     '<button class="picking" data-key="KeyE"><i></i><kbd>E</kbd><b></b></button></footer>'+

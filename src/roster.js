@@ -4,6 +4,8 @@ import {lineupFor,attributes} from './squad.js'
 import {systems,selectedSystem,clubSystem,positionName,roleSlot} from './formations.js'
 import {clubs} from './data.js'
 import {opponent} from './career.js'
+import {byId} from './cast-list.js'
+import {backgrounds} from './backgrounds.js'
 
 const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const previews=new Map()
@@ -23,6 +25,11 @@ export function roster(c,index=roleSlot(c.role)){
  const rows=players.slice(start,start+11).map((q,j)=>
   '<button data-act="player:'+(start+j)+'" aria-pressed="'+(j===slot)+'"><i>'+q.number+'</i><span>'+escape(q.name)+
   (!side&&j===roleSlot(c.role)?' <em>Sen</em>':'')+'</span><small>'+positionName(system,j)+'</small><b>'+q.overall+'</b></button>').join('')
+ const teammate=byId.get(p.id)
+ const description=[...new Set([positionName(system,slot),p.specialty])].join(' · ')
+ const life=teammate?'<details class="scoutLife"><summary>'+teammate.age+' yaşında · Hayat hikâyesi</summary>'+
+  '<p>'+escape(backgrounds[p.id][1])+'</p>'+
+  '<small>Kariyerde Rehber’i açarak '+escape(teammate.name.split(' ')[0])+' ile konuşabilirsin.</small></details>':''
  const bars=Object.entries(attributes).filter(([key])=>!slot||!['reflex','handling'].includes(key))
   .sort(([a],[b])=>p.stats[b]-p.stats[a]).map(([key,label],i)=>
    '<div class="ratingBar"><span>'+label+'</span><meter min="0" max="99" value="'+p.stats[key]+'" class="'+(i<2?'best':'')+'"></meter><b>'+p.stats[key]+'</b></div>').join('')
@@ -31,23 +38,23 @@ export function roster(c,index=roleSlot(c.role)){
   '<div class="rosterGrid"><div class="rosterList" aria-label="'+system.name+'">'+rows+'</div>'+
   '<section class="scout" aria-live="polite"><div class="scoutTop" style="--club:'+clubs[team][2]+'">'+
   '<canvas id="portrait" width="256" height="286" aria-label="'+escape(p.name).replaceAll('"','&quot;')+'"></canvas>'+
-  '<div><strong>'+p.overall+'<i> / 99</i></strong><h3>'+escape(p.name)+'</h3><small>'+positionName(system,slot)+' · '+p.specialty+'</small></div></div>'+
+  '<div><strong>'+p.overall+'<i> / 99</i></strong><h3 lang="en">'+escape(p.name)+'</h3><small>'+description+'</small></div></div>'+
   '<div class="build"><span>'+p.height+' cm</span><span>'+p.mass+' kg</span><span>'+(p.foot>0?'Sol':'Sağ')+' ayak</span></div>'+
-  bars+'</section></div><button class="sub" data-act="squadBack">Dizilişe dön</button>'
+  life+bars+'</section></div><button class="sub" data-act="squadBack">Dizilişe dön</button>'
 }
 
 // One still from the same skinned model used on the pitch. Render on
 // demand into a small target without advancing or redrawing a paused match.
 export async function portraitCard(c,index,canvas,getRenderer){
  const {team,slot,player:p}=sheet(c,index)
- const key=[p.id,team,p.number].join('-'),context=canvas.getContext('2d',{willReadFrequently:true})
+ const key=[p.id,team,p.number,p.id>=88?JSON.stringify([p.name,c.appearance,c.age]):''].join('-'),context=canvas.getContext('2d',{willReadFrequently:true})
  if(previews.has(key)){context.putImageData(previews.get(key),0,0);return}
  await loadPeople()
  if(!canvas.isConnected)return
  const scene=new T.Scene()
  const goalkeeper=!slot
  const o=person(scene,{onPitch:true,portrait:true,identity:p.id,serial:0,hero:p.id>=88,
-  skin:p.skin,hair:p.hair,gloves:goalkeeper,num:p.number,club:clubs[team][1],pattern:team,
+  height:p.height,mass:p.mass,skin:p.skin,hair:p.hair,appearance:c.appearance,age:c.age,name:p.name.split(' ').at(-1),gloves:goalkeeper,num:p.number,club:clubs[team][1],pattern:team,
   shirt:goalkeeper?(index===0?'#ed4094':'#ffb617'):clubs[team][2],trim:goalkeeper?'#07162b':clubs[team][3]})
  if(!o)return
  const renderer=getRenderer(),w=canvas.width,h=canvas.height
@@ -59,7 +66,7 @@ export async function portraitCard(c,index,canvas,getRenderer){
  o.root.rotation.y=.196
  o.animate(.02,0,0,'',1.73)
  const cam=new T.PerspectiveCamera(33,w/h,.05,5)
- cam.position.set(0,1.664,.893);cam.lookAt(.006,1.572,0)
+ cam.position.set(0,1.664*o.root.scale.y,.893*o.root.scale.y);cam.lookAt(.006,1.572*o.root.scale.y,0)
  const old=renderer.getRenderTarget(),alpha=renderer.getClearAlpha()
  const bg=renderer.getClearColor(new T.Color())
  const buffer=new T.WebGLRenderTarget(w,h,{samples:2})

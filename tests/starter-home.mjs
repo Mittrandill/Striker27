@@ -5,7 +5,7 @@ import {fine,lastStart,nextSession,restConflict} from '../src/training.js'
 import {catalog} from '../src/data.js'
 import {starterLot,studio} from '../src/starter-layout.js'
 
-const c=createCareer('Deniz Kaya',1,3,17)
+const c=createCareer('Alex Rowan',1,3,17)
 assert.equal(c.club,3)
 assert.equal(c.num,17)
 assert.equal(c.starter,true)
@@ -78,4 +78,4 @@ rest(nap,'sleep')
 rest(nap,'sleep',15)
 assert.equal(nap.training.absences,1)
 assert.equal(nap.training.deduction,fine(nap))
-console.log('First home, entry, Riva 27 saves, alarm presets, wake-up stats, fixture cutoff and attendance passed')
+console.log('First home, entry, Riviera 27 saves, alarm presets, wake-up stats, fixture cutoff and attendance passed')

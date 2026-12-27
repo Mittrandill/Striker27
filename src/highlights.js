@@ -1,3 +1,4 @@
+import {minuteLabel} from './match-time.js'
 import {Review,replayView} from './replay.js'
 import {clubs} from './data.js'
 import {btn,icon,clipName} from './ui.js'
@@ -83,7 +84,7 @@ export class Highlights extends Review{
    const team=this.teams[clip.side]
    this.info.style.setProperty('--shirt',team[2])
    this.info.style.setProperty('--trim',team[3])
-   this.info.innerHTML='<b>'+clip.minute+'′</b><div><strong>'+clipName(clip)+'</strong><small>'+
+   this.info.innerHTML='<b>'+minuteLabel(clip.minute,clip.half)+'′</b><div><strong>'+clipName(clip)+'</strong><small>'+
     this.teams[0][1]+'　'+score+'　'+this.teams[1][1]+'</small></div>'
    const data=this.pane.querySelector('#strikeData')
    data.hidden=!clip.strike

@@ -1,4 +1,5 @@
 import {onBeach,shore,sandHeight,waveHeight,seaLevel} from './waves.js'
+import {slatHeight} from './beach-layout.js'
 import {SnowPack} from './snow.js'
 
 const {min,max,abs,sin,cos}=Math
@@ -26,7 +27,7 @@ export class SandBed extends SnowPack{
    bike:1-.48*loose,brake:1-.28*loose}
  }
  height(x,z){
-  if(!sandy(x,z))return sandHeight(x,z)+(abs(x+42.5)<1.12&&z<21.03?.082:0)
+  if(!sandy(x,z))return onBeach(x,z)&&abs(x+42.5)<1.12&&z<21.03?slatHeight(x,z):sandHeight(x,z)
   return sandHeight(x,z)-.033*this.read(x,z)-.021*this.softness(x,z)
  }
  update(dt,time,wind,rain){

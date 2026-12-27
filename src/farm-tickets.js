@@ -1,7 +1,7 @@
 import {jot} from './diary.js'
 import {clubs} from './data.js'
 
-export const banners=['Bizim çocuk','Güneş seninle','Burası senin evin']
+export const banners=['Bizim çocuk','Solis seninle','Burası senin evin']
 export const signIds=banners.map((_,i)=>'stand'+i)
 const validSign=i=>Number.isInteger(i)&&i>=0&&i<banners.length
 export const canInvite=c=>Number.isInteger(c.farm?.shared)&&c.farm.shared>=0&&!c.farm.ticket&&
@@ -10,7 +10,7 @@ export const canInvite=c=>Number.isInteger(c.farm?.shared)&&c.farm.shared>=0&&!c
 export function inviteFarm(c,sign){
  if(!canInvite(c)||!validSign(sign))return false
  c.farm.ticket={issued:c.date,sign}
- jot(c,'cup','Kale arkasında üç kişilik yer','Güneş ailesi oynayacağım ilk iç saha maçına geliyor. Pankartı Elif boyayacak.')
+ jot(c,'cup','Kale arkasında üç kişilik yer','Solis ailesi oynayacağım ilk iç saha maçına geliyor. Pankartı Isabel boyayacak.')
  return true
 }
 export const onList=(c,away,quick)=>!quick&&!away&&validSign(c.farm?.ticket?.sign)
@@ -30,7 +30,7 @@ export function rememberVisit(c,r){
   v.posted=true
  }
  delete c.farm.ticket
- jot(c,'cup','Kale arkasında Güneş ailesi',clubs[v.club][1]+'  '+v.score.join(' – ')+'  '+clubs[v.foe][1]+' · '+afterGame(v,2))
+ jot(c,'cup','Kale arkasında Solis ailesi',clubs[v.club][1]+'  '+v.score.join(' – ')+'  '+clubs[v.foe][1]+' · '+afterGame(v,2))
  return v
 }
 
@@ -44,9 +44,9 @@ export function matchLetter(v){
 
 export function afterGame(v,i){
  const [ours,theirs]=v.score
- if(v.forfeit)return ['Canını sıktığını yüzünden okudum. Bir dahaki sefere son düdüğe kadar kalalım.','Pankartı topladık. Elif “Seneye de getiririz” diyor.','Seni sahada biraz daha görmek isterdim. Biz yine geliriz.'][i]
- if(v.goals)return ['Gol atınca Hasan elindeki çayı döktü. Üstüm başım çay oldu, hâlâ gülüyorum.',
-  'Sen ağları havalandırınca Emine bir sıçradı, elimdeki çay uçtu gitti.',
+ if(v.forfeit)return ['Canını sıktığını yüzünden okudum. Bir dahaki sefere son düdüğe kadar kalalım.','Pankartı topladık. Isabel “Seneye de getiririz” diyor.','Seni sahada biraz daha görmek isterdim. Biz yine geliriz.'][i]
+ if(v.goals)return ['Gol atınca Mateo elindeki çayı döktü. Üstüm başım çay oldu, hâlâ gülüyorum.',
+  'Sen ağları havalandırınca Lucia bir sıçradı, elimdeki çay uçtu gitti.',
   'Golünü görünce öyle bağırmışım ki sabah kümeste sesim çıkmadı.'][i]
  if(v.assists)return ['Golü atan arkadaşınla bir ara buraya gelin. Öyle pası veren de atan da limonatayı hak etti.',
   'Top daha ayağından çıkar çıkmaz gol dedim. Adamını nasıl gördün oradan?',

@@ -86,11 +86,10 @@ function spout(p,brass,upper){
  g.computeVertexNormals()
  mesh(p,g,brass,0,0,0)
 }
-export function teaSet(q){
+export function teapot(q,x,y,z){
  const cherry=mat('#b42d22',.235,.21),brass=mat('#bc7141',.249,.72),black=mat('#302721',.45)
- const cream=mat('#fff2dd',.18),blue=mat('#1c575a',.18)
  for(const j of [0,1]){
-  const p=group(q,.778,.979+j*.157,.048)
+  const p=group(q,x,y+j*.157,z)
   if(j)p.scale.set(.832,.839,.832)
   p.rotation.y=-2.86
   const m=j?cherry:brass
@@ -106,6 +105,10 @@ export function teaSet(q){
   }
   batch(p)
  }
+}
+export function teaSet(q){
+ teapot(q,.778,.979,.048)
+ const cream=mat('#fff2dd',.18),blue=mat('#1c575a',.18),cherry=mat('#b42d22',.235,.21)
  for(const x of [.033,.169]){
   const p=group(q,x,.877,-.143)
   const accent=x<.1?cherry:blue

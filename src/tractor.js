@@ -1,9 +1,13 @@
 import {T,PI,group,box,cyl,mesh,beam,flat,finish,batch,blob} from './engine.js'
+import {assignVehicle} from './transport.js'
 import {glassPane} from './surfaces.js'
 
 // Local +Z points down the bonnet. The tread bars sit in mirrored chevrons.
 export function tractor(w,parent,x,z,color,back=false){
  const p=group(parent,x,0,z)
+ const id=back?731:732
+ assignVehicle(p,id)
+ ;(w.tractors??=[]).push({id,x,z,yaw:back?PI/2:-PI/2,length:4.27,width:2.151})
  if(back)p.rotation.y=PI
  const iron=finish('enamel','#303735'),tyre=finish('rubber','#242524')
  const paint=finish('enamel',color),silver=finish('bronze','#c6bca6')

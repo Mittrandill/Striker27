@@ -9,8 +9,8 @@ export async function journey(page,pic){
  else await page.setViewportSize({width:960,height:600})
  const capture=name=>pic((high?'render-':'')+name,high?3150:180)
  await page.evaluate(({c,q})=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },{c,q:high?1:0})
  await page.reload()
  await page.locator('[data-act="resume"]').click()
@@ -68,7 +68,7 @@ export async function journey(page,pic){
   check(passed.join()==='0,1,2,3,4,5,6'&&!w.cycleTrial.active,'cycle course '+passed)
   check(c.cycleBest>750&&c.cycleSplits.at(-1)===c.cycleBest,'cycle record')
   check(c.xp+c.level*100===xp+20,'cycling XP')
-  check(JSON.parse(localStorage.getItem('s27.career')).cycleBest===c.cycleBest,'saved ride')
+  check(JSON.parse(localStorage.getItem('s27.epic.career')).cycleBest===c.cycleBest,'saved ride')
  })
  await page.locator('[data-act="cycleTrial"]').click()
  await page.evaluate(()=>{
@@ -200,7 +200,7 @@ export async function journey(page,pic){
   }
   check(passed.join()==='0,1,2,3'&&!w.trial.active&&c.seaBest>900,'buoy circuit')
   check(c.xp+100*c.level===xp+24,'first reward')
-  check(JSON.parse(localStorage.getItem('s27.career')).seaBest===c.seaBest,'saved time')
+  check(JSON.parse(localStorage.getItem('s27.epic.career')).seaBest===c.seaBest,'saved time')
   use('trial')
   check(w.trial.next===1,'water restart')
   use('trial')

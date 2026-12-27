@@ -1286,6 +1286,1407 @@
    "start": 464.038,
    "end": 467.978,
    "text": "Şimdi maç yeniden başladı. Psikolojik üstünlük de onlara geçti."
+  },
+  "aCatch2": {
+   "speaker": "a",
+   "generation": "zvkyMXhCB9p9CQu718vF",
+   "text": "Elinden kaçırsa rakip hemen orada bekliyordu.",
+   "start": 468.076,
+   "end": 470.956
+  },
+  "aHands": {
+   "speaker": "a",
+   "generation": "zx92DSnVPO6ddQtVyrwm",
+   "text": "Şu ana kadar takımı ayakta tutan isim o. Çok kritik toplar çıkardı.",
+   "start": 471.054,
+   "end": 475.154
+  },
+  "aLatePush": {
+   "speaker": "a",
+   "generation": "NTI1Tr1VNfEf5x02vWBZ",
+   "text": "İlk pası garantiye alıp ceza alanına bir kişi daha sokmak lazım.",
+   "start": 475.252,
+   "end": 478.912
+  },
+  "aLong": {
+   "speaker": "a",
+   "generation": "XauDCDXMyojoTGXwnDim",
+   "text": "Buradan kaleyi denemek cesaret ister. Tam istediği gibi vurdu.",
+   "start": 479.01,
+   "end": 482.86
+  },
+  "aMissedPen": {
+   "speaker": "a",
+   "generation": "V32xHVOLakwcUosMm5YG",
+   "text": "Bu fırsatı çok arayabilirler. Kaleyi bulması gerekiyordu.",
+   "start": 482.958,
+   "end": 486.608
+  },
+  "aRebound": {
+   "speaker": "a",
+   "generation": "zcwtRpBUqPrPVOkfHNi2",
+   "text": "İlk müdahale yetmedi. Seken topa da onlar koştu.",
+   "start": 486.706,
+   "end": 490.046
+  },
+  "aRepeat": {
+   "speaker": "a",
+   "generation": "5ZYALUWLX03VHtfAoYNn",
+   "text": "Topa bakarken golü atan oyuncuyu bir kez daha kaçırdılar.",
+   "start": 490.144,
+   "end": 493.414
+  },
+  "aReturn": {
+   "speaker": "a",
+   "generation": "mN6Cxffh8EBmj4fjGpf0",
+   "text": "Skoru çevirdiler. Şimdi topu hemen geri vermemeleri lazım.",
+   "start": 493.512,
+   "end": 497.182
+  },
+  "aRun": {
+   "speaker": "a",
+   "generation": "uMOVBt8RN3GKmHZWlIxV",
+   "text": "Koşuya pas çıkmadan başladı. O yarım metreyi öyle kazandı.",
+   "start": 497.28,
+   "end": 501.19
+  },
+  "aRush": {
+   "speaker": "a",
+   "generation": "tTQ9ffp3OrOOneLw0jot",
+   "text": "Çıkmasa vuruş çok daha rahat olacaktı. Açıyı iyi daralttı.",
+   "start": 501.288,
+   "end": 505.108
+  },
+  "aShift": {
+   "speaker": "a",
+   "generation": "HMZMyXi945SuBuTnqoxb",
+   "text": "Az önce topu geri kazanıp nasıl çıktıklarını gördük. Bir anda çoğaldılar.",
+   "start": 505.206,
+   "end": 509.306
+  },
+  "askKeeper": {
+   "speaker": "s",
+   "generation": "QFijHgP3VUYkT4ztvCep",
+   "text": "Bugün kaleciyi geçmek kolay değil, ne dersin?",
+   "start": 509.404,
+   "end": 512.344
+  },
+  "askLate": {
+   "speaker": "s",
+   "generation": "MiK8joBhYyCRfvgM0Cvq",
+   "text": "Bir gol yetiyor. Şimdi nasıl oynamalılar?",
+   "start": 512.442,
+   "end": 515.412
+  },
+  "askRepeat": {
+   "speaker": "s",
+   "generation": "5RTkam25oFQp5rjrQD4C",
+   "text": "Yine aynı isim. Savunma nerede aksıyor?",
+   "start": 515.51,
+   "end": 518.35
+  },
+  "assist": {
+   "speaker": "s",
+   "generation": "pIi6fZclc83Pz4DkRMmk",
+   "text": "Tek dokunuş.",
+   "start": 518.448,
+   "end": 519.408
+  },
+  "atArc": {
+   "speaker": "s",
+   "generation": "RfzVA3tzcyt8e5CwNXDw",
+   "text": "Arclight bugün ev sahibi.",
+   "start": 519.506,
+   "end": 521.406
+  },
+  "atArden": {
+   "speaker": "s",
+   "generation": "G04CmCFvORBMtDIHBvY7",
+   "text": "Arden Atlas kendi sahasında.",
+   "start": 521.504,
+   "end": 523.544
+  },
+  "atAzure": {
+   "speaker": "s",
+   "generation": "Zsy4Zr95wUu3KHtjmTbn",
+   "text": "Azure kendi sahasında.",
+   "start": 523.642,
+   "end": 525.292
+  },
+  "aTight": {
+   "speaker": "a",
+   "generation": "TfO6gRm08gEyKbyMemqB",
+   "text": "Dönmesine izin vermediler. Baskı çok çabuk geldi.",
+   "start": 525.39,
+   "end": 528.72
+  },
+  "atMaris": {
+   "speaker": "s",
+   "generation": "G5AHTQggmXYdgaMzZVP0",
+   "text": "Maris bugün ev sahibi.",
+   "start": 528.818,
+   "end": 530.618
+  },
+  "atNorth": {
+   "speaker": "s",
+   "generation": "i0FcRqEw3q1ZxioGE7JO",
+   "text": "Northhaven bugün evinde.",
+   "start": 530.716,
+   "end": 532.436
+  },
+  "atNova": {
+   "speaker": "s",
+   "generation": "ZLdgHjJtTLOFh5QHZYY7",
+   "text": "Nova Stars'ın konuğuyuz.",
+   "start": 532.534,
+   "end": 534.184
+  },
+  "aTriple": {
+   "speaker": "a",
+   "generation": "zsR2vKhqKXdwEXjFoCAp",
+   "text": "Üç gol atmış, hâlâ topu alabileceği boşluğu arıyor.",
+   "start": 534.282,
+   "end": 537.482
+  },
+  "aTrouble": {
+   "speaker": "a",
+   "generation": "GPaVJIwBJiQyNpglL7um",
+   "text": "Şimdi acele etmelerine gerek yok. Top onlardayken zaman da onların lehine.",
+   "start": 537.58,
+   "end": 542.17
+  },
+  "atSolara": {
+   "speaker": "s",
+   "generation": "Qv1PMiGDMT9tt0YUR9HW",
+   "text": "Solara United kendi evinde.",
+   "start": 542.268,
+   "end": 544.328
+  },
+  "atVerdon": {
+   "speaker": "s",
+   "generation": "dyQCQu5r3KKCL7m8LQzb",
+   "text": "Verdon tribünleri yerini almış.",
+   "start": 544.426,
+   "end": 546.596
+  },
+  "backPost": {
+   "speaker": "s",
+   "generation": "ubfP9cndidJEGu6fwvyt",
+   "text": "Arka direkte!",
+   "start": 546.694,
+   "end": 547.784
+  },
+  "blank": {
+   "speaker": "s",
+   "generation": "8KZgwsFuAKMeuihb9TdC",
+   "text": "İlk golü hâlâ bekliyoruz.",
+   "start": 547.882,
+   "end": 549.782
+  },
+  "brace2": {
+   "speaker": "s",
+   "generation": "oC2YrXjSwdzLlHwiZh7V",
+   "text": "GOOOL! Kendisinin ikinci golü!",
+   "start": 549.88,
+   "end": 552.62
+  },
+  "call0": {
+   "speaker": "s",
+   "generation": "2b6kHAIqpyaL59Om2q7Y",
+   "text": "Hartmann.",
+   "start": 552.718,
+   "end": 553.448
+  },
+  "call1": {
+   "speaker": "s",
+   "generation": "nGka5syeHGXBUWaVIDfq",
+   "text": "Nelson Mota.",
+   "start": 553.546,
+   "end": 554.636
+  },
+  "call2": {
+   "speaker": "s",
+   "generation": "VDt6Qdbn6uB16hSrio23",
+   "text": "Okoro.",
+   "start": 554.734,
+   "end": 555.434
+  },
+  "call3": {
+   "speaker": "s",
+   "generation": "DnftkkdXkwsru2za8IT2",
+   "text": "Lind.",
+   "start": 555.532,
+   "end": 556.172
+  },
+  "call4": {
+   "speaker": "s",
+   "generation": "Ew6Hi0qwg20HywjC5uWW",
+   "text": "Julian Fox.",
+   "start": 556.27,
+   "end": 557.52
+  },
+  "call5": {
+   "speaker": "s",
+   "generation": "Fdy0kscYGRu6yjjUlFpM",
+   "text": "Iker Mora.",
+   "start": 557.618,
+   "end": 558.568
+  },
+  "call6": {
+   "speaker": "s",
+   "generation": "u1AbRBtbNlJsm3uDnG5i",
+   "text": "Andrej Pavic.",
+   "start": 558.666,
+   "end": 559.916
+  },
+  "call7": {
+   "speaker": "s",
+   "generation": "RIUcfLoDc4wzPjDbAnEd",
+   "text": "Ren Ito.",
+   "start": 560.014,
+   "end": 560.924
+  },
+  "call8": {
+   "speaker": "s",
+   "generation": "yufz1kyDflLG6f6NsDYi",
+   "text": "Ortega.",
+   "start": 561.022,
+   "end": 561.772
+  },
+  "call9": {
+   "speaker": "s",
+   "generation": "TjKRAHhNFNPF7ZqXrQeU",
+   "text": "Jadon Wells.",
+   "start": 561.87,
+   "end": 563.07
+  },
+  "call10": {
+   "speaker": "s",
+   "generation": "wdhYwJaBbnQR4YRwbHUn",
+   "text": "Vidal!",
+   "start": 563.168,
+   "end": 563.868
+  },
+  "call11": {
+   "speaker": "s",
+   "generation": "wYw2FDtvzC2abkG8Ghe1",
+   "text": "Lucas Brandt.",
+   "start": 563.966,
+   "end": 565.146
+  },
+  "call12": {
+   "speaker": "s",
+   "generation": "8IEmIrA0m1DjYp7P2Tlu",
+   "text": "Ivo Costa.",
+   "start": 565.244,
+   "end": 566.194
+  },
+  "call13": {
+   "speaker": "s",
+   "generation": "8uKlXx9nnonzgrUHUU7n",
+   "text": "Bassi.",
+   "start": 566.292,
+   "end": 567.002
+  },
+  "call14": {
+   "speaker": "s",
+   "generation": "JufKjLM5SnGe1kw5HAUn",
+   "text": "Horvat.",
+   "start": 567.1,
+   "end": 567.83
+  },
+  "call15": {
+   "speaker": "s",
+   "generation": "a47YJUz9oqjv3B0Zkmxk",
+   "text": "Romero.",
+   "start": 567.928,
+   "end": 568.638
+  },
+  "call16": {
+   "speaker": "s",
+   "generation": "PRHUP8xron3shibKyAjy",
+   "text": "Diallo.",
+   "start": 568.736,
+   "end": 569.466
+  },
+  "call17": {
+   "speaker": "s",
+   "generation": "XSMgUNaTzmjQRYnkL9sn",
+   "text": "Gomes.",
+   "start": 569.564,
+   "end": 570.334
+  },
+  "call18": {
+   "speaker": "s",
+   "generation": "YQRdZhFiIITs73xfFY5F",
+   "text": "Haru Kato.",
+   "start": 570.432,
+   "end": 571.242
+  },
+  "call19": {
+   "speaker": "s",
+   "generation": "wvLGL3FOns4y46APLJeA",
+   "text": "Soren Dahl.",
+   "start": 571.34,
+   "end": 572.41
+  },
+  "call20": {
+   "speaker": "s",
+   "generation": "Ic9x7zmbRgZM9uBZhyyQ",
+   "text": "Nabil Idris.",
+   "start": 572.508,
+   "end": 573.658
+  },
+  "call21": {
+   "speaker": "s",
+   "generation": "Qz4ehyrRVeLfB3PKpJWj",
+   "text": "Pietro Guerra.",
+   "start": 573.756,
+   "end": 574.936
+  },
+  "call22": {
+   "speaker": "s",
+   "generation": "PNTXJQSTPemsfQaEGfI0",
+   "text": "Leoni.",
+   "start": 575.034,
+   "end": 575.744
+  },
+  "call23": {
+   "speaker": "s",
+   "generation": "krktNqs6zLFc9IPVBTZx",
+   "text": "Novak.",
+   "start": 575.842,
+   "end": 576.562
+  },
+  "call24": {
+   "speaker": "s",
+   "generation": "ts63VBOsWeS6NEyT6cr2",
+   "text": "Alonso Rocha.",
+   "start": 576.66,
+   "end": 577.86
+  },
+  "call25": {
+   "speaker": "s",
+   "generation": "jeAsgQzu8mFIRnc3NAnu",
+   "text": "Duval.",
+   "start": 577.958,
+   "end": 578.718
+  },
+  "call26": {
+   "speaker": "s",
+   "generation": "fouhPyq8L7NSzdjjrF6X",
+   "text": "Haddad.",
+   "start": 578.816,
+   "end": 579.616
+  },
+  "call27": {
+   "speaker": "s",
+   "generation": "jObRlQCmzryoT2qcjlMg",
+   "text": "Ravi Shah.",
+   "start": 579.714,
+   "end": 580.614
+  },
+  "call28": {
+   "speaker": "s",
+   "generation": "Q14i9t9NgPFsNOs1iEbq",
+   "text": "James Knight.",
+   "start": 580.712,
+   "end": 581.792
+  },
+  "call29": {
+   "speaker": "s",
+   "generation": "HPm0YxiviWm1st2r57Hs",
+   "text": "Silas Vela.",
+   "start": 581.89,
+   "end": 582.94
+  },
+  "call30": {
+   "speaker": "s",
+   "generation": "Sqws2PddwqJm1NrfiXnd",
+   "text": "Sergio Ruiz.",
+   "start": 583.038,
+   "end": 584.308
+  },
+  "call31": {
+   "speaker": "s",
+   "generation": "jZ5nO5OWVCH28TkD2ieG",
+   "text": "Varga.",
+   "start": 584.406,
+   "end": 585.076
+  },
+  "call32": {
+   "speaker": "s",
+   "generation": "scWvb9gwa0pGZAVOxtbe",
+   "text": "Aron Becker!",
+   "start": 585.174,
+   "end": 586.304
+  },
+  "call33": {
+   "speaker": "s",
+   "generation": "BADi9yPXAURL6htxpqXK",
+   "text": "Berg.",
+   "start": 586.402,
+   "end": 587.052
+  },
+  "call34": {
+   "speaker": "s",
+   "generation": "kosMEIsC4yAJ1tdXQjlq",
+   "text": "Nunes.",
+   "start": 587.15,
+   "end": 587.94
+  },
+  "call35": {
+   "speaker": "s",
+   "generation": "pgqEFXa9aPCF0shQsk4H",
+   "text": "Idris Mensah.",
+   "start": 588.038,
+   "end": 589.178
+  },
+  "call36": {
+   "speaker": "s",
+   "generation": "uDaSXLLOwZqp3PaCl6PH",
+   "text": "Solano.",
+   "start": 589.276,
+   "end": 590.046
+  },
+  "call37": {
+   "speaker": "s",
+   "generation": "ZyG6dNpuvlWQ8bPEjfZ0",
+   "text": "Lopes.",
+   "start": 590.144,
+   "end": 590.934
+  },
+  "call38": {
+   "speaker": "s",
+   "generation": "JiXjPaeEyPFzHpZwAf0D",
+   "text": "Arturo Diaz.",
+   "start": 591.032,
+   "end": 592.232
+  },
+  "call39": {
+   "speaker": "s",
+   "generation": "E2wYn4cWBPq4ekgmvz46",
+   "text": "Keller.",
+   "start": 592.33,
+   "end": 592.94
+  },
+  "call40": {
+   "speaker": "s",
+   "generation": "OqJMfXhJy8EGud4pW6de",
+   "text": "Sorensen.",
+   "start": 593.038,
+   "end": 593.868
+  },
+  "call41": {
+   "speaker": "s",
+   "generation": "vt1ST48AGRCtP1GuQnqH",
+   "text": "Akira Mori.",
+   "start": 593.966,
+   "end": 594.726
+  },
+  "call42": {
+   "speaker": "s",
+   "generation": "qIZxC0F5wl7tIhBGh6Cw",
+   "text": "Marino.",
+   "start": 594.824,
+   "end": 595.534
+  },
+  "call43": {
+   "speaker": "s",
+   "generation": "UkD3zkCyDCys71b6qPzB",
+   "text": "Reyes!",
+   "start": 595.632,
+   "end": 596.442
+  },
+  "call44": {
+   "speaker": "s",
+   "generation": "0WqqhYm8LoD4fj2NgPMb",
+   "text": "David Laurent.",
+   "start": 596.54,
+   "end": 597.49
+  },
+  "call45": {
+   "speaker": "s",
+   "generation": "ueDXl4MUSPZ3yuivws4O",
+   "text": "Boateng.",
+   "start": 597.588,
+   "end": 598.328
+  },
+  "call46": {
+   "speaker": "s",
+   "generation": "OR53vgwyRQd4hc8KRNTa",
+   "text": "Bello.",
+   "start": 598.426,
+   "end": 599.056
+  },
+  "call47": {
+   "speaker": "s",
+   "generation": "OAxEbkjn0k7PufWAg3mX",
+   "text": "Lars Vogel.",
+   "start": 599.154,
+   "end": 600.234
+  },
+  "call48": {
+   "speaker": "s",
+   "generation": "DA0jMG21c6QsIO3C6lXf",
+   "text": "Adam Cole.",
+   "start": 600.332,
+   "end": 601.282
+  },
+  "call49": {
+   "speaker": "s",
+   "generation": "e47lUXQCmdw72IJHpCve",
+   "text": "Holm.",
+   "start": 601.38,
+   "end": 601.96
+  },
+  "call50": {
+   "speaker": "s",
+   "generation": "pboxHeWWbvvIvvM4PCdp",
+   "text": "Ferraro.",
+   "start": 602.058,
+   "end": 602.838
+  },
+  "call51": {
+   "speaker": "s",
+   "generation": "2s8QuO9HVriD6p3SW87D",
+   "text": "Stefan Marin.",
+   "start": 602.936,
+   "end": 604.046
+  },
+  "call52": {
+   "speaker": "s",
+   "generation": "IGNxTzIlqdagKE1FXaDZ",
+   "text": "Dembele.",
+   "start": 604.144,
+   "end": 604.894
+  },
+  "call53": {
+   "speaker": "s",
+   "generation": "fpmAgQSfIsEzuAZYfs19",
+   "text": "Cardoso.",
+   "start": 604.992,
+   "end": 605.822
+  },
+  "call54": {
+   "speaker": "s",
+   "generation": "D9XJT5OQFdMfWfpvvo64",
+   "text": "Ryan Hayes!",
+   "start": 605.92,
+   "end": 607.19
+  },
+  "call55": {
+   "speaker": "s",
+   "generation": "99VIsSpajjUQ72sJqshJ",
+   "text": "Larsen.",
+   "start": 607.288,
+   "end": 608.038
+  },
+  "call56": {
+   "speaker": "s",
+   "generation": "BfyQuiMhiM3wXFWWk09R",
+   "text": "Mendez.",
+   "start": 608.136,
+   "end": 608.906
+  },
+  "call57": {
+   "speaker": "s",
+   "generation": "9MBhudGYc9mLviUSX6WT",
+   "text": "Minho Kim.",
+   "start": 609.004,
+   "end": 610.014
+  },
+  "call58": {
+   "speaker": "s",
+   "generation": "huMtjXoTskWYzoPxtW1U",
+   "text": "Rahman.",
+   "start": 610.112,
+   "end": 611.002
+  },
+  "call59": {
+   "speaker": "s",
+   "generation": "M39cjHqNoXvprUa2Xt81",
+   "text": "Tobias Winter.",
+   "start": 611.1,
+   "end": 612.28
+  },
+  "call60": {
+   "speaker": "s",
+   "generation": "xePQNIxcughZbgq6bKZc",
+   "text": "Florian Haas.",
+   "start": 612.378,
+   "end": 613.618
+  },
+  "call61": {
+   "speaker": "s",
+   "generation": "RK08eC9ESLIHkQY10Jdp",
+   "text": "Moreira.",
+   "start": 613.716,
+   "end": 614.486
+  },
+  "call62": {
+   "speaker": "s",
+   "generation": "FJisOaKkbbi3tlIk1WqF",
+   "text": "Dennis Mensah.",
+   "start": 614.584,
+   "end": 615.684
+  },
+  "call63": {
+   "speaker": "s",
+   "generation": "sjR9IfLmwCNLRNySLl1G",
+   "text": "Haddadi.",
+   "start": 615.782,
+   "end": 616.642
+  },
+  "call64": {
+   "speaker": "s",
+   "generation": "MTbUSKcbs3vX8J6Squ1y",
+   "text": "Klein.",
+   "start": 616.74,
+   "end": 617.44
+  },
+  "call65": {
+   "speaker": "s",
+   "generation": "RlfGJeOupQ8jL7Q3zynL",
+   "text": "Jun Aoki.",
+   "start": 617.538,
+   "end": 618.468
+  },
+  "call66": {
+   "speaker": "s",
+   "generation": "iVtFa6NLfESDHQ1XG3y4",
+   "text": "Richter.",
+   "start": 618.566,
+   "end": 619.266
+  },
+  "call67": {
+   "speaker": "s",
+   "generation": "9Y0s4QqpkswdiZtEToqe",
+   "text": "Rene Olivier.",
+   "start": 619.364,
+   "end": 620.594
+  },
+  "call68": {
+   "speaker": "s",
+   "generation": "OWfhNJEuJERL2fdw8NHp",
+   "text": "Cristian Mora.",
+   "start": 620.692,
+   "end": 621.802
+  },
+  "call69": {
+   "speaker": "s",
+   "generation": "atddrmMdwPhtYQLGCArM",
+   "text": "Pires.",
+   "start": 621.9,
+   "end": 622.61
+  },
+  "call70": {
+   "speaker": "s",
+   "generation": "Mh2JPQY09LchonSZADP9",
+   "text": "Jansen.",
+   "start": 622.708,
+   "end": 623.478
+  },
+  "call71": {
+   "speaker": "s",
+   "generation": "wIgzeTlJGABmQBrA6TKN",
+   "text": "Daniel Becker.",
+   "start": 623.576,
+   "end": 624.666
+  },
+  "call72": {
+   "speaker": "s",
+   "generation": "xUCluo032IXIA2chUNd0",
+   "text": "Rios.",
+   "start": 624.764,
+   "end": 625.514
+  },
+  "call73": {
+   "speaker": "s",
+   "generation": "5sDOwPhuz5lcwL2teQtG",
+   "text": "Kian Walker.",
+   "start": 625.612,
+   "end": 626.612
+  },
+  "call74": {
+   "speaker": "s",
+   "generation": "xhpx1Nz9azbnO30bNZ6m",
+   "text": "Mario Alba.",
+   "start": 626.71,
+   "end": 627.78
+  },
+  "call75": {
+   "speaker": "s",
+   "generation": "DX1l3lTZLzAtGtZNR2pk",
+   "text": "Kamara.",
+   "start": 627.878,
+   "end": 628.578
+  },
+  "call76": {
+   "speaker": "s",
+   "generation": "eT9q71tXLgpeKnCsT93m",
+   "text": "Ben Walsh!",
+   "start": 628.676,
+   "end": 629.806
+  },
+  "call77": {
+   "speaker": "s",
+   "generation": "vQBZoadtmDVy8ilutLHv",
+   "text": "Navarro.",
+   "start": 629.904,
+   "end": 630.694
+  },
+  "call78": {
+   "speaker": "s",
+   "generation": "ugi5RaMICT17PlebeOI3",
+   "text": "Fabian Weiss.",
+   "start": 630.792,
+   "end": 631.942
+  },
+  "call79": {
+   "speaker": "s",
+   "generation": "akTZrxq6LIepJDp2yoYs",
+   "text": "Keita Sato.",
+   "start": 632.04,
+   "end": 632.96
+  },
+  "call80": {
+   "speaker": "s",
+   "generation": "IiMrLCua158ZwyBCpnOv",
+   "text": "Ruben Paz.",
+   "start": 633.058,
+   "end": 634.208
+  },
+  "call81": {
+   "speaker": "s",
+   "generation": "WCTz9dvmhmqG625zNQxi",
+   "text": "Morgan Ellis.",
+   "start": 634.306,
+   "end": 635.516
+  },
+  "call82": {
+   "speaker": "s",
+   "generation": "3duvIbzM3aHHu2ZmA5Py",
+   "text": "Miguel Costa.",
+   "start": 635.614,
+   "end": 636.714
+  },
+  "call83": {
+   "speaker": "s",
+   "generation": "RmcokThZXFlJdj9w1Bhl",
+   "text": "Fonseca.",
+   "start": 636.812,
+   "end": 637.622
+  },
+  "call84": {
+   "speaker": "s",
+   "generation": "ENeKfgCPFR6KtO8AxHOB",
+   "text": "Dylan West.",
+   "start": 637.72,
+   "end": 638.77
+  },
+  "call85": {
+   "speaker": "s",
+   "generation": "1UV8QTglNAAh6OWHTIqg",
+   "text": "Okada.",
+   "start": 638.868,
+   "end": 639.558
+  },
+  "call86": {
+   "speaker": "s",
+   "generation": "h3yHWciyWE9Yb2ZZWzrL",
+   "text": "Diarra.",
+   "start": 639.656,
+   "end": 640.446
+  },
+  "call87": {
+   "speaker": "s",
+   "generation": "VgL3WN32GlPkgsNb4CU3",
+   "text": "Matteo Conti!",
+   "start": 640.544,
+   "end": 641.824
+  },
+  "caughtOff": {
+   "speaker": "s",
+   "generation": "r0hw3rop9vIGYDe98i8N",
+   "text": "Bir kez daha ofsayt.",
+   "start": 641.922,
+   "end": 643.402
+  },
+  "channel": {
+   "speaker": "s",
+   "generation": "AToQZBDL1LEo2tHL3ME2",
+   "text": "Çizgiye doğru.",
+   "start": 643.5,
+   "end": 644.54
+  },
+  "chip2": {
+   "speaker": "s",
+   "generation": "Wk49xoHxWZMGh4zsC5mx",
+   "text": "Aşırtma deniyor!",
+   "start": 644.638,
+   "end": 645.828
+  },
+  "closeGap": {
+   "speaker": "s",
+   "generation": "F1l1wJFYqyV2f5yabNj9",
+   "text": "GOOOL! Fark bire indi!",
+   "start": 645.926,
+   "end": 648.066
+  },
+  "closeRange": {
+   "speaker": "s",
+   "generation": "njr6s6G2nFHRdyiTLbIp",
+   "text": "Altıpas!",
+   "start": 648.164,
+   "end": 649.114
+  },
+  "comeback": {
+   "speaker": "s",
+   "generation": "nPQgshvjhF3y5THyI5EJ",
+   "text": "GOOOOOL! Geriye düştüler, şimdi öndeler!",
+   "start": 649.212,
+   "end": 652.612
+  },
+  "cornerAgain": {
+   "speaker": "s",
+   "generation": "8DZg964iLlkN9w2vjJxc",
+   "text": "Bir korner daha.",
+   "start": 652.71,
+   "end": 653.84
+  },
+  "deep": {
+   "speaker": "s",
+   "generation": "8UBOU2oxIlyFKnpbgM6A",
+   "text": "Geriye oynadı.",
+   "start": 653.938,
+   "end": 654.928
+  },
+  "defense": {
+   "speaker": "s",
+   "generation": "yU6aOyMyuhpae0DutaI6",
+   "text": "Stoperler paslaşıyor.",
+   "start": 655.026,
+   "end": 656.526
+  },
+  "deflect": {
+   "speaker": "s",
+   "generation": "4LEX992VOec1yKE6XcLG",
+   "text": "Birine çarptı.",
+   "start": 656.624,
+   "end": 657.684
+  },
+  "edgePass": {
+   "speaker": "s",
+   "generation": "gADOqW7lbYki2YtTVtsZ",
+   "text": "Ceza alanının hemen önüne.",
+   "start": 657.782,
+   "end": 659.582
+  },
+  "eleven": {
+   "speaker": "s",
+   "generation": "k7dgVJP7IBol9Smseyk0",
+   "text": "On bir numara.",
+   "start": 659.68,
+   "end": 660.55
+  },
+  "endCome": {
+   "speaker": "s",
+   "generation": "GRetYpwSZPKlPutYF2h3",
+   "text": "Maç bitti! Geriye düştükleri maçı kazanmayı başardılar.",
+   "start": 660.648,
+   "end": 664.448
+  },
+  "endLevel": {
+   "speaker": "s",
+   "generation": "HBi1LweoYjQGVAp2Ksmf",
+   "text": "Son düdük. İki taraf da gol bulamadı.",
+   "start": 664.546,
+   "end": 667.186
+  },
+  "firstScore": {
+   "speaker": "s",
+   "generation": "1MVxXH1eQxReiJAx5XnK",
+   "text": "Bir sıfır.",
+   "start": 667.284,
+   "end": 668.214
+  },
+  "freeEnd": {
+   "speaker": "s",
+   "generation": "85BynOdsVyXKTKBSQ4iq",
+   "text": "Hazırlık maçı sona eriyor.",
+   "start": 668.312,
+   "end": 669.952
+  },
+  "friendly": {
+   "speaker": "s",
+   "generation": "AnFgpG9iqRFxLFcwcrIH",
+   "text": "Bu kez bir hazırlık maçı için karşınızdayız.",
+   "start": 670.05,
+   "end": 672.72
+  },
+  "goalGame": {
+   "speaker": "s",
+   "generation": "a5Fb0jCU6QAGCWy1J9eb",
+   "text": "Goller karşılıklı geliyor.",
+   "start": 672.818,
+   "end": 674.368
+  },
+  "goalKick": {
+   "speaker": "s",
+   "generation": "BKe9WSI4qcgiHNFmDOtw",
+   "text": "Kale vuruşu.",
+   "start": 674.466,
+   "end": 675.356
+  },
+  "half": {
+   "speaker": "s",
+   "generation": "WLeZULuAOYPcHPJjcCT2",
+   "text": "Normal sürenin yarısı geride kaldı.",
+   "start": 675.454,
+   "end": 677.694
+  },
+  "head2": {
+   "speaker": "s",
+   "generation": "cowtGMFIMu9ZGC8Jrc9Y",
+   "text": "Kafayı vurdu!",
+   "start": 677.792,
+   "end": 678.802
+  },
+  "highPress": {
+   "speaker": "s",
+   "generation": "jzzRie2JL51SwKKzQyKo",
+   "text": "Önde bastılar, topu aldılar!",
+   "start": 678.9,
+   "end": 681.06
+  },
+  "into": {
+   "speaker": "s",
+   "generation": "YNTdAGxaOQSTQwUW3Dbu",
+   "text": "İçeri kat etti.",
+   "start": 681.158,
+   "end": 682.278
+  },
+  "lastPass": {
+   "speaker": "s",
+   "generation": "Vt5lw4oKW5zJTU5gdsvF",
+   "text": "Şut imkânı var!",
+   "start": 682.376,
+   "end": 683.686
+  },
+  "lastThirty": {
+   "speaker": "s",
+   "generation": "MiG9UYBFMFk3Kgz1kJ8z",
+   "text": "Önümüzde yarım saat var.",
+   "start": 683.784,
+   "end": 685.404
+  },
+  "latePush": {
+   "speaker": "s",
+   "generation": "ZPpsTEI0CM8GNacOXXRy",
+   "text": "Topu bir an önce ileriye taşımaları lazım.",
+   "start": 685.502,
+   "end": 687.842
+  },
+  "lateSave": {
+   "speaker": "s",
+   "generation": "Jzm41r2F15bJCTNxLQ2w",
+   "text": "Maçı kurtarabilecek bir müdahale!",
+   "start": 687.94,
+   "end": 690.08
+  },
+  "lateTie": {
+   "speaker": "s",
+   "generation": "fS2Mie0MhIJcLNtc10EQ",
+   "text": "GOOOOOL! Bitime ramak kala beraberlik!",
+   "start": 690.178,
+   "end": 693.128
+  },
+  "lateWinner": {
+   "speaker": "s",
+   "generation": "BCyJggy9h74ao7d54qg0",
+   "text": "GOOOL! Tam da son anda!",
+   "start": 693.226,
+   "end": 695.476
+  },
+  "league": {
+   "speaker": "s",
+   "generation": "MyMJjerFGofxmFXzYvos",
+   "text": "Meridian Ligi'nde bir kez daha birlikteyiz. Hoş geldiniz!",
+   "start": 695.574,
+   "end": 699.264
+  },
+  "loft": {
+   "speaker": "s",
+   "generation": "57XZo8i12oKmQRl4RHEG",
+   "text": "Havadan bir pas.",
+   "start": 699.362,
+   "end": 700.622
+  },
+  "longGoal": {
+   "speaker": "s",
+   "generation": "oTnQPunXsjcKLM9nBTaP",
+   "text": "GOOOOOL! Oradan da vurulur mu! İnanılmaz!",
+   "start": 700.72,
+   "end": 704.39
+  },
+  "longSwitch": {
+   "speaker": "s",
+   "generation": "MdzjNuUxRcjfOIG2uAhP",
+   "text": "Ters kanada.",
+   "start": 704.488,
+   "end": 705.318
+  },
+  "lost": {
+   "speaker": "s",
+   "generation": "UgrCZbvdcg6C0jsNQpLH",
+   "text": "Topu kaybetti.",
+   "start": 705.416,
+   "end": 706.516
+  },
+  "middle": {
+   "speaker": "s",
+   "generation": "9dWBlR2TZ8ugi84aiIkN",
+   "text": "Orta yuvarlakta.",
+   "start": 706.614,
+   "end": 707.744
+  },
+  "missWide": {
+   "speaker": "s",
+   "generation": "98rTiK8PCeukCDziK8Is",
+   "text": "Çerçeveyi bulamadı.",
+   "start": 707.842,
+   "end": 709.152
+  },
+  "near": {
+   "speaker": "s",
+   "generation": "zAj5Kkg0iU3QfE5sqmTu",
+   "text": "Sıfıra indi!",
+   "start": 709.25,
+   "end": 710.32
+  },
+  "nick": {
+   "speaker": "s",
+   "generation": "R6eT25KGUyyDKWhAcCOX",
+   "text": "Rowan.",
+   "start": 710.418,
+   "end": 711.078
+  },
+  "nine": {
+   "speaker": "s",
+   "generation": "p14D8j7qp6uPkABxb1T2",
+   "text": "Dokuz numara.",
+   "start": 711.176,
+   "end": 712.036
+  },
+  "noTime": {
+   "speaker": "s",
+   "generation": "tMf4jBaKoBTBPhlimKGa",
+   "text": "Son bir atak şansı olabilir.",
+   "start": 712.134,
+   "end": 713.964
+  },
+  "offLine": {
+   "speaker": "s",
+   "generation": "M3kD2iQf3CIqi2qrGXOg",
+   "text": "Çizgiden çıkardılar!",
+   "start": 714.062,
+   "end": 715.542
+  },
+  "oneUp": {
+   "speaker": "s",
+   "generation": "ggPY56T5OswVZhIBvVnr",
+   "text": "Tek farklı üstünlük. Bir hata her şeyi değiştirebilir.",
+   "start": 715.64,
+   "end": 719.64
+  },
+  "outside": {
+   "speaker": "s",
+   "generation": "c0u68xW1qWJvQI5g3ZJn",
+   "text": "Ceza yayında.",
+   "start": 719.738,
+   "end": 720.908
+  },
+  "penaltyRun": {
+   "speaker": "s",
+   "generation": "3Mptqgan24lxjWT1njlX",
+   "text": "Geliyor topa…",
+   "start": 721.006,
+   "end": 722.076
+  },
+  "penMiss": {
+   "speaker": "s",
+   "generation": "yfZDCK8nMOs2j8xUVDjO",
+   "text": "Penaltıda çerçeveyi bulamadı!",
+   "start": 722.174,
+   "end": 724.134
+  },
+  "penWait": {
+   "speaker": "s",
+   "generation": "fR5BsHCrh3GPMMqxkhpJ",
+   "text": "Şimdi gözler kalecide.",
+   "start": 724.232,
+   "end": 725.802
+  },
+  "placed": {
+   "speaker": "s",
+   "generation": "peiSCzyjGjHEAbEgFAe0",
+   "text": "Plase!",
+   "start": 725.9,
+   "end": 726.6
+  },
+  "post3": {
+   "speaker": "s",
+   "generation": "D5fdDP2dQPyCSPeKcDjW",
+   "text": "Ooo, yine direk!",
+   "start": 726.698,
+   "end": 728.458
+  },
+  "postIn": {
+   "speaker": "s",
+   "generation": "Kym43JPqQUxAlmseetQZ",
+   "text": "Direk ve GOOOOOL!",
+   "start": 728.556,
+   "end": 730.506
+  },
+  "postOut": {
+   "speaker": "s",
+   "generation": "kysUk59G22sZmnARL9Ya",
+   "text": "Direkten auta!",
+   "start": 730.604,
+   "end": 731.834
+  },
+  "quickFree": {
+   "speaker": "s",
+   "generation": "KbFSXZpOt1zbsmnRZHfl",
+   "text": "Faul. Serbest vuruş.",
+   "start": 731.932,
+   "end": 733.692
+  },
+  "quietStart": {
+   "speaker": "s",
+   "generation": "ACvpEYwWv0pEWHnA3dQG",
+   "text": "İlk on beş dakikada kaleyi bulan şut yok.",
+   "start": 733.79,
+   "end": 736.52
+  },
+  "roof": {
+   "speaker": "s",
+   "generation": "xNiO38bdFVhSSHyCRhN7",
+   "text": "Fark açılıyor!",
+   "start": 736.618,
+   "end": 737.718
+  },
+  "run": {
+   "speaker": "s",
+   "generation": "0MsrVrKkBi22z17OPvZm",
+   "text": "Çok iyi kaçtı!",
+   "start": 737.816,
+   "end": 738.986
+  },
+  "rush": {
+   "speaker": "s",
+   "generation": "kfEDPM5MI7xCqDmsPGBe",
+   "text": "Kaleci kalesini terk etti!",
+   "start": 739.084,
+   "end": 740.894
+  },
+  "saveFar": {
+   "speaker": "s",
+   "generation": "XvmkQlBsAEwi93Gpatgy",
+   "text": "Yetişti köşeye!",
+   "start": 740.992,
+   "end": 742.262
+  },
+  "saveStreak": {
+   "speaker": "s",
+   "generation": "rcknEWvyAgelO67KC1sX",
+   "text": "Yine o! Geçit vermiyor!",
+   "start": 742.36,
+   "end": 744.35
+  },
+  "second": {
+   "speaker": "s",
+   "generation": "lmRDNN0fkrfPopkqcx9g",
+   "text": "Seken top!",
+   "start": 744.448,
+   "end": 745.428
+  },
+  "setShort": {
+   "speaker": "s",
+   "generation": "3TMxbjHESs6RFbZokC7S",
+   "text": "Kısa kullandı.",
+   "start": 745.526,
+   "end": 746.516
+  },
+  "seven": {
+   "speaker": "s",
+   "generation": "3tszEhLxGfF5sJZNBepM",
+   "text": "Yedi numara.",
+   "start": 746.614,
+   "end": 747.474
+  },
+  "shortPass": {
+   "speaker": "s",
+   "generation": "o02Lo0ghMHXfwOSjtFEw",
+   "text": "Yerden, kısa pas.",
+   "start": 747.572,
+   "end": 749.212
+  },
+  "smother": {
+   "speaker": "s",
+   "generation": "B3eR44unGNhTExoMV8s6",
+   "text": "Kapandı topun üzerine.",
+   "start": 749.31,
+   "end": 750.67
+  },
+  "square": {
+   "speaker": "s",
+   "generation": "DkjkVa5ihJobsOqeqRFJ",
+   "text": "Yanına bıraktı.",
+   "start": 750.768,
+   "end": 751.788
+  },
+  "swing": {
+   "speaker": "s",
+   "generation": "DgRiKLf0ntRF0aLmd8vq",
+   "text": "Vuruş açısı arıyor.",
+   "start": 751.886,
+   "end": 753.196
+  },
+  "ten": {
+   "speaker": "s",
+   "generation": "hBFXksJLqsv9uagCSVVZ",
+   "text": "On numara.",
+   "start": 753.294,
+   "end": 754.024
+  },
+  "threeZero": {
+   "speaker": "s",
+   "generation": "izZGi81cXLuuGV1HFOpa",
+   "text": "Üç sıfır oldu.",
+   "start": 754.122,
+   "end": 755.212
+  },
+  "throughBall": {
+   "speaker": "s",
+   "generation": "6NaKCdiIZ7CcvM4E6LRe",
+   "text": "Araya bıraktı!",
+   "start": 755.31,
+   "end": 756.32
+  },
+  "throw": {
+   "speaker": "s",
+   "generation": "n2RquHwLu7fjpHbaByBg",
+   "text": "Taç.",
+   "start": 756.418,
+   "end": 757.048
+  },
+  "throw2": {
+   "speaker": "s",
+   "generation": "34jZpxBasLPBbCSZoT19",
+   "text": "Kenardan başlayacaklar.",
+   "start": 757.146,
+   "end": 758.696
+  },
+  "tieOne": {
+   "speaker": "s",
+   "generation": "pxcezPV3P4EYEpYVdFfj",
+   "text": "Skor bir bir.",
+   "start": 758.794,
+   "end": 760.114
+  },
+  "tieTwo": {
+   "speaker": "s",
+   "generation": "PrDSiEp7DPT3eYSd1Q4l",
+   "text": "İki iki! Her şey yeniden başlıyor.",
+   "start": 760.212,
+   "end": 762.902
+  },
+  "tight": {
+   "speaker": "s",
+   "generation": "CEdeUaVgqhRDwzt4VeSK",
+   "text": "Dönebilecek mi?",
+   "start": 763,
+   "end": 764.03
+  },
+  "touch": {
+   "speaker": "s",
+   "generation": "vMDPIi2CeATTplbvDe1X",
+   "text": "Kontrol etti.",
+   "start": 764.128,
+   "end": 765.108
+  },
+  "triple": {
+   "speaker": "s",
+   "generation": "98oFNUIEkkxbGDswitGZ",
+   "text": "GOOOOL! Üç oldu! Bugün hat trick yapıyor!",
+   "start": 765.206,
+   "end": 768.696
+  },
+  "twoOne": {
+   "speaker": "s",
+   "generation": "7Ofctdrz2WrK2QZQS7w4",
+   "text": "İki bir öne geçiyorlar.",
+   "start": 768.794,
+   "end": 770.404
+  },
+  "twoUp": {
+   "speaker": "s",
+   "generation": "1r61HhJAvX6fGrul9geD",
+   "text": "Fark ikiye çıktı.",
+   "start": 770.502,
+   "end": 771.792
+  },
+  "twoZero": {
+   "speaker": "s",
+   "generation": "mSJ5jaecjyfTRsxaBYc3",
+   "text": "Şimdi iki sıfır.",
+   "start": 771.89,
+   "end": 773.22
+  },
+  "volley2": {
+   "speaker": "s",
+   "generation": "7EJkaA8Qssw5Oxg1T8Z2",
+   "text": "Yere indirmeden!",
+   "start": 773.318,
+   "end": 774.538
+  },
+  "wait": {
+   "speaker": "s",
+   "generation": "xgyZTJRlSDO58QU1H9yS",
+   "text": "Bekliyor.",
+   "start": 774.636,
+   "end": 775.476
+  },
+  "wideLeft": {
+   "speaker": "s",
+   "generation": "acgc1zUqfkIi6OBSVgZo",
+   "text": "Solunda bir arkadaşı var.",
+   "start": 775.574,
+   "end": 777.194
+  },
+  "wideRight": {
+   "speaker": "s",
+   "generation": "oKORBv6KtuylkfLuYg3B",
+   "text": "Sağından da destek geliyor.",
+   "start": 777.292,
+   "end": 778.882
+  },
+  "winBall": {
+   "speaker": "s",
+   "generation": "yVQ9JBtwWB2VKBHYrdaB",
+   "text": "Baskı sonuç verdi!",
+   "start": 778.98,
+   "end": 780.37
+  },
+  "wingTip": {
+   "speaker": "s",
+   "generation": "AvDfh7TYGj4VGjcyQtft",
+   "text": "Çizgiye indi.",
+   "start": 780.468,
+   "end": 781.508
   }
- }
+ },
+ "duration": 781.606
 }

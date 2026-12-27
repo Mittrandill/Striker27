@@ -1,3 +1,4 @@
+import {checkOff} from './threads.js'
 import {kept} from './evening-stories.js'
 import {cash,clamp} from './data.js'
 import {jot} from './diary.js'
@@ -50,10 +51,11 @@ export function handover(c,s){
  bar.shift=ticket;ticket.served++;ticket.earned+=wage
  bar.served++;bar.earned+=wage
  kept(c,'serve')
+ checkOff(c,'serve')
  if(stars===3)bar.perfect++
  const note=coffees[kind].name+' · Ücret '+cash(55)+(tip?' · Bahşiş '+cash(tip):'')
- record(c,'Kıyı Kahve · '+note)
- jot(c,'wallet','Kıyı Kahve · '+ticket.served+'/'+shiftSize,note)
+ record(c,'Café Mira · '+note)
+ jot(c,'wallet','Café Mira · '+ticket.served+'/'+shiftSize,note)
  s.receipt={tip,wage,stars,total:ticket.earned,text:note}
  return s.receipt
 }

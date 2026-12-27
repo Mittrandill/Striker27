@@ -1,9 +1,11 @@
-import {T,scene,group,cyl,box,beam,flat,finish,batch,label,mesh,PI,sin,cos,hypot,abs,max,min} from './engine.js'
+import {swimLine} from './swim-line.js'
+import {T,scene,group,quality,batch,PI,sin,cos,hypot,abs,max,min} from './engine.js'
 import {onBeach,beachDepth,sandHeight,shore,waveHeight,poolLevel,seaLevel,swimBounds,nearestLadder,seaLadders,floatBody} from './waves.js'
 import {sound} from './audio.js'
 import {extension} from './lots.js'
 import {launch} from './open-water.js'
-import {landing} from './voyage.js'
+import {swimmingRails} from './seawalk.js'
+import {seawall} from './quay-stone.js'
 import {dampness} from './rain-kit.js'
 
 // Keep the pool obstacles in the routing grid. Entering the water switches
@@ -11,47 +13,14 @@ import {dampness} from './rain-kit.js'
 const pools=extension.filter(l=>l.villa).map(({u,v,b})=>({
  x:u+4.55*b,z:v+4.545*b,b,exitX:u+1.03*b,exitZ:v+4.545*b
 }))
-export const swimStops=[['beach','Bebek Plajı · Yüzme parkuru',launch.x,launch.z],['sea','Deniz merdiveni',seaLadders[0],24.7],['pool','Sedir · Havuz',pools[0].exitX,pools[0].exitZ]]
+export const swimStops=[['beach','Aster Plajı · Yüzme parkuru',launch.x,launch.z],['sea','Deniz merdiveni',seaLadders[0],24.7],['pool','Cedar · Havuz',pools[0].exitX,pools[0].exitZ]]
 export function quay(world){
- const q=group(world.static),iron='#263336',steel=finish('polished','#c4d0ce')
- for(const [x,w] of [[-61.25,7.5],[20,95]])box(q,w,1.47,.38,x,-.74,25.61,finish('masonry','#9b917e',w*.48,1))
- for(let x=-65;x<=65;x+=2.5){
-  if(x>=-57.5&&x< -27.5||x<=landing.x&&landing.x<x+2.5)continue
-  const gap=seaLadders.includes(x)
-  if(!gap)cyl(q,.047,.06,1.1,x,.53,25.75,iron)
-  const a=x+(gap?.77:0),b=x+2.5-(seaLadders.includes(x+2.5)?.77:0)
-  for(const y of [.39,.7,1.05])box(q,b-a,.038,.044,(a+b)/2,y,25.75,iron)
- }
- for(const x of seaLadders){
-  world.hotSpot(x,25.09,'sea','Denize gir',1.85)
-  for(const s of [-1,1]){
-   const u=x+s*.74
-   cyl(q,.058,.064,1.16,u,.55,25.75,iron)
-   cyl(q,.039,.039,2.11,u,-.28,26.25,steel)
-   beam(q,[u,.76,26.25],[u,1.1,25.75],.04,steel)
-   box(q,.13,.07,.14,u,1.12,25.75,'#ffc25c')
-  }
-  for(let j=0;j<5;j++)box(q,1.46,.066,.22,x,-.05-j*.29,26.19,steel)
-  mesh(q,new T.TorusGeometry(.31,.078,7,26),'#e25726',x+1.56,.69,25.6)
-  for(const s of [-1,1])for(const k of [-1,1])box(q,.16,.083,.16,x+1.56+s*.22,.69+k*.22,25.6,'#fff4da').rotation.z=s*k*PI/4
-  box(q,1.3,.343,.054,x-1.58,.76,25.75,steel)
-  for(const side of [-1,1])label(q,'YÜZME',1.26,.31,x-1.58,.76,25.75+.03*side,'#194958','#fff7cf',side<0?PI:0)
- }
- const floats=new T.InstancedMesh(new T.SphereGeometry(.18,9,6),flat('#ffc053'),41)
- const m=new T.Matrix4()
- floats.instanceMatrix.setUsage(T.DynamicDrawUsage)
- // Sample the surface at the swim boundary without rebuilding any meshes.
- world.moveBuoys=(time,wind)=>{
-  for(let j=0;j<41;j++){
-   // Leave the western slip open. Its first two floats run along
-   // the side of the channel, clear of the bow.
-   const x=j<2?-51.39:-56.8+j*2.77,z=49.36-max(0,2-j)*3.38
-   floats.setMatrixAt(j,m.makeTranslation(x,seaLevel+.04+waveHeight(false,x,z,time,wind),z))
-  }
-  floats.instanceMatrix.needsUpdate=true
- }
- world.moveBuoys(0,0)
- q.add(floats)
+ const q=group(world.static)
+ seawall(q,-65,-57.5);seawall(q,-27.5,67.5)
+ swimmingRails(q)
+ q.traverse(o=>o.layers.enable(2))
+ for(const x of seaLadders)world.hotSpot(x,25.09,'sea','Denize gir',1.85)
+ world.moveBuoys=swimLine(q,world.harbour.surface,quality,world.harbour.water.material.uniforms.boundary.value)
  batch(q)
  pools.forEach((p,i)=>world.hotSpot(p.exitX,p.exitZ,'pool:'+i,'Havuza gir',1.3))
 }
@@ -218,19 +187,26 @@ export class Swimming{
   ring.set(x,z,time,power)
   rings.unshift(ring)
   if(surface===this.sea)this.world.harbour?.lights?.splash(x,z,power)
-  if(spray)this.spray.emit(ring,surface.y+waveHeight(!!this.pool,x,z,time,this.world.weather.climate.now.wind))
+  if(spray){
+   const wind=this.world.weather.climate.now.wind
+   const y=this.pool?surface.y+waveHeight(true,x,z,time,wind):this.world.harbour.surface(x,z,time,wind)
+   this.spray.emit(ring,y)
+  }
  }
  update(dt,actual,angle,jump,atmosphere){
   const w=this.world,c=w.c,root=w.player.root
   const p=this.pool
-  if(w.moveBuoys&&c.z> -16)w.moveBuoys(w.weather.climate.age,atmosphere.wind)
+  if(w.moveBuoys){
+   if(c.z> -16)w.moveBuoys(w.weather.climate.age,atmosphere.wind)
+   w.harbour.water.material.uniforms.uTrial.value=w.trial.active?1:0
+  }
   root.rotation.order='YXZ'
   root.rotation.x=0
   w.player.shade.visible=!this.active
   if(this.active){
    const surface=p?this.water[+c.swim.slice(5)]:this.sea
    const time=w.weather.climate.age
-   const target=surface.y+waveHeight(!!p,c.x,c.z,time,atmosphere.wind)
+   const target=p?surface.y+waveHeight(true,c.x,c.z,time,atmosphere.wind):w.harbour.surface(c.x,c.z,time,atmosphere.wind)
    this.drive+=(min(1,actual/1.15)-this.drive)*(1-Math.exp(-dt*5.4))
    const rate=.32+.22*this.drive+.211*actual
    const phase=this.stroke

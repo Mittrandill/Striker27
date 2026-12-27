@@ -1,14 +1,16 @@
-import {quality,scene,group,beam,floor,batch,sin,cos,random,cam} from './engine.js'
+import {flock} from './gulls.js'
+import {finish,quality,scene,floor,sin,cos,cam} from './engine.js'
 import {registerWater} from './reflections.js'
 import {waterMaterial,waveGrid,seaSampler,nightWater} from './water-material.js'
 import {poolLevel,seaLevel,shore,onBeach} from './waves.js'
 import {waterfront} from './audio.js'
 import {course,serviceTime} from './voyage.js'
+import {assignVehicle} from './transport.js'
 import {crew} from './passengers.js'
 import {packetBoat} from './packet-boat.js'
 
 export function surface(home=false,pool=null){
- const material=waterMaterial(!!pool,quality)
+ const material=waterMaterial(!!pool,quality,home||pool?null:finish('kelp').map)
  const o=pool?floor(pool.parent,5.6,3.35,pool.x,poolLevel,pool.z,material):floor(scene,540,190,0,home?-3.1:seaLevel,home?-100:120.65,material)
  o.geometry=waveGrid(!!pool,quality)
  if(!pool)o.renderOrder=-1
@@ -21,18 +23,9 @@ export class Harbour{
   this.surface=seaSampler(this.water)
   this.lights=nightWater(this.water.material,quality)
   this.ferry=packetBoat()
+  assignVehicle(this.ferry,566,[567,568,569])
   this.crew=crew(this.ferry)
-  this.birds=[]
-  for(let i=0;i<12;i++){
-    const q=group()
-    const wings=[-1,1].map(s=>{
-     const arm=group(q)
-     beam(arm,[0,0,0],[.34*s,.14,0],.039,'#eeece0',5)
-     beam(arm,[.34*s,.14,0],[.64*s,.02,-.094],.028,'#8b949a',5)
-     batch(arm);return arm
-    })
-    this.birds.push({q,wings})
-  }
+  this.birds=flock(scene,quality)
  }
  update(clock,day,v,{age,current},c,dt){
   this.water.material.uniforms.uClock.value=age
@@ -42,7 +35,8 @@ export class Harbour{
   this.water.material.uniforms.uLight.value=day
   const route=this.ride
   const elapsed=route?.elapsed??serviceTime(c,current)
-  const {x,z,yaw,speed}=route?.here||course(elapsed)
+  const boat=route?.here||course(elapsed)
+  const {x,z,yaw,speed}=boat
   const co=cos(yaw),si=sin(yaw),u=this.water.material.uniforms
   u.boat.value.set(x,z,co,-si)
   u.throttle.value=Math.min(1,speed*.34)
@@ -70,12 +64,6 @@ export class Harbour{
    u.stroke.value=(dx*k.vx+dz*k.vz)*.303
   }else u.skiff.value.x=400
   waterfront(c.driving?gap+11:gap,v.wind,route?speed:0,crest-seaLevel)
-  this.birds.forEach(({q,wings},i)=>{
-   const t=clock*.116+i*2.5
-   q.position.set(47*cos(t)+random(i)*18,6+random(i+3)*8+sin(t*3)*1.3,39+18*sin(t))
-   q.rotation.y=-t
-   wings[0].rotation.z=-.44*cos(6*t+clock*5+i)
-   wings[1].rotation.z=-wings[0].rotation.z
-  })
+  this.birds(clock,v.wind,day,k||c,cam.position,boat)
  }
 }

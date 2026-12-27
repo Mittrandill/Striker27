@@ -101,6 +101,7 @@ export class Finishing {
  get targetHeight(){return this.style===2?.19+.19*this.power:radius+.2+this.power**2*(this.style?2.75:3.01)}
  get approach(){return this.flying?1-this.windup/windupTime:0}
  get angle(){return -Math.atan2(this.aim,this.line)}
+ turn(delta){if(!this.flying&&!this.done)this.aim=clamp(this.aim+delta,-4.21,4.21)}
  changeStyle(){if(!this.flying&&!this.queued)this.style=(this.style+1)%3}
  reset(){
   this.feed=this.team?.83:0
@@ -226,7 +227,7 @@ export class Finishing {
    if(!this.flying){
     const p=this.goalie,mark=.49*Math.sin(this.t*1.76)
     p.vx=clamp((mark-p.x)/d,-1.9,1.9);p.x+=d*p.vx
-    this.aim=clamp(this.aim+steer*d*5.8,-4.21,4.21)
+    this.turn(steer*d*5.8)
     if(this.hold)this.power=min(1,this.power+1.13*d)
    }
    this.control=max(0,this.control-d)

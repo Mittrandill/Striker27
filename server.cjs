@@ -3,7 +3,7 @@ const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',
 const port=Number(process.env.PORT || 5277)
 http.createServer((req,res)=>{
   let path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html'
-  if(!/^(?:index\.html|comparison\.html|striker\.js|style\.css|(?:art|fonts)\/[\w-]+\.(?:png|woff2|svg)|maps\/(?:pbr\/)?[\w-]+\.jpg)$/.test(path))return res.writeHead(404).end()
+  if(!/^(?:index\.html|metahuman\.html|striker\.metahuman\.js|comparison\.html|striker\.js|style\.css|(?:art|fonts)\/[\w-]+\.(?:png|woff2|svg)|maps\/(?:pbr\/)?[\w-]+\.jpg)$/.test(path))return res.writeHead(404).end()
   if(path==='striker.js'&&fs.existsSync(__dirname+'/striker.web.js'))path='striker.web.js'
   const file=__dirname+'/'+path
   fs.stat(file,(err,stat)=>{

@@ -21,8 +21,8 @@ export async function blueTiming(page){
  Object.assign(c,{x:-53.9,z:24.84,place:'street',yaw:Math.PI,date:539,climate:{season:1,sky:0,time:-1}})
  await page.setViewportSize({width:1920,height:1080})
  await page.evaluate(({c,quality})=>{
-  localStorage.setItem('s27.career',JSON.stringify(c))
-  localStorage.setItem('s27.options',JSON.stringify({quality,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality,sound:false,adaptive:false}))
  },{c,quality})
  await page.reload()
  await page.locator('[data-act="resume"]').click()

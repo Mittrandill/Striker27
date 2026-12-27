@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {skinVariant} from './human-detail.js'
+import {clubEmblem} from './club-emblems.js'
+import {clubs} from './data.js'
 
 // UV islands of the two Rocketbox football kits (480-unit reference atlas).
 // The original normal map still supplies folds, seams and shoe detail.
@@ -90,22 +92,15 @@ function print(original,{name='',num=10,shirt='#142338',trim='#bcfb3d',street=fa
   strip(189,278,24,19,'#fff')
   g.font='900 9px Arial';g.fillStyle='#0c2736';g.fillText('27',201,291)
  }else{
-  // Embroidered shield and the club's abbreviation, following the UVs
-  // of the left chest. Keep the mark legible on white away kits too.
-  g.save();g.translate(267,274)
-  g.beginPath();g.moveTo(-8,-8);g.lineTo(0,-10);g.lineTo(8,-8);g.lineTo(7,4)
-  g.quadraticCurveTo(6,7,0,10);g.quadraticCurveTo(-6,7,-7,4);g.closePath()
-  g.fillStyle=dark;g.fill();g.strokeStyle=trim;g.lineWidth=1.35;g.stroke()
-  g.clip()
-  for(let i=-2;i<=2;i++)strip(3*i-.9,-1,1.8,12,trim)
-  g.font='900 5.5px Arial';g.fillStyle=ink;g.fillText(club,0,-4.7,13)
-  g.restore()
+  // Keep the club mark in its official colours on away and keeper kits.
+  const badge=clubs.find(c=>c[1]===club)
+  clubEmblem(g,badge||['',club,dark,ink],267,274,20)
   for(const y of [270,274,278])stroke(209,y+1,218-(y-270)*.71,y-2,trim,2.34)
   g.font='italic 900 17px Arial';g.fillStyle=ink;g.fillText('STRIKER',240,307,80)
   strip(224,318,32,1.37,trim)
   g.save();g.translate(240,139);g.rotate(Math.PI)
   g.fillStyle=ink;g.font='bold 14px Arial'
-  g.fillText((name||'STRIKER').toLocaleUpperCase('tr-TR'),0,-47,107)
+  g.fillText((name||'STRIKER').toUpperCase(),0,-47,107)
   g.font='900 79px Arial';g.lineWidth=2.65;g.strokeStyle=dark
   g.strokeText(String(num),0,3,80);g.fillText(String(num),0,3,80)
   strip(-12,55,24,1.6,trim)
@@ -128,6 +123,18 @@ export function gloveWeights(mesh){
  skinVariant(mesh)
  mesh.geometry.setAttribute('glove',new T.BufferAttribute(values,1))
 }
+function skinMultiplier(tone,complexion){
+ const baseSkin=new T.Color(0xd0987c)
+ tone.set(complexion)
+ tone.r/=baseSkin.r;tone.g/=baseSkin.g;tone.b/=baseSkin.b
+}
+export function dressPreview(m,complexion,kit){
+ skinMultiplier(m.userData.multiplier,complexion)
+ if(kit){
+  m.map.dispose()
+  m.map=print(m.userData.jersey,kit)
+ }
+}
 export function teamKit(base,config){
  const m=base.clone(),body=m.name.endsWith('_body')
  const {skin=1,hair=0}=config
@@ -136,12 +143,18 @@ export function teamKit(base,config){
   if(m.normalMap)m.normalScale.multiplyScalar(1.16)
  }
  const skinTone=[0xfff8f5,0xf9dfc8,0xceab98,0x816764][skin]||0xf9dfc8
+ const tone=new T.Color(skinTone)
+ if(body&&config.complexion!=null)skinMultiplier(tone,config.complexion)
+ if(body&&config.studio){
+  m.userData.jersey=base.map
+  m.userData.multiplier=tone
+ }
  const dye=[0x47434b,0xbf9685,0x7a665b,0xffebb1,0x5f4534][hair]
  if(m.name.endsWith('opacity')){m.color.set(dye);return m}
  const gloves=body&&config.gloves
  m.customProgramCacheKey=()=>gloves?'kit-keeper':body?'kit-body':'kit-face'
  m.onBeforeCompile=shader=>{
-  shader.uniforms.skin={value:new T.Color(skinTone)}
+  shader.uniforms.skin={value:tone}
   shader.uniforms.dye={value:new T.Color(dye)}
   if(body)shader.uniforms.bootInk={value:new T.Color(config.boots||'#e8ecf0')}
   if(gloves){

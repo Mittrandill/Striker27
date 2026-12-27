@@ -22,7 +22,7 @@ function words(s){
   btn('farm:offer','<kbd>E</kbd> Tamam','picking')
  const label=stage==='sip'?'Sen':finished&&promised?'Söz verdin':person.name+' · '+person.number
  return '<div class="benchLine"><small>'+label+'</small><p>'+s.line()+'</p>'+
- (stage==='offer'&&!plan?'<b>'+s.task.target+'</b>':finished&&canInvite(s.c)?'<b>Çiftlikte Güneş ailesini maça davet edebilirsin.</b>':'')+'</div>'+(buttons?'<div>'+buttons+'</div>':'')
+ (stage==='offer'&&!plan?'<b>'+s.task.target+'</b>':finished&&canInvite(s.c)?'<b>Çiftlikte Solis ailesini maça davet edebilirsin.</b>':'')+'</div>'+(buttons?'<div>'+buttons+'</div>':'')
 }
 
 const poses=['İlk on bir','Galibiyet']

@@ -3,9 +3,9 @@ import {jot} from './diary.js'
 import {count,bagLimit,goods,minutesError} from './shore.js'
 
 export const family=[
- {name:'Emine Güneş',look:'sage',out:[451.2,-86.07],home:[438.3,-111.9],line:'Sabah topladıklarımızı bu tezgâhta satıyoruz. Domatesle biber sağdaki bostanda, limonlar arka bahçede. Birer sepet de sen toplayabilirsin.'},
- {name:'Hasan Güneş',look:'denim',out:[432,-83.7],home:[445,-107.5],line:'Kırmızı traktörü tarlayı sürerken kullanıyoruz. Mavi olanla kasaları taşıyorum. Ahırın avlusu şu toprak yolun sonunda.'},
- {name:'Elif Güneş',look:'rose',out:[462,-84.2],home:[440.6,-109],line:'Annemle bostana, babamla ağıllara bakıyoruz. Sabah tavukların yemini verirsen bir kutu yumurta da senin.'}
+ {name:'Lucia Solis',look:'rose',out:[451.2,-86.07],home:[438.3,-111.9],line:'Sabah topladıklarımızı bu tezgâhta satıyoruz. Domatesle biber sağdaki bostanda, limonlar arka bahçede. Birer sepet de sen toplayabilirsin.'},
+ {name:'Mateo Solis',look:'denim',out:[432,-83.7],home:[445,-107.5],line:'Kırmızı traktörü tarlayı sürerken kullanıyoruz. Mavi olanla kasaları taşıyorum. Ahırın avlusu şu toprak yolun sonunda.'},
+ {name:'Isabel Solis',look:'rose',out:[462,-84.2],home:[440.6,-109],line:'Annemle bostana, babamla ağıllara bakıyoruz. Sabah tavukların yemini verirsen bir kutu yumurta da senin.'}
 ]
 // Stable faces and wardrobe on the farm and at the match, independent
 // of how many other pedestrians were spawned before the family.
@@ -94,8 +94,8 @@ export function helpOnFarm(c,id){
  }else update(c,{mood:3})
  jot(c,'food',chores[id].name,note)
  const learned=first&&knowsRecipe(c)
- if(learned)jot(c,'book','Emine’nin limonatası','Aile tezgâhında takım için bir kasa hazırlayabilirim.')
- return record(c,'Güneş Çiftliği · '+note+(learned?' Emine seni tezgâha bekliyor.':''))
+ if(learned)jot(c,'book','Lucia’nın limonatası','Aile tezgâhında takım için bir kasa hazırlayabilirim.')
+ return record(c,'Solis Çiftliği · '+note+(learned?' Lucia seni tezgâha bekliyor.':''))
 }
 // Commit at physical contact, once. A stale animation is never allowed
 // to pick a second fruit or spend another day's allowance after a reload.

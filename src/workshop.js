@@ -99,7 +99,7 @@ function tools(p){
    }
   }
  }
- label(shelf,'TOPRAK    •    SERAMİK',1.187,.154,-.276,1.863,.017,'#205155','#ffe7aa',-PI/2)
+ label(shelf,'TERRA    •    SERAMİK',1.187,.154,-.276,1.863,.017,'#205155','#ffe7aa',-PI/2)
  const board=group(shelf,-.279,.995,-.579)
  box(board,.304,.041,.421,0,0,0,oak)
  cyl(board,.102,.086,.162,-.025,.098,0,'#f1d8ad',20)
@@ -169,7 +169,7 @@ function kiln(p){
  const black=mat('#202729',.478)
  box(outer,.763,.111,.055,0,1.842,.391,black,.016)
  for(const dx of [-1,1])cyl(outer,.035,.035,.043,.313*dx,1.842,.422,gold,10).rotation.x=PI/2
- label(outer,'T O P R A K    /    1984',.37,.058,0,1.843,.42,'#19282b','#f9e6b5')
+ label(outer,'T E R R A    /    1984',.37,.058,0,1.843,.42,'#19282b','#f9e6b5')
  batch(outer)
  const door=group(outer,.441,0,.398)
  const face=group(door,-.441,1.482,.018)

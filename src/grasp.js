@@ -1,3 +1,4 @@
+import {lightNewPart} from './street-lights.js'
 import {T} from './engine.js'
 import {refreshment} from './refreshments.js'
 import {smooth} from './boarding.js'
@@ -36,7 +37,7 @@ function fingers(bones,s,curl,supporting=false){
 function sleeves(actor){
  const parts=[]
  actor.traverse(o=>{
-  if(!o.isSkinnedMesh||o.userData.shelved)return
+  if(!o.isSkinnedMesh||o.userData.shelved||o.userData.neckline)return
   const whole=o.geometry,{skinIndex,skinWeight}=whole.attributes
   const arm=o.skeleton.bones.map(b=>/UpperArm|Forearm|Hand|Finger/.test(b.name))
   const keep=new Uint8Array(skinIndex.count)
@@ -85,9 +86,19 @@ export class Grasp{
   for(const [name,b] of Object.entries(bones))if(name.includes('Finger'))trackJoint(b)
  }
  view(inside){
+  inside=!!inside
   if(!this.avatar.actor||this.inside===inside)return
   if(inside)this.sleeves??=sleeves(this.avatar.actor)
   this.sleeves?.(inside)
+  // Eyes, teeth, hair and facial meshes are rigid attachments on the
+  // head bone. The arm crop above handles only skinned geometry.
+  if(inside){
+   this.hiddenFace=this.avatar.faceParts.filter(o=>(!o.isSkinnedMesh||o.userData.neckline)&&o.visible)
+   for(const o of this.hiddenFace)o.visible=false
+  }else if(this.hiddenFace){
+   for(const o of this.hiddenFace)o.visible=true
+   this.hiddenFace=null
+  }
   this.inside=inside
  }
  dress(id,stencil=0,c){
@@ -219,7 +230,11 @@ export class Grasp{
   if(this.current?.o)this.current.o.visible=false
   if(id==null){this.current=null;this.using=false;this.lift=0;return}
   const herb=id>=11&&!!c.portion?.herb,key=herb?id+'herb':id
-  if(!this.items.has(key))this.items.set(key,refreshment(player.root,id,herb))
+  if(!this.items.has(key)){
+   const item=refreshment(player.root,id,herb)
+   lightNewPart(item.o)
+   this.items.set(key,item)
+  }
   const item=this.items.get(key),{o,dish,spoon,tip,drink,radius}=item
   if(this.current!==item){
    this.current=item;this.age=0;this.tilt=this.velocity=0

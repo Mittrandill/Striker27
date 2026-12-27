@@ -1,3 +1,4 @@
+import {passEvidence} from './video-referee.js'
 import {clamp} from './data.js'
 import {distance} from './football.js'
 
@@ -18,8 +19,10 @@ export function line(players,dir){
  return second
 }
 export function offsideAtPass(m,p){
- if(['throw','corner','goalKick'].includes(m.restart))return null
- const limit=max(0,m.ball.z*p.dir,line(m.players,p.dir))+.08
+ if(['throw','corner','goalKick'].includes(m.restart)){m.passFrame=null;return null}
+ const exact=max(0,m.ball.z*p.dir,line(m.players,p.dir))
+ passEvidence(m,p,exact)
+ const limit=exact+.08
  return m.players.filter(q=>q!==p&&q.side===p.side&&q.z*p.dir>limit)
 }
 

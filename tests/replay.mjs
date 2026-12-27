@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {Object3D} from 'three'
 import {GoalReplay,Review} from '../src/replay.js'
 import {launchShot} from '../src/shots.js'
+import {broadcastText} from '../src/broadcast-text.js'
 import {Commentator,goalCall,lines} from '../src/commentary.js'
 import {readFileSync} from 'node:fs'
 
@@ -13,6 +14,17 @@ for(const hz of [24,30,60,120]){
   film.record({clock,goalTime:5,celebrate:clock<5?0:7-clock,goalSide:1,goalFlank:-1})
  }
  node.position.set(99,42,0)
+ const check=film.inspection(7)
+ const before=film.count
+ for(const stamp of [check.last,check.first,3.37,4.983,check.last+.4,check.first-.8]){
+  check.seek(stamp)
+  assert.ok(Math.abs(node.position.x-Math.max(check.first,Math.min(check.last,stamp)))<.00001)
+  assert.ok(Math.abs(node.quaternion.length()-1)<.00001)
+ }
+ check.restore()
+ assert.equal(film.count,before)
+ assert.equal(node.position.x,99)
+ assert.equal(film.playing,false)
  assert.ok(film.begin())
  assert.ok(film.start<3.1&&film.end>5.53)
  while(film.advance(1/hz)){
@@ -23,7 +35,20 @@ for(const hz of [24,30,60,120]){
  assert.equal(node.position.x,99);assert.equal(film.count,0)
  assert.ok(!film.begin())
 }
-console.log('Slow motion, ring wrap, interpolation and live pose restoration passed')
+{
+ const node=new Object3D(),film=new GoalReplay([node]),passFrame={}
+ node.position.x=5
+ film.record({passFrame,clock:0,minute:2})
+ for(let i=1;i<142;i++){
+  node.position.x=6+i;film.record({clock:i*.05,minute:2})
+ }
+ const check=film.inspection(7.1)
+ check.freeze(passFrame)
+ assert.equal(node.position.x,5,'the critical pass survived beyond the rolling buffer')
+ check.restore()
+ assert.equal(node.position.x,147)
+}
+console.log('Slow motion, ring wrap, VAR, interpolation and live pose restoration passed')
 
 {
  const node=new Object3D(),film=new GoalReplay([node])
@@ -118,17 +143,20 @@ g.own=true
 assert.equal(goalCall(match),'own')
 const bank=JSON.parse(readFileSync(new URL('../art/stadium/voices.json',import.meta.url)))
 assert.deepEqual(Object.keys(lines),Object.keys(bank.calls))
-assert.equal(Object.keys(lines).length,182)
-assert.equal(Object.values(bank.calls).filter(x=>x.speaker==='a').length,52)
-assert.equal(new Set(Object.values(bank.calls).map(x=>x.generation)).size,182)
+assert.equal(Object.keys(lines).length,382)
+assert.deepEqual(Object.keys(lines),Object.keys(broadcastText))
+assert.equal(Object.values(bank.calls).filter(x=>x.speaker==='a').length,66)
+assert.equal(new Set(Object.values(bank.calls).map(x=>x.generation)).size,382)
 let end=0
 for(const [id,[a,b]] of Object.entries(lines)){
  const line=bank.calls[id]
- assert.ok(a>=end&&b>a&&b<=468.08)
+ assert.ok(a>=end&&b>a&&b<=bank.duration)
+ assert.equal(broadcastText[id],line.text)
+ assert.equal(line.speaker,(/^a[A-Z]/.test(id)||id==='earlyBall')?'a':'s',id)
  assert.deepEqual([a,b],[line.start,line.end])
  end=b
 }
 const calls=[],speaker=new Commentator(match,(...args)=>calls.push(args))
 speaker.event('post');speaker.event('nearMiss');speaker.event('goal')
-assert.deepEqual(calls,[[...lines.post,3],[...lines.own,5]])
+assert.deepEqual(calls,[[...lines.post,4],[...lines.own,5]])
 console.log('Commentary intervals, score context and duplicate post calls passed')

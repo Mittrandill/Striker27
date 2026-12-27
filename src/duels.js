@@ -1,3 +1,4 @@
+import {inspect,penaltyCheck,areaMargin} from './video-referee.js'
 import {clamp} from './data.js'
 import {distance,laneRisk} from './football.js'
 import {setPiece} from './set-pieces.js'
@@ -75,12 +76,12 @@ export function advanceChallenge(m,p,dt){
  p.x=clamp(p.x+p.vx*dt,-33.72,33.72);p.z=clamp(p.z+p.vz*dt,-52.08,52.08)
 }
 
-function trip(m,p,victim,foot){
+function trip(m,p,victim,foot,contact){
  m.result.teams[p.side].fouls++
  if(p===m.me)m.result.note-=.21
- const penalty=abs(victim.x)<=20.16&&victim.z*victim.dir>=36
+ const penalty=areaMargin(victim.x,victim.z,victim.dir)>=0
  const kind=penalty?'penalty':'freeKick'
- m.foul={kind,victim,fouler:p,x:victim.x,z:victim.z,until:m.clock+.76}
+ m.foul={kind,victim,fouler:p,x:victim.x,z:victim.z,at:m.clock,contact,until:m.clock+.76}
  // Transfer the remaining slide into a forward stumble. Both bodies
  // still collide during the whistle delay.
  const vx=p.vx*.43,vz=p.vz*.43
@@ -143,7 +144,7 @@ function winBall(m,p,touch){
 
 export function contest(m){
  const b=m.ball,victim=m.owner
- let winner,contact,best=Infinity,foul,boot
+ let winner,contact,best=Infinity,foul,boot,foulPoint
  for(const p of m.players){
   const c=p.challenge
   if(!c||c.hit)continue
@@ -168,7 +169,7 @@ export function contest(m){
    const width=body.protect===p?.41:.312
    blocked=along>0&&along<ahead-.092&&across<width
    if(victim&&c.slide&&along>.1&&hypot(tx-victim.x,tz-victim.z)<.314&&
-      (p.vx-victim.vx)*x+(p.vz-victim.vz)*z>1.65)foul=p
+      (p.vx-victim.vx)*x+(p.vz-victim.vz)*z>1.65){foul=p;foulPoint={x:tx,z:tz}}
   }
   if(blocked||ahead<.08||b.y>(c.slide?.37:.43))continue
   const gap=hypot(ballGap,max(0,b.y-.16))
@@ -185,7 +186,7 @@ export function contest(m){
   return true
  }
  if(foul){
-  trip(m,foul,victim,foul.challenge.foot)
+  trip(m,foul,victim,foul.challenge.foot,foulPoint)
   return true
  }
  return false
@@ -205,8 +206,12 @@ export function foulStep(m,dt){
  b.vx*=Math.exp(-dt*4);b.vz*=Math.exp(-dt*4)
  b.x+=b.vx*dt;b.z+=b.vz*dt
  if(m.clock>=until){
-  setPiece(m,kind,victim.side,x,z,victim)
-  m.foul=null
+  inspect(m,penaltyCheck(m.foul),check=>{
+   const call=check?.decision||kind,spot=check?.spot||{x,z}
+   if(check)m.foul=null
+   setPiece(m,call,victim.side,spot.x,spot.z,victim)
+   m.foul=null
+  })
  }
 }
 

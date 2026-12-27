@@ -95,7 +95,7 @@ for(let club=0;club<clubs.length;club++){
 }
 for(let role=0;role<3;role++){
  let ended=0
- const c=sim.makePlayer('Bora',role)
+ const c=sim.makePlayer('Theo',role)
  const m=new Match(c,(event,out)=>{if(event==='end'){ended++;assert.ok(out.note>=3&&out.note<=10)}},34)
  assert.equal(m.players.length,22)
  assert.ok(m.players.slice(11).every(p=>Math.hypot(p.x,p.z)>9))
@@ -141,7 +141,7 @@ for(const choice of [1,2]){
  choose(c,1,choice)
  assert.equal(JSON.stringify(c),ending)
 }
-console.log('Passed · Yamuk Kale, both endings and single reward')
+console.log('Passed · Side Net, both endings and single reward')
 
 // The same parcel boundaries, street graph and collision radii are used in play.
 assert.equal(district.length,43)
@@ -206,12 +206,14 @@ import {Climate,forecast,skies} from '../src/climate.js'
   seen.add(f.index)
  }
  assert.equal(seen.size,skies.length)
- c.climate={season:1,sky:0,time:1}
+ c.date=735
+ c.climate={season:1,sky:0}
  const weather=new Climate(c)
- const date=c.date
- c.climate={season:3,sky:6,time:3}
+ c.climate={season:3,sky:6}
  const transition=weather.update(c,.05)
  assert.ok(transition.snow>0&&transition.snow<.1&&transition.daylight>.9)
+ const date=c.date=1380
+ assert.equal(weather.update(c,.01).daylight,0)
  for(let i=0;i<900;i++)weather.update(c,.04)
  assert.ok(weather.cover>.96&&weather.now.daylight<.001)
  c.climate.sky=4

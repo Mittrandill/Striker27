@@ -1,4 +1,5 @@
 import {btn,icon} from './ui.js'
+import {face as portrait} from './portraits.js'
 import {unreadShopCards,postbag,mailTime} from './keepsakes.js'
 import {contacts,cash,time} from './data.js'
 import {duration,day} from './career.js'
@@ -13,14 +14,13 @@ import {orders,ordersDone,artisanGoal,findOrder,pinnedOrder,materials,spec,sampl
 
 export const blueHelp={
  shops:['Mavi Saat','Vitrin ışıkları'],order:['Vitrin ışıkları','Esnafın notu'],
- blue:['Bebek · Deniz camı','Mavi Saat'],guide:['Mavi Saat','Ustanın notları'],
+ blue:['Aster · Deniz camı','Mavi Saat'],guide:['Mavi Saat','Ustanın notları'],
  promises:['Mavi Saat','Verdiğim sözler'],lamps:['Mavi Saat','Fenerlerim'],lamp:['Mavi Saat','Fenerin hikâyesi']
 }
 
 const jump=(id,text,style='paperLink')=>btn('coast:'+id,text,style)
 const go=(id,mark,label,details)=>jump(id,mark+'<span>'+label+'<small>'+details+'</small></span>'+icon(id.startsWith('way:')?'pin':'next'))
 const back=()=>jump('blue','Mavi Saat’e dön','paperBack')
-const portrait=i=>'<i class="face" style="background-position:'+i%3*50+'% '+(i>2?100:0)+'%"></i>'
 const seed={r:[97,113,130,131,118,94,70,74,86],beads:[1,2,0],glaze:4,motif:0}
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 // Original two-ink skyline with a third, changing plate for the player's
@@ -34,7 +34,7 @@ export function duskPrint(c,n){
  const cables=repeat(23,i=>'M'+(22+14*i)+' '+(55+48*Math.sin(i*Math.PI/22)).toFixed(1)+'V115')
  const waves=repeat(61,i=>'M'+(i*87%436)+' '+(168+(i*37%97))+'h'+(8+(i*19%28)))
  const reflections=repeat(26,i=>'M'+(276+(i*127%34)-i%7*3)+' '+(165+3.7*i)+'h'+(4+i*19%23))
- return '<svg class="shorePrint" aria-label="Gün batımında Boğaz" viewBox="0 0 430 260" preserveAspectRatio="xMidYMid slice">'+
+ return '<svg class="shorePrint" aria-label="Gün batımında Azure" viewBox="0 0 430 260" preserveAspectRatio="xMidYMid slice">'+
   '<defs><linearGradient id="twilight" x2="0" y2="1"><stop stop-color="#103246"/><stop offset=".44" stop-color="#43628c"/><stop offset=".84" stop-color="#ea8963"/><stop offset="1" stop-color="#ffce83"/></linearGradient></defs>'+
   '<path fill="url(#twilight)" d="M0 0h430v164H0z"/><g fill="'+gold+'">'+stars+'<circle cx="289" cy="114" r="29"/></g>'+
   '<path fill="#ec9978" d="M201 83h73l-41 4zm64 9h46l8 -5h56l-34 8zM0 65h91l-20 5H0z"/>'+
@@ -99,11 +99,11 @@ export function bluePage(c){
   orders.length+' esnaf çizim bekliyor · '+cash(orders[0].price)+' – '+cash(orders.at(-1).price)
  const shops=go('shops',shopPrint(request||orders[0]),'Vitrin ışıkları',windowNote)
  const replies=go('promises',icon('envelope'),'Verdiğim sözler',unread?unread+' yeni not':open?open+' sözün var · Süre sınırı yok':'Arkadaşlarla akşam sohbetleri')
- return '<p class="inkNote">'+intro+' <small>— Nermin Usta</small></p>'+
+ return '<p class="inkNote">'+intro+' <small>— Alma Usta</small></p>'+
   (post?go('post:shop',icon('envelope'),'Esnaf postası · '+post+' yeni kart',c.place==='home'?'Girişteki kartları incele':'Evini işaretle'):'')+
   (unread||open?replies:'')+(request?go('order:'+request.id,shopPrint(request),request.shop.name,(samples(c,request).length?'Çizim hazır · ':'')+request.title+' · Takipte'):total||m.serial?shops:'')+glassStrip(m)+
-  way(1,'kayak','Bebek Plajı · Kano',left+' / '+pots.length+' sepet hazır · '+paddleTime+' dk · Ücretsiz')+
-  way(2,'kiln','Toprak Atölye · Gar',sub)+
+  way(1,'kayak','Aster Plajı · Kano',left+' / '+pots.length+' sepet hazır · '+paddleTime+' dk · Ücretsiz')+
+  way(2,'kiln','Terra Studio · Gar',sub)+
   way(3,'evening','Kıyıda buluşma',lightingHours.map(time).join(' – ')+' · '+(m.lamps.length?'Fenerini seç, bir arkadaşını çağır':'Kendi fenerini getir'))+
   '<div class="blueLinks">'+jump('lamps',icon('gallery')+'Fenerlerim · '+m.lamps.length,'inkLink')+
   jump('guide',icon('book')+'Ustanın notları','inkLink')+'</div>'+
@@ -121,7 +121,7 @@ export function guide(c){
   '<div class="blueSpots">'+spots+'</div><p>Sepetler her sabah dolar. Her renkten '+glassLimit+' parça taşıyabilirsin.</p>'+glassStrip(m)+
   jump('way:kayak','Kanoyu göster','inkLink')+
   '<h3>Camla toprağı birleştir</h3><p>Garın yanında çarka geç. Parmağınla sürükle veya W ve S ile yüksekliği, A ve D ile genişliği ayarla. E ile sır ve desene geç. En az bir sıra cam diz, adını yaz ve fırına ver.</p>'+
-  '<p>Çalışma '+workMinutes+' dk, soğuma '+firingTime+' dk sürer. İlk fener ücretsiz, sonrakiler ₺65. Fırına vermeden çıkarsan taslağın kalır.</p>'+
+  '<p>Çalışma '+workMinutes+' dk, soğuma '+firingTime+' dk sürer. İlk fener ücretsiz, sonrakiler €65. Fırına vermeden çıkarsan taslağın kalır.</p>'+
   jump('way:kiln','Atölyeyi göster','inkLink')+
   '<h3>Hava kararırken</h3><p>Fenerini evde girişin yanına asabilir veya sahile götürebilirsin. Kıyıda E tuşuna basılı tutup fitili yak. Birlikte fotoğraf çekmek için boşluk tuşuna bas.</p>'+
   '<p>Bir akşamda bir arkadaşını çağırabilirsin. Yakınlık en az 15 olmalı. Verdiğin sözleri dilediğin zaman tutabilirsin.</p>'+
@@ -202,9 +202,9 @@ function shopPrint(order){
 export function orderBook(c){
  const m=crafts(c),count=ordersDone(c)
  const finished=count===orders.length
- const intro=finished?'Saffet Reis’ten bir not var.':count>=artisanGoal?'Evdeki askılıkta fenerini Mavi Saat tişörtüne basabilirsin. Beşinci vitrin için Saffet Reis’in bir sürprizi var.':
-  'Üç vitrine çizim ver, kendi baskılı tişörtünü al. Beşincide Saffet Reis’in bir sürprizi var. Her çizim tek vitrinde kullanılır. Asıl fener sende kalır.'
- const gift=finished?'<section class="blueLetter"><p>“Esnaf bir akşam dükkânı erken kapatıp kayıkhaneye geldi. Herkes bir renk sürdü. Duru’yu bir de böyle gör.”</p><small>— Saffet Reis</small>'+
+ const intro=finished?'Carlo Marino’dan bir not var.':count>=artisanGoal?'Evdeki askılıkta fenerini Mavi Saat tişörtüne basabilirsin. Beşinci vitrin için Carlo Marino’nun bir sürprizi var.':
+  'Üç vitrine çizim ver, kendi baskılı tişörtünü al. Beşincide Carlo Marino’nun bir sürprizi var. Her çizim tek vitrinde kullanılır. Asıl fener sende kalır.'
+ const gift=finished?'<section class="blueLetter"><p>“Esnaf bir akşam dükkânı erken kapatıp kayıkhaneye geldi. Herkes bir renk sürdü. Luna’yı bir de böyle gör.”</p><small>— Carlo Marino</small>'+
   jump('inlay',icon('anchor')+(m.plain?'Beş renkli kaplamayı tak':'Sedir kaplamaya dön'),'inkLink')+'</section>'+
   jump('way:kayak','Kanonu gör','inkButton'):''
  const received=postbag(c).filter(card=>!card.visit).length

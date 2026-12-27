@@ -7,17 +7,17 @@ import {afterGame,canInvite,banners,signIds} from './farm-tickets.js'
 
 const reply=(question,label,action='family')=>btn('farm:'+action+':'+question,label+icon('next'),'reply')
 const greetings=[
- 'Üçümüz mü? Hasan’ı da ikna ederim. Elif de evdeki eski çarşafı keser, sana bir pankart yapar.',
- 'O gün ahırı erkenden kapatırım. Ön sıraya geçelim de Elif’in boyadığı pankartı gör.',
+ 'Üçümüz mü? Mateo’yu da ikna ederim. Isabel de evdeki eski çarşafı keser, sana bir pankart yapar.',
+ 'O gün ahırı erkenden kapatırım. Ön sıraya geçelim de Isabel’in boyadığı pankartı gör.',
  'Annemle babamı ben getiririm! Evde koca bir bez var. Söyle bakalım, üstüne ne yazayım?'
 ]
 function backstory(c,i){
  switch(i){
   case 0:return knowsRecipe(c)?
-   'İlk maça Hasan’la bir sürahi götürdük. Dönüşte bir damlası kalmamıştı. Şimdi her oyuncuya bir şişe veriyorum. Pay ederken haksızlık olmasın.':
+   'İlk maça Mateo’yla bir sürahi götürdük. Dönüşte bir damlası kalmamıştı. Şimdi her oyuncuya bir şişe veriyorum. Pay ederken haksızlık olmasın.':
    'Babam maç çıkışı beni eski sahanın kapısında bekletirdi. Ben limonata satar, o boş şişeleri toplardı. Şu pres ondan kaldı.'
   case 1:return helped(c,'feedCows')?
-   'Şu alnı beyaz olanı görüyor musun? Elif ona Penaltı adını koydu. Otu ortaya koyunca hemen sağa sola bakar da ondan.':
+   'Şu alnı beyaz olanı görüyor musun? Isabel ona Penaltı adını koydu. Otu ortaya koyunca hemen sağa sola bakar da ondan.':
    'Çocukken şu iki traktörün arasını kale yapardık. Top çamura saplanınca maç biterdi. Bugün de yağmurda oynamayı ondan severim.'
   default:return helped(c,'feedHens')?
    'Kaleci olmak isterdim. Yumurtaları iki elimle birden tutuyorum diye babam bana “Kaptan” diyor.':
@@ -49,7 +49,7 @@ export function farmTalk(c,i,page){
  }
  const pin=fullCase(c)?stash(c)?{target:'car',name:'Araba'}:{target:'teamBreak',name:'Kulübe'}:stop
  const way=pin?btn('target:'+pin.target,icon('pin')+pin.name):''
- return '<section class="familyTalk"><header>'+sunSeal+'<div><small>Güneş Çiftliği · '+(night?'Ev':'Avlu')+'</small>'+
+ return '<section class="familyTalk"><header>'+sunSeal+'<div><small>Solis Çiftliği · '+(night?'Ev':'Avlu')+'</small>'+
   '<h2>'+family[i].name+'</h2></div>'+btn('close',icon('close'),'','Ayrıl')+'</header>'+
   '<p aria-live="polite">'+text+'</p><section>'+options+'</section><footer>'+
   btn('coast:farm',icon('book')+'Çiftlik defteri')+way+'</footer></section>'

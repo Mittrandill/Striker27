@@ -1,24 +1,30 @@
 # STRIKER 27 · Futbol kariyeri
 
-19 yaşında ilk sözleşmeni imzaladın. Bir yanda yedi haftalık lig, diğer yanda çocukluk arkadaşların ve Kiremit Sokak’taki ilk evin var. İstanbul’un Bebek semtinden esinlenen küçük, kurgusal bir sahil kasabasında oynuyorsun.
+Port Azure’da ilk sözleşmeni imzaladın. Terra Sokak’taki evinden çıkıp Aster sahiline in, insanlarla tanış ve yedi haftalık ligde ilk 11’e girmeye çalış.
 
 ## Başlarken
 
 Arşivi bir klasöre çıkar. **index.html** dosyasını güncel bir masaüstü tarayıcısında aç. Hazır sürüm için kurulum gerekmiyor. WebGL 2 ve grafik hızlandırmayı etkin tut. Kare hızı düşükse Ayarlar menüsünden **Performans** seç.
 
-Aynı klasörde Node.js ile `npm start` komutunu çalıştırarak da [yerel oyunu](http://127.0.0.1:5277/) açabilirsin. Bu yöntemde hazır sürümün çalışması için paket kurmak gerekmiyor.
+**MetaHuman artık ana sürüm.** [Oyunu aç](http://127.0.0.1:5277/) veya dosyadan oynuyorsan `index.html` dosyasını kullan. Eski `metahuman.html` bağlantısı da çalışır. Sunucu kapalıysa oyun klasöründe `npm start` çalıştır. Node.js yeterli. Eski sekmeyi **Ctrl + F5** ile yenilemeden önce devam eden maçı bitir.
 
-**Kayıt** aynı tarayıcıda, aynı adreste, cihazında tutulur. Dosyadan oynama ile yerel sunucudan oynama ayrı kayıtlar oluşturabilir. Düzenli oynarken aynı yöntemi kullan. Yeni bir futbolcuyu onaylarsan mevcut tek kayıt değişir. Maç içinde sayfayı yenilersen başlama anından önceki kayda dönersin. Hızlı Maç kariyerini etkilemez.
+**Kayıt** aynı cihaz, tarayıcı profili ve adreste tutulur. Ana oyun mevcut MetaHuman kariyerini bulursa doğrudan onu açar. Sadece klasik kaydın varsa **Devam Et** onun bir kopyasıyla başlar. MetaHuman `s27.epic.career` alanına, [klasik sürüm](http://127.0.0.1:5277/index.html?classic) `s27.career` alanına yazar. İkisi bağımsız ilerler. Ana menüde **Ayarlar → Klasik sürümü aç** ile önceki görünüme geçebilirsin. `localhost`, `127.0.0.1` ve dosyadan açılan sayfaların kayıtları farklı olabilir. **Yeni Kariyer** ile oluşturduğun futbolcuyu kaydettiğinde etkin sürümün kaydı değişir. Hızlı Maç kariyerini etkilemez.
+
+### Karakterini oluştur
+
+**Yeni Kariyer** ile bir yüz seç. Mevcut kayıtta **Tab → Futbolcum → Görünümü düzenle** yoluyla aynayı yeniden açabilirsin. Başın iki yanını ve enseyi görmek için modeli döndür. Çene, burun, dudak, kulak ve gözleri ayrı ayrı ayarlayabilir, kaşları ve iris rengini değiştirebilirsin. 36 saç ve 16 sakal seçimi kazınmış ve sinekkaydı seçeneklerini de kapsıyor. Saçın hacmi, tarama yönü, sakalın uzunluğu ve renkleri ayrı ayarlanabilir.
+
+**MetaHuman yüzleri** normal oyun, diyalog, karakter düzenleme ve maçlarda çalışır. 198 kayıtlı yüz profili ve 16 düzenleyici yüzü için MetaHuman Creator’dan alınan biçimler dört ayrıntı düzeyinde hazırlanmıştır. Bu sayı, rehberdeki 178 kişinin yanı sıra uyumluluk modellerini de içerir. Gözlerle yüzün hareketlerini oyun yönetir. 35 saçlı modelde yakın plan telleri tutamın eğimini izler. Saçını çevirerek alın çizgisine ve uçlarına bakabilirsin. Kazınmış modelde bu katman kapalıdır. Vücut ve yürüyüşte Rocketbox iskeleti, saç ve sakalda oyuna özel tel ve tutamlar kullanılır. Ayrıntılar için [üretim notlarına](tools/metahuman/README.md) bak.
 
 ## Görüntü ayarları
 
-**Ayarlar → Grafik kalitesi** menüsünden ekranına ve bilgisayarına uygun seçeneği belirle.
+**Ayarlar → Grafik kalitesi** menüsünden ekranına ve bilgisayarına uygun seçeneği belirle. İlk açılışta oyun, araç kaplamalarını ve kıyıdaki ışık efektlerini hazırlarken biraz bekletebilir. Yeni bir bölgeye ilk gelişinde de kısa bir duraklama yaşayabilirsin.
 
 | Ayar | Görüntü |
 | --- | --- |
 | Performans | Renk dokularını korur. Dinamik gölgeleri ve ek görüntü efektlerini kapatır. |
 | Yüksek | Varsayılan ayar. HDR çevre ışığı, yüzey kabartıları, temas gölgeleri, ışık parlaması ve yakın plan çim kullanır. Kuru kaldırım ve asfalt mat kalırken otomobil boyası, cam ve metal yüzeyler çevre ışığını yansıtır. |
-| Ultra | Gölge haritasını 2048’den 4096 piksele, yakındaki çim sayısını 17.500’den 47.000’e çıkarır. Ekran kartı destekliyorsa 4× MSAA kullanır. |
+| Ultra | Gölge haritasını 2048’den 4096 piksele, sahada yakından görülen çim tutamlarının sayısını 30.100’den 64.000’e çıkarır. Her tutamda iki çim yaprağı vardır. Ekran kartı destekliyorsa 4× MSAA kullanır. |
 
 Yüksek ayarında kenarlar son görüntü üzerinde yumuşatılır. Güneş gölgesinin konumu, kamera hareketinde titreşimi azaltmak için gölge haritasının piksellerine hizalanır. Çim, taş, ahşap, asfalt ve metalin pürüzlülüğü, kabartısı ve ıslakken ışığa tepkisi oyun genelinde aynı yüzey sisteminden gelir.
 
@@ -30,11 +36,41 @@ Yüksek ayarında kenarlar son görüntü üzerinde yumuşatılır. Güneş göl
 
 **Yüksek** ve **Uyarlanabilir çözünürlük** birlikte önerilir. Ölçek %100, %90, %80, %75 ve %70 arasında değişir. %70’te ana 3B geçiş tam ölçekteki piksel sayısının yaklaşık %49’unu işler. Renk dokularının örnekleme seviyesi ölçeğe göre düzeltilir. Kenar yönünü hesaba katan büyütme ve sınırlı keskinleştirme son görüntüyü oluşturur. Kaynak dokular aynı kalır, ince kenarlar düşük ölçekte bir miktar yumuşayabilir. Bu WebGL yöntemi tek kareyle çalışır. NVIDIA DLSS, hareket vektörleri ve yapay kare üretimi kullanılmaz.
 
-[Kasaba turu](comparison.html) Yüksek ayarda alınmış 79 sahne içerir. İlk sekmelerde yüzme parkurunu, kulüp girişini, kumda kalan izleri, köprü manzaralarını ve Bebek 27 bisikletini inceleyebilirsin. **Yüzme**, **İlk ev**, **Peron** ve **Saha** sekmelerinden yeni yerleri görebilirsin. **Hareketi izle** düğmesi 15 saniyelik oyun içi yürüyüş, koşu, sıçrama, kumsal, yüzme ve kartlı giriş kaydını açar. **Ölçek** sekmesi aynı fırın cephesini iki farklı iç çözünürlükte karşılaştırır. ↔ işaretli sekmelerde çizgiyi sürükleyerek aynı noktadan önceki ve güncel görünüşleri karşılaştırabilirsin. Kaldırım ve Gece sekmelerinde eski parlak zemin, diğer karşılaştırmalarda araçların, meydanın, parkın ve evin önceki hâli var. Yoldan geçen araçlar ve yayalar kareler arasında yer değiştirebilir.
+[Görsel arşiv](comparison.html) önceki sürümlerdeki sahil, ev, kulüp, çim ve ışık denemelerini içerir. Arşivdeki tabelalar ve kişiler eski görünümleriyle yer alabilir.
+
+## Aster’da ışığı takip et
+
+**M** ile haritayı açıp bir durak seç. **V** ile göz hizasından incele. **H** ekranında güneşin doğacağı ve batacağı saatleri görebilirsin. Yüksek ve Ultra ayarlarında güneşin konumu değiştikçe ağaçların ve saçakların gölgeleri de yön değiştirir.
+
+1. **Atlas Meydanı**’ndaki çeşmeye yaklaş, on iki su kolunun çinilerin üzerinde bıraktığı halkaları izle. Akşam Orbit Books’un ışıklı vitrininden Café Mira’ya yürü. Yağmurda kaldırıma yansıyan tabelaları görmek için Yüksek veya Ultra’yı seç.
+2. **Aster Plajı**’ndan iskeleye doğru yürürken deniz merdivenleriyle can simitlerini görebilirsin. Kayalıklardan Cape Sol Feneri’ni, karşı kıyıda Luna Hisarı’nı görebilirsin. Güneş batarken köprünün askı halatlarındaki ışıklar ve yalıların pencereleri suya yansır.
+3. **Cedar Evleri**’ndeki ahşap terasları ve havuz kenarını dolaş. Plajdaki sekiz ve havuzların çevresindeki on iki şezlongdan birine yaklaşıp **E** ile uzan. 35 oyun dakikasında 14 enerji ve 7 moral kazanırsın. Muse Avlusu ve Linden Avlu’daki çeşmelerden su içebilirsin.
+4. **Aster Garı**’ndaki büyük saat kariyer saatini gösterir. Tren tam ve buçuk saatlerde perona girer, on dakika sonra ayrılır. Perondan trenin kapılarının açılıp kapanışını izleyebilirsin.
+5. **Willow Parkı**’nda balıkları izlemek için göletin çinili kenarına yaklaş. Kameriyede veya ağaç altındaki banklarda dinlen. Cypress yoluna devam edip değirmende kanatların taş duvardaki gölgesini, Kemer Seyir Yeri’nde lavantaların ardındaki su kemerini gör.
+6. Kulüpte forma askılarını ve kariyerine göre değişen kupa vitrinini incele. **Azure Arena**’da yere yakın kamerada kramponlardan kalan izleri, gece projektörlerinin yönlerine göre ayrılan oyuncu gölgelerini ve tribünleri görebilirsin.
+
+**Tab → Kamera** ile değirmeni, su kemerini, hisarı ve köprüyü albümüne ekleyebilirsin. Görüntüyü **Boşluk** ile çek. Fotoğraf konusunun tanınması için yapıyı kadraja al.
+
+### Konuşmaların kasabada bıraktığı izler
+
+**Tab → Rehber** bölümünde bir ad ara veya karşılaştığın kişiyle **N** tuşuyla konuş. “Aklında bir şey mi var?” seçeneğiyle sözü ona bırak. **1** ya da **2** ile yanıt ver. Ertesi oyun gününde aynı yerden geçerken değişen ayrıntıya bak. Haberi okuduktan sonra da seçiminin izi kalır.
+
+| Kiminle konuşabilirsin? | Ertesi gün nereye bakabilirsin? |
+| --- | --- |
+| Iris Vega ve Alba Moretti | Orbit Books ve Alba Bakery’deki resimli tezgâh notları |
+| Flora Bell ve Axel Ramos | Saat kulesinin iki yanındaki çiçekçi ve spor mağazasının tezgâhları |
+| Yuna Sato ve Alma Rossi | Platform Roasters ve Terra Studio’da kasanın yanındaki kartlar |
+| Jules Laurent ve Vera Novak | Muse ve Linden avlularındaki sergi kutuları |
+| Edgar Weiss ve Kenji Ito | Aster Garı’nın hatıra vitrini |
+| Clara Santos ve Dante Cruz | Café Mira’nın duvarları ve kayıt köşesi |
+| Bruno Vidal ve Nadia Karim | Apex Auto’nun çalışma alanı ve Bay Market’in tezgâhı |
+| Bianca Morel, Maya Reed ve Frank Olsen | Kulüp danışması, sağlık odası ve soyunma odası |
 
 ## Hava ve mevsimler
 
-Kasabada veya evde **H** tuşuna bas. Telefonda **Hava durumu** bölümü de aynı paneli açar. Mevsimi, hava durumunu ve gün ışığını ayrı ayrı ayarla. **Uygula** seçimini kariyer kaydına yazar. **Otomatik** seçildiğinde her mevsim yedi kariyer günü sürer ve hava dört oyun saatinde bir yeniden belirlenir. Bu döngü lig takviminden bağımsızdır. Şafak, öğle, gün batımı ve gece seçenekleri mağazaların açılış saatlerini veya maça kalan süreyi değiştirmez.
+Kasabada veya evde **H** tuşuna bas. Telefonda **Hava durumu** bölümü de aynı paneli açar. **Otomatik** seçildiğinde her mevsim yedi kariyer günü sürer ve hava dört oyun saatinde bir yeniden belirlenir. Bu döngü lig takviminden bağımsızdır. Mevsimi ve hava durumunu kendin de seçebilirsin. **Uygula** seçimini kariyer kaydına yazar.
+
+Gün ışığı her zaman kariyer saatini izler. Yazın günler daha uzun, kışın daha kısadır. Hava açıkken de 23.00’te geceyi görürsün. Eski bir kayıtta sabitlenmiş gün ışığı seçeneği varsa oyun onu kaldırır. Uyuduğunda ve seyahat ettiğinde gökyüzü varış saatine geçer.
 
 Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak renkleri, rüzgâr, yağış, sis ve aydınlatma kademeli değişir. Kaldırım ıslandıktan sonra kurur. Kar yollarda ve çatılarda birikir. Fırtınada ışık parlaması ve gök gürültüsü vardır. Evin penceresinden görülen kıyı, köprü ve tepeler 3B geometridir.
 
@@ -47,14 +83,34 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 - **Sahilden kulübe** parkuru için bisiklette **T** tuşuna bas veya **Bisiklet parkuru** düğmesine dokun. **M** ile rotayı görebilirsin. Süre sahil yolundaki yeşil halkada başlar. Sarı halka bir sonraki hedefi gösterir. Kulüp girişinden önceki dar dönüşte fren yap. Günün ilk finişi 20 XP ve 3 moral kazandırır. Rekorun ve ara sürelerin kariyerine kaydedilir. **T** ile parkurdan ayrılabilir veya **E** ile bisikletten inebilirsin.
 - Trafikteki araçlar daha yavaş hareket eder. Lastiklerin sıkıştırdığı kar ve ayak izleri yeni yağışla dolar. Kar örtüsü kariyer kaydına yazılır. Ayrıntılı zemin şekli oyuncunun çevresindeki 24 × 24 metrelik alanda hesaplanır. Tek tek izler kayıt dosyasına yazılmaz.
 
+## İnsanlarla tanışma
+
+**N** ile yakındaki kişiyle sohbet et. Başka bir işaret yoksa **E** de sohbeti açar. Örneğin Orbit Books’ta **E** ile taktik dergisini okuyabilir, **N** ile Iris Vega’ya hayatını sorabilirsin. Konuşurken yaya durur. **Esc** ile vedalaştığında yoluna devam eder.
+
+**Tab → Rehber** üzerinden 90 kasaba sakinine ve 8 kulüpteki 88 futbolcuya ulaşabilirsin. Yakında kimse yokken **N** de rehberi açar. Adı, işi veya mekânıyla arama yap. Örneğin “Orbit Books” yazarak sahaf Iris Vega’yı bulabilirsin. Rehberde, mesajlarda ve davetlerde aynı kişinin portresi gösterilir. Her sürüm bu fotoğrafları kendi 3B modellerinden alır. Sokaktaki kişilerin kartında **Konumunu göster** ile yaya rotası açılır. Direksiyondaki bir şoföre veya maçtaki bir hakeme telefonla ulaşabilirsin.
+
+İlk görüşmede **Aklında bir şey mi var?** ile bir hikâyeye katıl veya **Buralarda ne önerirsin?** ile kişinin bildiği bir yere ya da tanıdığı birine ulaş. İlk yanıtın kaydolur. Ertesi oyun gününde **Rehber → Tanıştıklarım** bölümünde **Haber var** yazan kişiye dön. 21 hikâyede konuyu bir de diğer kişiden dinleyebilirsin. Örneğin Iris’in bulduğu vapur biletini konuştuysan ertesi gün kaptan Elias’a da sor.
+
+### Görevler ve sözler
+
+**Tab → Görevler** ekranında Side Net hikâyesinin beş adımı, antrenman programın, arkadaşlarına verdiğin sözler ve dönüş bekleyen konuşmalar yer alır. **Görevi takip et** ile Sofia’yı bul. Fotoğrafın açısını seç, Luca’yla konuş, kulübün güney kalesinde tek seride beş şuttan en az üçünü gole çevir. Lig maçını tamamlayıp Sofia’ya dön. Son kararı verdiğinde imzalı baskı evinin duvarına asılır. Oynanan karşılaşmada son düdükte alınan kare kullanılır. Simülasyonda, eski kayıtta veya fotoğraf sığmadığında maç bilgileriyle hazırlanmış bir baskı görürsün.
+
+Altı arkadaşın **Mesajlar** bölümündeki 36 yanıtı 18 etkinlikle bağlantılı. Yanıt verdiğinde arkadaşlığın gelişir. Sözünü tuttuktan sonra adına dokunup **Haber ver** ile sonucunu öğren. Örneğin Eva’nın maç primi, karşılaşmayı tamamlayıp ona döndüğünde ödenir. Buluşmalar için ayrıca **Buluşma** sekmesini aç.
+
+### Yüzler ve yürüyüş
+
+Birini sahilde, evinde, takım kadrosunda veya tribünde gördüğünde yüzü aynı kalır. Her karakter için ayrı yüz geometrisi kullanılır. Gözler, saç kesimi, sakal, çiller, gözlükler ve kıyafet renkleri kişiye göre değişir. Rehberdeki portreler aynı 3B modellerden çizilir.
+
+Sahilde yanından geçen yayalar kısa bir bakışla sana dönebilir. Her birinin adım uzunluğu ve kol salınımı farklıdır. Sokak yürüyüşünde oyun ayakkabının tabanını izleyerek adımları zemine oturtur. Sahadaki adımlar topa dokunuşa göre zamanlanır.
+
 ## İlk gün
 
 1. **Yeni Kariyer** seç. Adını, mevkini, forma numaranı, görünüşünü ve ilk kulübünü belirle.
-2. **Tab → Kıyı Defteri** ile ajandana bak. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Kıyı Kahve’yi işaretle. Açık kapıdan **W** ile gir. Tezgâhta **E** ile sipariş ver. **F** ile ye veya iç. Kafede kahve ya da yemek tutarken **C** ile masaya da oturabilirsin.
-3. **Tab** ile telefonu aç. **Yamuk Kale** hikâyesini seçip Defne’nin konumunu işaretle. Sahile yürü, Defne’nin yanında **E** ile konuş. Fotoğrafın öyküsünü Emir’le devam ettir.
-4. **Tab → Antrenman programı** ile kulübe rota çiz. Görevli yaklaşınca seni tanır ve kapıyı açar. Orta sahada Fuat Hoca’nın yanına git ve **E → Takım idmanına katıl** ile başla.
-5. Mobilya almak için Form Ev’e girip teşhir alanının ortasına yürü. İlk evin Kiremit Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riva 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
-6. Fikstürden maçın yerini kontrol et. İç sahada Boğaz Arena turnikelerine, deplasmanda kulüp otoparkındaki takım otobüsüne git. **E** ile kadroyu aç. **Otobüsle deplasmana git** seçeneğiyle yola çık. Hareket sahnesini **Boşluk** ile geçebilirsin. Erken gelirsen kalan süreyi kampta geçirirsin.
+2. **Tab → Kıyı Defteri** ile ajandana bak. Evden **E** ile çık. Bahçe kapısının önünde bisikletin bekliyor. **M** ile Café Mira’yı işaretle. Açık kapıdan **W** ile gir. Tezgâhta **E** ile sipariş ver. **F** ile ye veya iç. Kafede kahve ya da yemek tutarken **C** ile masaya da oturabilirsin.
+3. **Tab → Görevler → Görevi takip et** ile Sofia’nın konumunu işaretle. Sahile yürü, Sofia’nın yanında **E** veya **N** ile konuş. Fotoğrafın öyküsüne Luca’yla devam et.
+4. **Tab → Antrenman programı** ile kulübe rota çiz. Girişte sporcu kartın doğrulanır. **Kulüp · Soyunma odası** durağına git. Dolabında formanı giy ve takım konuşmasından sonra sahaya çık.
+5. Mobilya almak için Form Home’a girip teşhir alanının ortasına yürü. İlk evin Terra Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riviera 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
+6. Maç gününde kadroyu aç. **Soyunma odasına git · Taktik konuşması** ile dolabının başına geç. Teknik direktör Adrian Cole rakibe ve görevine göre taktik verir. **1 / 2 / 3** ile oyun planını seç. Deplasmanda takım otobüsüne binersin. Kadro ekranında hazırlığı geçme seçeneği de var.
 
 ## Kıyı Defteri
 
@@ -62,55 +118,55 @@ Gökyüzünde bulutlar, yıldızlar ve 28 günlük Ay döngüsü var. Yaprak ren
 
 ### Rıhtımdan eve
 
-1. Saffet Reis’in yanında oltayı **E** ile al. Atış için **Boşluk** tuşunu basılı tutup yeşilde bırak. Şamandıra batınca tekrar bas. Misina fazla gerilirse tuşu bırakıp gevşet, sonra yeniden sar. Balığı satabilir, denize bırakabilir veya mutfak için ayırabilirsin.
-2. Evdeki fesleğeni sula. Oyun içinde sekiz saat sonra hasat edebilirsin. Sebze, yumurta, limon ve kedi mamasını Dalından’da bulursun.
+1. Carlo Marino’nun yanında oltayı **E** ile al. Atış için **Boşluk** tuşunu basılı tutup yeşilde bırak. Şamandıra batınca tekrar bas. Misina fazla gerilirse tuşu bırakıp gevşet, sonra yeniden sar. Balığı satabilir, denize bırakabilir veya mutfak için ayırabilirsin.
+2. Evdeki fesleğeni sula. Oyun içinde sekiz saat sonra hasat edebilirsin. Sebze, yumurta, limon ve kedi mamasını Verde’da bulursun.
 3. Mutfakta **E** ile tarif seç. Her aşamada **Boşluk** tuşunu basılı tutup yeşil aralıkta bırak. İlk gün menemen malzemen hazır. Limonlu tavayı en az ev usulü pişirdiğinde buğulama açılır.
 4. Yemeği eline alıp **F** ile yiyebilir veya sefer tasına koyabilirsin. Rıhtımdaki iki kişilik masada **E** ile bir arkadaşını davet et. Sofra fotoğrafını eve döndüğünde görebilirsin.
 
-### Güneş Çiftliği ve takım molası
+### Solis Çiftliği ve takım molası
 
-**Tab → Kıyı Defteri → Güneş Çiftliği** sayfasında bir konuma dokunarak rotanı çiz. Çiftlik 06.00–20.00 arasında çalışır. Gün içinde dört ayrı iş var. Hepsini aynı gün bitirmen gerekmiyor.
+**Tab → Kıyı Defteri → Solis Çiftliği** sayfasında bir konuma dokunarak rotanı çiz. Çiftlik 06.00–20.00 arasında çalışır. Gün içinde dört ayrı iş var. Hepsini aynı gün bitirmen gerekmiyor.
 
 1. **Ahır, kümes, bostan ve limonluk.** İşin başında **E** ile yaklaş. **A / D** ya da **1–3** ile hedef seç, **E** tuşunu basılı tut. Dokunmatik ekranda hedefin üzerine basılı tutabilir veya aşağı çekebilirsin. Yemliğe ya da sepete ulaşan her parça kaydolur. Limonları üç ayrı ağaçtan da alabilirsin. Bostan sepetine iki domates ve bir biber koy. Yarım bıraktığın işe akşama kadar dönebilirsin. Üçüncü parçada iş biter. **M** ile sıradaki işin rotasını çiz veya **E** ile serbest dolaşıma dön. **V** kamerayı değiştirir, **Boşluk** fotoğraf çeker.
 2. **Günün hasadı.** Kümesten aldığın yumurtayı, bostan sebzesini ve limonu aynı gün mutfakta kullanırsan ilk porsiyonun her taze malzemesi 2 ek moral verir. Sefer tasını rıhtımdaki masada bir arkadaşınla da paylaşabilirsin. Ertesi gün kalan ürünler çantanda durur.
-3. **Emine’nin limonatası.** Dört işin her birini bir kez tamamladığında aile tezgâhının yanındaki pres açılır. Bir limon getir. **1** ile klasik, evde yetiştirdiğin fesleğen varsa **2** ile fesleğenli tarifi seç. İki yarıyı ayrı ayrı **E** ile sık. Musluğu **E** ile aç, gösterge yeşile gelince bırak. Bıraktıktan sonra akacak damlalar da ölçüye dahildir. Şişe başına 228–270 ml tam ölçüdür. Az koyarsan ekleyebilirsin. Sıkılan limon ve kapağı kapanan şişeler kaydolur. Günde bir kasa hazırlayabilirsin. Süre 15 oyun dakikası.
+3. **Lucia’nın limonatası.** Dört işin her birini bir kez tamamladığında aile tezgâhının yanındaki pres açılır. Bir limon getir. **1** ile klasik, evde yetiştirdiğin fesleğen varsa **2** ile fesleğenli tarifi seç. İki yarıyı ayrı ayrı **E** ile sık. Musluğu **E** ile aç, gösterge yeşile gelince bırak. Bıraktıktan sonra akacak damlalar da ölçüye dahildir. Şişe başına 228–270 ml tam ölçüdür. Az koyarsan ekleyebilirsin. Sıkılan limon ve kapağı kapanan şişeler kaydolur. Günde bir kasa hazırlayabilirsin. Süre 15 oyun dakikası.
 4. **Yolculuk.** **M** ile kulüp sahasındaki yedek kulübesini işaretle. Yürürken **G** ile kasayı kaldırıp tekrar eline alabilirsin. Arabanın arkasında **E** ile bagajı aç, **G** menüsünden kasayı yerleştir. Kulüp otoparkında kasayı indir, kartınla içeri gir.
 5. **Takım molası.** 07.00–21.00 arasında yedek kulübesine uğra. **1–3** ile arkadaşını seç, **E** ile limonatayı paylaş. Sohbette **E** ile idman sözü verebilir, **R** ile yalnızca mola verebilirsin. Mola 12 dakika sürer. Günde bir kez paylaşabilirsin. **M** antrenman konumunu işaretler.
-6. **Sözünü tut.** Üçe bir pasta 3/5 pas kalitesi, bitiricilikte beş şutta iki gol ve slalomda 3/5 kontrol hedeflenir. Kulüpte bireysel de çalışabilirsin. Takım yoklaması için program saatinde Fuat Hoca’yla idmana çık. Üç sözü de tutunca yedek kulübesine dön, **1 / 2** ile poz seç, **Boşluk** ile takım fotoğrafı çek ve albüme kaydet. Bir baskı çiftlikte, diğeri defterde görünür. Fotoğrafı albümden silersen ikisi de kalkar. Transfer olduğunda sözlerin eski kulübünde saklanır. Geri dönersen kaldığın yerden devam edebilirsin.
-7. **Kale arkasında üç kişilik yer.** İlk paylaşımdan sonra çiftlikte Emine, Hasan veya Elif’le konuş. Aileyi maça davet et ve pankart yazısını seç. Oynadığın ilk iç saha maçında forma numaranla tribünde olurlar. Maç seremonisi açıksa onları yakın planda da görürsün. Deplasmanlar ve simülasyonlar bileti tüketmez. Maçtan sonra çiftliğe uğra, üçü de maçı kendi gözünden anlatır. Yeni bir takım molasıyla tekrar davet edebilirsin.
-8. **Elif’in maç kartları.** Ailenin önünde her pankartla son düdüğe kadar oynadığın ilk maçtan sonra Elif bir kart çizer. Üç ayrı çizim var. Ertesi sabah 07.00’de evinin girişindeki ipe asılır. Fener yapman gerekmez. Kapının yanında **T** ile postayı al. **A / D** ile kart seç, **E** ile çevirip notu oku ve **F** ile çerçeveye as. Asılı kart telefonun kapağında da görünür. **Kıyı Defteri → Güneş Çiftliği → Takım** yoluyla bu kartlara geri dönebilirsin. Transfer ve sonraki maçlar çizimdeki forma numaranı, takımları veya skoru değiştirmez.
+6. **Sözünü tut.** Üçe bir pasta 3/5 pas kalitesi, bitiricilikte beş şutta iki gol ve slalomda 3/5 kontrol hedeflenir. Kulüpte bireysel de çalışabilirsin. Takım yoklaması için program saatinde Marco Hoca’yla idmana çık. Üç sözü de tutunca yedek kulübesine dön, **1 / 2** ile poz seç, **Boşluk** ile takım fotoğrafı çek ve albüme kaydet. Bir baskı çiftlikte, diğeri defterde görünür. Fotoğrafı albümden silersen ikisi de kalkar. Transfer olduğunda sözlerin eski kulübünde saklanır. Geri dönersen kaldığın yerden devam edebilirsin.
+7. **Kale arkasında üç kişilik yer.** İlk paylaşımdan sonra çiftlikte Lucia, Mateo veya Isabel’le konuş. Aileyi maça davet et ve pankart yazısını seç. Oynadığın ilk iç saha maçında forma numaranla tribünde olurlar. Maç seremonisi açıksa onları yakın planda da görürsün. Deplasmanlar ve simülasyonlar bileti tüketmez. Maçtan sonra çiftliğe uğra, üçü de maçı kendi gözünden anlatır. Yeni bir takım molasıyla tekrar davet edebilirsin.
+8. **Isabel’in maç kartları.** Ailenin önünde her pankartla son düdüğe kadar oynadığın ilk maçtan sonra Isabel bir kart çizer. Üç ayrı çizim var. Ertesi sabah 07.00’de evinin girişindeki ipe asılır. Fener yapman gerekmez. Kapının yanında **T** ile postayı al. **A / D** ile kart seç, **E** ile çevirip notu oku ve **F** ile çerçeveye as. Asılı kart telefonun kapağında da görünür. **Kıyı Defteri → Solis Çiftliği → Takım** yoluyla bu kartlara geri dönebilirsin. Transfer ve sonraki maçlar çizimdeki forma numaranı, takımları veya skoru değiştirmez.
 
-### Mavi Saat
+### Mavi Saat sürümündeki ölçümler
 
-**Tab → Kıyı Defteri → Mavi Saat** yoluyla üç konumu işaretleyebilirsin. İlk tur için Bebek Plajı’nda bir parça deniz camı bulman yeterli. Fırtınada veya tipide kano ve kıyı buluşması ertelenir. Bu etkinlikler isteğe bağlıdır. Oyun içinde vakit alırlar ve antrenman programı devam eder.
+**Tab → Kıyı Defteri → Mavi Saat** yoluyla üç konumu işaretleyebilirsin. İlk tur için Aster Plajı’nda bir parça deniz camı bulman yeterli. Fırtınada veya tipide kano ve kıyı buluşması ertelenir. Bu etkinlikler isteğe bağlıdır. Oyun içinde vakit alırlar ve antrenman programı devam eder.
 
-1. **Bebek Plajı**’ndaki sedir kanoya yaklaş, **E** ile krokiyi aç ve tura çık. Ücretsiz tur 30 oyun dakikası sürer. **W** ile kürek çek, **A / D** ile yön ver, **S** ile fren yap veya geri git. **Q** rota yardımını açıp kapatır. **C** hedefi değiştirir. **1–6** ile doğrudan bir şamandıra seçebilirsin. Kamerayı sürükle, **V** ile göz hizasına geç, **R** ile kamerayı ortala. **Boşluk** fotoğraf çeker.
+1. **Aster Plajı**’ndaki sedir kanoya yaklaş, **E** ile krokiyi aç ve tura çık. Ücretsiz tur 30 oyun dakikası sürer. **W** ile kürek çek, **A / D** ile yön ver, **S** ile fren yap veya geri git. **Q** rota yardımını açıp kapatır. **C** hedefi değiştirir. **1–6** ile doğrudan bir şamandıra seçebilirsin. Kamerayı sürükle, **V** ile göz hizasına geç, **R** ile kamerayı ortala. **Boşluk** fotoğraf çeker.
 2. Şamandıraya yaklaşınca **E** ile sepetin ipini çek. Cam eline geçince çantana eklenir. Altı sepet her oyun gününde birer parça verir. Turkuaz, bal köpüğü ve kobalttan en fazla 12’şer parça taşıyabilirsin. En az 12 metre kürek çektikten sonra plajdaki başlangıç noktasına dönüp **E** ile yanaş. **Esc** ile erken dönersen topladığın camlar sende kalır. Karanlıkta kürek ve kulaçların denizde yakamoz izi bırakır.
-3. **Toprak Atölye** garın yanındadır. 08.00–20.00 arasında çarkta **E**, satış tezgâhında **C** ile çalışmaya başla. Kili sürükle veya **W / S** ile elini yukarı aşağı taşı, **A / D** ile sık ya da genişlet. **Z** son değişikliği geri alır. **E** ile sır ve motife geç. **1 / 2 / 3** ile en fazla üç cam sırası yerleştir. Fenerine ad verip fırına bırak. İlk çalışma ücretsiz, sonrakiler ₺65. Çark 25 dakika sürer. Fener 45 dakika sonra soğur. Orada bekleyebilir veya başka gün alabilirsin. Fırına vermeden çıkarsan taslağın saklanır.
+3. **Terra Studio** garın yanındadır. 08.00–20.00 arasında çarkta **E**, satış tezgâhında **C** ile çalışmaya başla. Kili sürükle veya **W / S** ile elini yukarı aşağı taşı, **A / D** ile sık ya da genişlet. **Z** son değişikliği geri alır. **E** ile sır ve motife geç. **1 / 2 / 3** ile en fazla üç cam sırası yerleştir. Fenerine ad verip fırına bırak. İlk çalışma ücretsiz, sonrakiler €65. Çark 25 dakika sürer. Fener 45 dakika sonra soğur. Orada bekleyebilir veya başka gün alabilirsin. Fırına vermeden çıkarsan taslağın saklanır.
 4. Evde girişin yanındaki askıda **E** ile feneri açıp kapat. Çantandaki feneri **Mavi Saat → Fenerlerim** üzerinden eline alabilirsin. **F** ışığı açıp kapatır, **G** feneri çantaya geri koyar. Araçta, yüzerken ve ellerin doluyken fener geçici olarak kaldırılır.
 5. **Mavi Saat · Fener sırası**’nda 18.30–23.30 arasında buluşmaya başla veya erken gelerek bekle. Feneri seç, istersen yakınlığın en az 15 olan bir arkadaşını çağır. Fitil yanana kadar **E** tuşunu basılı tut. 15 dakika süren buluşmada **1 / 2** ile konuş, **E** ile söz ver ya da konuşmayı geç. Altı arkadaşın ikişer ayrı isteği var. Süre sınırı yok. **Verdiğim sözler** bölümünden rotayı ve gelen notları bulabilirsin. Sıraya altıncı feneri astığında en eskisi çantana döner.
-6. **Vitrin ışıkları**’ndan bir siparişi takip et. Kano, ajanda ve çark o tasarıma göre yol gösterir. Tasarım hazırken dükkânın tezgâhında **T** ile çizimi göster, **E** ile anlaş. Damga kâğıda değince 10 dakika geçer ve ₺170–390 kazanırsın. Her çizim tek vitrinde kullanılır. Fenerin sende kalır. Üç vitrinden sonra askılıkta Mavi Saat tişörtüne kendi fenerini bastırabilirsin. Beş vitrinden sonra Saffet Reis’in kano kaplamasını aynı sayfadan değiştirebilirsin.
+6. **Vitrin ışıkları**’ndan bir siparişi takip et. Kano, ajanda ve çark o tasarıma göre yol gösterir. Tasarım hazırken dükkânın tezgâhında **T** ile çizimi göster, **E** ile anlaş. Damga kâğıda değince 10 dakika geçer ve €170–390 kazanırsın. Her çizim tek vitrinde kullanılır. Fenerin sende kalır. Üç vitrinden sonra askılıkta Mavi Saat tişörtüne kendi fenerini bastırabilirsin. Beş vitrinden sonra Carlo Marino’nun kano kaplamasını aynı sayfadan değiştirebilirsin.
 7. Her vitrinin resimli kartı ertesi sabah **07.00**’de evine gelir. Girişte fener askısının altındaki kartları **T** ile al. Kırmızı işaretli kartlar yeni. **A / D** ile kart değiştir, **E** ile arkasını çevir. Notu okuduktan sonra **F** ile resmi evdeki çerçeveye as. Aynı baskı telefon ekranında ve yüklemelerde de görünür. Fotoğraf albümünde yer kaplamaz. Eski fotoğrafların albümde kalır.
 
 ### Mahallede bir gün
 
-- **H** ile hava tahminini ve sıradaki vapur seferini kontrol et. Şemsiyenin rengini seçebilir ya da evde bırakabilirsin. Yağmurda sol elin boşsa şemsiye otomatik açılır. Kahveni sağ elinde taşıyabilirsin. Üstü kapalı alanlarda şemsiye kapanır. Tribün Spor’daki mont ıslanmayı azaltır.
-- **Kıyı Kahve** tezgâhında sipariş verebilir veya 07.00–20.45 arasında vardiya alabilirsin. **A / D** ile musluğu seç, **Boşluk** ile doldur, **E** ile sun. Her servis 15 oyun dakikası sürer. Günde üç müşteriye kadar ücret ve bahşiş alırsın. Kendine aldığın beş kahveden sonra altıncısı ikram.
-- Çınar Meydanı’nda **E** ile Tarçın’ı sev, **T** ile mama ver. Üç farklı gün ilgilendikten sonra evde **Kıyı Defteri → Tarçın** üzerinden minderini yerleştir. Akşam 18.00 ile sabah 07.00 arasında evine uğrar.
-- **Tab → Kamera** ile kareyi ayarla, **Boşluk** ile çek ve sakla. Albüm sekiz fotoğraf alır. Defne’nin listesindeki üç farklı konuyu çekince Limon Kitabevi’nde **C** ile sergiyi açabilirsin. **Mesajlar** üzerinden arkadaşlarına da kartpostal gönderebilirsin.
-- **Bebek İskelesi** gişesinde **E** ile tek veya çift bilet al. Seferler 07.00–21.00 arasında saat başı kalkar. Bilet kişi başı ₺75, yolculuk 40 oyun dakikası. Bekleme ve tur süresi bilet alınca işlenir. Fırtınada sefer yapılmaz. **A / D** ile yer değiştir, sürükleyerek etrafına bak, **F** ile martılara simit at, **E** ile arkadaşınla konuş, **1 / 2** ile yanıtla. **Boşluk** fotoğraf çeker. **Esc** önizlemeyi kapatır veya iskeleye döndürür.
-- Evde askının yanında **E** ile, Tribün Spor’da **C** ile kıyafet dene. Sağ ve sol oklarla seçim yap, **A / D** ile dön, **V** ile yakından bak. Balık bırakmak, ilk sofranı kurmak ve üç mahalle pulu toplamak yeni kıyafetler açar.
-- Yatağın yanında **E** ile sekiz saat uyu veya **C** ile alarm kur. Oklar saati 15 dakika değiştirir. Uyanış tahminini kontrol edip **Enter** ile onayla. Antrenmanı kaçıracaksan oyun önce uyarır.
+- **H** ile hava tahminini ve sıradaki vapur seferini kontrol et. Şemsiyenin rengini seçebilir ya da evde bırakabilirsin. Yağmurda sol elin boşsa şemsiye otomatik açılır. Kahveni sağ elinde taşıyabilirsin. Üstü kapalı alanlarda şemsiye kapanır. Vector Sport’daki mont ıslanmayı azaltır.
+- **Café Mira** tezgâhında sipariş verebilir veya 07.00–20.45 arasında vardiya alabilirsin. **A / D** ile musluğu seç, **Boşluk** ile doldur, **E** ile sun. Her servis 15 oyun dakikası sürer. Günde üç müşteriye kadar ücret ve bahşiş alırsın. Kendine aldığın beş kahveden sonra altıncısı ikram.
+- Atlas Meydanı’nda **E** ile Mochi’yi sev, **T** ile mama ver. Üç farklı gün ilgilendikten sonra evde **Kıyı Defteri → Mochi** üzerinden minderini yerleştir. Akşam 18.00 ile sabah 07.00 arasında evine uğrar.
+- **Tab → Kamera** ile kareyi ayarla, **Boşluk** ile çek ve sakla. Albüm sekiz fotoğraf alır. Sofia’nın listesindeki üç farklı konuyu çekince Orbit Books’ta **C** ile sergiyi açabilirsin. **Mesajlar** üzerinden arkadaşlarına da kartpostal gönderebilirsin.
+- **Aster İskelesi** gişesinde **E** ile tek veya çift bilet al. Seferler 07.00–21.00 arasında saat başı kalkar. Bilet kişi başı €75, yolculuk 40 oyun dakikası. Bekleme ve tur süresi bilet alınca işlenir. Fırtınada sefer yapılmaz. **A / D** ile yer değiştir, sürükleyerek etrafına bak, **F** ile martılara simit at, **E** ile arkadaşınla konuş, **1 / 2** ile yanıtla. Konuşma sırasında yolculuk yavaşlar ve devam eder. **E** ile manzaraya dönebilirsin. **R** ile tur hızını 1× ve 3× arasında değiştir. **Boşluk** fotoğraf çeker. **Esc** önizlemeyi kapatır veya iskeleye döndürür.
+- Evde askının yanında **E** ile, Vector Sport’da **C** ile kıyafet dene. Sağ ve sol oklarla seçim yap, **A / D** ile dön, **V** ile yakından bak. Balık bırakmak, ilk sofranı kurmak ve üç mahalle pulu toplamak yeni kıyafetler açar.
+- Yatağın yanında **E** ile sekiz saat uyu veya **C** ile alarm kur. Oklar saati 15 dakika değiştirir. Uyanış tahminini kontrol edip **Enter** ile onayla. Antrenmanı kaçıracaksan oyun önce uyarır. Kapıdan giriş ve çıkışta karakterin kolu tutar ve eşikten geçer. Uyurken yatağa uzanıp kalktığını görürsün. Kapı animasyonunu **Boşluk** ile geçebilirsin.
 
 ### Arkadaşlarla buluşma
 
 - Arkadaşının yanına gidip **E** ile konuş. **Buluşma** sekmesinden sahili seçersen birlikte banka yürü. Arkadaşının yetişmesini bekle ve **E** ile otur. **1 / 2** ile yanıtla, ardından **E** ile çaydan bir yudum al. Yakınlığın 30’a ulaştığında evden **Tab → Mesajlar → Buluşma** ile çaya davet edebilirsin. Konuşmaların geçmişi telefonda kalır.
-- **Forma hediye et** seçeneğinde **1 / 2** ile arkadaşının adını ya da kendi soyadını seç. **E** ile formayı uzat. Arkadaşın formayı açınca ₺650 ödersin ve 10 oyun dakikası geçer. **Boşluk** ile bu anın fotoğrafını çek. Teslim tamamlanmadan **Esc** ile vazgeçersen para ve zaman harcamazsın.
+- **Forma hediye et** seçeneğinde **1 / 2** ile arkadaşının adını ya da kendi soyadını seç. **E** ile formayı uzat. Arkadaşın formayı açınca €650 ödersin ve 10 oyun dakikası geçer. **Boşluk** ile bu anın fotoğrafını çek. Teslim tamamlanmadan **Esc** ile vazgeçersen para ve zaman harcamazsın.
 - Aynı arkadaşla her oyun gününde bir kez buluşabilirsin. Yemek, yürüyüş, birlikte antrenman, hediye ve vapur davetini planlarken bunu hesaba kat.
 
 ## Antrenman programı
 
-Her maçtan önce iki takım idmanı var. **Tab → Antrenman programı** ile saatleri gör ve orta sahaya rota çiz. Antrenman saatinde Fuat Hoca ve on takım arkadaşın orta yuvarlakta toplanır. Hocanın yanında **E** ile menüyü aç ve takım idmanına katıl. İki çalışma sırayla başlar. Yarıda bırakırsan seans bitmeden hocaya dönerek eksik çalışmayı baştan yapabilirsin.
+Her maçtan önce iki takım idmanı var. **Tab → Antrenman programı** ile saatleri gör. Günlük kıyafetle kulübün soyunma odasına, formayla orta sahaya rota çizilir. Antrenör Marco Serra’nın yanında **E** ile menüyü açıp hazırlığa katılabilirsin. Seansın kapanmasına az kaldığında da girebilirsin. Aşağıdaki saatler giriş aralığını gösterir. İlk programa en geç 18.59’da, ikinciye 17.59’da katıl. Antrenman sürerken kapanış saatini geçebilirsin.
 
 | Zaman | Yer | Yapılacak çalışma |
 | --- | --- | --- |
@@ -120,7 +176,7 @@ Her maçtan önce iki takım idmanı var. **Tab → Antrenman programı** ile sa
 **Bireysel çalışma** için sahada **E** ile şut, frikik, slalom veya pas seç. Doğrudan ilgili topun yanında da başlayabilirsin. Bu çalışmalar ve Pulse’taki salon egzersizleri takım yoklamasına sayılmaz.
 
 - **Tempo koşusunda** **Boşluk** ile hızlan, tuşu bırakınca yavaşla. Üç bölüm boyunca takım temposunu gösteren yeşil aralıkta kal.
-- **Frikik** için güney kalesinin 23 metre önündeki topa git. **A / D** ile köşeyi seç ve **Boşluk** ile güç verip bırak. Falsolu vuruşta barajı hesaba kat.
+- **Frikik** için güney kalesinin 23 metre önündeki topa git. **← / →** ile yön ver. Güç için maçtaki şut tuşunu basılı tut ve bırak. **Boşluk** da bu çalışmada kullanılabilir. **F** ile vuruş türünü değiştir. Falsolu vuruşta barajı hesaba kat.
 - **Esneme ve squat** sırasında **Boşluk** tuşunu basılı tut. Gösterge yeşil bölgeye girince tuşu bırak. Erken bırakırsan tekrar sayılmaz, geç bırakırsan form puanı düşer. Hareket başlangıç pozuna dönünce tamamlanır.
 - **Bisiklette** hızlanmak için **Boşluk** tuşuna basılı tut, yavaşlamak için bırak. Üç aralıkta devir göstergesini yeşilde tut ve aralarda nefeslen.
 - **Slalomda** **W** veya **Boşluk** ile topu sür, **A / D** ile yön ver. Kapıyı kaçırırsan yana kayarak toparlayabilirsin.
@@ -152,16 +208,25 @@ Araba, kahve ve bagaj akışlarını sınamak için yerel sunucu açıkken `npm 
 | Bardağı al, masaya bırak veya çöpe at | Yanında E |
 | Yüz | WASD, hızlanmak için Shift |
 | Havuz ve rıhtım merdiveni | E |
-| Gar ve Çamlı Yol arasında seyahat | Durakta E |
+| Gar ve Pine Yolu arasında seyahat | Durakta E |
 | Etrafa bak | Fareyle sürükle, sağ ve sol ok |
 | Birinci veya üçüncü kişi | V |
 | Zıpla | Boşluk |
 | Etkileşime gir, elindekini tüket | E, F |
 | Telefon, harita | Tab, M |
-| Mevsim, hava ve gün ışığı | H |
+| Yakındaki kişiyle konuş, kimse yoksa Rehber’i aç | N |
+| Sohbette yanıt seç, konuşmadan çık | 1 veya 2, Esc |
+| Mevsim, hava ve gün doğumu / batımı saatleri | H |
 | Kare hızı ve çözünürlük göstergesi | F3 |
 | Duraklat, pencereyi kapat | Esc |
 | Ev düzeni | B, zemine tıklama veya oklar, R ile döndürme |
+
+### Maçta frikik, ilave süre ve VAR
+
+- **Frikik** sırasında iki klavye düzeninde de **← / →** ile şut yönünü kalenin soluna veya sağına çevir. Kamera yönü seni bağlamaz. Nişangâh yok. Güç için normal şut tuşunu basılı tutup bırak. WASD düzeninde **Ş**, ok düzeninde **D**. Aynı yön ve şut tuşları bireysel frikik çalışmasında da kullanılabilir.
+- **İlave süre** iki devre için ayrı hesaplanır. Dördüncü hakem son dakikada tabelayı kaldırır. Oyun duraklamalara göre 1–8 dakika ekler. İlk devre olayları **45+**, ikinci devre olayları **90+** olarak kaydolur. İkinci yarı saati 45.00’dan devam eder.
+- **Son atak** sırasında hakem şutun, ceza sahasına giden pasın veya yakın seken topun sonucunu bekler. Tehlikeli duran top kullanılır. Kalecinin kontrolü, uzaklaştırma ya da atağın durması devreyi bitirebilir.
+- **VAR** çizgiye yakın ofsaytları, tartışmalı golleri ve ceza sahası sınırındaki temasları inceler. Görüntü maçta kaydedilen harekettir. Hakemin monitöre gelişini, pozisyon tekrarını ve kararı izle. **Boşluk**, **Enter** veya **Geç** ile görüntüyü atlayabilirsin. İnceleme boyunca maç saati durur.
 
 ### Maç klavyesi
 
@@ -228,7 +293,7 @@ Pas, şut, sekme ve kaleci temaslarının sesi topun hızına, mesafeye ve kamer
 
 **Maç yayını** • İlk 11’de başladığında takımlar hakemlerle birlikte tünelden çıkar ve orta sahada dizilir. Seremoniyi ve gol tekrarını **Boşluk**, **Enter** veya ekrandaki **Geç** düğmesiyle atlayabilirsin. Ayarlar’da **Maç öncesi seremoni**, **Otomatik gol tekrarı** ve **Maç sonu özeti** ayrı ayrı kapatılabilir.
 
-**Spiker ve yorumcu** • Serhan pozisyonu anlatır, Orçun oyunu yorumlar. Topun yönü, baskı, şut türü, skor ve dakika 182 kayıtlı replik arasından hangilerinin çalınacağını belirler. Top el değiştirince bekleyen taktik yorum iptal edilir. Yeni bir şut veya gol anlatıma öncelik verir. Ayarlar’da **Spiker · Serhan** başlangıçta %62, **Yorumcu · Orçun** %58 düzeyindedir. İkisini ve tribünleri birbirinden bağımsız olarak kısıp açabilirsin.
+**Spiker ve yorumcu** • Ian pozisyonu anlatır, Nate oyunu yorumlar. Topun yönü, baskı, şut türü, skor ve dakika 382 kayıtlı replik arasından hangilerinin çalınacağını belirler. Top el değiştirince bekleyen taktik yorum iptal edilir. Yeni bir şut veya gol anlatıma öncelik verir. Ayarlar’da **Spiker · Ian** başlangıçta %62, **Yorumcu · Nate** %58 düzeyindedir. İkisini ve tribünleri birbirinden bağımsız olarak kısıp açabilirsin.
 
 **Gol sevinci ve tekrar** • Golcüye yaklaşan arkadaşları sevinç hareketlerine katılır. İki oyuncu birbirine yetişirse çak yapabilirler. Golün hemen öncesi ve topun ağlara girişi iki açıdan 0,55 hızda gösterilir. Görüntü gerçek pozisyondaki oyuncu ve top hareketlerinden alınır. Tekrar sırasında maç saati ve oyun durur.
 
@@ -256,61 +321,77 @@ Golde saha kenarı panoları golü atan takımın renklerine geçer. Ekrandaki b
 
 **Hareket** • Serbest dolaşımda normal yürüyüş hızı saniyede 1,68 metre, tam koşu hızı 5,16 metre. Yürürken ağırlık topuktan parmak ucuna aktarılır. Koşarken adım uzunluğu, kol salınımı ve gövde eğimi değişir. Boşluk tuşu, durduğun yerde veya hızını koruyarak sıçramanı sağlar. Kalkış ve iniş dahil hareket yaklaşık 0,94 saniye sürer. Spor yapan mahalle sakinleri de koşar, parkta ısınan koşucu dönüşte sıçrar.
 
+## Şehirde günlük yaşam
+
+Şehirde 178 kişinin evi, işi, ulaşım biçimi ve günlük planı var. Yağmur, kar, vardiya ve buluşmalar rotaları etkiler. Yakındaki yayalar ve araçlar sahnede hareket eder. Uzaktaki programlar saat ve rota üzerinden ilerler. Herkes aynı anda sokakta görünmez.
+
+Yayalar kısa konuşmalar ve molalar için durur. Arkadaşların farklı saatlerde yemeğe, alışverişe, parka ya da kıyıya gider. Örneğin Luca ara sıra top sektirir, kısa bir yürüyüşe çıkar veya biriyle sohbet eder. Top çalışmasına yağmurda ve sen yaklaştığında ara verir. Rehberde **Şu an** bölümüne bakabilir, haritada arkadaşının değişen konumunu takip edebilirsin.
+
+Her gün dört ikili farklı saatlerde buluşmaya çalışır. Haftalık 28 buluşmanın günü sonraki haftalarda değişir. Yağmurda planlarını kapalı yerlere taşırlar. Kimi yolda gecikir, kimi hastalandığı için evde dinlenir. Öğle molasında boş yer bulanlar bankta denizi izler. **E** ile yanına oturabilirsin.
+
+İlk gün hava açıksa 15.45 civarı Café Mira’nın karşısındaki rıhtımda Luca ile Sofia’ya bak. İkisinin de yanına yaklaş, Luca’ya dön ve **N** tuşuna bas. **Sen ne diyorsun, Sofia?** seçeneğiyle aynı anıyı Sofia’dan da dinleyebilirsin. Arkadaş sohbeti açıksa **Ne konuşuyordunuz?** seçeneği görünür. Birinin hastaneye gitmesi gerekirse buluşma ertelenir, arkadaşından haber alabilirsin.
+
+- **27A** merkez ve sahilde 11 durak arasında çalışır. Haritadan bir durağa git, **E** ile varış yerini seç. Beklerken veya giderken **Boşluk** ile zamanı hızlandır, **V** ile bakışı değiştir. 27G ayrı bir gar servisidir.
+- **Vine Katlı Otoparkı** Olive Parkı’nın doğusunda, Altis yolundadır. Eski girişte kaldırım ve taş bordür devam eder. Önceden burada park etmiş aracın yeni otoparkta aynı bölmede bulunur. Kavşaklarda ışıkları ve yol hakkını izle. Trafik polisi Talia Brooks ile Atlas Geçidi’nde karşılaşabilirsin.
+- **Doğu Karakolu** ve **Meridian Hastanesi** haritada yer alır. Acil çağrıda ambulansın olay yerine gidişini, sedyeyi ve acil girişine dönüşü takip edebilirsin. Görevdeki araçlara yol ver. Polis rutin devriyede sessizdir. Yakına gelen ambulans bir vakada en fazla bir kısa uyarı verir. **Ayarlar → Acil araç sireni** ile sesini ayarla veya sıfıra indir.
+
 ## Plaj, ulaşım ve spor kulübü
 
-- **Bebek Plajı** kordonun batı ucunda. Şezlongların arasından denize doğru yürü. Sığ suda adımların yavaşlar. Su göğsüne geldiğinde yüzmeye başlarsın. Kıyıya doğru yüzdüğünde yeniden yürürsün. Elinde yiyecek varsa **F** ile tüket, bisikletten in ve varsa arkadaşınla yürüyüşünü tamamla.
-- **[Yüzme parkuru](comparison.html#seatrial)** • **M** ile Bebek Plajı’nı seç. Tahta yolun sonundaki tabelanın yanında veya kumsalda **E** tuşuyla parkuru aç. İlk yeşil halkaya yüzünce süre başlar. Ekrandaki oku izleyerek **2 → 3 → 1** sırasıyla şamandıralara yaklaş. **Shift** ile hızlan. Günün ilk tamamlanan turu 24 XP ve 4 moral kazandırır. En iyi süren kayıtta kalır. Bitiş noktasında **E** ile tekrar başlayabilir, tur sırasında aynı tuşla serbest yüzmeye dönebilirsin. Kıyıya çıkmak veya kaydı yeniden açmak süren turu sonlandırır.
+- **Aster Plajı** kordonun batı ucunda. Şezlongların arasından denize doğru yürü. Sığ suda adımların yavaşlar. Su göğsüne geldiğinde yüzmeye başlarsın. Kıyıya doğru yüzdüğünde yeniden yürürsün. Elinde yiyecek varsa **F** ile tüket, bisikletten in ve varsa arkadaşınla yürüyüşünü tamamla.
+- **[Yüzme parkuru](comparison.html#seatrial)** • **M** ile Aster Plajı’nı seç. Tahta yolun sonundaki tabelanın yanında veya kumsalda **E** tuşuyla parkuru aç. İlk yeşil halkaya yüzünce süre başlar. Ekrandaki oku izleyerek **2 → 3 → 1** sırasıyla şamandıralara yaklaş. **Shift** ile hızlan. Günün ilk tamamlanan turu 24 XP ve 4 moral kazandırır. En iyi süren kayıtta kalır. Bitiş noktasında **E** ile tekrar başlayabilir, tur sırasında aynı tuşla serbest yüzmeye dönebilirsin. Kıyıya çıkmak veya kaydı yeniden açmak süren turu sonlandırır.
 - **Kumda hareket** • Kuru kumda koşmak ve pedal çevirmek daha çok enerji harcatır. Islak kıyıda ve sıkışmış izlerde daha rahat ilerlersin. Ayakların ve tekerleklerin kumda çukur açar. Dalgalar değdiği izleri siler. İzler rüzgâr ve yağmurla dolar, sahne değişince sıfırlanır.
 - **Kum dokusu** • Rüzgârın bıraktığı sırtlar ve renk geçişleri kumsalın tamamı için bir kez hesaplanır. İnce taneler iki farklı ölçekte görünür. [Plajın genelinde](comparison.html#beachwide), [ayak izlerinde](comparison.html#sandprints) ve [su kenarında](comparison.html#sand) çizgiyi sürükleyerek eski ve yeni dokuyu karşılaştırabilirsin.
 - **Yüzme** • Dururken kollarla suyu süpürür ve bacaklarınla dengede kalırsın. İleri giderken dönüşümlü kulaç atarsın. Shift ile hızlanınca kulaç ve ayak vuruşlarının temposu artar.
-- **Deniz merdivenleri** rıhtımdaki can simitlerinin yanında. Yaklaşınca **E** ile denize gir. Şamandıralar yüzme alanını gösterir. Çıkmak için en yakın merdivene yüzüp **E**’ye bas veya plajdan kıyıya çık. **Sedir Evleri**’ndeki altı havuzun her birine bahçe yolundan **E** ile girip çıkabilirsin.
+- **Deniz merdivenleri** rıhtımdaki can simitlerinin yanında. Yaklaşınca **E** ile denize gir. Şamandıralar yüzme alanını gösterir. Çıkmak için en yakın merdivene yüzüp **E**’ye bas veya plajdan kıyıya çık. **Cedar Evleri**’ndeki altı havuzun her birine bahçe yolundan **E** ile girip çıkabilirsin.
 - **Islaklık** suya girince artar. Kıyafetler koyulaşır, çıkarken ayakların zeminde iz bırakır. Hava aydınlıkken daha çabuk kurursun. Deniz, rüzgâra bağlı dört dalga bileşeniyle hareket eder. Oyuncunun yüzerken yükselip alçalmasını aynı dalga hesabı yönetir. Havuzun dalga boyu ve genliği daha küçük. Su yüzeyi ve köpük için gerçek zamanlı gölgelendirici, yansımalar için tek ayna kamerası kullanılır. Donanımsal ışın izleme veya tam hacimsel akışkan simülasyonu uygulanmaz.
-- **Bisikletim** haritada bisikletini en son park ettiğin yeri gösterir. İlk kez Kiremit Sokak 3’ün bahçe kapısı önünden al. Dükkâna veya eve girmeden önce **E** ile in.
-- **Arabam** haritada seçili arabanın yerini gösterir. İlk park yeri Bebek Caddesi’nde Limon Kitabevi’nin önü. Direksiyonu topladığında sinyal kapanır. **J** ile yavaş, hızlı ve kapalı silecek ayarları arasında geçiş yap. Yağmur ve kar fren mesafesini uzatır. **V** ile ön camdan yolu görebilirsin.
+- **Bisikletim** haritada bisikletini en son park ettiğin yeri gösterir. İlk kez Terra Sokak 3’ün bahçe kapısı önünden al. Dükkâna veya eve girmeden önce **E** ile in.
+- **Arabam** haritada seçili arabanın güncel yerini gösterir. Direksiyonu topladığında sinyal kapanır. **J** ile silecek hızını değiştir. Yağmur ve kar fren mesafesini uzatır. **V** ile ön camdan yolu görebilirsin.
 - **Bagaj** altı eşya alır. Arka tampona yaklaş, **E** ile kapağı aç, **G** ile yükleme menüsünü aç. Elindekini veya depodaki bir eşyayı koyabilirsin. Yiyeceği geri almak için elin boş olmalı. Tekrar **E** ile kapağı kapat. Park konumu ve bagaj içeriği kariyer kaydında kalır.
-- **Doğu Sahil Yolu** İğde Parkı’nın çevresinden dönüp Yamaç Caddesi üzerinden kasabaya bağlanır. Haritada **Kıyı 27**, **Sahil Oto** veya **İğde Parkı** seç. Kordon boyunca dinlenme noktaları ve limonata büfesi var.
+- **Doğu Sahil Yolu** Olive Parkı’nın çevresinden dönüp Altis Caddesi üzerinden kasabaya bağlanır. Haritada **Bay 27**, **Apex Auto** veya **Olive Parkı** seç. Kordon boyunca dinlenme noktaları ve limonata büfesi var.
 - **Araç seçmek** için bagajı kapat ve park ettiğin arabanın yanında **Y → Araç seç** menüsünü aç. Model değiştirirken yakıt, kilometre, hasar ve bagaj korunur. Mini’de direksiyon sağda, hız göstergesi ortada. Fiat 500’de fildişi direksiyon, E Serisi’nde ahşap konsol ve analog saat var.
 - **Direksiyona geçmek** için yan kapıya yaklaşıp **E** tuşuna bas. Kapı kapanınca hareket edebilirsin. **V** ile kokpite geç. M4’ün kadranlarında hız, motor devri ve otomatik vitesi, orta ekranda benzin, mesafe ve harareti görebilirsin. Virajdan önce yavaşla. Islak ve karlı yollarda tutuş azalır. Yağmurun ses düzeyini **Ayarlar → Yağmur sesi** ile değiştirebilirsin.
-- **Yakıt almak** için pompanın yanında durup gazı bırak. Emre ne kadarlık benzin istediğini sorar. Lira cinsinden bir tam sayı gir, hazır tutarlardan birini seç veya depoyu doldur. Dolumdan sonra ücretsiz cam temizliği isteyebilir, dilersen bahşiş bırakabilirsin. Sipariş ekranını kapatırsan **Y** ile yeniden açabilirsin.
-- **Kıyı 27** pompalarının arasında Emre’den benzin alabilirsin. Arkadaki marketin ortasındaki girişten geçip kasadaki Derya’dan maden suyu, limonata veya peynirli açma al. **F** ile tüket.
-- **Çarpışmanın izlerini** arabanın üzerinde görürsün. Kaput gevşer, ön plaka eğilir ve sert darbelerde aynalar kopabilir. Radyatör hasarı dumana, hararete ve motor arızasına yol açabilir. **Y** ile parça durumunu incele. Sahil Oto’nun sarı çizgilerine park edip Cem Usta’ya **E** ile tek parça onarımı veya tam bakım yaptırabilirsin. Motor durursa arabayı itip çekebilir veya **Y → Çekici çağır** üzerinden ücretsiz olarak servise ya da benzinliğe gidebilirsin.
+- **Yakıt almak** için pompanın yanında durup gazı bırak. Noah ne kadarlık benzin istediğini sorar. Avro cinsinden bir tam sayı gir, hazır tutarlardan birini seç veya depoyu doldur. Dolumdan sonra ücretsiz cam temizliği isteyebilir, dilersen bahşiş bırakabilirsin. Sipariş ekranını kapatırsan **Y** ile yeniden açabilirsin.
+- **Bay 27** pompalarının arasında Noah’tan benzin alabilirsin. Arkadaki marketin ortasındaki girişten geçip kasadaki Nadia’dan maden suyu, limonata veya peynirli açma al. **F** ile tüket.
+- **Çarpışmanın izlerini** arabanın üzerinde görürsün. Kaput gevşer, ön plaka eğilir ve sert darbelerde aynalar kopabilir. Radyatör hasarı dumana, hararete ve motor arızasına yol açabilir. **Y** ile parça durumunu incele. Apex Auto’nun sarı çizgilerine park edip Bruno Usta’ya **E** ile tek parça onarımı veya tam bakım yaptırabilirsin. Motor durursa arabayı itip çekebilir veya **Y → Çekici çağır** üzerinden ücretsiz olarak servise ya da benzinliğe gidebilirsin.
 - Yiyecek ve içecekleri elinde taşırken **V** ile birinci kişiye geçebilir, **F** ile yiyip içebilirsin. Karakter kâseyi sol elinde tutup sağ eliyle kaşığı kullanır. Bardak ve şişede kalan sıvı yudumla azalır.
-- **Çift espresso** için Kıyı Kahve’de kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
-- **Çamlı Yol durağı** ile **Bebek Garı** arasında 27G her iki yönde ücretsiz çalışır. Yolculuk oyun saatinde beş dakika sürer. Banliyö treni her yarım saatte perona gelir, on dakika bekler. Tren çevre animasyonudur.
+- **Çift espresso** için Café Mira’da kasaya yaklaş ve **E** ile sipariş ver. İki yudumun her biri kahvenin sağladığı enerjinin yarısını kazandırır. İçerideki veya terastaki masaya yaklaşıp **E** ile bardağı bırak, tekrar **E** ile al. **G** ile uygun bir yere de bırakabilirsin. Boş bardağı elinde tutarken **F** en yakın çöp kutusunu işaretler. Kutunun yanında **E** ile at.
+- **Pine Yolu durağı** ile **Aster Garı** arasında 27G her iki yönde ücretsiz çalışır. Yolculuk oyun saatinde beş dakika sürer. Banliyö treni her yarım saatte perona gelir, on dakika bekler. Tren çevre animasyonudur.
 - **Kulüp güvenliği** yürüyerek veya otomobille yaklaşınca sporcu kartını doğrular ve kapıyı otomatik açar. Bisikletten inmen ve arkadaşınla yürüyüşünü bitirmen gerekir. İçeriden çıkış serbesttir. Bina kapıları yaklaşınca açılır. Sporcu kartını **Tab** ekranında görebilirsin.
-- **Yamaç AVM** ve **Bereket Süpermarket** benzinliğin ilerisinde 72 araçlık bir otoparkı paylaşır. İki bina arasındaki yol Ihlamur Parkı’na çıkar. AVM’de giriş katında giyim, ikinci katta teknoloji ve ev eşyaları, üçüncü katta spor ekipmanı satılır. Arka duvardaki asansörle kat değiştir. Alışveriş için ürünlerin veya kasanın yanında **E** tuşuna bas. Kıyafetler dolabında kalır. Eve teslim edilen eşyaları **B** ile yerleştir.
-- **Servili Mezarlığı** için otoparkın doğu çıkışından iki şeritli kır yoluna gir. İlk sapaktan ziyaretçi otoparkına dönüp kapıya yürü. **M** ile haritada mezarlığı veya daha ilerideki çiftliği arayabilirsin.
-- **Güneş Çiftliği** ikinci sapakta. Hasan, Emine ve Elif gündüz avluda, akşam çiftlik evinde. Saat 06.00–20.00 arasında **E** ile aile tezgâhından alışveriş yapabilir, inekleri ve tavukları besleyebilir, bostandan domates ve biber, bahçeden limon toplayabilirsin. Her işi günde bir kez yapabilirsin. Yumurtalar ve hasat eve döndüğünde yemeklerde kullanılabilir.
-- **Bebek Spor Kulübü** batıda, Defne Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Danışmadaki Aslı’dan programı veya kadroyu açabilirsin. Fizyoterapist Dilan günde bir kez 20 dakikada enerji ve su kazandırır. Soyunma odasında malzemeci Orhan’dan formanı alabilirsin. Lig maçları Boğaz Arena’da oynanır.
+- **Altis AVM** ve **Panora Süpermarket** benzinliğin ilerisinde 72 araçlık bir otoparkı paylaşır. İki bina arasındaki yol Willow Parkı’na çıkar. AVM’de giriş katında giyim, ikinci katta teknoloji ve ev eşyaları, üçüncü katta spor ekipmanı satılır. Arka duvardaki asansörle kat değiştir. Alışveriş için ürünlerin veya kasanın yanında **E** tuşuna bas. Kıyafetler dolabında kalır. Eve teslim edilen eşyaları **B** ile yerleştir.
+- **Cypress Mezarlığı** için otoparkın doğu çıkışından iki şeritli kır yoluna gir. İlk sapaktan ziyaretçi otoparkına dönüp kapıya yürü. **M** ile haritada mezarlığı veya daha ilerideki çiftliği arayabilirsin.
+- **Solis Çiftliği** ikinci sapakta. Mateo, Lucia ve Isabel gündüz avluda, akşam çiftlik evinde. Saat 06.00–20.00 arasında **E** ile aile tezgâhından alışveriş yapabilir, inekleri ve tavukları besleyebilir, bostandan domates ve biber, bahçeden limon toplayabilirsin. Her işi günde bir kez yapabilirsin. Yumurtalar ve hasat eve döndüğünde yemeklerde kullanılabilir.
+- **Aster Athletic** batıda, Laurel Sokak’ın ötesinde. 105 × 68 metrelik sahada güney penaltı noktasına git ve **E** ile şut çalış. Tribünün karşısında kulüp binası, soyunma odası, fizyoterapi alanı, kupa vitrini ve taktik odası var. Danışmadaki Bianca’dan programı veya kadroyu açabilirsin. Fizyoterapist Maya günde bir kez 20 dakikada enerji ve su kazandırır. Soyunma odasında malzemeci Frank’ten formanı alabilirsin. Lig maçları Azure Arena’da oynanır.
 
 ## Çarşıdan mahalleye yürüyüş
 
-Kıyı Kahve’nin iki yanından Çınar Meydanı’na çıkabilirsin. Meydanın merkezindeki çeşmeden saat kulesine yürü. Taş kemerin altından geç, ağaçların arasından yaya geçidine çık. Yolun karşısı Çamlı Yol. Sahile paralel uzanan bu sokaktan batıda Defne Sokak’a, doğuda Yasemin Sokak’a dönebilirsin. Alternatif bir dönüş için Asma Parkı’na veya Çiçek Parkı’na uğra.
+Café Mira’nın iki yanından Atlas Meydanı’na çıkabilirsin. Meydanın merkezindeki çeşmeden saat kulesine yürü. Taş kemerin altından geç, ağaçların arasından yaya geçidine çık. Yolun karşısı Pine Yolu. Sahile paralel uzanan bu sokaktan batıda Laurel Sokak’a, doğuda Jasmine Sokak’a dönebilirsin. Alternatif bir dönüş için Vine Parkı’na veya Bloom Parkı’na uğra.
 
 **M** ile adres seç. Açık dükkânın kapısından gir ve tezgâhın önünde **E** tuşuna bas. Kapalı dükkânların saatlerini haritadan ve kepenk üzerindeki tabeladan okuyabilirsin.
 
 | Dükkân | Saat | İçeride yapabileceklerin |
 | --- | --- | --- |
-| Köşe Fırını | 06.00–19.00 | ₺45’e peynirli açma al. F ile yiyince tokluk, enerji ve moral kazanırsın. |
-| Limon Kitabevi | 08.00–22.00 | Dergideki açık pas yolunu seç. Çözünce ₺80 öder, 18 XP ve 4 moral kazanırsın. Her gün yeni bir soru var. |
-| Filiz Çiçek | 08.00–20.00 | ₺430’a deve tabanı al. |
-| Tribün Spor | 08.00–21.00 | ₺900’e imzalı top al. |
-| Peron Kahvecisi | 05.00–22.00 | ₺80’e çift espresso al. |
-| Toprak Atölye | 08.00–20.00 | Çarkta fener yap veya ₺270’e saksılı kaktüs al. |
+| Alba Bakery | 06.00–19.00 | €45’e peynirli açma al. F ile yiyince tokluk, enerji ve moral kazanırsın. |
+| Orbit Books | 08.00–22.00 | Dergideki açık pas yolunu seç. Çözünce €80 öder, 18 XP ve 4 moral kazanırsın. Her gün yeni bir soru var. |
+| Flora Bloom | 08.00–20.00 | €430’a deve tabanı al. |
+| Vector Sport | 08.00–21.00 | €900’e imzalı top al. |
+| Platform Roasters | 05.00–22.00 | €80’e çift espresso al. |
+| Terra Studio | 08.00–20.00 | Çarkta fener yap veya €270’e saksılı kaktüs al. |
 
-Fırının sol kemeri taş fırına, kitabevinin sağ kemeri okuma köşesine açılır. Kıyı Kahve’de ahşap bölmelerin arkasındaki localara, Form Ev’de kemerli yatak odasına girebilirsin. Pulse salonunda sağ arka bölümdeki bankta dinlenebilir, sol arkadaki minderlerin üzerinde **E** ile günde bir kez 10 dakika esneme yapabilirsin. Esneme 5 enerji ve 3 moral kazandırır.
+Alba Bakery’de soldaki kemerden odun ateşini görebilirsin. Orbit Books’ta sağdaki kemerden okuma köşesine geç. Tezgâhta ve okuma köşesinde aynı günün taktik dergisi var. İki noktada da **E** ile pas sorusunu açabilirsin. Flora Bloom’ten aldığın deve tabanı ve Terra Studio’dan aldığın kaktüs eve gelir. **B** ile yerleştirebilirsin.
+
+Café Mira’da ahşap bölmelerin arkasındaki localara, Form Home’da kemerli yatak odasına girebilirsin. Pulse salonunda sağ arka bölümdeki bankta dinlenebilir, sol arkadaki minderlerin üzerinde **E** ile günde bir kez 10 dakika esneme yapabilirsin. Esneme 5 enerji ve 3 moral kazandırır.
 
 Bitki ve top evdeki depoya teslim edilir. **B** ile düzenlemeyi açıp eşyayı depodan yerleştir. Zemin düğmesiyle iki parke tonu ve sırlı seramik arasında geçiş yapabilirsin. Duvar düğmesi kireç sıvanın rengini değiştirir.
 
 ## Mahalle ve saha
 
 - **M** ile haritayı açıp bir hedef seç. Sağ üstteki ok, yürünebilen bir rotanın sıradaki dönüşünü gösterir. Haritadaki mesafeler kuş uçuşudur. Oyun ekranındaki mesafe yürüyüş rotasını izler.
-- Sahildeki Riva 27, Kıyı Kahve ve Boğaz Arena'nın önünden geçen yol kasabayı dolaşır. Kafenin iki yanından Fırın Sokak ve Limonlu Sokak ile Çınar Meydanı'na ulaşabilirsin. Saat kulesine bakarken Pulse solda, Form Ev sağda kalır. Dükkânların yeri değiştiği için eski kayıtlar açıldığında oyuncu ve arkadaşların dükkân içindeki konumları yeni adrese taşınır.
-- **Sedir Evleri ve Kiremit Sokak** için saat kulesinin altından geçip Çamlı Yol’u düz geç. Sol tarafta havuzlu altı villa, sağ tarafta on müstakil ev var. Haritadan Sedir Evleri, Kiremit Sokak veya Emek Avlusu’nu seçerek yolu takip edebilirsin. Emek ve Dutlu avlularında **E** ile su içebilir veya dinlenebilirsin.
-- **Riva 27** beyaz çitleri ve yeşil panjurları olan bahçeli ev. Taş yoldan gir. Sağdaki salıncağa dönüp **E** ile dinlen. Diğer banklarda olduğu gibi 35 dakikalık molada enerji ve moral kazanırsın. Ev eşyaların ve arkadaşlıkların aynı kayıtta kalır.
-- **Otomobiller** için **V** ile birinci kişiye geç. Kafenin solunda Mercedes E Serisi W212 taksi, sağında BMW M4 Competition var. Riva 27’nin önünde 1968 Austin Mini Cooper, Boğaz Arena’nın önünde klasik Fiat 500 duruyor. Trafikte tekerlekler hızla orantılı döner ve hava kararınca farlar yanar.
-- **Pazar** her gün 07.00–20.00 arasında açık. Manava veya limonatacıya yürü. **E** ile bir ürün satın al ve **F** ile tüket. Çeşmeden su içmek ücretsiz. Park bankları enerjini ve moralini artırır. Meydanda Tarçın'ı sevdiğinde günde bir kez 6 moral puanı kazanırsın.
-- Çiçek Parkı meydanın doğusunda, Asma Parkı batısında. Saat kulesi oyun saatini gösterir.
+- Sahildeki Riviera 27, Café Mira ve Azure Arena'nın önünden geçen yol kasabayı dolaşır. Kafenin iki yanından Baker Sokak ve Citrus Sokak ile Atlas Meydanı'na ulaşabilirsin. Saat kulesine bakarken Pulse solda, Form Home sağda kalır. Dükkânların yeri değiştiği için eski kayıtlar açıldığında oyuncu ve arkadaşların dükkân içindeki konumları yeni adrese taşınır.
+- **Cedar Evleri ve Terra Sokak** için saat kulesinin altından geçip Pine Yolu’nu düz geç. Sol tarafta havuzlu altı villa, sağ tarafta on müstakil ev var. Haritadan Cedar Evleri, Terra Sokak, Muse Avlusu veya Linden Avlu’yu seçerek yolu takip edebilirsin. Muse ve Linden avlularında **E** ile su içebilir veya dinlenebilirsin.
+- **Riviera 27** beyaz çitleri ve yeşil panjurları olan bahçeli ev. Taş yoldan gir. Sağdaki salıncağa dönüp **E** ile dinlen. Diğer banklarda olduğu gibi 35 dakikalık molada enerji ve moral kazanırsın. Ev eşyaların ve arkadaşlıkların aynı kayıtta kalır.
+- **Otomobiller** için **V** ile birinci kişiye geç. Mercedes E Serisi W212 taksi, BMW M4 Competition, Austin Mini Cooper ve Fiat 500 gibi modelleri görebilirsin. Araçlar sahiplerinin programına göre yer değiştirir. Trafikte tekerlekler hıza göre döner, hava kararınca farlar yanar.
+- **Pazar** her gün 07.00–20.00 arasında açık. Manava veya limonatacıya yürü. **E** ile bir ürün satın al ve **F** ile tüket. Çeşmeden su içmek ücretsiz. Park bankları enerjini ve moralini artırır. Meydanda Mochi’yi sevdiğinde günde bir kez 6 moral puanı kazanırsın.
+- Bloom Parkı meydanın doğusunda, Vine Parkı batısında. Saat kulesi oyun saatini gösterir.
 - Alt solda sırasıyla tokluk, su, enerji ve moral görünür. Bunlar maçtaki başlangıç kondisyonunu, sürati, şut isabetini, antrenman verimini ve ilk 11 şansını etkiler. Koşmak enerji harcatır. Uyumak dinlendirir, zaman ilerlerken acıkır ve susarsın. Evde musluk suyu ücretsizdir.
 - Altı kişiyle mesajlaşabilir, yüz yüze program yapabilir, forma hediye edebilir ve yakınlığınız 30’u geçince evden davet gönderebilirsin. Birlikte yürürken arkadaşın seni takip eder. Kasada, sahil bankında veya spor aletinin yanında **E** ile planı tamamla. Planını telefondan iptal edebilirsin.
 - Evdeki mutfak, yatak, kanepe ve spor aletleri kullanılabilir. Eşyayı düzenleme ekranından kaldırmak depoya yollar. Katalogda ilk evdeki somya ve küçük mutfak dahil 22 eşya çeşidi var. Duvar, zemin ve eşya renklerini değiştirebilirsin. Dolaba kazandığın kupalar gelir.
@@ -319,13 +400,30 @@ Bitki ve top evdeki depoya teslim edilir. **B** ile düzenlemeyi açıp eşyayı
 
 ## Kapsam
 
-Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan, parklar ve çevre yolu bulunur. 43 konut parselinin bahçe girişlerine yürüyebilirsin. Konutlar arasında yalnızca oyuncunun kayıtlı evinin içi oynanabilir. Evin içi ile stadyum ayrı 3B sahnelerdir. Kendi otomobilini ve bisikletini kullanabilirsin. Maçta süre sıkıştırılmıştır. Ofsayt, faul, serbest vuruş, penaltı, korner, kale vuruşu ve taç oyunda yer alır. Sarı ve kırmızı kart uygulanmaz. Oyuncu ve kasaba sakinleri 17 iskeletli modelden üretilir. Aynı model birden fazla kişide görülebilir. Futbolcular iki temel modelden türetilir. İsim, numara ve forma renkleri oyun içinde uygulanır. Boğaz Arena’daki kalabalık, tribün bölümleri halinde farklı renk ve hareketlerle çizilir. Güneş ailesinin davetli olduğu maçlarda kale arkasındaki yedi seyirci yakın planda iskeletli modellere geçer. Performans ayarında seyircilerin geometrisi sadeleşir. Kapak ve ara ekranlar daha gerçekçi bir görsel stile sahiptir. Ana kontroller klavye ve fare içindir. Dokunmatik kontrollerin kapsamı sınırlıdır.
+Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan, parklar ve çevre yolu bulunur. 43 konut parselinin bahçe girişlerine yürüyebilirsin. Konutlar arasında yalnızca oyuncunun kayıtlı evinin içi oynanabilir. Evin içi ile stadyum ayrı 3B sahnelerdir. Kendi otomobilini ve bisikletini kullanabilirsin. Maçta süre sıkıştırılmıştır. Ofsayt, faul, serbest vuruş, penaltı, korner, kale vuruşu ve taç oyunda yer alır. Sarı ve kırmızı kart uygulanmaz. Karakterlerin gövdeleri ve hareketleri 16 iskeletli modeli paylaşır. Futbolcular aynı forma kalıbını ve kişiye özel yüzleri kullanır. Rehber 178 kişiyi içerir. Uzak tribün kalabalığı dekor olarak çizilir. İsim, numara ve forma renkleri oyun içinde uygulanır. Azure Arena’daki kalabalık, tribün bölümleri halinde farklı renk ve hareketlerle çizilir. Solis ailesinin davetli olduğu maçlarda kale arkasındaki yedi seyirci yakın planda iskeletli modellere geçer. Performans ayarında seyircilerin geometrisi sadeleşir. Kapak ve ara ekranlar daha gerçekçi bir görsel stile sahiptir. Ana kontroller klavye ve fare içindir. Dokunmatik kontrollerin kapsamı sınırlıdır.
 
 ## Geliştirme
 
+Günlük yaşamı denetlemek için `npm test` ardından `npm run browser -- --gpu --routes --daylife` çalıştır. `--daylife --meetups` iki hava durumunda bir haftalık buluşmaları, ortak sohbeti ve hastane çıkışını sınar. `--daylife --stops` öğle molası yerlerini ve boş bank seçimini kontrol eder. Aynı tarayıcı komutunda son seçenek olarak `--story`, `--residents`, `--cycle`, `--tower`, `--doors --rest` veya `--shore` ilgili senaryoyu açar. `--story --close-frame` diğer fotoğraf açısını ve sponsor kararını sınar.
+
+- `npm run test:faces` tüm yüzleri, dört ayrıntı düzeyini, yaka bağlantılarını, saç ve sakalları iki sürümde denetler. Unreal Editor yalnızca yeni bir yüz paketi üretmek için gerekir.
+- `npm run test:faces:browser` yerel sunucuda iki sürümü aynı kayıt, kamera ve zaman adımlarıyla ölçer. `npm run test:officials` tabela, devre ve VAR sahnelerini sınar.
+- `npm run test:creator -- --gpu` ve `npm run test:creator -- --gpu --classic` ayna, önizlemeler ve kayıt geçişlerini sınar. Yerel dosya testi için `--offline` ekle. Önizlemeleri yenilemek için `node tools/studio-cards.mjs` ve ardından aynı komutu `--metahuman` ile çalıştır.
+- `node tools/portrait-cards.mjs` ile rehber, mesaj ve davet portrelerini üret. MetaHuman için komutu `--metahuman` ile tekrarla. `--proof` eklersen sonuç `tests/captures/portraits/` klasörüne yazılır. `node tests/portrait-grid.mjs` yüzleri, kadro sırasını ve iki tablonun ölçülerini kontrol eder.
+- `python -B tools/package_game.py` son derlemeden yerel oyun arşivini oluşturur. `--check` ile arşivdeki her dosya çalışma dizinindeki sürümüyle karşılaştırılır. Çıktı `tests/captures/Striker27-Port-Azure.zip` dosyasıdır. `S27_GAME_DIR` değişkenini çıkarılmış oyun klasörüne ayarlayarak `npm run test:creator -- --gpu --offline` ile o kopyayı test edebilirsin.
 - `npm install` geliştirme bağımlılıklarını kurar. `npm run build` oyun kodunu `striker.web.js` dosyasına, çevrimdışı JPEG dokularını `striker.textures-*.js` paketlerine yazar. `index.html` dosyasını doğrudan açtığında `striker.js` önce doku paketlerini, ardından oyun kodunu yükler. `npm start` ile çalıştırıldığında tarayıcı JPEG dosyalarını gerektiğinde `maps/` dizininden alır. GLB modelleri iki kullanımda da oyun koduna gömülüdür.
 - `npm run check` oyun modüllerinde tanımsız değişken ve eksik içe aktarma arar. `node tests/blue-hour.mjs` kano rotalarını, dalga üzerindeki izleri, çarkı, siparişleri, buluşmaları ve kayıtları sınar. İkisi de `npm test` içinde çalışır.
-- `npm test` 17 karakter iskeletinde yedi hızı, ayak basışını ve inişi, yüz hareketlerini, topun görüş alanını, salon hareketlerini, idman takvimini, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
+- `npm test` 16 karakter iskeletinde yedi hızı, ayak basışını ve inişi, yüz hareketlerini, topun görüş alanını, salon hareketlerini, idman takvimini, simülasyonu, maçları, sezon sonunu, günlük hayatı ve hikâyenin iki sonunu kontrol eder.
+- `npm run browser -- --gpu --routes --lighting` kasaba ve ev için 16 sabit açıdan ekran görüntüsü, kamera konumu ve çizim yükünü `tests/captures/lighting/after/` dizinine yazar. Belirli sahneleri seçmek için sonuna `set=kiyi basin rain quayNight lampNight` ekle. `--low`, `--ultra`, `--mini` ve `--hd` seçenekleri kaliteyi ve çıktı boyutunu değiştirir. `--all` bütün kamera listesini işler ve çok sayıda dosya oluşturur.
+- Altı tezgâhı karşılaştırmak için `npm run browser -- --gpu --routes --lighting set=dukkanlar idilDesk idilRoom firinDesk firinRoom tribunSale filizSale peronSale toprakSale` komutunu çalıştır. `idilMemoOld idilMemoA idilMemoB` aynı kartın konuşmadan önceki ve iki yanıttan sonraki hâlini gösterir.
+- `npm run browser -- --gpu --routes --arena-light` aynı işlemi 14 stat açısında uygular. `set=gece walkNight1 lampShoes spotShadows` ile oyuncu tünelini, çim ve gölge ayrıntılarını tek başına kaydedebilirsin. Her iki incelemede de `--measure` sabit adımlı çizim sürelerini ayrıca ölçer.
+- `npm run browser -- --gpu --routes --waterfront-walk` meydandan sahile kadar yaya rotasını izler. Yürüyüş boyunca yalnızca hareket ve dönüş girdilerini kullanır. Her etabın mesafesini, kare sürelerini ve 80 ms üzerindeki beklemelerin konumlarını `tests/captures/walk-1-day.json` dosyasına yazar. Aynı güzergâhı yağmurda denemek için `--rain`, grafik ayarını değiştirmek için `--low` veya `--ultra` ekle.
+- `npm run browser -- --gpu --routes --visual --revisit` gerçek kare sürelerini 1280 × 720 çözünürlükte ölçer. Meydan, sahil yolu ve yağmur görüntülerini iki tur kaydeder. Her konuma girince ilk 14 karenin toplam süresini (`entry14`) ve en uzun beklemeyi (`entryPeak`) milisaniye cinsinden kaydeder. Takip eden bölüm için en uzun kare süresini, ortancayı, 95. yüzdeliği ve 80 ms üzerindeki kare sayısını ayrıca raporlar. Bu ölçüm açılış süresini kapsamaz. `--adaptive` ile uyarlanabilir çözünürlüğü açabilirsin.
+- `npm run browser -- --routes --faces --gpu` kasaba, vapur, tribün, trafik ve hakemlerden 90 karakterin yüzlerini aynı ışıkta karşılaştırır. `--league` ile 88 futbolcuyu, `--profile` ile yan görünümü, `--collars` ile yaka açıklıklarını kontrol edebilirsin. `--all` seçeneği 178 karakteri iki açıdan birlikte sınar. Görüntüler `tests/captures/` altına yazılır.
+- `node tests/encounters.mjs` 178 karakterin adlarını, yüz verilerini, özgeçmişlerini, 1.780 konuşma satırını ve 356 seçim yolunu kayıt yükleyerek kontrol eder.
+- `npm run browser -- --routes --residents --gpu` sokaktaki kişilerin sohbetlerini ve tüm rehberi tek tek açar. Iris’in tezgâhında seçim yapar, ertesi güne geçer ve sohbeti kayıttan sürdürür. Telefon genişliğinde futbolcu kartını ve arkadaş mesajlarını da sınar.
+- `npm run browser -- --routes --faces --book --gpu` altı arkadaşın portrelerini `tests/captures/mahalle.png`, 178 kişinin portrelerini `tests/captures/rehber.png` dosyasına çizer. Bu iki dosya görsel kontrol içindir. Oyunda kullanılan portreleri `tools/portrait-cards.mjs` ile güncelle.
+- `npm run browser -- --routes --faces --motion --gpu` iki yayanın sahil yürüyüşünü, bakışlarını ve Carlo Marino’nun selamını saniyede 30 kareyle kaydeder. Kısa kontrol için `--sample` ekle.
 - Playwright için Chromium kuruluysa sunucu çalışırken `npm run browser` ile tarayıcı akışlarını test edebilirsin. Test, konumlar arasında hızla geçmek için ayrı tarayıcı profilindeki kayıt koordinatlarını değiştirir. Kafeye giriş ve sipariş akışını gerçek tuş olaylarıyla oynar.
 - `npm run browser -- --match-play` maç ekranını, kamera değişimini, tribün sesinin sürekliliğini ve yönünü, penaltı öncesini, gol tepkilerini, son düdüğü, duraklatmayı ve ayrı ses ayarlarını sınar.
 - `npm run browser -- --match-timing --gpu` normal takip ve kafa kamerasıyla aynı santra koşusunu yapar. Dört saniyelik durağan ve hareketli kesitlerde gerçek çizim çözünürlüğünü, ortalama FPS ve kare sürelerini gösterir. Ses ve uyarlanabilir çözünürlük kapalıdır. Varsayılan 1080p pencere ve Yüksek ayarını `--720p`, `--fast` veya `--ultra` ile değiştirebilirsin.
@@ -342,7 +440,7 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm run browser -- --routes --blue --gpu` yeni etkinlikleri tek kariyerde oynar. Gerçek klavye ve fare girdileriyle sepet çekmeyi, taslağı yeniden açmayı, fırını, ev askısını, fener taşımayı, arkadaş davetini ve ödeme sırasında yarıda kesilen teslimi dener. Beş tasarımı sattıktan sonra tişörtü, kanoyu ve ertesi sabahki postayı da kontrol eder.
 - `npm run browser -- --blue-release --gpu` dağıtım paketinde bir sipariş seçer, deniz camı toplar, kaydı yeniden yükler ve fırına bir fener bırakır. İlk deneme ağ kapalıyken dosyadan yapılır. Sonuna `--http` eklersen yerel sunucuyu kullanır.
 - `npm run browser -- --routes --blue --timing --gpu` 1920 × 1080 pencerede gündüz ve gece kürek çekerken, çarkta kili şekillendirirken ve beş fenerli iskelede performans ölçer.
-- `npm run browser -- --routes --shore --gpu` eski ve yeni evleri, kıyafetleri, Tarçın’ı, kamerayı, mesajları, balıkçılığı, mutfağı, sofrayı, kahve vardiyasını, alarmı, bilet kontrolünü ve vapur turunu ayrı bir tarayıcı kaydında sınar.
+- `npm run browser -- --routes --shore --gpu` eski ve yeni evleri, kıyafetleri, Mochi’yi, kamerayı, mesajları, balıkçılığı, mutfağı, sofrayı, kahve vardiyasını, alarmı, bilet kontrolünü ve vapur turunu ayrı bir tarayıcı kaydında sınar.
 - `npm run browser -- --routes --journey --high` bisikleti, gar aktarmasını, kart kontrolünü, yan çitleri, kumsaldaki hareketi, kulüp etkileşimlerini, altı havuzu, merdiveni, kumsaldan yüzmeyi, ayak izlerini, kurumayı, şamandıra turunu ve rekor kaydını dener.
 - `npm run browser -- --routes --snow` kışın görüşü, adımları, bisiklet ve otomobil izlerini, freni ve erimeyi kontrol eder. `--fast` veya `--ultra` ekleyerek diğer kalite seviyelerinde de çalışır.
 - `npm run browser -- --routes --bench --timing --gpu --high` 1920 × 1080 tarayıcı penceresinde beş sabit açıdan, kumda yürürken ve denizde yüzerken kare hızını ve gerçek çizim çözünürlüğünü ölçer. Uyarlanabilir çözünürlük bu ölçümde kapalıdır. Tipide yürürken ve bisiklet sürerken ölçüm almak için `--winter` ekle. Yağmurda beş sabit açıdan ve şemsiyeyle yürürken ölçüm almak için `--rain` ekle. Yağmur testi her konumda ısınmanın ardından yaklaşık altı saniye sürer. `p95` kare sürelerinin yüzde 95’inin altında kaldığı eşiği milisaniye cinsinden, `over80` ise 80 ms’yi aşan karelerin sayısını gösterir. Kurulu Chromium’un yolunu belirtmek için `CHROMIUM_PATH` kullanabilirsin.
@@ -352,10 +450,10 @@ Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan
 - `npm run browser -- --tour --motion` sahilde 24 kare/saniye örnekleme ile 15 saniyelik yürüyüş, koşu, sıçrama, kumsal, yüzme ve kartlı giriş kaydı üretir. `node tests/motion.cjs` FFmpeg ile galeri videosunu ve `Hareket.mp4` dosyasını oluşturur.
 - `npm run browser -- --tour` kasaba görüntülerini, `npm run browser -- --visual studio home kitchen match` ev ve maç görüntülerini, `npm run browser -- --routes --journey --high` ise bisiklet ve yüzme görüntülerini alır. Karlı sahneler için ayrıca `npm run browser -- --routes --snow` çalıştır. `node tests/comparison.cjs` bu karelerle `tests/reference/` altındaki önceki görüntülerden tur sayfasını oluşturur. `npm run browser -- --comparison` sayfayı hem yerel sunucuda hem de dosyadan sınar.
 - Otomobillerin özgün sanatçıları, bağlantıları, CC BY 4.0 lisansı ve yapılan değişiklikler [araç künyelerinde](models/CREDITS.md) bulunur.
-- İnsan modelleri ile animasyonlar [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) arşivinden [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1) aracılığıyla alındı. [Kaynak ve MIT lisansları](models/people/CREDITS.md) pakettedir.
+- Gövdeler ve hareketler [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) arşivinden [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs/releases/tag/v0.2.1) ile hazırlandı. Ana sürümde Epic MetaHuman Creator ile biçimlendirilen yüzler, klasik sürümde MakeHuman tabanlı yüzler kullanılır. Saç tellerinde LivePBR, bazı eski modellerde MakeHuman ve Grab3D kaynakları kullanıldı. Ayrıntılar [model künyelerinde](models/people/CREDITS.md) bulunur.
 - [Solar System Scope](https://www.solarsystemscope.com/textures/) Ay yüzeyi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) koşullarıyla kullanıldı. Doku boyutu ve renk işleme oyuna uyarlandı.
 - Fiziksel malzemeler ve çevre ışığı için kullanılan Poly Haven varlıkları [kaynak listesinde](maps/pbr/SOURCES.md) bulunur.
-- Kod `src/`, özgün görseller ve üretim istemleri `art/`, sahne dokuları `maps/`, yazı tipleri ve lisansları `fonts/` içindedir. WebGL çizimi Three.js kullanır. Lisansı `THREE-LICENSE` dosyasında bulunur. Müzik ve sesler Web Audio ile üretilir.
+- Kod `src/`, özgün görseller ve üretim istemleri `art/`, sahne dokuları `maps/`, yazı tipleri ve lisansları `fonts/` içindedir. WebGL çizimi Three.js kullanır. Lisansı `THREE-LICENSE` dosyasında bulunur. Sıkıştırılmış verileri açan fflate kütüphanesinin lisansı `FFLATE-LICENSE` dosyasındadır. Web Audio, spiker ve saha kayıtlarıyla oyun içi sesleri karıştırır.
 
 
 ## Çizim yükü
@@ -384,9 +482,9 @@ Chromium’da 800 × 500 piksellik pencereyle altı sabit açıdan birer kare al
 | Sokak | 567 | 592 | 403.683 | 408.567 | 959 |
 | Meydan | 462 | 493 | 314.970 | 347.676 | 883 |
 | Sahil | 658 | 669 | 444.564 | 448.152 | 1.067 |
-| Riva 27 | 450 | 457 | 294.756 | 290.228 | 646 |
-| Sedir Evleri | 159 | 167 | 120.310 | 122.850 | 318 |
-| Emek Avlusu | 169 | 172 | 133.938 | 134.806 | 313 |
+| Riviera 27 | 450 | 457 | 294.756 | 290.228 | 646 |
+| Cedar Evleri | 159 | 167 | 120.310 | 122.850 | 318 |
+| Muse Avlusu | 169 | 172 | 133.938 | 134.806 | 313 |
 
 Yeni dükkânlar, sahil ve meydan ayrıntıları altı açıda da çizim çağrılarını artırıyor. Sahil ve sokakta çizilen üçgen sayısındaki artış yüzde 2’nin altında. Meydanda bu fark yaklaşık yüzde 10.
 

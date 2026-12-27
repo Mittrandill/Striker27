@@ -48,7 +48,7 @@ function equipment(){
  return {nozzle,wiper,hose,line,shaft,segment}
 }
 
-// Emre moves on the island, then down into the gap between the dispenser
+// Noah moves on the island, then down into the gap between the dispenser
 // and the near flank of the parked car. Return along the same route.
 export class Forecourt{
  wait=0
@@ -137,7 +137,7 @@ export class Forecourt{
   this.target.lerp(this.mount,1-smooth(route,this.out+.17,this.out+.61))
   const hold=route>this.out+.16
   if(this.wash){
-   this.caption=progress===1?'Cam temizlendi':'Emre ön camı siliyor'
+   this.caption=progress===1?'Cam temizlendi':'Noah ön camı siliyor'
    const sweep=progress*PI*6
    const spread=.5-.5*cos(sweep)
    const car=this.auto.spec,h=.19+.36*(.5-.5*cos(sweep*.5)),z=s*(.55-1.06*spread)*car.glass[6]
@@ -175,7 +175,7 @@ export class Forecourt{
     if(tick!==this.lastMeter){
      this.lastMeter=tick;this.amount=this.quote.litres*progress
      r.meter.display(this.amount,Math.round(this.quote.fee*progress))
-     this.caption=this.amount.toFixed(2)+' L  ·  ₺'+Math.round(this.quote.fee*progress)
+     this.caption=this.amount.toFixed(2)+' L  ·  €'+Math.round(this.quote.fee*progress)
     }
    }
    if(progress===1)this.caption='Dolum tamamlandı'

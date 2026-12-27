@@ -20,19 +20,19 @@ const pic=async(n,delay=1000)=>{
  }
  console.log(n)
 }
-const act=async id=>page.locator('[data-act="'+id+'"]').first().click()
+const act=async id=>page.locator((id==='story'?'#overlay ':'')+'[data-act="'+id+'"]').first().click()
 const key=async k=>page.keyboard.press(k)
 const walk=async(k,cond)=>{await page.keyboard.down(k);try{await page.waitForFunction(cond)}finally{await page.keyboard.up(k)}}
-const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
 const go=async (x,z,yaw=0,place='street')=>{
  await page.evaluate(([x,z,yaw,place])=>{
-   const c=JSON.parse(localStorage.getItem('s27.career'))
+   const c=JSON.parse(localStorage.getItem('s27.epic.career'))
    Object.assign(c,{x,z,place,yaw})
    sessionStorage.setItem('test-save',JSON.stringify(c))
  },[x,z,yaw,place])
  await page.addInitScript(()=>{
    if(sessionStorage.getItem('test-save')){
-     localStorage.setItem('s27.career',sessionStorage.getItem('test-save'))
+     localStorage.setItem('s27.epic.career',sessionStorage.getItem('test-save'))
      sessionStorage.removeItem('test-save')
    }
  })
@@ -60,8 +60,8 @@ try{
   await page.goto(local?new URL('../index.html',import.meta.url).href:'http://127.0.0.1:5277/')
   const c=Object.assign(createCareer(),{place:'street',x:-53.9,z:24.84,date:525,yaw:Math.PI,climate:{season:1,sky:0,time:-1}})
   await page.evaluate(c=>{
-   localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-   localStorage.setItem('s27.career',JSON.stringify(c))
+   localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+   localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },c)
   await page.reload()
   assert(await page.evaluate(()=>typeof window.inspectTown==='undefined'))
@@ -75,7 +75,7 @@ try{
   await act('blue:launch')
   await walk('w',()=>document.querySelector('.liftCatch')?.hidden===false)
   await key('e')
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.career')).mavi.baskets===1)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.epic.career')).mavi.baskets===1)
   await key('Escape')
   const bag=(await read()).mavi
   assert.deepEqual(bag.glass,[1,0,0])
@@ -92,7 +92,7 @@ try{
   await act('blue:next')
   await page.locator('#potName').fill('Koy ışığı')
   await page.locator('#potName').press('Enter')
-  await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem('s27.career')).mavi.studio)
+  await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem('s27.epic.career')).mavi.studio)
   const saved=await read()
   assert.equal(saved.mavi.studio.piece.name,'Koy ışığı')
   assert.deepEqual(saved.mavi.glass,[0,0,0])
@@ -108,8 +108,8 @@ try{
   assert.equal(await page.locator('.vehicleCredits a[href^="https://sketchfab.com/"]').count(),4)
   assert.ok(await page.locator('.vehicleCredits a[href*="creativecommons.org"]').isVisible())
   await page.evaluate(c=>{
-   localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
-   localStorage.setItem('s27.career',JSON.stringify(c))
+   localStorage.setItem('s27.epic.options',JSON.stringify({quality:0,sound:false}))
+   localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },{...makePlayer(),place:'street',x:-28,z:1.2,yaw:0})
   await page.reload()
   await act('resume')
@@ -131,8 +131,8 @@ try{
  }else if(process.argv.includes('--interior')){
   await page.goto('http://127.0.0.1:5277/')
   await page.evaluate(c=>{
-   localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
-   localStorage.setItem('s27.career',JSON.stringify(c))
+   localStorage.setItem('s27.epic.options',JSON.stringify({quality:0,sound:false}))
+   localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },{...makePlayer(),bag:['plant','ball']})
   await page.reload()
   await act('resume')
@@ -164,8 +164,8 @@ try{
   delete legacy.clubCard
   await page.goto('http://127.0.0.1:5277/')
   await page.evaluate(c=>{
-   localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
-   localStorage.setItem('s27.career',JSON.stringify(c))
+   localStorage.setItem('s27.epic.options',JSON.stringify({quality:0,sound:false}))
+   localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },legacy)
   await page.reload()
   await act('resume')
@@ -187,8 +187,8 @@ try{
   await page.setViewportSize({width:820,height:560})
   await page.goto('http://127.0.0.1:5277/')
   await page.evaluate(c=>{
-   localStorage.setItem('s27.options',JSON.stringify({quality:0,sound:false}))
-   localStorage.setItem('s27.career',JSON.stringify(c))
+   localStorage.setItem('s27.epic.options',JSON.stringify({quality:0,sound:false}))
+   localStorage.setItem('s27.epic.career',JSON.stringify(c))
   },makePlayer())
   await page.reload()
   await act('resume')
@@ -202,8 +202,8 @@ try{
    await act('close')
    await page.waitForSelector('#overlay',{state:'hidden'})
    await page.evaluate(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)})
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).quality),q)
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).adaptive),q!==1)
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).quality),q)
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).adaptive),q!==1)
    assert.equal(await page.evaluate(()=>document.querySelector('#view').getContext('webgl2').isContextLost()),false)
    await pic('quality-'+q,400)
   }
@@ -264,15 +264,16 @@ try{
     process.argv.includes('--offline')?new URL('../index.html',import.meta.url).href:'http://127.0.0.1:5277/'
   const requested=process.argv.filter(k=>Object.hasOwn(places,k))
   const q=process.argv.includes('--ultra')?2:process.argv.includes('--fast')?0:1
-  await page.addInitScript(({save,starter,q,places})=>{
+  await page.addInitScript(({save,starter,q,places,previous})=>{
    const name=new URLSearchParams(location.search).get('scene')
    if(!places[name])return
    const [x,z,yaw=0,date=name==='home'?748:510]=places[name]
    if(name==='studio')save=starter
    Object.assign(save,{x,z,yaw,date,place:['home','kitchen','studio'].includes(name)?'home':'street'})
-   localStorage.setItem('s27.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
-   localStorage.setItem('s27.career',JSON.stringify(save))
-  },{save:makePlayer(),starter:createCareer(),q,places})
+   const slot=previous?'s27.':'s27.epic.'
+   localStorage.setItem(slot+'options',JSON.stringify({quality:q,sound:false,adaptive:false}))
+   localStorage.setItem(slot+'career',JSON.stringify(save))
+  },{save:makePlayer(),starter:createCareer(),q,places,previous})
   for(const name of requested.length?requested:Object.keys(places)){
    await page.goto(base+'?scene='+name)
    if(name==='match'){await act('quick');await act('startmatch');await act('skipFilm');await page.waitForSelector('#score')}
@@ -299,14 +300,14 @@ try{
  await page.goto('about:blank')
  }
  await page.goto('http://127.0.0.1:5277/')
- await page.evaluate(()=>localStorage.setItem('s27.options',JSON.stringify({quality:1})))
+ await page.evaluate(()=>localStorage.setItem('s27.epic.options',JSON.stringify({quality:1})))
  await page.reload()
  await pic('menu')
  await act('new');await pic('form',400)
  await page.click('#make [type=submit]')
  await page.waitForSelector('#where')
  await pic('street',3250)
- await page.evaluate(()=>localStorage.setItem('s27.options',JSON.stringify({quality:0})))
+ await page.evaluate(()=>localStorage.setItem('s27.epic.options',JSON.stringify({quality:0})))
  await go(0,5.63)
  await page.keyboard.down('Shift')
  await walk('w',()=>document.querySelector('#prompt').textContent.includes('Sipariş'))
@@ -316,24 +317,24 @@ try{
  const cur=await read()
  assert.equal(cur.hand,6)
  await key('f')
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.career')).hand==null)
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('s27.epic.career')).hand==null)
  assert.ok((await read()).food>cur.food)
  await key('Tab');await act('social');await act('friend:0');await act('reply:0:1')
  assert.ok((await read()).bonds[0]>25)
  await pic('chat')
  await key('Escape')
  await go(1.74,-2.55,1.57)
- await key('e');await act('meet:4:1')
+ await key('e');await act('friend:4:plan');await act('meet:4:1')
  assert.equal((await read()).outing.i,4)
  await walk('a',()=>document.querySelector('#prompt').textContent.includes('Kafede'))
  const meal=await read()
  await key('e')
  assert.equal((await read()).bonds[4],meal.bonds[4],'no reward at the start of the meal')
- await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('s27.career')).outing,null,{timeout:16000})
+ await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('s27.epic.career')).outing,null,{timeout:16000})
  assert.ok((await read()).bonds[4]>meal.bonds[4])
  await go(0,19.72,Math.PI)
  await pic('harbour',1800)
- await key('Tab');await act('story');await act('find:1')
+ await key('Tab');await act('story');await act('trackStory')
  await go(4.15,24.15)
  await key('e');await act('chapter:1:2')
  assert.equal((await read()).story,1)

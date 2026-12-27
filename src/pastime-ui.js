@@ -22,13 +22,13 @@ function giftMenu(s){
 }
 export function sceneHUD(type,s){
  if(type==='gift')return giftMenu(s)
- if(type==='brunch')return title(s.booth.z>0?'Kıyı · Teras':'Kıyı · Cam kenarı',s.duo?contacts[s.i][0]:s.id===7?'Kahve molası':food[s.id][0])+back('Kalk')+
+ if(type==='brunch')return title(s.booth.z>0?'Mira · Teras':'Mira · Cam kenarı',s.duo?contacts[s.i][0]:s.id===7?'Kahve molası':food[s.id][0])+back('Kalk')+
   '<section id="atDinner" hidden><article class="seaDialogue"><b>'+(s.duo?contacts[s.i][0]:'')+'</b><p>'+s.line+'</p></article></section>'
  if(type==='tea')return title(s.home?'Evim · Çay saati':'Sahil · İki çay',contacts[s.i][0])+back('Ayrıl')+'<section id="atDinner"></section>'
  if(type==='dinner')return title('İki kişilik masa',contacts[s.i][0])+back('Kalk')+'<section id="atDinner"></section>'
  if(type==='plant')return title('Pencere önü',s.stage==='dry'?'Fesleğeni sula':'Yaprak topla')+back('Bırak')
  const cooking=type==='stove'
- return title(cooking?'Ev mutfağı':'Saffet Reis’in oltası',cooking?s.recipe.name:'Rıhtım')+back('Bırak')+
+ return title(cooking?'Ev mutfağı':'Carlo Marino’nun oltası',cooking?s.recipe.name:'Rıhtım')+back('Bırak')+
  '<section class="shoreGuide"><div class="shoreCall"><b role="status"></b><small></small></div>'+
  gauge+call+'</section>'
 }

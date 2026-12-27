@@ -1,10 +1,12 @@
+import {stamp} from './match-time.js'
+
 // Store the ball in the shooter's frame, in decimetres. Both teams attack
 // towards the top of the same diagram. No live player or scene references.
 export function launchShot(m,p){
  const b=m.ball,shots=m.result.shots
  m.result.teams[p.side].shots++
  const kind=m.restart==='penalty'||m.restart==='freeKick'?m.restart:'normal'
- m.attempt={id:shots.length,minute:Math.max(1,Math.ceil(m.minute)),side:p.side,
+ m.attempt={id:shots.length,...stamp(m),side:p.side,
   number:p.number,you:p===m.me,kind,outcome:'live',path:[],elevation:[],
   distance:Math.round(Math.hypot(b.x,52.5-b.z*p.dir)*100)/100}
  shots.push(m.attempt)
@@ -34,7 +36,7 @@ export function traceShot(m,outcome){
  }
  if(outcome){
   s.outcome=outcome
-  s.minute=Math.min(90,Math.max(1,Math.ceil(m.minute)))
+  Object.assign(s,stamp(m))
  }
 }
 

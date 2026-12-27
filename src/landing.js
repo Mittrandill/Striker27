@@ -1,6 +1,11 @@
-import {T,V,group,PI,box,beam,cyl,ell,mat,flat,poster,finish,canvasMat,batch,glow,mesh} from './engine.js'
+import {T,V,group,PI,box,beam,cyl,ell,mat,flat,poster,finish,canvasMat,batch,glow,mesh,scene,sin,cos} from './engine.js'
 import {landing,mooring,fare} from './voyage.js'
 import {cash} from './data.js'
+import {fixedLamp} from './street-lights.js'
+import {dropLantern,frosted} from './lamp-fittings.js'
+import {jetty} from './dockside.js'
+import {lifebuoy} from './seawalk.js'
+
 const navy='#144757',cream='#f5e8c7',brass='#dda352'
 function sign(board){
  return canvasMat(board?512:1024,board?690:201,(g,w,h)=>{
@@ -12,11 +17,11 @@ function sign(board){
    g.font=font;g.fillStyle=color;g.fillText(text,w*.5,y,w*.81)
   }
   if(!board){
-   print('B E B E K   İ S K E L E S İ','bold 74px Georgia',101,cream)
-   print('K I Y I   2 7       •       B O Ğ A Z   H A T T I','bold 33px Arial',158,'#f8c884')
+   print('A S T E R   İ S K E L E S İ','bold 74px Georgia',101,cream)
+   print('B A Y   2 7       •       A Z U R E   H A T T I','bold 33px Arial',158,'#f8c884')
   }else{
-   print('K I Y I    2 7','bold 47px Georgia',89,navy)
-   print('BOĞAZ TURU','bold 50px Arial',159,navy)
+   print('B A Y    2 7','bold 47px Georgia',89,navy)
+   print('AZURE TURU','bold 50px Arial',159,navy)
    g.fillStyle='#b34e2e';g.fillRect(49,196,w-98,5)
    print('HER SAAT BAŞI','bold 33px Arial',265,navy)
    print('07.00 – 21.00','bold 54px Georgia',337,navy)
@@ -31,23 +36,12 @@ export function pier(w){
  const {x,z}=landing,q=group(w.static,x,0,25.72)
  const wood=finish('timber','#9e6f4c'),paint=finish('enamel',navy),ivory=finish('paint',cream)
  const cap=finish('bronze',brass),steel=finish('polished','#ccc8bb')
- // Gangway at the east end, beyond both the swim lane and the rod.
- box(q,3.22,.14,3.79,0,.229,1.871,wood).rotation.x=-.144
- for(let j=0;j<19;j++)box(q,3.184,.046,.181,0,.058+j*.0282,.091+j*.196,wood,.01).rotation.x=-.144
+ jetty(q)
  const gable=new T.Shape()
  gable.moveTo(-1.629,0);gable.lineTo(1.629,0);gable.lineTo(0,.349);gable.closePath()
  mesh(q,new T.ExtrudeGeometry(gable,{depth:2.108,bevelEnabled:false}),ivory,0,2.994,-1.251)
  box(q,3.383,.062,2.162,0,2.981,-.202,cap)
  for(const s of [-1,1]){
-  for(let j=0;j<5;j++)cyl(q,.036,.048,1.036,1.201*s,.567+j*.127,.019+j*.89,ivory)
-  for(let j=0;j<3;j++){
-   beam(q,[1.201*s,.481+j*.309,0],[1.201*s,.981+j*.309,3.601],j===2?.042:.022,j===2?cap:ivory)
-  }
-  for(const v of [.6,3.264]){
-   cyl(q,.138,.171,2.33,s*1.464,-.136,v,wood)
-   cyl(q,.16,.16,.076,s*1.464,1.022,v,paint)
-   for(let k=0;k<3;k++)cyl(q,.154,.154,.035,1.464*s,.842+k*.044,v,cream)
-  }
   // Fluted uprights, curved knees and a shallow, seamed tin roof.
   for(const v of [-.874,.561]){
    const u=1.334*s
@@ -61,12 +55,53 @@ export function pier(w){
   const lid=box(q,1.943,.092,2.382,.905*s,3.192,-.203,paint,.023)
   lid.rotation.z=-s*.209
   for(let j=0;j<7;j++)box(q,1.901,.037,.031,.905*s,3.243,-1.365+j*.391,steel).rotation.z=-s*.209
-  const y=2.108,u=1.553*s
-  cyl(q,.077,.098,.223,u,y+.18,-.927,paint)
-  ell(q,.129,.164,.129,u,y,-.927,flat('#ffdda2'))
-  glow(q,u,y,-.927,.59,.58,'#ffd197',.44)
-  beam(q,[u,y+.271,-.927],[u-.24*s,y+.337,-.927],.031,paint)
+  const y=2.072,u=1.361*s
+  beam(q,[u,2.469,-.912],[u,2.469,-1.383],.031,paint)
+  beam(q,[u,2.637,-.912],[u,2.469,-1.332],.019,cap)
+  cyl(q,.034,.034,.163,u,2.403,-1.369,cap,9)
+  dropLantern(q,u,y,-1.369,.95)
+  fixedLamp(scene,x+u,y,24.343,5.832,6.156,{cone:.49})
+  fixedLamp(scene,x+1.465*s,1.19,28.995,1.474,3.79,{cone:.742})
+  cyl(q,.064,.068,.169,1.464*s,1.158,3.264,frosted(),10).castShadow=false
+  cyl(q,.045,.091,.064,1.464*s,1.269,3.264,paint,10)
+  for(const v of [-.874,.561]){
+   const ring=new T.TorusGeometry(.121,.013,6,24)
+   mesh(q,ring,cap,s*1.152,2.545,v)
+   box(q,.205,.056,.202,1.334*s,.406,v,ivory,.009)
+   for(let j=-1;j<=1;j++)for(const d of [-1,1])
+    box(q,.012,1.056,.015,s*1.334+j*.033,1.731,v+.087*d,cap)
+  }
  }
+ for(const end of [-1.274,.875]){
+  for(const s of [-1,1]){
+   const vent=group(q,s*.874,3.079,end)
+   for(let j=-4;j<=4;j++){
+    const h=.079-.012*j
+    box(vent,.05,h,.024,s*j*.078,.031-j*.006,0,paint,.008)
+   }
+   batch(vent)
+   beam(q,[0,3.329,end],[s*1.665,2.989,end],.021,cap)
+  }
+  // A compass rose in a turned frame beneath the ridge.
+  cyl(q,.183,.183,.062,0,3.131,end,paint,28).rotation.x=PI/2
+  mesh(q,new T.TorusGeometry(.153,.018,6,27),cap,0,3.131,end)
+  for(let j=0;j<8;j++){
+   const t=j*PI/4,r=j%2?.098:.144
+   beam(q,[0,3.131,end+.032*Math.sign(end)],[r*cos(t),3.131+r*sin(t),end+.032*Math.sign(end)],.012,cap,5)
+  }
+  ell(q,.036,.038,.069,0,3.131,end,cap,8)
+ }
+ for(const s of [-1,1]){
+  box(q,.076,.066,2.475,1.837*s,2.984,-.2,cap,.016)
+  ell(q,.053,.081,.053,1.827*s,3.067,-1.407,cap)
+ }
+ cyl(q,.057,.057,2.531,0,3.425,-.198,cap,12).rotation.x=PI/2
+ cyl(q,.021,.052,.288,0,3.565,-1.32,paint)
+ ell(q,.049,.061,.049,0,3.743,-1.32,cap)
+ dropLantern(q,0,2.504,.306,.893)
+ cyl(q,.029,.02,.231,0,2.893,.306,cap)
+ fixedLamp(scene,x,2.534,26.036,7.161,6.061,{cone:.658})
+ fixedLamp(scene,x,3.089,24.117,1.78,3.102,{width:2.465,cone:.667})
  box(q,3.21,.581,.23,0,2.662,-.87,ivory,.022)
  const letters=sign(false)
  for(const s of [-1,1])poster(q,2.82,.546,0,2.662,-.87+.119*s,letters,s<0?PI:0)
@@ -108,7 +143,7 @@ export function pier(w){
  batch(turn)
  const path=group(q,0,.593,3.641)
  path.userData.moving=true
- box(path,1.864,.096,1,0,0,.5,wood)
+ box(path,1.864,.096,1,0,0,.5,finish('driftwood','#d9b280',.981,1.06))
  for(const k of [-1,1]){
   box(path,.082,.154,1,.911*k,.04,.5,steel)
   box(path,.062,.016,1,.774*k,.053,.5,brass)
@@ -118,12 +153,21 @@ export function pier(w){
  const u=-2.224
  box(q,1.139,1.441,.158,u,1.588,-.811,wood,.033)
  poster(q,1.01,1.317,u,1.588,-.897,sign(true),PI)
- box(q,1.288,.093,.494,u,2.345,-.871,paint,.019)
+ box(q,1.288,.093,.591,u,2.345,-.932,paint,.019)
+ box(q,1.31,.031,.592,u,2.321,-.932,cap,.007)
+ box(q,1.026,.019,.071,u,2.287,-1.151,frosted()).castShadow=false
+ fixedLamp(scene,x+u,2.224,24.357,1.708,3.54,{width:.845,cone:.77})
+ lifebuoy(q,u,1.561,-.637,.959)
+ for(const s of [-1,1]){
+  box(q,.05,.083,.156,u+s*.121,1.874,-.656,cap)
+  box(q,.127,.081,.177,u+.406*s,.904,-.788,cap,.016)
+  box(q,.164,.184,.199,u+.406*s,.087,-.788,paint,.017)
+ }
  for(const s of [-1,1])box(q,.107,1.086,.153,u+.406*s,.537,-.788,wood)
  w.wall(x+u,24.909,1.185,.317)
  w.wall(x,25.419,2.497,.283,false)
- w.hotSpot(x,z,'ferry','Kıyı 27 · Vapur bileti',1.72)
- w.hotSpot(x+u,z,'ferry','Kıyı 27 · Vapur bileti',1.675)
+ w.hotSpot(x,z,'ferry','Bay 27 · Vapur bileti',1.72)
+ w.hotSpot(x+u,z,'ferry','Bay 27 · Vapur bileti',1.675)
  batch(q)
  q.traverse(o=>o.layers.enable(2))
  const join=V()

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {contacts} from '../src/data.js'
 import {createCareer} from '../src/career.js'
 import {clothes} from '../src/wardrobe.js'
 
@@ -8,13 +9,13 @@ import {clothes} from '../src/wardrobe.js'
 export async function shore(page,pic){
  const initial=Object.assign(createCareer(),{date:427,climate:{season:0,sky:0,time:1}})
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },initial)
  const click=k=>page.locator('[data-act="'+k+'"]:visible').first().click({timeout:9000})
  const coast=k=>click('coast:'+k)
  const press=k=>page.keyboard.press(k)
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
  const start=async()=>{
   await page.reload()
   await click('resume')
@@ -33,6 +34,16 @@ export async function shore(page,pic){
     w.yaw=yaw;w.ready=false;w.pov=false
     w.update(.025,{},w.clock)
     setHUD()
+    if(id.startsWith('friend:')&&w.spot()?.id!==id){
+     const actor=w.walkers.find(o=>o.friend&&o.spot?.id===id)
+     for(let j=0;j<24&&actor&&!actor.aboard&&!actor.closed;j++){
+      const a=yaw+j*Math.PI/12,u=actor.x-.95*Math.sin(a),v=actor.z+.95*Math.cos(a)
+      if(!w.can(u,v))continue
+      Object.assign(c,{x:u,z:v});w.yaw=a
+      w.update(.025,{},w.clock);setHUD()
+      if(w.spot()?.id===id&&w.speaker(actor.id))return
+     }
+    }
     if(w.spot()?.id!==id)throw Error('Expected '+id+', found '+w.spot()?.id+' at '+[x,z])
    }
    function spot(id){
@@ -57,6 +68,7 @@ export async function shore(page,pic){
  }
  const travel=async place=>{
   await press('e')
+  await page.evaluate(()=>{for(let j=0;j<80&&inspectTown().world.recovery?.id==='door';j++)step()})
   await page.waitForFunction(place=>inspectTown().world.home===(place==='home')&&document.getElementById('fade').hidden,place,{polling:120})
   await page.waitForLoadState('networkidle')
  }
@@ -136,6 +148,11 @@ export async function shore(page,pic){
  await shot('rain')
  assert.ok(await page.evaluate(()=>{
   const {world:w,scene,c}=inspectTown()
+  const umbrellas=[w.umbrella,...w.walkers.map(o=>o.umbrella)].filter(s=>s?.visible)
+  for(const s of umbrellas)s.current.shaft.traverse(o=>{
+   const m=o.material
+   if((m?.isMeshStandardMaterial||m?.isMeshLambertMaterial)&&!m.customProgramCacheKey().endsWith('-evening'))throw Error('Unlit umbrella '+s.id)
+  })
   return w.umbrella?.id===3&&w.umbrella.cover>.99&&scene.userData.umbrella.w>.56&&
     w.walkers.some(o=>o.q.root.visible&&o.umbrella?.visible)&&scene.userData.puddles&&c.wetness<.04
  }))
@@ -246,8 +263,9 @@ export async function shore(page,pic){
  await page.evaluate(()=>step(17))
  await shot('conversation')
  assert.equal(await page.evaluate(()=>inspectTown().cam.view.enabled),true)
+ await click('friend:1:daily')
  await click('reply:1:2')
- assert.match((await read()).chats[1][0][2],/çerçeve/)
+ assert.match((await read()).chats[1][0][2],/bir sipariş hazırla/)
  await press('Escape')
  assert.equal(await page.evaluate(()=>inspectTown().cam.view.enabled),false)
  assert.equal(await page.evaluate(()=>inspectTown().cam.fov),58)
@@ -260,7 +278,7 @@ export async function shore(page,pic){
   move(17.65,22.93,'supper',2.7)
   inspectTown().world.pitch=-.18
  })
- // The bridge is centred and Saffet is just outside the frame.
+ // The bridge is centred and Carlo is just outside the frame.
  await take('bridge',false)
  await press('Escape')
  await page.evaluate(()=>{
@@ -282,7 +300,7 @@ export async function shore(page,pic){
  await coast('exhibit:1')
  const show=await read()
  assert.equal(show.postcards.cover,1)
- assert.equal(show.bonds[1],initial.bonds[1]+17+9)
+ assert.equal(show.bonds[1],initial.bonds[1]+contacts[1][4][0][2][1]+9)
  await page.evaluate(()=>{inspectTown().world.pitch=.079})
  await page.evaluate(()=>move(23.75,24.81,'rod',Math.PI))
  await press('e')
@@ -515,7 +533,7 @@ export async function shore(page,pic){
  }))
  await page.evaluate(()=>spot('exit'))
  await travel('street')
- // Defne takes her street rig aboard. Opening the ticket after walking
+ // Sofia takes her street rig aboard. Opening the ticket after walking
  // out of her draw distance must also put away the umbrella on that rig.
  await page.evaluate(()=>{
   const {c,world:w}=inspectTown()
@@ -555,7 +573,7 @@ export async function shore(page,pic){
  await page.evaluate(()=>step(24))
  assert.ok(await page.evaluate(()=>{
   const {pier,pastime}=inspectTown().world
-  const friend=inspectTown().world.walkers.find(n=>n.aboard)
+  const friend=inspectTown().world.walkers.find(n=>n.friend&&n.i===pastime.trip.guest&&n.aboard)
   return !pier.card.visible&&pier.turn.rotation.x<-.6&&pastime.boarding&&
    !!friend&&!friend.umbrella.visible&&!friend.umbrella.current.shaft.visible
  }))
@@ -606,7 +624,8 @@ export async function shore(page,pic){
  })
  assert.ok(await page.evaluate(()=>{
   const {c,world:w,modal,cam}=inspectTown()
-  return !modal&&!w.harbour.ride&&!w.pastime&&!w.walkers.some(o=>o.aboard)&&w.harbour.crew.people[0].root.visible&&
+  const guest=w.walkers.find(n=>n.friend&&n.i===1)
+  return !modal&&!w.harbour.ride&&!w.pastime&&guest&&!guest.aboard&&w.walkers.every(o=>!o.aboard||o.vehicle)&&w.harbour.crew.people[0].root.visible&&
    w.player.motion.seated===undefined&&cam.fov===58&&w.can(c.x,c.z)&&w.spot()?.id==='ferry'
  }))
  const ashore=await read()
@@ -624,6 +643,7 @@ export async function shore(page,pic){
  // leaves the friend free to sit down again, without charging twice.
  await page.evaluate(()=>move(25,3.43,'friend:2'))
  await press('e')
+ await click('friend:2:plan')
  await click('meet:2:0')
  await page.evaluate(()=>{
   const {world:w,c}=inspectTown()
@@ -663,6 +683,7 @@ export async function shore(page,pic){
  }))
  await page.evaluate(()=>move(1.74,-2.55,'friend:4',1.57))
  await press('e')
+ await click('friend:4:plan')
  await click('meet:4:4')
  await press('2')
  await press('e')
@@ -674,6 +695,7 @@ export async function shore(page,pic){
  assert.equal(unchanged.cash,session.cash)
  assert.equal(unchanged.date,session.date)
  await press('e')
+ await click('friend:4:plan')
  await click('meet:4:4')
  await coast('print:0')
  await coast('give')
@@ -690,7 +712,7 @@ export async function shore(page,pic){
  await coast('saveShot')
  const kept=await read()
  assert.equal(kept.cash,given.cash)
- assert.match(kept.postcards.photos[0].name,/Ece/)
+ assert.match(kept.postcards.photos[0].name,/Eva/)
  await press('Escape')
  assert.ok(await page.evaluate(()=>{
   const {world:w,cam}=inspectTown()

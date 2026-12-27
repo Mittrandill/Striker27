@@ -11,6 +11,7 @@ export function conversation(w,i,panel,visitor){
  let t=0,h,wid,height,vertical,range
  w.pose='talk';w.pace=0
  o.pose='talk'
+ o.chatting=true
  q.root.rotation.y=facing
  function frame(){
   const rect=panel.firstElementChild.getBoundingClientRect()
@@ -31,6 +32,7 @@ export function conversation(w,i,panel,visitor){
    t+=dt
    if(t>0)o.pose='talk'
    w.update(dt,{},clock)
+   if(o.onField)q.animate(dt,0,0,o.pose,clock)
    q.root.rotation.y=facing
    if(visitor&&q.faceControls){
     const syllable=Math.max(0,Math.sin(t*4.23+.41))*.37+.28
@@ -50,7 +52,7 @@ export function conversation(w,i,panel,visitor){
    cam.userData.focusDistance=range+.325
   },
   end(){
-   o.pose=pose;q.root.rotation.y=base
+   o.chatting=false;o.pose=pose;q.root.rotation.y=base
    w.conversation=null;w.pose='';w.ready=false
    cam.userData.focusDistance=0
    cam.fov=fov;cam.clearViewOffset()

@@ -19,7 +19,7 @@ function wrapper(){
    g.beginPath();g.arc(0,0,95,0,2*PI)
    g.lineWidth=2.5;g.strokeStyle=ochre;g.stroke()
    g.fillStyle=cream;g.textAlign='center';g.font='bold 65px Georgia'
-   g.fillText('KIYI',0,24)
+   g.fillText('BAY',0,24)
    g.font='bold 19px Arial';g.fillText('K A H V E',0,54)
    g.fillStyle=ochre;g.beginPath();g.arc(0,-38,28,PI,2*PI);g.fill()
    g.beginPath();g.strokeStyle=cream;g.lineWidth=3

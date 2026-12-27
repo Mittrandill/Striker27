@@ -9,8 +9,8 @@ export async function farmTiming(page){
  settleIn(career)
  await page.setViewportSize({width:1920,height:1080})
  await page.evaluate(({career,quality})=>{
-  localStorage.setItem('s27.career',JSON.stringify(career))
-  localStorage.setItem('s27.options',JSON.stringify({quality,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(career))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality,sound:false,adaptive:false}))
  },{career,quality})
  await page.reload()
  await page.locator('[data-act="resume"]').click()

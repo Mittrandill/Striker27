@@ -27,15 +27,15 @@ export function cafeMenu(c){
  }).join('')
  const shiftInfo=shift(c),issue=coffeeIssue(c)
  const shiftBtn=button('work',icon('bolt')+'<span>'+(cupsRemaining(c)?shiftInfo.served?'Vardiyaya dön':'Tezgâha geç':'Vardiya tamamlandı')+
-  '<small>'+(issue||cupsRemaining(c)+' sipariş kaldı · Her biri 15 dk ve ₺55 + bahşiş')+'</small></span>'+icon('next'),'shiftBtn')
- return '<article id="cafeMenu"><section><div class="cafeCost">B E B E K　 /　1 9 8 7 <span>'+cash(c.cash)+'</span></div>'+
-  '<div class="cafeSign"><i></i><h2>Kıyı Kahve</h2><i></i></div>'+card+order+shiftBtn+
+  '<small>'+(issue||cupsRemaining(c)+' sipariş kaldı · Her biri 15 dk ve €55 + bahşiş')+'</small></span>'+icon('next'),'shiftBtn')
+ return '<article id="cafeMenu"><section><div class="cafeCost">A S T E R　 /　1 9 8 7 <span>'+cash(c.cash)+'</span></div>'+
+  '<div class="cafeSign"><i></i><h2>Café Mira</h2><i></i></div>'+card+order+shiftBtn+
   (profile.served?'<div class="cafeTotal">Bugün '+cash(shiftInfo.earned)+'　·　'+profile.perfect+' kusursuz servis</div>':'')+
   '<h3>Mutfaktan</h3>'+sides+btn('close','Menüyü kapat','cafeCancel')+'</section></article>'
 }
 
 export function barHUD(s){
- const label=s.work?'Tezgâh · '+(s.index+1)+' / '+shiftSize:'Kıyı Kahve'
+ const label=s.work?'Tezgâh · '+(s.index+1)+' / '+shiftSize:'Café Mira'
  let ui=tag(label,s.ticket.name)+close(s.work?'Ayrıl':'Vazgeç')
  if(!s.work)return ui+'<div class="orderCall"><span>Bardağın hazırlanıyor</span><i></i></div>'
  const tapsUI=taps.map((name,i)=>button('select:'+i,'<span>'+name+'</span><b>0</b><i></i>','faucet')).join('')
@@ -78,7 +78,7 @@ export function updateBar(root,s){
 export function receipt(c,s){
  const data=s.receipt,comment=['Ölçüsü biraz kaçmış.','Bir dahaki sefere biraz daha dengeli olsun.','Eline sağlık.','Tam sevdiğim gibi olmuş!'][data.stars]
  const issue=coffeeIssue(c)
- return tag('Kıyı Kahve · '+shift(c).served+' / '+shiftSize,issue?'Vardiya özeti':'Servis tamam')+close('Ayrıl')+
+ return tag('Café Mira · '+shift(c).served+' / '+shiftSize,issue?'Vardiya özeti':'Servis tamam')+close('Ayrıl')+
   '<section class="barPanel receipt"><p>“'+comment+'”</p><span>'+data.text+'</span>'+
   '<div><b>Bugün　'+cash(data.total)+'</b>'+(issue?btn('close','Tezgâhtan çık','nextDrink'):button('next','Sıradaki '+icon('next'),'nextDrink'))+'</div></section>'
 }

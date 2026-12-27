@@ -41,9 +41,9 @@ function print(herb,small){
   const x=small?256:301
   g.textAlign='center'
   g.fillStyle=leaf;g.font='bold italic '+(small?89:79)+'px Georgia'
-  g.fillText('Güneş',x,small?195:86)
+  g.fillText('Solis',x,small?195:86)
   g.fillStyle=ink;g.font='bold '+(small?26:25)+'px Arial'
-  g.fillText(small?herb?'F E S L E Ğ E N L İ':'L İ M O N A T A':'Y A M A Ç   •   B E B E K',x,small?239:117)
+  g.fillText(small?herb?'F E S L E Ğ E N L İ':'L İ M O N A T A':'A L T I S   •   A S T E R',x,small?239:117)
   for(let j=0;j<8500;j++){
    g.fillStyle=j%3?'#db904916':'#61301417'
    g.fillRect(random(j)*w,random(j+4)*h,2,2)

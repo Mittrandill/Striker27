@@ -8,7 +8,37 @@ const vertexShader=`
  void main(){coords=uv;gl_Position=vec4(position.xy,0.,1.);}
 `
 const highlights=`
- uniform sampler2D base,depth;
+ #include <packing>
+ uniform sampler2D sunDepth,depth;
+ uniform mat4 sunFromEye,invProjection;
+ uniform float scatter;
+ uniform vec3 towardSun;
+ // Integrate sun visibility along a camera ray. Reuse the actual depth
+ // map so off-screen awnings, trees and roofs occlude the shafts too.
+ float inscatter(vec2 uv){
+   if(scatter<=0.)return 0.;
+   float z=textureLod(depth,uv,0.).x;
+   vec4 eye=invProjection*vec4(uv*2.-1.,z*2.-1.,1.);
+   vec3 ray=normalize(eye.xyz);
+   float extent=min(22.,length(eye.xyz)/eye.w);
+   float angle=max(0.,dot(ray,towardSun));
+   float forward=.143+.83*angle*angle+1.38*pow(angle,12.);
+   vec3 start=sunFromEye[3].xyz;
+   vec3 line=mat3(sunFromEye)*ray*extent;
+   float jitter=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   float lit=0.;
+   for(int i=0;i<STEPS;i++){
+     float t=(float(i)+jitter)/float(STEPS);
+     vec3 p=start+line*t;
+     float edge=max(abs(p.x-.5),abs(p.y-.5));
+     float nearest=unpackRGBAToDepth(textureLod(sunDepth,p.xy,0.));
+     float light=step(p.z-.00022,nearest);
+     lit+=mix(light,.68,smoothstep(.407,.5,edge))*(1.-.54*t);
+   }
+   return lit*forward*scatter*extent/(22.*float(STEPS));
+ }
+
+ uniform sampler2D base;
  uniform vec2 lensDepth;
  uniform vec2 px;
  varying vec2 coords;
@@ -26,6 +56,7 @@ const highlights=`
      }
    }
    gl_FragColor=sum*.25;
+   if(lensDepth.x<=0.)gl_FragColor.a=inscatter(coords);
  }
 `
 const blur=`
@@ -129,6 +160,7 @@ const composite=space+`
  uniform bool rainy;
 `+resolve+`
  uniform float exposure;
+ uniform vec3 glow;
  uniform vec2 lensDepth;
  uniform vec2 stepAO;
  // A depth-weighted reconstruction softens the sampling pattern without
@@ -145,6 +177,19 @@ const composite=space+`
     vec2 info=texture2D(contact,sampleAt).rg;
     float weight=(1.-smoothstep(.0006,.004+z*.036,abs(z-info.g)))*spatial.x*spatial.y;
     v+=vec2(info.r,1.)*weight;
+   }
+   // A face in focus can fill half the viewport. Widen the reconstruction
+   // locally to avoid projecting the half-resolution pattern onto the skin.
+   if(lensDepth.x>0.&&z<.059){
+    float close=1.-smoothstep(.036,.059,z);
+    vec2 tap=vec2(1.45,.65)*close;
+    for(int i=0;i<8;i++){
+     vec2 info=texture2D(contact,uv+tap*stepAO).rg;
+     float weight=(1.-smoothstep(.00014,.00085,abs(z-info.g)))*close*.39;
+     v+=vec2(info.r,1.)*weight;
+     tap=mat2(.7071,.7071,-.7071,.7071)*tap;
+    }
+    return mix(1.,v.y>.001?v.x/v.y:1.,1.-.46*close);
    }
    return v.y>.001?v.x/v.y:1.;
  }
@@ -177,7 +222,13 @@ const composite=space+`
     sum=vec3(0.);
    }
    vec2 r=coords-.5;
-   c=film((c*ao+sum*.113)*exposure*(1.-.37*dot(r,r)));
+   vec3 haze=vec3(0.);
+   if(lensDepth.x<=0.&&blurred.a>.00001){
+     // Restrict the blurred light to the length of the full-res ray.
+     float veil=min(blurred.a,-viewPos(uv).z*.016);
+     haze=veil*glow*(1.-.72*clamp(c,0.,1.));
+   }
+   c=film((c*ao+sum*.113+haze)*exposure*(1.-.37*dot(r,r)));
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
  }
@@ -205,14 +256,16 @@ export class Optics{
    // A portrait temporarily uses the existing quarter-size bloom chain
    // for defocus. The depth thresholds are expressed in world metres.
    const lensDepth={value:new T.Vector2()}
-   this.bright=quad(highlights,{px,base,lensDepth,depth:{value:this.color.depthTexture}},q)
+
    this.blur=quad(blur,{source:{value:null},axis:{value:new T.Vector2()}},q)
    const view={px,depth:{value:this.color.depthTexture},invProjection:{value:null}}
+   this.bright=quad(highlights,{...view,base,lensDepth,scatter:{value:0},
+    sunDepth:{value:null},sunFromEye:{value:new T.Matrix4()},towardSun:{value:new T.Vector3()}},q)
    this.contact=quad(ambient,view,q)
    this.mirror=this.small.clone()
    this.puddles=quad(space+reflections,{...view,base,world:{value:null},projection:{value:null},
     up:{value:new T.Vector3()},rain:{value:new T.Vector2()},roof:{value:null}},q)
-   this.lens=quad(composite,{...view,base,lensDepth,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
+   this.lens=quad(composite,{...view,base,glow:{value:new T.Color()},lensDepth,mirror:{value:this.mirror.texture},rainy:{value:false},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},contact:{value:this.ao.texture},stepAO:{value:new T.Vector2()},sheen:{value:this.small.texture},exposure:{value:1}},q)
    if(q===1)this.lens.material.defines.EDGE_AA=1
    this.size=new T.Vector2()
  }
@@ -235,6 +288,16 @@ export class Optics{
     u.lensDepth.value.set(k*(1-near/focus),k*(1-near/(focus+.394)))
    }else u.lensDepth.value.set(0,0)
    renderer.setRenderTarget(this.color);renderer.render(scene,cam)
+   const path=scene.userData.daylight,shadow=scene.userData.keyShadow
+   const shafts=this.bright.material.uniforms
+   shafts.scatter.value=0
+   if(!focus&&path?.haze>.005&&shadow?.map){
+    shafts.scatter.value=path.haze
+    shafts.sunDepth.value=shadow.map.texture
+    shafts.sunFromEye.value.multiplyMatrices(shadow.matrix,cam.matrixWorld)
+    shafts.towardSun.value.copy(path.sun).transformDirection(cam.matrixWorldInverse)
+    u.glow.value.copy(path.glow)
+   }else shafts.sunDepth.value=null
    const air=scene.userData.puddles
    u.rainy.value=!!air
    if(air){
@@ -264,12 +327,15 @@ export class Optics{
  }
 }
 
-// At full resolution the lightweight preset needs a resolve only for the head camera.
+// Keep the same scene output space while switching between full size,
+// adaptive resolution and the head camera. Otherwise Three has to link
+// a second set of materials in the middle of a walk.
 export class Scaler{
- constructor(){
+ constructor(renderer){
   this.q=0
   this.size=new T.Vector2()
-  this.color=new T.WebGLRenderTarget(1,1)
+  this.samples=Math.min(renderer.capabilities.maxSamples,4)
+  this.color=new T.WebGLRenderTarget(1,1,{colorSpace:T.SRGBColorSpace})
   this.lens=quad(`
     uniform vec2 px;
     uniform sampler2D base;
@@ -282,10 +348,14 @@ export class Scaler{
   `,{base:{value:this.color.texture},headLens:{value:0},headGate:{value:new T.Vector3()},detail:{value:0},px:{value:new T.Vector2()}},0)
  }
  draw(renderer,scene,cam,scale){
-  if(scale===1&&!cam.userData.headLens)return renderer.render(scene,cam)
   renderer.getDrawingBufferSize(this.size)
   const w=Math.max(2,Math.round(this.size.x*scale)),h=Math.max(2,Math.round(this.size.y*scale))
+  const samples=scale===1?this.samples:0
+  // A window resize can offset an adaptive step exactly. Reallocate
+  // if only the sample count changes, even at identical dimensions.
+  if(this.color.width===w&&this.color.height===h&&this.color.samples!==samples)this.color.dispose()
   this.color.setSize(w,h)
+  this.color.samples=samples
   const u=this.lens.material.uniforms
   u.px.value.set(1/w,1/h)
   resolveLens(u,cam,scale)

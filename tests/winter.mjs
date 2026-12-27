@@ -5,8 +5,8 @@ export async function winter(page,pic){
  const prefix=q===1?'render-':'preset-'+q+'-'
  const c=Object.assign(createCareer(),{place:'street',climate:{season:3,sky:0,time:1},x:0,z:22,yaw:Math.PI})
  await page.evaluate(({q,c})=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:q,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },{q,c})
  await page.reload()
  await page.locator('[data-act="resume"]').click()
@@ -46,7 +46,7 @@ export async function winter(page,pic){
   check(w.snow.depth(0,-3)===0&&w.snow.depth(-74,-65)===0,'Indoor snow')
   go(0,22,Math.PI)
   shoot()
-  const bridge=scene.getObjectByName('Boğaz Köprüsü')
+  const bridge=scene.getObjectByName('Azure Köprüsü')
   check(bridge&&bridge.children.some(o=>o.layers.isEnabled(0)),'Bridge missing after reversing camera')
   check(Math.exp(-((scene.fog.density*130)**2))>.4,'Far shore hidden by weather')
   go(-5,23.67,Math.PI/2,.33)

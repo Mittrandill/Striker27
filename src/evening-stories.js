@@ -23,7 +23,7 @@ export const conversations=[
    {line:'Vapur dönünce aynı kareyi kovalarız.',answer:'Bacası köprünün altına gelsin. Bana vapurun göründüğü yeni bir fotoğraf getirir misin?',
     id:'ship',title:'Bacadaki çizgi',job:'Vapuru kadraja alıp albüme kaydet.',where:'ferry',
     done:'Dalga yüzünden baca iki kere çıkmış. Biri gökte, biri suda. O baskıyı ben alıyorum.'},
-   {line:'Suya bakıyordum. O gün balıklar zıplıyordu.',answer:'Şimdi de varlar. Saffet Reis’le bir dahaki sefere tuttuğun ilk balığı bırakalım mı?',
+   {line:'Suya bakıyordum. O gün balıklar zıplıyordu.',answer:'Şimdi de varlar. Carlo Marino’yla bir dahaki sefere tuttuğun ilk balığı bırakalım mı?',
     id:'release',title:'Suya dönen',job:'Oltayla bir balık yakala ve suya bırak.',where:'rod',
     done:'Suyu yaran o küçücük çizgiyi yakaladım. Negatifini sana ayırdım.'}
   ]
@@ -35,9 +35,9 @@ export const conversations=[
    {line:'O sofrada bana da yer var mı?',answer:'Mutfakta yerin hazır. Evde elinin alıştığı bir yemek yap da tadına bakalım mı?',
     id:'cook',title:'Bir tabak daha',job:'Evinin mutfağında bir yemek pişir.',where:'home',
     done:'Tarifi deftere geçirdik. Annem tuzu en son atacakmış, o kadarına karışamam.'},
-   {line:'Kalanları Tarçın mı bitirdi?',answer:'O daha doğmamıştı. Bak, adını duyunca döndü. Bir ara ona mama verir misin?',
-    id:'feed',title:'Takımın kedisi',job:'Tarçın’a mama ver.',where:'cat',
-    done:'Tarçın yemekten sonra benim çantamın üstünde uyumuş. Antrenmana çantasız gittim.'}
+   {line:'Kalanları Mochi mi bitirdi?',answer:'O daha doğmamıştı. Bak, adını duyunca döndü. Bir ara ona mama verir misin?',
+    id:'feed',title:'Takımın kedisi',job:'Mochi’ye mama ver.',where:'cat',
+    done:'Mochi yemekten sonra benim çantamın üstünde uyumuş. Antrenmana çantasız gittim.'}
   ]
  },
  {
@@ -47,8 +47,8 @@ export const conversations=[
    {line:'Kaleciyle karşı karşıya kaldığım anı.',answer:'Hep vuruşu hatırlıyoruz. Bir de topu önüne alışına bakalım. Bitiricilikte sana beş top atayım mı?',
     id:'drill',title:'İlk dokunuş',job:'Kulüpte bitiricilik çalışmasını tamamla.',where:'court',
     done:'Son topta ilk adımı kısalttın. O adımı aklında tut, gerisini ayakların biliyor.'},
-   {line:'Top bende yokken nerede durduğumu.',answer:'Limon’da bir dergi bıraktım. Kenarına birkaç ok çizdim. Oturup bakar mısın?',
-    id:'study',title:'Kenar notu',job:'Limon Kitabevi’nde günün taktik dergisini oku.',where:'books',
+   {line:'Top bende yokken nerede durduğumu.',answer:'Orbit’te bir dergi bıraktım. Kenarına birkaç ok çizdim. Oturup bakar mısın?',
+    id:'study',title:'Kenar notu',job:'Orbit Books’ta günün taktik dergisini oku.',where:'books',
     done:'Son sayfadaki boşluğu da görmüşsün. Oraya kimi koşturacağız, biliyorum.'}
   ]
  },
@@ -56,12 +56,12 @@ export const conversations=[
   lead:'Telefonda “yerel değerler” diye bir dosya var. Bu sokakta kahvemi kimin yaptığını sorsan adını söyleyemem. Biraz ayıp.',
   return:'Bugün toplantıyı erkenden kestim. Şu yürüyüşün tadı bir daha aklıma düştü.',
   choices:[
-   {line:'Tezgâhın arkasına bir geçsen unutmazsın.',answer:'Önlük sana daha çok yakışır. Kıyı Kahve’de bir siparişi sen hazırlasan, ben de müşteri olsam?',
-    id:'serve',title:'İsme yazılan kahve',job:'Kıyı Kahve vardiyasında bir siparişi teslim et.',where:'cafe',
+   {line:'Tezgâhın arkasına bir geçsen unutmazsın.',answer:'Önlük sana daha çok yakışır. Café Mira’da bir siparişi sen hazırlasan, ben de müşteri olsam?',
+    id:'serve',title:'İsme yazılan kahve',job:'Café Mira vardiyasında bir siparişi teslim et.',where:'cafe',
     done:'Bardaktaki yazıyı sakladım. Sözleşmeyi imzalarken de bu kadar özenli ol, olur mu?'},
-   {line:'Plajdakileri tanıyorsun. Saffet Reis mesela.',answer:'Ona bir iyilik borcumuz var. Bir sonraki turda kanoyu plaja kadar geri getirir misin?',
+   {line:'Plajdakileri tanıyorsun. Carlo Marino mesela.',answer:'Ona bir iyilik borcumuz var. Bir sonraki turda kanoyu plaja kadar geri getirir misin?',
     id:'dock',title:'Kıyıya kadar',job:'Yeni bir turda en az 12 m kürek çek ve plaja yanaş.',where:'kayak',
-    done:'Reis kanoyu teslim almış. Bana da iki kürek ayırmış. Yarın kollarım ağrırsa sebebi sensin.'}
+    done:'Carlo kanoyu teslim almış. Bana da iki kürek ayırmış. Yarın kollarım ağrırsa sebebi sensin.'}
   ]
  },
  {

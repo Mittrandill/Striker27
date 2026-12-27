@@ -1,6 +1,6 @@
 import {foliageWeather} from './weather-surfaces.js'
 import {Blossoms} from './blossoms.js'
-import {T,V,scene,beam,cyl,ell,group,blob,finish,batch,quality,PI,cos,sin,random} from './engine.js'
+import {T,V,scene,mesh,beam,cyl,ell,group,blob,finish,batch,quality,PI,cos,sin,random} from './engine.js'
 
 // Build curved blades with a sunlit ridge. All leaves of a plant share a draw call.
 export class Leaves{
@@ -63,10 +63,40 @@ function leafMaterial(){
 // Dense ground cover uses a smaller five-petal flower. Reuse its geometry
 // across plots; the petal samples and their colours remain unique per bed.
 const petals=new WeakMap()
+function blossomHead(){
+ const p=[],tone=[],indices=[]
+ const add=(u,y,v,light)=>{
+  p.push(u,y,v)
+  tone.push(light,light,light)
+  return p.length/3-1
+ }
+ const centre=add(0,.075,0,1)
+ tone.splice(0,3,1.66,1.1,.094)
+ for(let j=0;j<5;j++){
+  const a=j*2*PI/5,c=cos(a),s=sin(a),lift=.052*cos(j*12.4)
+  const point=(u,v,y,light)=>add(u*c-v*s,y+lift*u,u*s+v*c,light)
+  const base=point(.17,0,-.106,.721)
+  point(.562,-.346,.213,.862)
+  point(.561,0,.072,.968)
+  point(.562,.346,.213,.862)
+  point(.873,-.226,.359,1.131)
+  point(1.0,0,.386,1.358)
+  point(.873,.226,.359,1.17)
+  for(const k of [0,1,2,0,2,3,1,4,2,2,4,5,2,5,6,2,6,3])indices.push(base+k)
+  const stamen=point(.22,0,.039,1)
+  tone.splice(-3,3,1.28,.896,.104)
+  const next=j===4?8:stamen+8
+  indices.push(centre,next,stamen,base,stamen,next)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(tone,3))
+ g.setIndex(indices);g.computeVertexNormals()
+ return g
+}
 export class GroundFlowers extends Blossoms{
  draw(parent){
   if(!this.samples.length)return
-  if(quality===2)return super.draw(parent)
   if(!petals.has(scene)){
    const pos=[0,-.39,0],color=[.55,.55,.55],indices=[]
    for(let j=0;j<5;j++){
@@ -82,7 +112,14 @@ export class GroundFlowers extends Blossoms{
    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
    geo.setAttribute('color',new T.Float32BufferAttribute(color,3))
    geo.setIndex(indices);geo.computeVertexNormals()
-   petals.set(scene,geo)
+   geo.userData.maxDistance=[51,79,124][quality]
+   if(quality){
+    const head=blossomHead()
+    head.userData.maxDistance=geo.userData.maxDistance
+    head.userData.distant=geo
+    head.userData.switchDistance=quality===2?9:5.68
+    petals.set(scene,head)
+   }else petals.set(scene,geo)
   }
   const mesh=new T.InstancedMesh(petals.get(scene),leafMaterial(),this.samples.length)
   this.samples.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c)})
@@ -140,13 +177,55 @@ const crowns={
  lemon:palettes(['#43682b','#4c752d','#557734','#2e5324','#638730']),
  cypress:palettes(['#274329','#3a5930','#4c6433','#45552b'])
 }
+// Flared roots and an uneven cross section catch a thin edge of light
+// under the canopy. All specimens of one species share these buffers.
+function trunk(q,bark,seed){
+ const n=quality?16:10
+ const v=[],uv=[],index=[]
+ const rows=[[-.039,.235],[.022,.249],[.113,.219],[.327,.193],[.766,.173],[1.39,.148],[1.848,.134],[2.37,.113],[2.98,.086]]
+ for(let i=0;i<rows.length;i++){
+  const [y,r]=rows[i]
+  const dx=.048*sin(y*1.67+seed)*sin(y*1.15),dz=.029*sin(2.8*y)
+  for(let j=0;j<=n;j++){
+   const a=2*PI*j/n
+   const knots=.086*sin(3*a+seed+y*.51)+.075*cos(5*a-y*.71)
+   const flare=.137*Math.max(0,1-y*3.5)*Math.pow(.5+.5*cos(5*a+seed),3)
+   const w=r*(1+knots)+flare
+   v.push(dx+w*sin(a),y,dz+w*cos(a));uv.push(j/n,.5*y)
+   const k=v.length/3-1
+   if(i&&j)index.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(v,3))
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(index);g.computeVertexNormals()
+ mesh(q,g,bark,0,0,0)
+ if(!quality)return
+ for(let j=0;j<5;j++){
+  const a=(PI*2*j-seed)*.2
+  const p=(r,y,offset=0)=>V(r*sin(a+offset),y,r*cos(a+offset))
+  const bend=.38*(random(j+seed)-.5)
+  const curve=new T.CatmullRomCurve3([p(.122,.416),p(.188,.175,bend),p(.35,.064),p(.54,-.002,-bend),p(.751,-.038,bend)])
+  const root=new T.TubeGeometry(curve,6,.075,5,false)
+  const {position,uv}=root.attributes,point=V()
+  for(let i=0;i<uv.count;i++){
+   const u=uv.getX(i),v=uv.getY(i)
+   const pivot=curve.getPointAt(u)
+   point.fromBufferAttribute(position,i).sub(pivot).multiplyScalar(1.33-u*1.246).add(pivot)
+   position.setXYZ(i,point.x,point.y,point.z)
+   uv.setXY(i,v*.398,u*.471)
+  }
+  mesh(q,root,bark,0,0,0)
+ }
+}
 function specimen(kind){
  const q=new T.Group(),bark=finish('bark','#e2cbb0',1,2)
  const slender=kind==='cypress',olive=kind==='olive',fruit=kind==='lemon'
  const lemons=fruit&&group(q)
  const palette=crowns[kind]
  const density=(slender?28:kind==='plane'?67:45)*[.64,1,1.24][quality]
- cyl(q,.095,.21,2.98,0,1.48,0,bark,10)
+ trunk(q,bark,slender?55:olive?116:fruit?19:73)
  const thicket=new Leaves(),pos=V(),dir=V(),color=new T.Color()
  for(let j=0;j<14;j++){
   const a=j*2.4+1.38
@@ -157,6 +236,11 @@ function specimen(kind){
    const start=V(0,1.63+j*.078,0),joint=start.clone().lerp(center,.48).add(V(.1,.27,-.066))
    beam(q,start.toArray(),joint.toArray(),.088,bark,6)
    beam(q,joint.toArray(),center.toArray(),.045,bark,6)
+   if(quality){
+    const mid=joint.clone().lerp(center,.57)
+    const twig=mid.clone().add(V(sin(a)*.329,.411,-cos(a)*.36))
+    beam(q,mid.toArray(),twig.toArray(),.022,bark,5)
+   }
   }
   const radius=slender?.637-.032*j:fruit?.904:1.058
   for(let i=0;i<density;i++){
@@ -170,7 +254,11 @@ function specimen(kind){
     thicket.blade(pos,dir,slender?.131:olive?.124:.158,.168,color,side*.76)
    }
    // Attach fruit to actual leaf nodes, at the lit periphery of each branch.
-   if(fruit&&i%9===0&&v>.66&&e<.34)ell(lemons,.085,.115,.087,pos.x,pos.y-.062,pos.z,'#ffc737',6)
+   if(fruit&&i%9===0&&v>.66&&e<.34){
+    const lemon=ell(lemons,.085,.115,.087,pos.x,pos.y-.062,pos.z,(i+j)%4?'#f6ba1d':'#ffd446',quality?8:6)
+    lemon.rotation.z=(random(f)-.5)*.688
+    if(quality)ell(lemons,.027,.029,.026,pos.x,pos.y-.158,pos.z,'#efa42c',5)
+   }
   }
  }
  if(lemons){lemons.name='lemons';batch(lemons)}
@@ -183,10 +271,11 @@ export function tree(p,x,z,size,kind='plane'){
  if(!templates.has(kind))templates.set(kind,specimen(kind))
  // Rotate and vary each specimen. All trees of its kind share GPU buffers.
  const q=templates.get(kind).clone()
+ if(kind!=='lemon')q.userData.species=kind
  p.add(q);q.position.set(x,0,z)
  q.rotation.y=2*PI*random(x+z*.471)
  const span=kind==='cypress'?1.86:4.4
  q.scale.set(size,size*(.94+.134*random(z+x*.21)),size)
- blob(q,0,.039,0,span,span,.59)
+ blob(q,0,.023,0,span,span,.51)
  return q
 }

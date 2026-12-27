@@ -1,6 +1,6 @@
 import {T,PI,scene,group,box,ell,cyl,beam,blob,flat,finish,label,poster,floor,canvasMat,glow,batch,lightString,random,cos,sin,quality,tex,hypot,abs,min,max,arc} from './engine.js'
 import {tree,shrub} from './foliage.js'
-import {townMaterials,awning,house,shopBack,flowers} from './townhouse.js'
+import {townMaterials,house,shopBack,flowers} from './townhouse.js'
 
 import {upperTown} from './upper-town.js'
 import {lots} from './lots.js'
@@ -8,17 +8,24 @@ import {merchants,shopStops} from './shops.js'
 import {storefront} from './storefront.js'
 import {residents} from './life.js'
 import {produce} from './shore.js'
+import {awningCloth} from './canvas-shades.js'
+import {gift} from './poyraz-sign.js'
 import {marketGoods} from './market-goods.js'
-import {gardens,pavingRing} from './garden.js'
-import {passage,avenues} from './passage.js'
+import {gardens} from './garden.js'
+import {marketPost,festoon} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
+import {fountain} from './fountain.js'
+import {pavingRing} from './compass-stones.js'
+import {clockTower} from './clock-tower.js'
+import {avenues} from './passage.js'
 const cream='#ebd9b4',copper='#407266',iron='#233437',wood='#83512d'
 export const stops=[
- ['square','Çınar Meydanı',0,-17.25],['fruit','Meyve pazarı',-14,-16.14],
- ['juice','Limonatacı',14,-16.14],['clock','Saat kulesi',0,-29.7],['park','Çiçek Parkı',29,-22.5],...shopStops,
- ['vineyard','Asma Parkı',-28,-22.34],['lane','Çamlı Yol',0,-56.41],
- ['sedir','Sedir Evleri',-31,-94.15],['kiremit','Kiremit Sokak',12,-92],
- ['avlu','Emek Avlusu',26.39,-99.21],
- ['station','Bebek Garı',0,-125],['bus','Çamlı Yol durağı',-36,-51.7]]
+ ['square','Atlas Meydanı',0,-17.25],['fruit','Meyve pazarı',-14,-16.14],
+ ['juice','Limonatacı',14,-16.14],['clock','Saat kulesi',0,-29.7],['park','Bloom Parkı',29,-22.5],...shopStops,
+ ['vineyard','Vine Parkı',-28,-22.34],['lane','Pine Yolu',0,-56.41],
+ ['sedir','Cedar Evleri',-31,-94.15],['kiremit','Terra Sokak',12,-92],
+ ['avlu','Muse Avlusu',26.39,-99.21],['dutlu','Linden Avlu',45.23,-84.82],
+ ['station','Aster Garı',0,-125],['bus','Pine Yolu durağı',-36,-51.7]]
 function pennants(p,x,z,x2,z2,h,seed=1){
  const span=hypot(x-x2,z-z2),n=Math.ceil(span/.6),q=group(p,x,h,z)
  q.rotation.y=Math.atan2(z-z2,x2-x)
@@ -37,151 +44,58 @@ function pennants(p,x,z,x2,z2,h,seed=1){
  lightString(q,bulbs)
  batch(q)
 }
-function clockTower(t){
- const q=group(t.root,0,0,-35)
- const body=finish('stone','#e6bb88',1,3)
- passage(t,q,body)
- box(q,4.29,6.4,4.29,0,7.58,0,body)
- for(const [y,w,h] of [[4.52,4.81,.39],[5,4.54,.13],[7.62,4.54,.23],[10.37,4.84,.24],[10.83,5.07,.225]]){
-  box(q,w,h,w,0,y,0,cream)
- }
- const face=canvasMat(512,512,g=>{
-  g.translate(256,256)
-  g.fillStyle='#fff1c8';g.beginPath();g.arc(0,0,253,0,PI*2);g.fill()
-  g.fillStyle='#28211e';g.font='bold 52px Georgia';g.textAlign='center';g.textBaseline='middle'
-  for(let i=0;i<60;i++){
-   g.fillRect(i%5?-2:-5,-237,i%5?4:10,i%5?15:27)
-   if(i%5===0){g.save();g.translate(0,-167);g.rotate(-PI*i/30);g.fillText(i/5||12,0,0);g.restore()}
-   g.rotate(PI/30)
-  }
- },true,true)
- const hands=[]
- for(let j=0;j<4;j++){
-  const s=group(q);s.rotation.y=j*PI/2
-  box(s,.25,9.4,.25,2.05,5.72,2.05,cream)
-  for(const x of [-1,0,1]){
-   box(s,.67,1.48,.1,x,6.11,2.153,iron)
-   cyl(s,.34,.34,.1,x,6.86,2.153,iron,18).rotation.x=PI/2
-   for(const a of [-1,1])cyl(s,.086,.119,1.69,x+a*.38,6.11,2.211,cream)
-  }
-  cyl(s,1.282,1.282,.16,0,9.03,2.182,copper,40).rotation.x=PI/2
-  poster(s,2.343,2.343,0,9.03,2.275,face)
-  batch(s)
-  for(const period of [60,720]){
-   const len=period===60?.89:.59
-   const h=group(s,0,9.03,2.306)
-   box(h,period===60?.052:.085,len,.027,0,len/2,0,iron)
-   h.userData.moving=true
-   hands.push({h,period})
-  }
- }
- cyl(q,.132,3.73,4.42,0,13.12,0,copper,4).rotation.y=PI/4
- cyl(q,.036,.095,1.522,0,15.31,0,cream)
- ell(q,.154,.154,.154,0,16.09,0,'#ebb850')
- box(q,1.335,.724,.024,.678,15.645,0,'#d62c36')
- batch(q)
- return time=>{for(const {h,period} of hands)h.rotation.z=-2*PI*time/period}
-}
-function fountain(t){
- const q=group(t.root,0,0,-20.6),stone=finish('stone','#e4c9a2',3,1)
- t.world.wall(0,-20.6,4.43,4.43,false)
- t.world.hotSpot(0,-20.6,'spring','Çeşmeden su iç',3.26)
- const water=finish('ceramic','#68ccca',3,3).clone()
- const clock={value:0}
- water.userData.surface='basin'
- if(quality){
-  water.roughness=.26;water.metalness=.16;water.normalScale.setScalar(.24)
-  water.onBeforeCompile=shader=>{
-   shader.uniforms.flowTime=clock
-   shader.fragmentShader='uniform float flowTime;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
-    #include <normal_fragment_maps>
-    vec2 p=vMapUv*19.;
-    vec2 ripple=sin(p+sin(p.yx*1.61+flowTime)-flowTime*2.);
-    normal=normalize(normal+vec3(ripple.x,0.,ripple.y)*.061);
-   `)
-  }
- }
-
- for(const [r,y,h,m] of [[2.55,.074,.146,stone],[2.379,.267,.326,stone],[2.441,.487,.142,cream],[2.18,.535,.085,water],[.621,.819,.549,stone],[.459,1.32,.551,stone],[1.021,1.66,.131,cream],[.944,1.721,.046,water],[.249,1.937,.435,stone]]){
-  cyl(q,r,r,h,0,y,0,m,48)
- }
- cyl(q,1.021,.39,.333,0,1.458,0,stone,32)
- ell(q,.214,.214,.214,0,2.273,0,copper)
- // Twelve jets share one curve. Only the droplet and ripple transforms
- // change each frame, with a fixed bounding sphere covering the whole basin.
- const spray=new T.MeshBasicMaterial({color:0xd4f6ee,transparent:true,opacity:.57,depthWrite:false})
- const point=u=>new T.Vector3(.98+.82*u,1.7+.41*u-1.53*u*u,0)
- const path=new T.CatmullRomCurve3(Array.from({length:9},(_,i)=>point(i/8)))
- const layer=(geom,n)=>{
-  const mesh=new T.InstancedMesh(geom,spray,n)
-  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1.18,0),2.8)
-  q.add(mesh)
-  return mesh
- }
- const jets=layer(new T.TubeGeometry(path,10,.022,5,false),12)
- const drops=layer(new T.SphereGeometry(.029,5,4).scale(1,2,1),48)
- const rings=layer(new T.RingGeometry(.137,.154,18).rotateX(-PI/2),12)
- const transform=new T.Matrix4()
- const directions=Array.from({length:12},(_,j)=>{
-  const a=j*PI/6
-  jets.setMatrixAt(j,transform.makeRotationY(-a))
-  return [cos(a),sin(a),random(j)]
- })
- for(const o of [drops,rings])o.instanceMatrix.setUsage(T.DynamicDrawUsage)
- batch(q);blob(q,0,.015,0,7.6,7.6,.71)
- return time=>{
-  clock.value=time
-  for(let j=0;j<12;j++){
-   const [dx,dz,offset]=directions[j],phase=time*1.618+offset
-   const r=(phase%1)*1.8+.191
-   rings.setMatrixAt(j,transform.makeScale(r,1,r).setPosition(1.777*dx,.581,1.777*dz))
-   for(let k=0;k<4;k++){
-    const u=(phase+k/4)%1,len=.98+.82*u
-    drops.setMatrixAt(4*j+k,transform.makeTranslation(dx*len+.022*sin(u*14+offset+k/4),1.7+.41*u-1.53*u*u,dz*len))
-   }
-  }
-  drops.instanceMatrix.needsUpdate=rings.instanceMatrix.needsUpdate=true
- }
-}
 function market(t,s){
- const x=s*14,z=-18.16,q=group(t.root,x,0,z),m=t.materials
+ const x=s*14,z=-18.16,q=group(t.root,x,0,z)
  t.world.wall(x,z,4.49,2.21,false)
  const post=finish('walnut','#dfba8b')
  for(const i of [-1,1])for(const j of [-1,1])box(q,.087,2.7,.085,i*2.14,1.359,j*.995,post)
- awning(q,4.732,2.921,-1.18,m.strips[s<0?0:3],2.45)
+ awningCloth(q,4.732,1.268,-1.18,2.637,.284,17,s<0?'#c34732':'#e7b023')
+ for(const side of [-1,1]){
+  const u=side*2.14
+  beam(q,[u,2.595,1.289],[u,2.908,-1.162],.047,post)
+  beam(q,[u,1.905,.978],[u,2.692,.28],.039,post)
+  beam(q,[u,1.989,-.988],[u,2.777,.115],.038,post)
+  for(const h of [.139,.968,1.071,2.342,2.589])
+   box(q,.106,.054,.103,u,h,.995,finish('bronze','#ae7748'))
+ }
+ festoon(q,[-2.16,2.492,.694],[2.16,2.492,.694],9,.147,0)
+ fixedLamp(scene,x,2.367,z+.731,2.967,5.291,{width:3.466,cone:.638})
+ box(q,3.652,.534,.078,0,2.341,1.326,finish('timber','#754134'),.018)
+ box(q,3.618,.509,.061,0,2.341,1.346,finish('bronze','#c4964e'),.018)
  box(q,4.44,.821,.83,0,.445,.62,post)
  for(let i=-10;i<=10;i++)box(q,.183,.762,.061,i*.207,.452,1.037,post)
  box(q,4.53,.094,1.07,0,.902,.65,post)
- label(q,s===-1?'DALINDAN   •   MANAV':'TAZE   LİMONATA',3.44,.38,0,2.214,1.11,'#244335',cream)
+ const nameplate=label(q,s===-1?'VERDE   •   MANAV':'TAZE   LİMONATA',3.546,.483,0,2.341,1.384,'#244335',cream)
+ const banner=s>0?gift(q,nameplate):null
  marketGoods(q,s)
  blob(q,0,.012,0,7.5,4,.67);batch(q)
  const shutter=group(q)
- box(shutter,4.32,1.625,.049,0,1.687,1.23,'#335858')
- for(let j=0;j<15;j++)box(shutter,4.358,.022,.048,0,.95+j*.105,1.254,'#507273')
+ box(shutter,4.32,1.4,.049,0,1.585,1.23,'#335858')
+ for(let j=0;j<13;j++)box(shutter,4.358,.022,.048,0,.95+j*.105,1.254,'#507273')
  label(shutter,'07.00   —   20.00',2.26,.408,0,1.67,1.292,'#152b30',cream)
  batch(shutter)
- t.world.npc(x,z-.15,s===-1?0:4,0,false)
+ t.world.npc(x,z-.15,s===-1?0:4,0,s===-1?'fruit':'juice')
  const o=t.world.walkers.at(-1)
- t.world.hotSpot(x,z+1.317,s===-1?'fruit':'juice',s===-1?'Elma al · ₺35':'Limonata al · ₺65',1.96)
+ t.world.hotSpot(x,z+1.317,s===-1?'fruit':'juice',s===-1?'Elma al · €35':'Limonata al · €65',1.96)
  const spot=t.world.hot.at(-1)
  spot.open=()=>t.open
  if(s<0){
   t.world.hotSpot(produce.x,z+1.317,'grocer','Mutfak alışverişi',1.93)
   t.world.hot.at(-1).open=spot.open
  }
- return {o,shutter}
+ return {o,shutter,banner}
 }
 function plaza(t){
  const p=t.root
  pavingRing(p)
- const stone=finish('plaza','#ead2b5',12,6)
+ const stone=finish('setts','#ffe9cf',12.3,6.51)
  floor(p,41.8,22.13,0,-.015,-21,stone)
  for(const s of [-1,1]){
    for(let j=0;j<2;j++){
     box(p,41.27,.012,.114,0,-.003,-21+s*(10.42-j*.259),'#9a7454')
     box(p,.115,.012,20.84,s*(20.53-j*.26),-.003,-21,'#9a7454')
    }
-   floor(p,4.93,14,s*10.45,-.014,-4.4,finish('plaza','#e3c7a9',2,5))
+   floor(p,4.93,14,s*10.45,-.014,-4.4,finish('setts','#dbcabb',1.65,4.68))
    for(const j of [-1,1])box(p,.079,.013,13.98,s*10.45+j*2.39,-.002,-4.4,wood)
    for(const z of [-1.2,-6.96]){
     const x=s*14.59
@@ -215,10 +129,6 @@ function plaza(t){
     for(let k=0;k<8;k++)shrub(p,x+.95*cos(k*PI/4),.376,z+.95*sin(k*PI/4),.31,.55,26,k*4,true)
    }
  }
- for(let j=0;j<80;j++){
-  const a=j*PI/40
-  box(p,.389,.015,.222,4.975*sin(a),-.002,-20.6+4.975*cos(a),j%2?cream:'#895841').rotation.y=a
- }
  for(const z of [-14.4,-26.74]){
   // Keep every pole next to a planting bed, clear of the fountain approaches.
   const mid=z< -20?-25.792:-12.97
@@ -227,12 +137,10 @@ function plaza(t){
   pennants(p,10.24,mid,20,z,6.037)
   for(const x of [-20,-10.24,10.24,20]){
    const v=abs(x)<11?mid:z
-   cyl(p,.057,.097,6.25,x,3.088,v,iron)
+   marketPost(p,x,v)
    t.world.wall(x,v,.18,.18)
-   cyl(p,.118,.273,.27,x,4.339,v,cream)
-   cyl(p,.212,.147,.144,x,4.209,v,flat('#ffc470',2.75))
+   fixedLamp(scene,x,4.2,v,9.78,8.17,{cone:.877})
    floor(p,9.68,9.68,x,.012,v,t.world.pools)
-   glow(p,x,4.239,v,1.896,1.633,'#ffcd83',.32)
   }
  }
 }
@@ -267,49 +175,57 @@ export class Town{
   })
  }
  area(x,z){
-  if(abs(x+36)<2.75&&abs(z+51.7)<1.72)return 'Çamlı Yol · 27G'
-  if(z< -116)return abs(x)<12?'Bebek Garı':'İstasyon Çarşısı'
+  if(abs(x+36)<2.75&&abs(z+51.7)<1.72)return 'Pine Yolu · 27G'
+  if(z< -116)return abs(x)<12?'Aster Garı':'Union Çarşısı'
   if(z< -68){
-   if(abs(x)<2.61)return 'Sedir Geçidi'
-   if(abs(x-26.39)<4.8&&z< -96.1)return 'Emek Avlusu'
-   if(abs(x-45.23)<4.8&&z> -87.9)return 'Dutlu Avlu'
-   return x<0?'Sedir Evleri':'Kiremit Sokak'
+   if(abs(x)<2.61)return 'Cedar Geçidi'
+   if(abs(x-26.39)<4.8&&z< -96.1)return 'Muse Avlusu'
+   if(abs(x-45.23)<4.8&&z> -87.9)return 'Linden Avlu'
+   return x<0?'Cedar Evleri':'Terra Sokak'
   }
-  if(z< -54.9||z< -53.7&&abs(x)>2)return 'Çamlı Yol'
-  if(abs(x)<3&&z< -31.9&&z> -47.1)return 'Saat Geçidi'
-  if(abs(x)>47.7)return x>0?'Yasemin Sokak':'Defne Sokak'
+  if(z< -54.9||z< -53.7&&abs(x)>2)return 'Pine Yolu'
+  if(abs(x)<3&&z< -31.9&&z> -47.1)return 'Meridian Geçidi'
+  if(abs(x)>47.7)return x>0?'Jasmine Sokak':'Laurel Sokak'
   if(abs(x)>38||z< -44)return 'Çevre yolu'
-  if(abs(x)>21&&z< -29.8)return x>0?'Zeytin Yokuşu':'İncir Sokağı'
+  if(abs(x)>21&&z< -29.8)return x>0?'Oliva Yokuşu':'Fig Sokağı'
   if(z< -29&&abs(x)<6)return 'Saat kulesi'
-  if(x>21&&z< -14)return 'Çiçek Parkı'
-  if(x< -21)return 'Asma Parkı'
-  if(z< -10)return abs(x)>10&&z> -22?'Semt pazarı':'Çınar Meydanı'
-  return x>0?'Limonlu Sokak':'Fırın Sokak'
+  if(x>21&&z< -14)return 'Bloom Parkı'
+  if(x< -21)return 'Vine Parkı'
+  if(z< -10)return abs(x)>10&&z> -22?'Semt pazarı':'Atlas Meydanı'
+  return x>0?'Citrus Sokak':'Baker Sokak'
  }
  update(dt,clock,c,light){
   for(const {q,x,z,range} of this.blocks)q.visible=hypot(x-c.x,z-c.z)<range
   for(const {q,x,z,range} of this.near)q.visible=(x-c.x)**2+(z-c.z)**2<range*range
   for(const shop of this.shops)shop(c.date,light,clock)
-  this.time(c.date)
+  this.time(c.date,light)
+  this.updateYard?.(this.world.weather.climate)
+  for(const exhibit of this.yardCases)exhibit(c)
   const occupied=this.world.onSwing&&this.world.pose==='sit'
   const angle=(occupied?.139:.009)*sin(clock*Math.sqrt(9.81/1.776))
   this.swing.rotation.x+=(angle-this.swing.rotation.x)*(1-Math.exp(-dt*7))
   this.open=c.date%1440>=7*60&&c.date%1440<20*60
-  for(const {o,shutter} of this.sellers)o.closed=shutter.visible=!this.open
+  for(const {o,shutter,banner} of this.sellers){
+   shutter.visible=!this.open
+   if(!o.agenda)o.closed=!this.open
+   banner?.(c)
+  }
   this.residents(dt,clock,c)
-  this.clockLamp.intensity=(1-light)*39
+  this.clockLamp.intensity=(1-light)*32
   if(c.z< -69){
    // Reuse the plaza lamp outside its range. Fade between adjacent posts
    // to avoid a visible light jump at the midpoint of a block.
    let pole=this.upperLamps[0]
    for(const x of this.upperLamps)if(abs(x-c.x)<abs(pole-c.x))pole=x
    const dz=c.z+92,offset=abs(dz)
-   this.lamp.position.set(pole,3.32,-92+Math.sign(dz)*3.842)
-   this.lamp.intensity=49*(1-light)*max(0,1-abs(pole-c.x)/9)*min(1,offset)*min(1,max(0,(15-offset)*.2))
+   this.lamp.position.set(pole,3.984,-92+Math.sign(dz)*2.753)
+   this.lamp.intensity=16*(1-light)*max(0,1-abs(pole-c.x)/9)*min(1,offset)*min(1,max(0,(15-offset)*.2))
   }else if(c.z<5){
-   if(abs(c.x)<34&&c.z> -55)this.splash(clock)
-   this.lamp.position.set(14*Math.tanh(c.x*.162),3.87,-18)
-   this.lamp.intensity=34*(1-light)
+   if(abs(c.x)<34&&c.z> -55)this.splash(clock,light)
+   const near=abs(c.x)<15.12,px=(c.x<0?-1:1)*(near?10.24:20)
+   const pz=c.z< -20.6?(near?-25.792:-26.74):(near?-12.97:-14.4)
+   this.lamp.position.set(px,4.04,pz)
+   this.lamp.intensity=19*(1-light)*max(0,1-(px-c.x)**2/35)*max(0,1-(pz-c.z)**2/46)
   }else this.lamp.intensity=0
   this.railService(c,light)
  }

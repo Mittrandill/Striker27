@@ -156,10 +156,10 @@ for(const rate of [24,30,60,120,144]){
  assert.deepEqual(s.glass,[1,0,2])
  assert.equal(c.date,date)
  assert(!s.draft.name.includes('<'))
- assert.equal(cleanName('  Poyraz  ve    Gül '),'Poyraz ve Gül')
+ assert.equal(cleanName('  Breeze  ve    Gül '),'Breeze ve Gül')
  assert(!fire({...c,next:date+20},w,'Geç'))
- const lamp=fire(c,w,'Çınar')
- assert.equal(lamp.name,'Çınar')
+ const lamp=fire(c,w,'Atlas')
+ assert.equal(lamp.name,'Atlas')
  assert.equal(c.cash,cash)
  assert.equal(c.date,date+workMinutes)
  assert.equal(kilnLeft(c),firingTime)
@@ -172,7 +172,7 @@ for(const rate of [24,30,60,120,144]){
  assert.deepEqual(collect(restored),lamp)
  assert(!collect(restored))
  assert(shelf(restored,lamp.id))
- assert.equal(atHomeLamp(restored).name,'Çınar')
+ assert.equal(atHomeLamp(restored).name,'Atlas')
  assert(!shelf(restored,78231))
  assert.equal(crafts(restored).home,1)
  restored.date=19*60+14
@@ -516,9 +516,9 @@ console.log('Lantern location and hand swing at 15–240 Hz OK')
 console.log('Five shopfronts, unique prints, closing times, saved fees and the new wardrobe unlock OK')
 
 {
- const light=(time,sky)=>visibility(forecast({climate:{season:1,sky,time},date:12*60}))
- assert.equal(light(1,0),0)
- assert(light(3,0)>.9&&light(3,3)<.27&&light(3,5)<.2)
+ const light=(hour,sky)=>visibility(forecast({climate:{season:1,sky},date:hour*60}))
+ assert.equal(light(12,0),0)
+ assert(light(23,0)>.9&&light(23,3)<.27&&light(23,5)<.2)
  for(const size of [100,160]){
   const beds=[]
   for(const rate of [15,30,60,144]){

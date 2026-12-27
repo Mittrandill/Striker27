@@ -1,9 +1,15 @@
-import {PI,group,box,cyl,beam,ell,floor,finish,flat,batch,random} from './engine.js'
+import {T,PI,scene,group,box,cyl,beam,ell,mesh,floor,finish,batch,random,canvasMat,combineInterior,blob} from './engine.js'
 import {clad,face,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
 import {glassPane} from './surfaces.js'
 import {GroundFlowers,Leaves,sage} from './foliage.js'
 import {furniture} from './props.js'
+import {frosted,dropLantern} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
+import {fruitSeal} from './sun-bottle.js'
+import {trailingVines} from './trailing-vines.js'
+import {curtains,washingLine} from './domestic-linen.js'
+import {pantry,familyDetails} from './farm-rooms.js'
 import {catalog} from './data.js'
 
 const ox=443,oz=-109,half=7.8,depth=4.8,height=3.68
@@ -26,7 +32,10 @@ function facade(p,wall,x,z,yaw,span,windows,entrance,materials){
   clad(q,len,.61,.32,u,.305,0,stone)
   clad(q,len,top-.61,.29,u,(top+.61)/2,0,stucco)
   box(q,len,.078,.366,u,.611,0,milk)
-  box(q,len,.11,.035,u,.066,-.173,oak)
+  clad(q,len,.729,.044,u,.377,-.178,finish('clapboard','#879d83'),true)
+  box(q,len,.082,.055,u,.777,-.186,milk)
+  box(q,len,.034,.062,u,.721,-.188,teal)
+  box(q,len,.109,.064,u,.066,-.188,oak)
   block(u,len)
  }
  const cuts=entrance?[...windows,0].sort((a,b)=>a-b):windows
@@ -40,6 +49,9 @@ function facade(p,wall,x,z,yaw,span,windows,entrance,materials){
   solid(u-r,u+r,.89)
   const window=group(q,u,1.685,0)
   box(window,1.46,1.53,.024,0,0,0,glass).castShadow=false
+  curtains(window,u+z)
+  const wx=ox+x+Math.cos(yaw)*u,wz=oz+z-Math.sin(yaw)*u
+  fixedLamp(scene,wx,1.817,wz,entrance?2.28:1.72,4.067,{width:1.13,angle:yaw})
   for(const s of sides){
    box(window,.076,1.65,.335,s*.719,0,0,milk)
    box(window,1.645,.101,.357,0,s*.762,0,milk)
@@ -100,9 +112,20 @@ function entrance(p,wall,tiles){
  box(p,5.33,.183,.219,0,2.845,7.51,oak)
  box(p,.166,1.32,.183,0,3.57,7.51,oak)
  beam(p,[0,4.42,3.33],[0,4.42,8.06],.086,'#a74e31')
- cyl(p,.13,.19,.181,0,2.53,6.32,iron)
- cyl(p,.124,.117,.24,0,2.331,6.32,flat('#ffe1a3',1.91),8)
- beam(p,[0,2.606,6.32],[0,4.315,6.32],.021,iron)
+ dropLantern(p,0,2.373,6.32,1.143)
+ beam(p,[0,2.683,6.32],[0,4.315,6.32],.021,iron)
+ fixedLamp(scene,ox,2.363,oz+6.32,6.721,7.222,{cone:.537})
+ const badge=canvasMat(288,288,g=>fruitSeal(g,144,144,145),false)
+ cyl(p,.361,.361,.081,0,3.491,7.659,teal,40).rotation.x=PI/2
+ mesh(p,new T.CircleGeometry(.292,40),badge,0,3.491,7.704,false)
+ mesh(p,new T.TorusGeometry(.341,.019,5,36),finish('bronze',brass),0,3.491,7.703)
+ for(const s of sides){
+  box(p,.232,.043,.233,2.33*s,.713,7.51,brass)
+  box(p,.232,.085,.233,2.33*s,2.59,7.51,iron)
+  for(const x of [1.012,2.334]){
+   for(const y of [2.853,2.925])ell(p,.025,.024,.016,s*x,y,7.623,brass,6)
+  }
+ }
 }
 
 function planting(p,wall){
@@ -121,7 +144,14 @@ function planting(p,wall){
   }
   const x=s*1.84
   wall(x,7.64,.52,.52,false)
-  cyl(p,.291,.194,.536,x,.266,7.64,'#b65e3f')
+  blob(p,x,.023,7.64,.978,.928,.713)
+  cyl(p,.291,.194,.536,x,.266,7.64,'#b65e3f',24)
+  for(const [h,r] of [[.038,.207],[.409,.278]]){
+   cyl(p,r,r-.008,.037,x,h,7.64,teal,24)
+   cyl(p,r+.004,r,.011,x,h+.024,7.64,milk,24)
+  }
+  trailingVines(p,s*2.419,2.904,7.741,-s*1.413,.643,s*44,s<0?'#c84339':'#ef7a69')
+  trailingVines(p,s*7.34,3.467,5.257,-s*3.917,.812,s*33,s<0?'#f0d889':'#e26048')
   cyl(p,.31,.31,.078,x,.515,7.64,'#d78652')
   leaves.bush(x,.48,7.64,.38,.65,64,x)
   petals.cluster(x,1.035,7.64,.259,.211,.245,43,s===1?'#ffdaac':'#e94466')
@@ -154,28 +184,15 @@ function yard(p,wall){
   harvest(p,x,6.53,s<0)
   wall(x,6.53,.76,.528,false)
  }
- // The washing line leads around the west corner towards the rear yard.
- for(const z of [-4,3]){
-  wall(-10.6,z,.13,.13)
-  box(p,.124,2.37,.124,-10.6,1.18,z,oak)
- }
- beam(p,[-10.6,2.245,-4],[-10.6,2.245,3],.012,iron,5)
- for(let i=0;i<5;i++){
-  const z=-3.16+i*1.31,h=i%2?1.12:.771
-  const color=finish('canvas',[milk,'#8da9ac','#cf775b',milk,'#d9b463'][i])
-  wall(-10.6,z,.104,.957)
-  box(p,.052,h,.952,-10.6,2.249-h*.5,z,color)
-  for(const s of sides)box(p,.074,.103,.038,-10.6,2.233,z+s*.35,oak)
-  for(const y of [.048,.098])box(p,.054,.022,.952,-10.6,2.249-h+y,z,teal)
- }
+ const dry=washingLine(p,wall)
  batch(p)
+ return dry
 }
 
 function table(p,x,z){
  const q=group(p,x,0,z)
  const wood=finish('timber','#a06a3a')
  box(q,2.233,.082,1.039,0,.763,0,wood)
- box(q,.561,.009,1.064,0,.81,0,finish('canvas','#a44033'))
  for(const a of sides)for(const s of sides){
   box(q,.089,.74,.088,a*.96,.37,s*.405,oak)
   const u=a*.648,v=s*.846
@@ -185,17 +202,12 @@ function table(p,x,z){
    box(q,.042,.931,.043,u+k*.19,.468,v+s*.19,oak)
   }
   for(const h of [.72,.87])box(q,.44,.093,.047,u,h,v+s*.19,wood)
-  cyl(q,.133,.105,.027,u,.823,s*.309,milk,16)
-  cyl(q,.045,.033,.085,u+.224,.852,s*.229,teal)
- }
- cyl(q,.214,.141,.109,0,.874,0,'#d78652',16)
- for(let i=0;i<7;i++){
-  const r=i?.123:0
-  ell(q,.067,.065,.064,r*Math.sin(i*PI/3),i?.938:1.006,r*Math.cos(i*PI/3),i%2?'#cc4026':'#aec157',8)
  }
  beam(q,[0,2.365,0],[0,height,0],.016,iron)
  cyl(q,.093,.325,.23,0,2.309,0,brass,18)
- cyl(q,.231,.231,.018,0,2.186,0,flat('#ffe8ad',2),16)
+ cyl(q,.251,.251,.018,0,2.186,0,frosted(),24)
+ ell(q,.099,.072,.099,0,2.177,0,frosted(),14)
+ fixedLamp(scene,ox+x,2.11,oz+z,3.53,4.292,{cone:.767})
 }
 
 function rooms(p,wall,c){
@@ -214,20 +226,18 @@ function rooms(p,wall,c){
  table(q,-4.68,0)
  wall(-4.68,0,2.27,2.208,false)
  for(let j=-3;j<=3;j++)box(q,.145,.153,9.348,j*2.16,3.377,0,oak)
- for(const x of [-4.68,.25,5.167])box(q,3.499,.074,.197,x,3.318,1.928,flat('#ffdfac',1.41))
- // Pantry shelves with the family's seasonal preserves and spare jars.
- for(const y of [.44,1.04,1.64,2.24]){
-  box(q,.568,.055,2.19,-7.309,y,-.143,oak)
-  for(let j=-3;j<=3;j++){
-   const z=j*.293-.143,h=.311-.127*random(j+3*y)
-   cyl(q,.109,.109,h,-7.195,y+.028+h*.5,z,j%2?'#824032':'#b8822a',10)
-   cyl(q,.113,.113,.036,-7.195,y+.033+h,z,brass,10)
-   cyl(q,.111,.111,.081,-7.195,y+.028+h*.5,z,milk,10)
-  }
+ for(const x of [-4.68,.25,5.167]){
+  const z=1.928
+  cyl(q,.216,.242,.079,x,3.347,z,oak,24)
+  cyl(q,.237,.24,.042,x,3.294,z,brass,24)
+  ell(q,.195,.147,.195,x,3.272,z,frosted(),16)
+  fixedLamp(scene,ox+x,3.067,oz+z,6.69,6.47,{cone:.76,clip:[435.3,450.7,-113.8,-104.2]})
  }
- for(const z of [-1.238,.952])box(q,.592,2.389,.057,-7.31,1.194,z,oak)
+ fixedLamp(scene,448.31,2.782,-112.368,4.273,4.07,{cone:.561,clip:[446.24,450.7,-113.8,-109.57]})
+ pantry(q)
  wall(-7.31,-.143,.592,2.25)
- flattenShell(q);batch(q)
+ flattenShell(q);batch(q);combineInterior(q)
+ return familyDetails(p)
 }
 
 export function farmhouse(w,parent){
@@ -250,13 +260,15 @@ export function farmhouse(w,parent){
  pitchedRoof(shell,materials,15.91,9.903,height,0,materials.stucco)
  entrance(shell,wall,materials.roof)
  floor(shell,15.52,9.544,0,.006,0,finish('floor','#edcfae',7,4))
- flattenShell(shell);batch(shell)
- yard(garden,wall)
- rooms(interior,wall,w.c)
+ flattenShell(shell);batch(shell);combineInterior(shell)
+ const dry=yard(garden,wall)
+ const details=rooms(interior,wall,w.c)
  return {inside,update(c){
   const d=(c.x-ox)**2+(c.z-oz)**2
   root.visible=d<170**2
   garden.visible=d<53**2
-  interior.visible=d<29**2
+  interior.visible=d<36**2
+  details.visible=d<19**2
+  if(d<32**2)dry()
  }}
 }

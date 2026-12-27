@@ -3,8 +3,8 @@ import {before,pay,record} from './career.js'
 export const tank=40
 export const price=42
 export const stops=[
- ['petrol','Kıyı 27 · Benzinlik',82,.8],
- ['workshop','Sahil Oto · Servis',104,-6]
+ ['petrol','Bay 27 · Benzinlik',82,.8],
+ ['workshop','Apex Auto · Servis',104,-6]
 ]
 export const parts={front:'Kaput ve ön tampon',rear:'Bagaj ve arka tampon',left:'Sol kaporta',right:'Sağ kaporta',leftMirror:'Sol ayna',rightMirror:'Sağ ayna',engine:'Motor',cooling:'Radyatör',tyres:'Lastikler'}
 const rates={front:3,rear:3,left:4,right:4,leftMirror:1,rightMirror:1,engine:10,cooling:5,tyres:4}
@@ -71,7 +71,7 @@ export function service(c,job){
   for(const id in parts)if(all||job===id)p.health[id]=100
   if(all||job==='engine'||job==='cooling')p.heat=0
  }
- return record(c,(refill?'Kıyı 27 · '+litres.toFixed(1)+' L benzin':all?'Sahil Oto · Tam bakım':parts[job]+' onarıldı')+' · −₺'+fee)
+ return record(c,(refill?'Bay 27 · '+litres.toFixed(1)+' L benzin':all?'Apex Auto · Tam bakım':parts[job]+' onarıldı')+' · −€'+fee)
 }
 
 // Distance and idle consumption are scaled for the short town circuit.

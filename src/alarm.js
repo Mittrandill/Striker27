@@ -1,5 +1,5 @@
 import {time,cash,clamp} from './data.js'
-import {nextSession,lastStart,restConflict,venues,trustCost,fine} from './training.js'
+import {nextSession,lastStart,joinUntil,restConflict,venues,trustCost,fine} from './training.js'
 import {forecast,skies} from './climate.js'
 import {afterSleep,duration,day} from './career.js'
 import {btn,icon} from './ui.js'
@@ -73,14 +73,16 @@ export function refreshAlarm(root,c,at){
  let line='Maç saati · '+time(c.next)+'　'+duration(c.next-wake)+' kaldı'
  if(wake>=c.next)line='Uyandığında maç saati gelmiş olacak.'
  else if(session)line=venues[session.venue]+' · '+(day({date:session.open})===day(c)?'Bugün':'Gün '+(1+Math.floor(session.open/1440)))+
-   ' '+time(session.open)+'–'+time(session.close)+'<br>Son başlangıç saati '+time(lastStart(c,session))+'.'
- if(risk)line=venues[risk.venue]+' · İdman için son başlangıç '+time(lastStart(c,risk))+
-  '<br>Güven −'+trustCost+' · Maç ücretinden −'+cash(fine(c))
+   ' '+time(session.open)+'–'+time(session.close)+'<br>Önerilen başlangıç '+time(lastStart(c,session))+'.'
+ const missed=risk&&wake>=joinUntil(c,risk)
+ if(risk)line=venues[risk.venue]+' · Önerilen başlangıç '+time(lastStart(c,risk))+
+  (missed?'<br>Güven −'+trustCost+' · Maç ücretinden −'+cash(fine(c)):
+    '<br>Katılım '+time(joinUntil(c,risk))+' saatine kadar açık.')
  const notice=find('.alarmPlan')
  notice.classList.toggle('risk',!!risk)
  notice.innerHTML=icon('calendar')+'<span>'+line+'</span>'
  const start=find('.ring')
  start.classList.toggle('risk',!!risk)
- start.textContent=risk?'İdmanı kaçıracaksın · Devam et':'Saati kur ve uyu'
+ start.textContent=missed?'İdmanı kaçıracaksın · Devam et':risk?'İdman geç bitebilir · Uyu':'Saati kur ve uyu'
  return minutes
 }

@@ -1,7 +1,13 @@
+import {carBulbs} from './road-light.js'
 import {surfaceWeather} from './weather-surfaces.js'
+import {registerDetail} from './human-detail.js'
+import {fittedHead,headProfile,skinTone} from './heads.js'
+import {appearance} from './identity.js'
+import {hairTones} from './groom.js'
 import {cars} from './car-specs.js'
+import {dutyColor} from './service-shirt.js'
 import {preserveDetail} from './texels.js'
-import {T,PI,group,box,blob,label,batch,glow,floor,canvasMat,ell,beam,cyl,quality,finish} from './engine.js'
+import {T,PI,group,box,blob,label,batch,floor,canvasMat,ell,beam,cyl,quality,finish} from './engine.js'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import coupe from '../models/m4.glb'
@@ -22,11 +28,7 @@ const models={
  mini:{data:mini,...cars.mini},
  fiat:{data:fiat,...cars.fiat}
 }
-const fleet=[
- ['mini','#285848'],['m4','#1255a2'],['w212','#ffc024'],['mini','#b82927'],
- ['fiat','#91cab6'],['w212','#657586'],['mini','#315b54'],['fiat','#f4e0b6'],
- ['m4','#a6b0b5'],['w212','#5a2730']
-]
+import {finishes as fleet} from './motor-pool.js'
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 function loadModel(spec){
  // Decode one copy per model. Clones share immutable textures and geometry.
@@ -127,31 +129,66 @@ const mounts={
  mini:[cars.mini.seat,cars.mini.head,cars.mini.tail],
  fiat:[cars.fiat.seat,cars.fiat.head,cars.fiat.tail]
 }
-export function driver(parent,pos,index){
+export function driver(parent,pos,index,identity=800+index,owner){
  const q=group(parent,...pos),shirt=['#263b54','#a5a599','#513844'][index%3]
- const skin=['#b27650','#854f38','#d29874'][index%3],hair='#301f19'
- ell(q,.136,.301,.202,-.06,-.386,0,shirt).rotation.z=.17
- cyl(q,.065,.077,.166,-.032,-.125,0,skin)
- ell(q,.111,.138,.093,0,-.004,0,skin)
- ell(q,.118,.093,.103,-.024,.071,0,hair)
- ell(q,.073,.108,.094,-.063,.021,0,hair)
- ell(q,.027,.031,.021,.103,-.013,0,skin)
+ q.userData.identity=identity
+ const profile=headProfile(identity,owner?.appearance,owner?.age)
+ const a=appearance({identity,hair:index%4,hero:identity<192})
+ const skin=profile?skinTone(profile).getHex():['#b27650','#854f38','#d29874','#dea485','#a66144'][index%5]
+ ell(q,.136,.301,.202,-.06,-.386,0,dutyColor(identity)||shirt).rotation.z=.17
+ cyl(q,.049,.071,.138,-.026,-.166,0,skin)
+ if(!profile){
+  const hair=hairTones[index%4]
+  const width=.093+.01*a.width,height=.138+.012*a.chin,eyes=.034+.005*a.eyes
+  const depth=.111+.007*a.cheek
+  ell(q,depth,height,width,0,-.004,0,skin)
+  ell(q,.118,.085+.018*a.temple,width+.01,-.024,.071+.009*a.brow,0,hair)
+  ell(q,.073,.108,width,-.063,.021,0,hair)
+  ell(q,.027+.007*a.bridge,.031,.021+.004*a.nose,depth-.008,-.013,0,skin)
+  ell(q,.009,.005,.029+.006*a.lip,depth*.91,-.057,0,'#633426',8)
+  if(a.beard>.4)ell(q,depth*.76,.047,width*(.71+.09*a.jaw),.014,-height*.68,0,hair,9)
+  for(const s of [-1,1]){
+   ell(q,.012,.008,.011,depth-.01,.006,s*eyes,'#211c18',6)
+   ell(q,.009,.004,.021,depth-.011,.023+.005*a.brow,s*eyes,hair,7).rotation.x=s*.22*a.tilt
+  }
+ }
  for(const s of [-1,1]){
-  ell(q,.012,.008,.011,.101,.006,s*.034,'#211c18',6)
   beam(q,[-.044,-.219,s*.186],[.077,-.429,s*.228],.057,shirt)
   beam(q,[.077,-.429,s*.228],[.353,-.307,s*.166],.041,skin)
   ell(q,.057,.046,.04,.353,-.307,s*.166,skin,8)
  }
  batch(q)
+ if(profile){
+  // Drivers look along the vehicle's local X axis. Keep the morphing
+  // parts out of the static cabin batch. The far proxy has no passenger.
+  const swivel=group(q,-.022,.007-profile.level,0)
+  const mount=group(swivel)
+  mount.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(
+   new T.Vector3(0,1,0),new T.Vector3(1,0,0),new T.Vector3(0,0,-1)))
+  const vehicle=parent.parent
+  a.deferHair=!!vehicle?.parent?.isScene
+  const face=fittedHead(mount,[],profile,a,{value:0})
+  // The cabin mount uses seat coordinates. Measure screen detail from
+  // the vehicle root in world space so zoom retains the driver's haircut.
+  if(a.deferHair)registerDetail(vehicle.parent,vehicle,face.parts,false,q)
+  face.pose(.065,0,0,0)
+  face.look(0,0,0)
+  let time=identity*.617
+  q.userData.observe=(dt,curve)=>{
+   time+=dt
+   const focus=Math.max(-.21,Math.min(.21,curve))
+   swivel.rotation.y+=(focus-swivel.rotation.y)*Math.min(1,dt*5)
+   const blink=Math.max(0,1-Math.abs(time%4.73-2.1)*11)
+   face.look(blink,focus*.55,-.025)
+  }
+ }
  return q
 }
 const beams=new Map()
 export function movingLights(parent,head,tail){
  const q=group(parent)
- for(const s of [-1,1]){
-  glow(q,head[0],head[1],head[2]*s,.934,.717,'#fff2cc',.49)
-  glow(q,tail[0],tail[1],tail[2]*s,.673,.454,'#ff2110',.56)
- }
+ q.userData={head,tail}
+ carBulbs(q,head,tail,surfaceWeather)
  // Project two widening pools along the car's forward axis. Their falloff
  // is baked once per beam width, without a dynamic light for every vehicle.
  if(!beams.has(head[2])){
@@ -210,11 +247,12 @@ function trafficShadow(group,template){
  group.add(occluder)
 }
 
-export function car(parent,index,parked=false,owner=false){
+export function car(parent,index,parked=false,owner=false,record){
  const q=group(parent),[id,color]=fleet[index],spec=models[id],taxi=index===2
  const {length,width}=spec
  q.name=id
- q.userData={wheels:[],length,width,parked,taxi}
+ const plate=owner?'PA 27 SK':record?.plate
+ q.userData={wheels:[],length,width,parked,taxi,registration:record,ownerId:owner?'player':record?.id,plateText:plate}
  blob(q,0,.003,0,length*1.46,width*1.57,.95)
  const local=group(q)
  q.userData.ready=Promise.all([loadModel(spec),loadModel(distant[id])]).then(([template,proxy])=>{
@@ -249,20 +287,29 @@ export function car(parent,index,parked=false,owner=false){
    if(o.material.name==='paint'||o.material.name==='overlay')o.material=coat
   })
   if(taxi)roofSign(q)
-  if(id==='w212'||id==='m4'){
-   const x=id==='m4'?2.415:2.424,y=id==='m4'?.439:.455
-   const number=149+index*64+(parked?0:33)
-   const plate=owner?'34 SK 027':taxi?(parked?'34 T 2727':'34 T 2742'):'34 BK '+number
+  if(plate){
+   const [x,y]=({m4:[2.415,.439],w212:[2.424,.455],mini:[1.522,.371],fiat:[1.47,.388]})[id]
    const mount=group(local,x,y,0)
    if(q.userData.dents)q.userData.plate=mount
    box(mount,.027,.144,.561,-.011,0,0,'#12171c',.009)
    label(mount,plate,.52,.113,.006,0,0,'#f6f6e9','#15191c',PI/2)
    box(mount,.005,.113,.044,.009,0,.241,'#133a87')
   }
-  if(!parked){
+  if(!parked||record){
    const [seat,head,tail]=mounts[id]
-   driver(local,seat,index)
+   q.userData.driver=driver(local,seat,index,record?.id)
    q.userData.lights=movingLights(q,head,tail)
+   if(record)q.userData.driver.visible=!q.userData.parked
+   if(taxi){
+    const riders=new Map()
+    q.userData.passenger=(id,dt,turn)=>{
+     if(id!=null&&!riders.has(id))riders.set(id,driver(local,[-.843,seat[1]+.011,.386],id%3,id))
+     for(const [key,rider] of riders){
+      rider.visible=id===key&&!q.userData.parked
+      if(rider.visible)rider.userData.observe?.(dt,-turn*.531)
+     }
+    }
+   }
   }
   local.add(model)
   if(quality===1&&!owner)trafficShadow(local,proxy)

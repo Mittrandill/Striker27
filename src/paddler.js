@@ -55,7 +55,7 @@ function lifeJacket(p){
  const name=canvasMat(512,176,(g,w,h)=>{
   g.fillStyle='#172932';g.fillRect(0,0,w,h)
   g.fillStyle='#fceccd';g.textAlign='center';g.font='900 88px Arial'
-  g.fillText('BEBEK',w/2,95)
+  g.fillText('ASTER',w/2,95)
   g.font='bold 37px Arial';g.fillText('K A N O     /     0 7',w/2,147)
   g.strokeStyle='#f5c781';g.lineWidth=5;g.strokeRect(8,8,w-16,h-16)
  },false)
@@ -112,7 +112,7 @@ export function rowingRig(w,hull){
   axis.set(sqrt(max(.01,1-dip*dip-turn*turn)),dip,turn)
   q.setFromUnitVectors(xAxis,axis)
   const catchLift=.048*strength*smooth(atStroke,.083,.178)*(1-smooth(atStroke,.218,.334))
-  shaft.position.set(-a*windup*.081,.608+catchLift-.019*press+.018*sin(k.elapsed*2.6)*(1-carry)-.251*carry,.112+.039*sweep*windup*strength+.394*carry)
+  shaft.position.set(-a*windup*.081,.637+catchLift-.029*press+.009*sin(k.elapsed*2.6)*(1-carry)-.28*carry,.162+.052*sweep*windup*strength+.344*carry)
   if(b){
    for(const s of [-1,1]){
     const shaftPitch=(s*sign===1?.629:-.631)*press*strength

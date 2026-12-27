@@ -1,3 +1,5 @@
+import {normalizeWords as normal,searchVenue} from './place-search.js'
+
 // In town +X is east, -Z is north. A route ends at the interaction point
 // itself, sometimes only a few cm from the last walkable grid cell.
 export const bearing=(a,b)=>Math.atan2(b[0]-a[0],a[1]-b[1])
@@ -18,29 +20,31 @@ export function nextTurn(line){
  }
 }
 
-const special={farm:'çiftlik köy aile traktör güneş kırsal ev',farmStand:'tezgah çiftlik yumurta sebze meyve çiftçi',
- lemonPress:'limonata pres sıkacak emine güneş şişe çiftlik kasa',teamBreak:'takım molası limonata kulübe fotoğraf söz idman',
+const special={hospital:'sağlık hasta kabul doktor muayene tedavi',emergency:'ambulans acil hastane yaralı sağlık',police:'polis karakolu trafik ceza devriye',tower:'katlı otopark asansör garaj araç park',farm:'çiftlik köy aile traktör solis kırsal ev',farmStand:'tezgah çiftlik yumurta sebze meyve çiftçi',
+ lemonPress:'limonata pres sıkacak lucia solis şişe çiftlik kasa',teamBreak:'takım molası limonata kulübe fotoğraf söz idman',
  cows:'inek süt ot yemlik çiftlik',hens:'yumurta kümes tavuk çiftlik',
  barn:'çiftlik hayvan tavuk koyun inek ahır kümes yem',orchard:'meyve çiftlik hasat limon ağaç',vegetables:'sebze çiftlik hasat domates biber tarla',
- teamBus:'deplasman takım otobüsü maç',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
- supermarket:'süper market alışveriş gıda',cemetery:'mezarlık kabristan',parking:'otopark park araç',
- rod:'olta balık saffet reis rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
+ teamRoom:'soyunma odası forma dolap kulüp antrenman idman maç taktik',teamBus:'deplasman takım otobüsü maç',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
+ supermarket:'süper market alışveriş gıda',aqueduct:'su kemeri lavanta seyir yeri fotoğraf manzara mola',windmill:'değirmen yel değirmeni patika fotoğraf zeytinlik',cemetery:'mezarlık kabristan çeşme',parking:'otopark park araç',
+ rod:'olta balık carlo marino rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
  evening:'mavi saat turkuaz camlı fener deniz ışık akşam arkadaşlar buluşma sahil',
- kiln:'çömlek vazo toprak atölye çark seramik fener deniz camı mavi saat gar',
+ kiln:'çömlek vazo terra studio atölye çark seramik fener deniz camı mavi saat gar',
  kayak:'kano kürek plaj yüzme deniz camı sepet fener deniz feneri mavisaat mavi saat',
- ferry:'vapur tekne boğaz gezi tur iskele martı gemi',
+ ferry:'vapur tekne azure gezi tur iskele martı gemi',
  cat:'kedi mama',grocer:'manav market sebze kedi maması',home:'evim dolap fesleğen uyku',
- books:'defne sergi kitap',sports:'kıyafet forma giyim',gym:'pulse fitness spor salon egzersiz',
+ avlu:'jules laurent sofia sergi fotoğraf çeşme',dutlu:'vera novak sözlü tarih arşiv çeşme',
+ books:'sofia sergi kitap',sports:'kıyafet forma giyim',gym:'pulse fitness spor salon egzersiz',
  stadium:'maç arena',station:'tren',bus:'otobüs',workshop:'tamir garaj servis',petrol:'yakıt benzin pompa',
  car:'araba otomobil',club:'antrenman tesisleri',team:'antrenman kulüp hoca saha takım',freeKick:'serbest vuruş şut baraj',cafe:'kahve kafe içecek barista iş vardiya',store:'eşya dekorasyon'}
-export const normal=s=>s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i')
-export const keywords=(id,name)=>normal(name+' '+(special[id]||''))
+export {normal}
+export const keywords=(id,name)=>normal(name+' '+searchVenue(name)+' '+(special[id]||(/^line\d+$/.test(id)?'dolmuş minibüs otobüs durak':'')))
 export const matches=(text,search)=>normal(search).trim().split(/\s+/).every(word=>text.includes(word))
 export function category(id){
+ if(/^line\d+$/.test(id))return 'go'
  if(['mall','supermarket','farmStand','orchard','vegetables','barn','cows','hens','lemonPress'].includes(id))return 'life'
- if(['teamBus','clubParking','parking'].includes(id))return 'go'
+ if(['tower','teamBus','clubParking','parking'].includes(id))return 'go'
  if(['rod','supper','grocer','cat','bakery','books','fruit','juice','roastery','home','sports','cafe','store','florist','pottery','kiln','evening'].includes(id))return 'life'
- if(['gym','club','stadium','court','team','teamBreak','freeKick','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
+ if(['gym','club','stadium','court','team','teamRoom','teamBreak','freeKick','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
  if(['cycle','bus','station','ferry','kayak','petrol','workshop','car'].includes(id))return 'go'
  return 'town'
 }

@@ -19,9 +19,9 @@ function print(card,s,checked){
  g.fillStyle=ivory;g.fillRect(0,0,864,400)
  g.strokeStyle=navy;g.lineWidth=6;g.strokeRect(15,15,834,370)
  g.fillStyle=navy;g.fillRect(15,15,834,89)
- g.fillStyle=ivory;g.font='bold 48px Georgia';g.fillText('B E B E K   İ S K E L E S İ',48,76)
- g.fillStyle=navy;g.font='bold italic 101px Georgia';g.fillText('Kıyı 27',43,228,341)
- g.font='bold 45px Arial';g.fillText('BOĞAZ TURU',49,308)
+ g.fillStyle=ivory;g.font='bold 48px Georgia';g.fillText('A S T E R   İ S K E L E S İ',48,76)
+ g.fillStyle=navy;g.font='bold italic 101px Georgia';g.fillText('Bay 27',43,228,341)
+ g.font='bold 45px Arial';g.fillText('AZURE TURU',49,308)
  g.font='31px Arial';g.fillText('GİDİŞ  •  DÖNÜŞ',48,358)
  g.fillStyle=rust;g.font='bold 114px Georgia';g.fillText(time(s.at),445,240,378)
  g.font='bold 41px Arial';g.fillStyle=navy
@@ -82,7 +82,7 @@ export function boardingPass(w,trip){
    card.position.set(px+.542+.047*lift+.308*check-.152*retract,
     1.017+.373*lift-.106*check+swing*f-.296*lower+.053*sin(PI*retract),z+.214+.143*lift+.169*check-.328*retract)
    card.rotation.set(-PI*.5+tilt,PI+.125*f,.06*f,'YXZ')
-   pinch(actor,card)
+   if(actor.bones)pinch(actor,card)
   }
   if(!punched&&check>.989){
    punched=true;print(card,trip,true)

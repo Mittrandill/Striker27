@@ -3,6 +3,10 @@ import {clad} from './house-fabric.js'
 import {glassPane} from './surfaces.js'
 import {preserveDetail} from './texels.js'
 import {coastRoad} from './coast-road.js'
+import {counterGoods,readingCorner} from './market-corner.js'
+import {serviceTyres,toolsForEmre} from './service-tools.js'
+import {marketFront,bayDetails} from './workshop-bay.js'
+import {canopyFrame} from './petrol-details.js'
 import {price} from './maintenance.js'
 
 export const inMarket=(x,z)=>Math.abs(x-82)<7&&z< -12.46&&z> -18.16
@@ -38,7 +42,7 @@ function workwear(actor,id){
    }
    q.globalCompositeOperation='source-over'
   }
-  if(cashier)badge(524,602,72,'DERYA')
+  if(cashier)badge(524,602,72,'NADIA')
   else{
    for(const x of [0,641]){
     band(x,503,255,23,stripe)
@@ -48,9 +52,9 @@ function workwear(actor,id){
     band(298,y,300,16,stripe)
     band(298,y+20,300,8,'#d6e0d7')
    }
-   badge(448,220,178,mechanic?'SAHİL OTO':'KIYI 27',true)
-   badge(518,518,72,mechanic?'CEM':'EMRE')
-   badge(377,518,70,mechanic?'SAHİL':'KIYI 27')
+   badge(448,220,178,mechanic?'APEX AUTO':'BAY 27',true)
+   badge(518,518,72,mechanic?'BRUNO':'NOAH')
+   badge(377,518,70,mechanic?'SAHİL':'BAY 27')
   }
   m.map=new T.CanvasTexture(canvas)
   m.map.flipY=false;m.map.colorSpace=T.SRGBColorSpace;m.map.anisotropy=4
@@ -60,8 +64,8 @@ function workwear(actor,id){
 
 export function roadsideStaff(w){
  w.staff=[]
- function staff(id,name,look,i,x,z,angle,r,y=0){
-  const actor=w.npc(x,z,i,angle,false,look)
+ function staff(id,name,i,x,z,angle,r,y=0){
+  const actor=w.npc(x,z,i,angle,id)
   workwear(actor,id)
   actor.root.position.y=y
   const person={id,name,x,z,angle,r}
@@ -69,9 +73,9 @@ export function roadsideStaff(w){
   w.staff.push(person)
   if(!y)w.wall(x,z,.44,.44,false)
  }
- staff('attendant','Emre ile konuş · Benzin','courier',0,82,-2.25,0,1.85,.15)
- staff('mechanic','Cem Usta ile konuş · Servis','denim',3,106.62,-8.55,-.86,1.86)
- staff('cashier','Derya ile konuş · Market','sage',1,82,-16.91,0,2.36)
+ staff('attendant','Noah ile konuş · Benzin',0,82,-2.25,0,1.85,.15)
+ staff('mechanic','Bruno Usta ile konuş · Servis',3,106.62,-8.55,-.86,1.86)
+ staff('cashier','Nadia ile konuş · Market',1,82,-16.91,0,2.36)
 }
 
 export function roadside(w){
@@ -85,11 +89,7 @@ export function roadside(w){
  coastRoad(w)
  // Tall two-sided price sign and advance direction boards.
  wall(72.38,3.65,.47,1.73,6.14,green)
- for(const s of [-1,1]){
-  label(p,'KIYI 27',1.67,.66,72.38+s*.245,5.65,3.65,'#f9bc4f',ink,s*PI/2)
-  label(p,'95   ₺'+price,1.56,.54,72.38+s*.245,4.82,3.65,ink,'#ebffbb',s*PI/2)
-  label(p,'SERVİS',1.56,.5,72.38+s*.245,4.17,3.65,ink,ivory,s*PI/2)
- }
+ canopyFrame(p)
  for(const x of [46,61.9]){
   wall(x,4.44,.092,.092,2.8,metal)
   label(p,x===46?'BENZİN  •  36 m':'OTO SERVİS  •  40 m',3.13,.63,x-.058,2.49,4.44,'#115141',ivory,-PI/2)
@@ -97,18 +97,15 @@ export function roadside(w){
  // A through lane on each side of the pump island.
  box(p,16.8,.43,11,82,4.39,-2.2,finish('enamel',green))
  box(p,16.84,.092,11.05,82,4.19,-2.2,'#ffbf48')
- clad(p,16.76,.075,10.94,82,4.1,-2.2,finish('lining',ivory))
- label(p,'K I Y I    2 7',4.15,.51,82,4.42,3.34,green,ivory)
  for(const x of [76,88]){
   wall(x,-2.25,.41,.48,4.11,finish('enamel',ivory))
   box(p,.44,1.24,.5,x,.77,-2.25,finish('enamel',green))
   box(p,.45,.067,.51,x,1.28,-2.25,'#ffbb32')
-  label(p,x===76?'01':'02',.68,.58,x,3.32,-1.98,ink,ivory)
+  label(p,x===76?'01':'02',.68,.58,x,3.32,-1.93,ink,ivory)
  }
  wall(82,-2.25,13.14,1.21,.15,finish('concrete','#c4c2b7'))
  const meters=[pumpPanel(),pumpPanel()]
  w.dispensers=[]
- for(let i=0;i<4;i++)box(p,.092,.041,10.62,75.9+4.07*i,4.043,-2.25,metal)
  for(const s of [-1,1]){
   box(p,13.08,.06,.014,82,.085,-2.25+s*.605,'#e6b13c')
   const x=82+s*5.42
@@ -127,8 +124,7 @@ export function roadside(w){
    label(p,'95   •   E5',.89,.245,x,1.85,z+s*.026,green,ivory,s===1?0:PI)
    poster(p,.91,.682,x,1.319,z,meters[x===79?0:1].panel,s===1?0:PI)
    box(p,.99,.62,.04,x,.59,z,finish('enamel',green))
-   label(p,'KIYI 27',.64,.178,x,.62,z+s*.023,green,ivory,s===1?0:PI)
-   box(p,4.78,.012,.082,x,.012,-2.25+s*4.19,'#eed987')
+   label(p,'BAY 27',.64,.178,x,.62,z+s*.023,green,ivory,s===1?0:PI)
    const dir=x===79?1:-1,u=x+dir*.59,rack=group(p)
    w.dispensers.push({x:u+dir*.1,z,dir,s,rack,meter:meters[x===79?0:1]})
    const line=new T.CatmullRomCurve3([[0,1.7],[.28,1.48],[.48,.57],[.34,.39],[.17,.48],[.13,1.11]].map(([a,y])=>new T.Vector3(u+dir*a,y,z)))
@@ -137,11 +133,11 @@ export function roadside(w){
    box(rack,.094,.24,.12,u+dir*.1,1.22,z,finish('enamel','#098f56'),.018).rotation.z=dir*.38
    beam(rack,[u+dir*.09,1.32,z],[u,1.42,z],.025,metal)
    batch(rack)
-   box(p,3.76,.04,.18,x,4.047,-2.25+s*2.65,light)
   }
  }
  const stock=group(p),tools=group(p)
  market(p,wall,stock)
+ w.marketBoard=readingCorner(w,p)
  // Open workshop, two lift posts, tool chests and a rack of spare tyres.
  const steel=finish('lining','#586b7b')
  wall(104,-17.64,16,.34,4.74,steel)
@@ -151,17 +147,18 @@ export function roadside(w){
   wall(104+2.26*s,-11.51,.31,.51,3.41,finish('enamel',orange))
   box(p,.42,.16,.77,104+2.26*s,.11,-11.51,ink)
   box(p,1.81,.087,.19,104+1.51*s,.12,-11.51,metal)
-  box(p,.096,.012,13,104+s*1.84,.012,-6.37,'#edb655')
+  box(p,.096,.012,7.03,104+s*1.84,.012,-9.358,'#edb655')
   box(p,.23,.07,6,104+s*2.63,4.52,-12.4,light)
  }
  box(p,16.54,.22,11.1,104,4.76,-12.41,ink)
  box(p,16.44,.96,.41,104,4.35,-7.04,orange)
- label(p,'SAHİL  /  OTO SERVİS',9.3,.77,104,4.37,-6.82,orange,ivory)
- label(p,'01',1.19,1.05,100.14,2.65,-7.21,ink,ivory)
- label(p,'BAKIM',2.7,.65,109.62,2.65,-7.21,ink,ivory)
+ bayDetails(p)
+ label(p,'01',1.19,1.05,100.14,2.65,-7.099,ink,ivory)
+ label(p,'BAKIM',2.7,.65,109.62,2.65,-7.099,ink,ivory)
  wall(104,-16.59,4.7,1.24,1.12,finish('enamel','#b03924'))
  for(let i=0;i<4;i++)box(p,4.6,.027,.034,104,.28+.21*i,-15.95,metal)
- for(let i=0;i<4;i++)cyl(p,.39,.39,.23,109.2,.115+i*.238,-6.68,ink,24)
+ serviceTyres(p)
+ w.serviceTools=toolsForEmre(p)
  w.wall(109.2,-6.68,.8,.8,false)
  workshop(p,wall,tools)
  batch(stock);batch(tools);batch(p)
@@ -172,14 +169,14 @@ function pumpPanel(){
  const screen=(q,litres,fee)=>{
   q.fillStyle='#bcd2bb';q.fillRect(22,22,468,192)
   q.fillStyle='#192e30';q.font='bold 63px monospace';q.textAlign='right'
-  q.fillText(fee+' ₺',464,98,304);q.fillText(litres.toFixed(2)+' L',464,184,304)
+  q.fillText(fee+' €',464,98,304);q.fillText(litres.toFixed(2)+' L',464,184,304)
   q.font='bold 24px Arial';q.textAlign='left'
   q.fillText('TUTAR',40,93);q.fillText('HACİM',40,178)
  }
  const panel=canvasMat(512,384,q=>{
   q.fillStyle='#243238';q.fillRect(0,0,512,384)
   screen(q,0,0)
-  q.fillStyle='#edf0d7';q.fillText('₺ '+price.toFixed(2)+' / L',22,264)
+  q.fillStyle='#edf0d7';q.fillText('€ '+price.toFixed(2)+' / L',22,264)
   q.fillStyle='#108367';q.fillRect(22,290,193,72)
   q.fillStyle='#ffffff';q.fillText('KURŞUNSUZ',40,336)
   for(let i=0;i<12;i++){
@@ -202,7 +199,7 @@ function market(p,wall,stock){
  floor(p,13.93,5.77,82,.002,-15.37,finish('ceramic','#d3ccb9',5,2))
  box(p,14.38,.2,6.15,82,3.42,-15.34,finish('enamel','#243c38'))
  clad(p,14,.72,.26,82,2.98,-12.48,finish('clapboard','#d7a46f'))
- label(p,'K I Y I    M A R K E T',6.27,.61,82,2.97,-12.34,green,white)
+ marketFront(p)
  box(p,14.09,.054,.41,82,2.61,-12.38,'#df9c29')
  for(const s of [-1,1]){
   const x=82+3.98*s
@@ -246,14 +243,13 @@ function market(p,wall,stock){
  floor(p,1.83,1.21,82,.009,-13.07,finish('rubber','#26463f'))
  wall(82,-15.92,4.46,.77,.97,finish('clapboard','#b97b4e'))
  clad(p,4.56,.087,.865,82,.995,-15.92,timber)
- label(p,'K I Y I   /   2 7',1.87,.37,82,.58,-15.523,green,white)
+ label(p,'B A Y   /   2 7',1.87,.37,82,.58,-15.523,green,white)
  box(p,.36,.08,.28,82.77,1.08,-15.97,dark)
  box(p,.06,.29,.075,82.77,1.19,-15.97,dark)
  box(p,.5,.31,.067,82.77,1.35,-15.95,dark,.02)
- label(p,'₺  0,00',.442,.215,82.77,1.35,-15.913,'#142d2f','#aff4cf')
+ label(p,'€  0,00',.442,.215,82.77,1.35,-15.913,'#142d2f','#aff4cf')
  box(p,.139,.061,.198,82.64,1.074,-15.657,dark,.017)
- box(p,1.02,.14,.49,80.56,1.11,-15.92,timber)
- for(let i=0;i<4;i++)cyl(p,.098,.113,.085,80.2+.24*i,1.22,-15.92,'#d79144')
+ counterGoods(p)
  label(p,'KASA',1.35,.39,82,2.36,-17.93,green,white)
 }
 
@@ -340,25 +336,14 @@ function workshop(p,wall,tools){
  box(p,4.48,1.65,.097,104,2.15,-17.27,graphite)
  label(p,'SAHİL    /    27',3.66,.5,104,3.48,-17.34,'#e56023','#ffffff')
  box(p,4.68,.079,.274,104,3.03,-17.01,light)
- for(let i=0;i<18;i++){
+ for(let i=9;i<18;i++){
   const x=102.01+i*.235,len=.35+.036*(i%6)
   box(tools,.107,.064,.086,x,2.69,-17.181,orange)
   box(tools,.046,len,.041,x,2.61-len*.5,-17.12,aluminium)
-  if(i<9){
-   cyl(tools,.064,.064,.041,x,2.61-len,-17.12,aluminium,8).rotation.x=PI/2
-   cyl(tools,.037,.037,.046,x,2.61-len,-17.12,graphite,6).rotation.x=PI/2
-  }else box(tools,.092,.228,.066,x,2.57-len,-17.11,i%2?orange:rubber,.019)
+  box(tools,.092,.228,.066,x,2.57-len,-17.11,i%2?orange:rubber,.019)
  }
  for(let j=0;j<9;j++)box(tools,.31,.061,.071,102.17+j*.46,1.646,-17.136,aluminium)
  box(p,3.03,.032,.27,104,.013,-8,graphite)
  for(let i=0;i<38;i++)box(p,.032,.022,.237,102.53+i*.079,.026,-8,aluminium)
- for(let i=0;i<3;i++){
-  const x=97.33+i*.8
-  for(let j=0;j<=i+1;j++){
-   const y=.123+j*.236
-   cyl(p,.373,.373,.231,x,y,-10.24,rubber,24)
-   cyl(p,.213,.213,.011,x,y+.116,-10.24,graphite,24)
-  }
- }
  wall(98.13,-10.24,2.39,.77,.08,graphite)
 }

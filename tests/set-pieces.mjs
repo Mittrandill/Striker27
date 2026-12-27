@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import {Match} from '../src/match.js'
 import {createCareer} from '../src/career.js'
-import {distance} from '../src/football.js'
+import {keyboard,layouts} from '../src/match-input.js'
+import {lookAround,setCamera} from '../src/head-view.js'
+import {distance,flight} from '../src/football.js'
 import {setPiece} from '../src/set-pieces.js'
 import {challenge} from '../src/duels.js'
 
@@ -126,4 +128,57 @@ for(const attack of [0,1]){
  m.update(1.03)
  assert.ok(m.owner!==g&&m.last===g&&g.action.kind==='roll')
 }
-console.log('Match actions: throw, corner, wall, spot kick, standing and sliding tackles, offside, headers, volleys and goalkeeper distribution passed')
+// A free kick is a continuous bearing in pitch space. The taker may
+// adjust it, release the keys, look around, and only then strike.
+function steerKick(hz,layout,cam,hold,offCentre=0){
+ const m=play()
+ m.random=()=>.5
+ setCamera(m,cam)
+ setPiece(m,'freeKick',0,offCentre,-29.5,m.me)
+ const codes=layouts[layout]
+ const press=(key,down)=>keyboard(m,layout,key,down)
+ const steps=n=>{for(let i=0;i<n;i++)m.update(1/hz)}
+ const code=hold>0?codes.right:codes.left
+ if(hold){press(code,true);steps(Math.round(Math.abs(hold)*hz));press(code,false)}
+ const d=m.dead,bearing=d.facing,x=m.me.x,z=m.me.z
+ m.update(5.25)
+ assert.equal(m.dead,d,'no automatic shot while choosing a direction')
+ assert.equal(m.me.face,bearing)
+ assert.ok(Math.abs(Math.hypot(m.ball.x-x,m.ball.z-z)-2.24)<1e-7)
+ assert.deepEqual([m.ball.x,m.ball.z],[offCentre,-29.5])
+ if(cam===2)lookAround(m,hold>0?-122:122,20)
+ press(codes.shoot,true);steps(Math.round(.6*hz));press(codes.shoot,false)
+ assert.equal(d.choice.aim.bearing,bearing)
+ assert.equal(d.choice.mode,'shot')
+ assert.ok(Math.abs(m.me.x-x)<1e-5&&Math.abs(m.me.z-z)<1e-5)
+ while(m.dead)m.update(1/120)
+ assert.equal(m.result.shots[0].kind,'freeKick')
+ assert.ok(m.ball.vz<0)
+ const b={...m.ball}
+ for(let i=0;i<460&&b.z> -52.5;i++)flight(b,1/240,true)
+ assert.ok(b.z<=-52.5)
+ return b.x
+}
+for(const hz of [30,60,120])for(let camera=0;camera<3;camera++){
+ const left=steerKick(hz,0,camera,-.6),right=steerKick(hz,1,camera,.6)
+ assert.ok(left< -2.82&&right>2.82&&Math.abs(left+right)<.05)
+ const slight=steerKick(hz,0,camera,.2)
+ assert.ok(slight>.6&&slight<1.16)
+ assert.ok(Math.abs(steerKick(hz,1,camera,0,6.5))<.075,'no forced corner')
+}
+assert.ok(steerKick(60,0,0,.92)>4,'not locked to the frame')
+{
+ const m=play()
+ setPiece(m,'freeKick',0,-5,-26,m.me)
+ keyboard(m,0,'ArrowRight',true);m.update(.36);keyboard(m,0,'ArrowRight',false)
+ assert.ok(m.dead.turn.angle>.05)
+ tap(m,'KeyJ');m.update(1.19)
+ assert.ok(!m.dead&&!m.shot&&m.receiver,'can still pass')
+}
+{
+ const m=play()
+ setPiece(m,'freeKick',1,2,29,m.players[21])
+ m.update(2.03)
+ assert.ok(!m.dead,'AI restart still automatic')
+}
+console.log('Match actions: free aim, throw, corner, wall, spot kick, standing and sliding tackles, offside, headers, volleys and goalkeeper distribution passed')

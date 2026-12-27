@@ -6,12 +6,12 @@ import {createCareer} from '../src/career.js'
 export async function blue(page,pic){
  const c=Object.assign(createCareer(),{place:'street',x:-48,z:21.4,yaw:Math.PI,climate:{season:0,sky:0,time:-1}})
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },c)
  const click=k=>page.locator('[data-act="'+k+'"]:visible').first().click({timeout:6200})
  const go=k=>click('blue:'+k)
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
  const press=k=>page.keyboard.press(k)
  const tick=n=>page.evaluate(n=>step(n),n)
  const hold=async(k,n)=>{await page.keyboard.down(k);await tick(n);await page.keyboard.up(k)}
@@ -248,6 +248,7 @@ export async function blue(page,pic){
  const changeScene=async home=>{
   await travel(home?'enter':'exit')
   await press('e')
+  await page.evaluate(()=>{for(let j=0;j<80&&inspectTown().world.recovery?.id==='door';j++)step()})
   await page.waitForFunction(home=>inspectTown().world.home===home&&document.getElementById('fade').hidden,home,{polling:120,timeout:16600})
   await page.waitForLoadState('networkidle')
  }
@@ -364,7 +365,12 @@ export async function blue(page,pic){
  assert.equal(after.mavi.home,0)
  assert.equal(after.mavi.carry,0)
  assert.deepEqual(after.mavi.hung,[1])
- assert(!await page.evaluate(()=>inspectTown().world.walkers.some(n=>n.aboard)))
+ assert.ok(await page.evaluate(()=>{
+  // Commuters can still be on the bus or driving after the vigil.
+  const {walkers}=inspectTown().world
+  const guest=walkers.find(n=>n.friend&&n.i===1)
+  return guest&&!guest.aboard&&walkers.every(n=>!n.aboard||n.vehicle)
+ }),'the invited guest has returned and only actual road passengers are still aboard')
  await press('Tab')
  await click('coast:journal')
  await click('coast:blue')
@@ -484,7 +490,7 @@ export async function blue(page,pic){
   await tick(3)
   await stage('')
  }
- await deliver('florist','Çınar',3,0,[0],2)
+ await deliver('florist','Atlas',3,0,[0],2)
  await deliver('books','Ayraç',0,1,[2,2],3)
  assert.equal((await read()).mavi.stencil,3)
  await deliver('sports','Dar kupa',4,0,[1,0],4)

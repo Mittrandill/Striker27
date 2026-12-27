@@ -30,13 +30,13 @@ export function lampPrint(p){
 export function invitation(c,plan){
  const m=crafts(c),p=lampById(c,plan.id)
  const close=leave()
- const heading='<header><div><small>KIYI AKŞAMLARI　/　18.30 – 23.45</small><h2>Mavi Saat</h2></div>'+close+'</header>'
+ const heading='<header><div><small>ASTER AKŞAMLARI　/　18.30 – 23.45</small><h2>Mavi Saat</h2></div>'+close+'</header>'
  if(!p){
   const kiln=!!m.studio||bagSize(c)
   const where=kiln?'kiln':'kayak'
   const what=m.studio?'Fırındaki fenerini al.':kiln?'Camların hazır. Garın yanında seni bekliyorum.':'Şamandıranın altındaki sepette sana bir avuç deniz camı bıraktık.'
   return '<div class="inviteCard emptyLamp">'+heading+'<p>'+what+' Akşam olunca fenerini bu sıraya asarız.</p>'+
-   '<footer><span>Nermin Usta</span>'+btn('target:'+where,kiln?'Atölyeyi bul':'Kanoyu bul','setOut')+'</footer></div>'
+   '<footer><span>Alma Usta</span>'+btn('target:'+where,kiln?'Atölyeyi bul':'Kanoyu bul','setOut')+'</footer></div>'
  }
  const {i}=plan,wait=untilEvening(c)
  const issue=eveningIssue(c,p.id,i)

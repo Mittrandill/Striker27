@@ -1,5 +1,6 @@
 import {PI,T,box,ell,beam,cyl,finish,flat,glow,canvasMat,floor,cos,sin,quality,random,mesh} from './engine.js'
 
+import {basin} from './basin.js'
 import {teaSet,tiledWall} from './kitchen-detail.js'
 import {pillow,quilt} from './linen.js'
 // Both pieces fit the catalogue footprints, including the blanket drape,
@@ -23,22 +24,18 @@ export function ironCot(q,colour){
 }
 
 export function compactKitchen(q,colour){
- const paint=finish('clapboard',colour),edge=finish('timber','#84533b')
+ const paint=finish('clapboard',colour)
  const tin=finish('polished','#b7b9ae'),iron=finish('enamel','#192623')
  const china=finish('enamel','#eadfc5')
- box(q,2.15,.787,.6,0,.439,-.037,edge)
+ basin(q,2.21,.702,.877,-.569,.063,true)
  box(q,2.19,.499,.055,0,1.091,-.322,china)
  tiledWall(q,2.19,.499,1.091,-.293)
- box(q,2.21,.068,.702,0,.843,0,china,.02)
  for(let j=0;j<4;j++){
   const x=(j-1.5)*.533
   box(q,.521,.739,.04,x,.443,.282,paint)
   box(q,.432,.594,.03,x,.443,.308,paint)
   cyl(q,.023,.016,.046,x+(j%2?-.19:.19),.705,.333,iron,8).rotation.x=PI/2
  }
- box(q,.721,.016,.404,-.569,.879,.063,tin,.01)
- box(q,.651,.015,.342,-.569,.883,.063,finish('rubber','#334442'),.008)
- cyl(q,.038,.038,.004,-.569,.892,.063,tin)
  const neck=a=>[-.576,1.02+.088*sin(a),-.131-.089*cos(a)]
  cyl(q,.014,.018,.165,-.576,.953,-.22,tin)
  for(let i=0;i<9;i++)beam(q,neck(i*PI/9),neck((i+1)*PI/9),.014,tin)
@@ -112,7 +109,7 @@ export function rug(q,w,d,dye){
 }
 
 export function worktop(q,w,d,colour,lamps){
- const metal=finish('bronze','#c79a55'),steel=finish('polished','#9caca8')
+ const metal=finish('bronze','#c79a55')
  const oak=finish('walnut','#ffddbb'),enamel=finish('enamel',colour)
  const backsplash=d/2-.041
  // Everything stays inside the cabinet's footprint, including the return
@@ -142,9 +139,7 @@ export function worktop(q,w,d,colour,lamps){
  }
  for(let j=0;j<6;j++)cyl(q,.125,.109,.023,.816,1.708+j*.025,-.167,'#eadbc6',16)
  // Brushed basin, arched mixer and flush induction rings.
- box(q,.729,.019,.419,-.578,.974,.031,steel,.009)
- box(q,.646,.016,.343,-.578,.981,.031,finish('rubber','#2e4246'),.007)
- cyl(q,.041,.041,.009,-.589,.989,.027,steel,14)
+ basin(q,w,d,.966,-.578,.031,false)
  cyl(q,.017,.019,.241,-.578,1.09,-.213,metal)
  const mixer=a=>[-.578,1.2+.114*sin(a),-.107-.106*cos(a)]
  for(let i=0;i<8;i++)beam(q,mixer(i*PI/8),mixer((i+1)*PI/8),.017,metal,7)

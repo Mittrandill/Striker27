@@ -9,12 +9,12 @@ export async function farm(page,pic){
  settleIn(career)
  career.shore.stock.herb=1
  await page.evaluate(c=>{
-  localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
-  localStorage.setItem('s27.career',JSON.stringify(c))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false,adaptive:false}))
+  localStorage.setItem('s27.epic.career',JSON.stringify(c))
  },career)
  const click=id=>page.locator('[data-act="'+id+'"]:visible').first().click({timeout:7500})
  const tap=k=>page.keyboard.press(k)
- const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.career')))
+ const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.career')))
  const tick=(n=1)=>page.evaluate(n=>step(n),n)
  const hold=async(n,k='e')=>{await page.keyboard.down(k);await tick(n);await page.keyboard.up(k)}
  const stage=async expected=>{
@@ -320,7 +320,7 @@ export async function farm(page,pic){
   c.round=1;c.trust=91
  })
  await go('stadium');await tap('e');await stage('lineup')
- assert.match(await page.locator('#overlay').innerText(),/Güneş ailesi/)
+ assert.match(await page.locator('#overlay').innerText(),/Solis ailesi/)
  await click('startmatch')
  await page.waitForFunction(()=>!!inspectTown().field,null,{polling:200,timeout:60000})
  await page.evaluate(()=>{
@@ -349,7 +349,7 @@ export async function farm(page,pic){
   check(sections.every(n=>n>4000)&&seats.size===sections.reduce((a,b)=>a+b),'Missing or duplicate spectators')
   const x=m.me.x,z=m.me.z
   for(let i=0;i<143;i++)ceremony(f,.04)
-  sequence('Güneş ailesi · Kale arkası')
+  sequence('Solis ailesi · Kale arkası')
   check(m.clock===0&&m.me.x===x&&m.me.z===z,'Intro moved simulation')
   check(cam.userData.focusDistance>2&&f.familyView&&f.arena.guests.row.visible,'Cutaway not playing')
   const hidden=[]
@@ -404,6 +404,7 @@ export async function farm(page,pic){
   check(w.spot()?.id==='enter','Cannot enter home after game')
  })
  await tap('e')
+ await page.evaluate(()=>{for(let j=0;j<80&&inspectTown().world.recovery?.id==='door';j++)step()})
  await page.waitForFunction(()=>inspectTown().world?.home&&document.getElementById('fade').hidden,null,{polling:120,timeout:24000})
  await page.waitForLoadState('networkidle')
  await page.evaluate(()=>{

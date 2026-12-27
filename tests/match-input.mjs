@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {Match} from '../src/match.js'
 import {makePlayer} from '../src/career.js'
-import {keyboard,releaseInput,keyNames,layouts} from '../src/match-input.js'
+import {Finishing} from '../src/drill.js'
+import {keyboard,releaseInput,keyNames,layouts,practiceKick,practiceTurn} from '../src/match-input.js'
 import {support} from '../src/team-play.js'
 import {setPiece} from '../src/set-pieces.js'
 
@@ -11,6 +12,24 @@ assert.equal(keyNames(0,null,'en-US').shoot,';')
 assert.equal(keyNames(0,new Map([['Semicolon','ş']]),'en-US').shoot,'Ş')
 assert.equal(keyNames(1).shoot,'D')
 
+for(const index of [0,1])for(const hz of [30,60,120])for(const side of [-1,1]){
+ const g=new Finishing(100,true),keys={}
+ const press=(code,value)=>practiceKick(g,keys,index,code,value)
+ const key=side===1?'ArrowRight':'ArrowLeft',shot=layouts[index].shoot
+ const step=n=>{for(let i=0;i<n;i++)g.step(1/hz,practiceTurn(keys,index))}
+ press(key,true);press(key,false)
+ assert.ok(g.aim*side>0,'a tap between two frames turns the kicker')
+ press(key,true);step(hz/2);press(key,false)
+ const aim=g.aim
+ assert.ok(aim*side>2.9)
+ press(shot,true);step(hz/2)
+ assert.ok(g.hold&&g.power>.52)
+ assert.equal(g.aim,aim,'charging must not turn the kicker')
+ press('Space',true);press('Space',false)
+ assert.ok(g.hold)
+ press(shot,false);step(hz/3)
+ assert.ok(g.flying&&g.ball.vx*side<0)
+}
 for(const index of [0,1]){
  const k=layouts[index]
  const down=(m,code,ctrl=false)=>keyboard(m,index,code,true,ctrl)

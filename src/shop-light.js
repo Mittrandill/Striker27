@@ -37,7 +37,7 @@ function sign(asset,c,piece){
  ctx.fillStyle='#14353b';ctx.fillRect(0,0,256,392)
  ctx.strokeStyle='#daac62';ctx.lineWidth=5;ctx.strokeRect(8,8,240,376)
  ctx.fillStyle='#efbd73';ctx.textAlign='center'
- ctx.font='bold 35px Arial';ctx.fillText('B E B E K',128,65)
+ ctx.font='bold 35px Arial';ctx.fillText('A S T E R',128,65)
  ctx.font='bold 64px Georgia';ctx.fillText('27',128,137)
  ctx.fillStyle=glass[piece.beads[0]].hex
  ctx.beginPath();ctx.arc(128,189,24,0,6.29);ctx.fill()

@@ -179,7 +179,7 @@ export function makingJuice(w,canvas){
  s.counter=stand.setup();s.stand=stand
  s.eye=V();s.aim=V()
  s.pose='talk';s.arms=true
- s.film=0;s.name='Güneş Çiftliği · Limonata'
+ s.film=0;s.name='Solis Çiftliği · Limonata'
  s.capture=()=>captureFrame(canvas,0,cam.fov)
  s.onSound=sound
  const face=(o.faceParts||[o.head]).filter(p=>p.visible)

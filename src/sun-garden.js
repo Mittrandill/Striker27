@@ -67,16 +67,6 @@ export function produce(parent,kind){
  if(pepper)skin.roughness=.32
  if(!pepper&&!tomato)skin.bumpScale=.0029
  const fruit=fruitGeometry(kind,false,true)
- if(pepper){
-  const a=fruit.attributes.position
-  for(let i=0;i<a.count;i++){
-   const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=(1-y)/2
-   const lobe=Math.cos(4*Math.atan2(x,z)+t*.56)
-   const r=(.64+.48*y+.29*y*y)*(1+.124*lobe)
-   a.setXYZ(i,x*r+.62*t*t,y-.12*Math.max(0,y)**10,z*r+.36*t*t)
-  }
-  fruit.computeVertexNormals()
- }
  const body=mesh(p,fruit,skin,0,0,0)
  body.scale.set(...(tomato?[.056,.055,.056]:pepper?[.042,.091,.043]:[.043,.05,.041]))
  const top=tomato?.035:pepper?.079:.064

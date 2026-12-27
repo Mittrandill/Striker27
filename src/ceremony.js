@@ -10,7 +10,8 @@ export function ceremony(field,dt){
  if(t>=11.6||field.greetingOnly&&t>=endCut)return false
  const {humans,officials,m,arena}=field,walk=t<7.1
  const narrow=cam.aspect<1
- const lead=-39.76+t*2.08
+ const lead=-41.554+t*2.08
+ const surface=x=>.017+.129*Math.max(0,Math.min(1,(-37.35-x)/.52))
  field.power.visible=field.receiver.visible=field.marker.visible=false
  field.ball.visible=field.shadow.visible=!walk
  if(!walk){
@@ -35,15 +36,15 @@ export function ceremony(field,dt){
   const z=(i===0?0:i===1?-1:1)
   o.root.visible=true
   moveOfficial(o,{x:walk?lead+1.9:0,z,face:PI/2,vx:walk?2.08:0,vz:0,edge:i?z:0},{clock:t},dt)
-  if(walk&&o.root.position.x<-38)o.root.position.y=.095
+  o.root.position.y=surface(o.root.position.x)
  }
  for(const [i,o] of humans.entries()){
   const p=m.players[i],s=p.side?1:-1
   const x=walk?lead-p.j*1.12:0
   const z=s*(walk?1.02+Math.max(0,x+38)*.068:2.45+p.j*1.16)
-  o.root.visible=x>-42.49
+  o.root.visible=x>-47.12
   if(!o.root.visible)continue
-  o.root.position.set(x,x<-38?.095:.017,z)
+  o.root.position.set(x,surface(x),z)
   o.root.rotation.y=PI/2-(walk?s*.06:0)
   o.animate(dt,walk?2.08:0,0,'',t)
   if(!o.bones)continue
@@ -59,7 +60,12 @@ export function ceremony(field,dt){
    }
   }
  }
- if(t<3.7){
+ if(t<1.987){
+  // Track between the two files, just behind the captains. Keep the
+  // tunnel rails clear of the lens and the referee in the centre.
+  cam.position.set(lead-1.879,1.423+.058*t,.091*sin(1.937*t))
+  cam.lookAt(lead+6.718,1.18+.133*t,.027)
+ }else if(t<3.7){
   cam.position.set(lead+(narrow?5.7:4.75),1.38+.08*t,-.38+.17*t)
   cam.lookAt(lead+.3,1.12,0)
  }else if(walk){

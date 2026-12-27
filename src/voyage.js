@@ -1,3 +1,4 @@
+import {checkOff} from './threads.js'
 import {contacts,clamp,cash,time} from './data.js'
 import {before,pay,day,update,record} from './career.js'
 import {forecast} from './climate.js'
@@ -54,12 +55,13 @@ export function embark(c,guest=-1){
  c.dates.ferry=day(c)
  if(guest!==-1){
   c.dates['meet'+guest]=day(c)
+  checkOff(c,'guest',guest)
   c.bonds[guest]=clamp(c.bonds[guest]+6)
  }
  const count=(c.shore.sailing?.count||0)+1
  const trip=c.shore.sailing={at,arrive,guest,count,shared:false,gulls:0}
- const title='Kıyı 27 · '+time(at)+' seferi'
- jot(c,'anchor',title,(guest===-1?'Bebek İskelesi':contacts[guest][0]+' ile')+' · '+cash(price))
+ const title='Bay 27 · '+time(at)+' seferi'
+ jot(c,'anchor',title,(guest===-1?'Aster İskelesi':contacts[guest][0]+' ile')+' · '+cash(price))
  record(c,title+' · '+cash(price)+(guest===-1?'':' · '+contacts[guest][0]+' +6'))
  return trip
 }

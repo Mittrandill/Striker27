@@ -1,12 +1,22 @@
 import {T,renderer,draw,cam,arc,PI,V,abs,hypot,min,max,ease} from './engine.js'
 import {clamp} from './data.js'
 import {films,subjects} from './postcards.js'
+import {mill,arches} from './valley-layout.js'
+import {lanternRock} from './kayak.js'
 import {snapshot} from './table-view.js'
 
 // The viewfinder and saved picture use the same 8:5 crop, including portrait
 // screens. Keep its vertical field of view constant when resizing.
 const aspect=1.6,wide=Math.tan(PI*.15)
 const point=V()
+// Same world-space anchors on foot and aboard the ferry. Only the
+// western beach and the boat get a clear line past the western pylon.
+export const straitSights=[
+ ['bridge',-32.54,14.6,84.74,30,106,-1],
+ ['bridge',52.54,14.6,97.26,30,106,1],
+ ['lighthouse',lanternRock.x,5.927,lanternRock.z,12,75],
+ ['fortress',-54.16,8.826,135.45,25,125]
+]
 export function subjectsNear(w,eye,zoom){
  const list=[]
  function add(id,x,y,z,size,maxRange,anchor=0){
@@ -27,12 +37,16 @@ export function subjectsNear(w,eye,zoom){
  if(!w.home){
   if(eye.z> -32&&eye.z< -8)add('clock',0,8.91,-32.73,8.1,25)
   if(eye.z> -121&&eye.z< -99)add('station',0,5.53,-121.72,6.19,23)
+  if(eye.z<arches.z-7.8&&eye.z> -57&&Math.abs(eye.x-arches.x)<21)
+   add('aqueduct',arches.x,4.231,arches.z-1,12.82,42)
+  if(eye.z>mill.z+8&&eye.z< -58&&Math.abs(eye.x-mill.x)<25)
+   add('windmill',mill.x,7.278,mill.z+3.19,14.754,55)
   if(eye.z>=17){
    const {x,z}=w.wharf.keeper.root.position
    if(eye.z<z)add('fishmonger',x,1.39,z,1.48,8)
    const boat=w.harbour.ferry.position
    add('boat',boat.x,2.32,boat.z,10,68)
-   for(const s of [-1,1])add('bridge',10+42.54*s,14.6,91+6.26*s,30,106,s)
+   for(const p of straitSights)if(p[0]==='bridge'||eye.x<-24)add(...p)
   }
  }
  return list

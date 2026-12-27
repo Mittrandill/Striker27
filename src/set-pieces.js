@@ -1,3 +1,4 @@
+import {interruption,expired,dangerousRestart} from './match-time.js'
 import {clamp} from './data.js'
 import {distance as dist,laneRisk,passTarget} from './football.js'
 import {signal} from './officials.js'
@@ -13,6 +14,10 @@ function place(p,x,z,face){
 export function setPiece(m,kind,side,x,z,victim){
  const dir=side?1:-1,spot={x,z},throwing=kind==='throw',corner=kind==='corner'
  const goal=dir*52.5,penalty=kind==='penalty'
+ // No teleport to a throw or goal kick after the last attack.
+ if(m.stoppage&&expired(m)&&!dangerousRestart({kind,range:hypot(x,z-goal)}))return m.finishPeriod()
+ interruption(m,kind)
+ if(m.stoppage)m.stoppage.last=null
  if(penalty){x=0;z=dir*41.5}
  const mates=m.players.filter(p=>p.side===side&&p.j).sort((a,b)=>dist(a,spot)-dist(b,spot))
  const back=m.players.filter(p=>p.side!==side&&p.j).sort((a,b)=>dist(a,spot)-dist(b,spot))
@@ -65,7 +70,33 @@ export function setPiece(m,kind,side,x,z,victim){
   }
  }
  m.dead={kind,x,y:m.ball.y,z,taker,others,startX,startZ,wall,facing,age:0,range,choice:null}
+ if(kind==='freeKick'&&taker===m.me){
+  m.dead.turn={base:facing,angle:0,held:0,direction:0}
+  if(m.cam===2){m.viewYaw=facing;m.viewTilt=0}
+ }
  if(!m.foul)signal(m,kind,side,x,z)
+}
+
+// Preserve the run-up bearing in pitch space. Brief taps make fine
+// adjustments across the mouth of the goal. Holding the same direction
+// lets the taker turn out wide and deliberately miss the posts.
+export function turnKick(m,side,dt){
+ const d=m.dead,k=d?.turn
+ if(!k||d.run!=null||d.choice)return
+ const first=side!==k.direction
+ if(first){k.direction=side;k.held=0}
+ if(!side)return
+ const settle=clamp((k.held-.19)/.42,0,1)
+ const wide=clamp((k.held-.81)/.63,0,1)
+ const rate=(.162+settle*.144)*clamp(23/max(10,d.range),.61,1.47)+.773*wide
+ const prev=k.angle
+ k.angle=clamp(k.angle+side*(rate*dt+(first?.008:0)),-1.49,1.49)
+ k.held+=dt
+ d.facing=k.base-k.angle
+ if(m.cam===2)m.viewYaw-=k.angle-prev
+ d.startX=d.x-2.24*sin(d.facing)
+ d.startZ=d.z-2.24*cos(d.facing)
+ place(d.taker,d.startX,d.startZ,d.facing)
 }
 
 export function choose(m,mode,power=.6,aim=m.input()){
@@ -75,6 +106,7 @@ export function choose(m,mode,power=.6,aim=m.input()){
  if(d.kind==='corner'&&(mode==='shot'||mode==='loft'))mode='cross'
  if(d.kind==='offside'&&mode==='shot')mode='short'
  if(d.kind==='penalty')mode='shot'
+ if(d.turn&&mode==='shot')aim={bearing:d.facing,turn:d.turn.angle,range:d.range}
  d.choice={mode,power,aim,placed:d.taker===m.me&&m.keys.finesse,style:d.taker===m.me?m.shotStyle():'normal'}
  m.charge=0
 }
@@ -109,11 +141,12 @@ function startRun(m,d){
 export function restartStep(m,dt){
  const d=m.dead,p=d.taker
  d.age+=dt
+ if(d.turn)turnKick(m,+!!m.keys.right-+!!m.keys.left,dt)
  if(m.charge){
   m.charge+=dt*1.09
   if(m.charge>=1)choose(m,'shot',1)
  }
- if(d.run==null&&d.age>=.59&&(d.choice||d.age>(p===m.me?4.7:1.37))){
+ if(d.run==null&&d.age>=.59&&(d.choice||!d.turn&&d.age>(p===m.me?4.7:1.37))){
   if(m.passLoad)m.finishPass()
   startRun(m,d)
  }
@@ -130,7 +163,7 @@ export function restartStep(m,dt){
  if(u<1)return
  m.dead=null
  if(mode==='shot'){
-  m.shoot(p,power,aim,placed||d.kind==='freeKick',d.choice.style)
+  m.shoot(p,power,aim,placed||d.kind==='freeKick'&&!d.turn,d.choice.style)
   if(d.kind==='freeKick'){
    m.act(p,'freeKick',.56)
    for(const q of d.wall)m.act(q,'wallJump',.66)

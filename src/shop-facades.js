@@ -65,7 +65,7 @@ function symbol(mall){
   g.restore()
   g.fillStyle=milk;g.textAlign='center';g.textBaseline='middle'
   g.font=mall?'600 128px Georgia':'900 113px Arial'
-  g.fillText(mall?'Y A M A Ç':'BEREKET',621,h*.525,694)
+  g.fillText(mall?'A L T I S':'PANORA',621,h*.525,694)
   g.fillStyle='#f0c576';g.fillRect(1001,45,3,h-90)
   g.font=mall?'600 86px Arial':'700 54px Arial'
   g.fillText(mall?'A V M':'SÜPERMARKET',1257,h*.526,416)

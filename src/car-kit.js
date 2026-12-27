@@ -18,7 +18,7 @@ function hinge(local,{pivot,lid},car){
  box(lid,.41,.035,1.09,-2.008,1.022,0,liner,.012)
  box(lid,.036,.35,1.068,-2.185,.847,0,liner,.016)
  box(lid,.014,.146,.55,-2.326,.771,0,'#13181e',.008)
- label(lid,'34  SK  027',.515,.115,-2.335,.77,0,'#f1f4e9','#132131',-PI/2)
+ label(lid,'PA  27  SK',.515,.115,-2.335,.77,0,'#f1f4e9','#132131',-PI/2)
  box(local,.75,.045,1.19,-1.9,.665,0,liner)
  box(local,.05,.356,1.18,-1.62,.86,0,liner)
  for(const s of [-1,1]){
@@ -105,7 +105,7 @@ function windshield(parent,car){
   drops.setDrawRange(0,n);drops.attributes.position.needsUpdate=true
  }
 }
-export function carKit(model){
+export function carKit(model,identity,owner){
  const {local}=model.userData
  const car=cars[model.name]
  const panels=splitPanels(local,local.getObjectByName('body'),car)
@@ -114,8 +114,8 @@ export function carKit(model){
  const instruments=cockpit(model,panels.steering,car)
  const effects=damageEffects(model,panels)
  const {pivot,boxes}=hinge(local,panels,car)
- const seat=driver(local,car.seat,0)
- const lamps=movingLights(local,car.head,car.tail)
+ const seat=driver(local,car.seat,0,identity,owner)
+ const lamps=model.userData.lights=movingLights(local,car.head,car.tail)
  const signals=[-1,1].map(s=>{
   const q=group(local),amber=flat('#ff9409',3.1)
   for(const [x,y,z] of car===cars.m4?[[2.22,.708,.702],[-2.258,.903,.664]]:[car.head,car.tail]){
@@ -139,6 +139,7 @@ export function carKit(model){
   model.userData.dents.set(1-h.front/100,1-h.rear/100,1-h.left/100,1-h.right/100)
   effects(p,d,dt,driving,inside)
   seat.visible=driving&&!inside
+  if(seat.visible)seat.userData.observe?.(dt,d.steer||0)
   lamps.visible=h.front>8&&(d.lights??(driving&&night))
   instruments(d,p,inside,lamps.visible,clock)
   brakes.visible=driving&&d.braking&&h.rear>6

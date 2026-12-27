@@ -1,4 +1,17 @@
-import {T,PI,group,mesh,box,cyl,ell,beam,flat,finish,floor,poster,label,batch,random,quality,sin,cos,glow,canvasMat} from './engine.js'
+import {T,PI,scene,group,mesh,box,cyl,ell,beam,flat,finish,floor,poster,label,batch,random,quality,sin,cos,canvasMat} from './engine.js'
+import {gardenFence,gardenDetails} from './cottage-yard.js'
+import {cottageDoor,entrance} from './cottage-entry.js'
+import {doorCut} from './home-door.js'
+import {studioPrint} from './story-print.js'
+import {dryingLine} from './drying-line.js'
+import {wallGarden} from './wall-garden.js'
+import {curtains} from './window-linen.js'
+import {stationView} from './railway.js'
+import {fixedLamp} from './street-lights.js'
+import {frosted,dropLantern} from './lamp-fittings.js'
+import {glassPane} from './surfaces.js'
+import {glazing} from './room-windows.js'
+import {ceilingLamp} from './interior-fixtures.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
 import {tree,shrub} from './foliage.js'
@@ -8,45 +21,24 @@ import {starterLot,studio} from './starter-layout.js'
 export const isStarterLot=lot=>lot===starterLot
 const timber='#674631',iron='#2e3838',teal='#336760',linen='#eed7ad',brass='#b48d4f'
 
-// Broken, irregular edges around a patch of exposed backing brick. Map the
-// masonry in wall coordinates so neighbouring patches keep the same courses.
-function weathered(p,x,y,z,rx,ry,seed){
- const shape=new T.Shape()
- for(let j=0;j<40;j++){
-  const a=2*PI*j/40,r=.66+.33*random(seed+j)
-  const u=rx*r*cos(a),v=ry*r*sin(a)
-  if(j)shape.lineTo(u,v)
-  else shape.moveTo(u,v)
+// A feathered portion of the scanned wall. The original surface shows
+// through the edges of the patch, so repainting also tints the old lime.
+function flaked(p,x,y,z,w,h,tint,variant){
+ const coat=finish('chipped',tint),m=coat.clone()
+ m.onBeforeCompile=coat.onBeforeCompile
+ m.customProgramCacheKey=coat.customProgramCacheKey
+ m.vertexColors=true;m.transparent=true;m.depthWrite=false
+ const g=new T.PlaneGeometry(w,h,28,24),{uv}=g.attributes
+ const tinting=new T.BufferAttribute(new Float32Array(4*uv.count),4)
+ for(let i=0;i<uv.count;i++){
+  const u=uv.getX(i),v=uv.getY(i)
+  const r=Math.hypot(u-.5,v-.5)+.041*random(i+317)
+  tinting.setXYZW(i,1,1,1,.933*(1-T.MathUtils.smoothstep(r,.315,.504)))
+  if(variant)uv.setXY(i,.814+.446*u,.094+.361*v)
+  else uv.setXY(i,.046+.598*u,.389+.474*v)
  }
- shape.closePath()
- const g=new T.ShapeGeometry(shape),uv=g.attributes.uv
- for(let j=0;j<uv.count;j++)uv.setXY(j,(uv.getX(j)+x)/1.46,(uv.getY(j)+y)/1.46)
- const edge=mesh(p,g,finish('plaster','#a49273'),x,y,z+.002,false)
- edge.scale.set(1.14,1.14,1)
- mesh(p,g,finish('brick','#be8768'),x,y,z+.004,false)
- for(const s of [-1,1]){
-  let point=[x+s*.623*rx,y,z+.003]
-  for(let k=0;k<6;k++){
-   const next=[point[0]+s*rx*(.036+.17*random(seed+k)),point[1]+ry*(s*.181+.567*(random(seed-k)-.5)),point[2]]
-   beam(p,point,next,.0055-k*.00069,'#85735c',4);point=next
-  }
- }
-}
-function door(p){
- box(p,1.24,2.29,.091,0,1.145,.044,finish('timber','#443429'))
- for(const s of [-1,1]){
-  box(p,.096,2.317,.136,s*.593,1.159,.067,timber)
-  box(p,.468,1.265,.061,s*.259,.847,.121,finish('clapboard',teal),.014)
-  box(p,.378,1.162,.034,s*.259,.852,.166,finish('clapboard','#47766a'))
- }
- box(p,1.33,.102,.154,0,2.296,.074,timber)
- box(p,1.052,.68,.048,0,1.883,.111,finish('polished','#314b50'))
- for(let i=-2;i<=2;i++)box(p,.034,.68,.039,i*.239,1.883,.144,teal)
- for(const y of [.141,1.517,2.17])box(p,1.098,.098,.095,0,y,.137,teal)
- box(p,.109,.232,.044,.454,1.043,.186,iron,.014)
- beam(p,[.451,1.087,.209],[.451,1.087,.261],.024,brass)
- beam(p,[.451,1.087,.265],[.332,1.087,.265],.019,brass)
- cyl(p,.015,.015,.008,.455,.991,.21,brass).rotation.x=PI/2
+ g.setAttribute('color',tinting)
+ mesh(p,g,m,x,y,z+.003,false)
 }
 function sash(p,m,x,lit,style){
  box(p,1.409,1.641,.104,x,1.668,.059,timber)
@@ -55,58 +47,26 @@ function sash(p,m,x,lit,style){
  box(p,.056,1.573,.061,x,1.668,.139,linen)
  for(const y of [1.384,1.928])box(p,1.264,.045,.061,x,y,.139,linen)
 }
-function washingLine(p,c){
- const sample=j=>[1.364+j*.318,2.071+(j-4)**2*.009,3.08]
- for(const x of [1.364,3.908])cyl(p,.032,.043,2.314,x,1.147,3.08,timber)
- for(let i=0;i<8;i++)beam(p,sample(i),sample(i+1),.008,iron,5)
- const [, ,shirt,trim]=clubs[c.club]
- for(const j of [2,4,6]){
-  const [x,y,z]=sample(j),g=group(p,x,y,z)
-  if(j===4){
-   box(g,.491,.648,.043,0,-.326,0,finish('canvas',shirt),.019)
-   for(const s of [-1,1]){
-    box(g,.201,.253,.049,s*.284,-.149,0,finish('canvas',shirt)).rotation.z=s*.51
-    box(g,.192,.019,.052,s*.339,-.251,0,trim).rotation.z=s*.51
-   }
-   label(g,String(c.num),.317,.327,0,-.31,.024,null,trim)
-   box(g,.489,.023,.046,0,-.591,0,trim)
-  }else{
-   g.rotation.z=(j-4)*.061
-   const h=j===2?.959:.789
-   box(g,.431,h,.041,0,-h*.5,0,finish('canvas',j===2?linen:'#a24c34'))
-   for(const a of [.073,.101])box(g,.43,.015,.043,0,-h+a,0,j===2?teal:linen)
-  }
-  for(const dx of [-.173,.173])box(g,.019,.092,.052,dx,.007,.016,timber)
- }
-}
-
 // The front faces the pedestrian street. Keep the original fence line,
 // sight-blocking façade, approach and central gate from the parcel.
 export function starterHouse(t,lot){
- const {u,v,w,d,h,frontage,depth,len}=lot,m=t.materials,world=t.world
+ const {u,v,w,d,h,frontage,len}=lot,m=t.materials,world=t.world
  const q=group(t.root,u,0,v),p=group(q),near=group(q)
  const wall=(x,z,a,b,tall=true)=>world.wall(u+x,v+z,a,b,tall)
  const stucco=finish('limewash','#d8b884'),stone=finish('masonry','#c6baa0')
- clad(p,w,h,d,0,h/2,-d*.5,stucco)
- clad(p,w+.06,.418,d+.06,0,.196,-d*.5,stone)
+ if(world.c.starter){
+  doorCut(p,w,h,d,h/2,-d*.5,stucco,.554,2.376)
+  doorCut(p,w+.06,.418,d+.06,.196,-d*.5,stone,.554,2.376)
+ }else{
+  clad(p,w,h,d,0,h/2,-d*.5,stucco)
+  clad(p,w+.06,.418,d+.06,0,.196,-d*.5,stone)
+ }
  pitchedRoof(group(p,0,0,-d/2),m,w,d,h,4,stucco)
  wall(0,-d*.5,w,d)
- door(group(p,0,.086,.014))
- if(world.c.starter)world.hotSpot(u,v+.54,'enter','Kiremit Sokak 3 · Evine gir',1.52)
- for(let i=0;i<3;i++)box(p,1.93-.16*i,.034,1.11-.23*i,0,.016+.032*i,.548-.115*i,finish('stonework','#b1a18a'))
- // Faded corrugated porch, with alternating ridges and wire braces.
- const cover=group(p,0,2.665,.535)
- cover.rotation.x=.206
- box(cover,2.162,.059,1.235,0,0,0,finish('enamel','#754437'))
- for(let i=-10;i<=10;i++)box(cover,.052,.049,1.237,.102*i,.037,0,i%4?brass:'#834130')
- for(const s of [-1,1])beam(p,[s*.868,2.071,.048],[s*.868,2.541,1.074],.023,iron)
- box(p,.338,.293,.068,-.843,1.774,.03,linen)
- label(p,'3',.306,.267,-.843,1.774,.066,'#144854',linen)
- box(p,.177,.327,.137,.842,1.923,.12,iron)
- box(p,.148,.256,.096,.842,1.924,.175,flat('#ffd083',1.78))
+ entrance(p,world,u,v)
+ if(world.c.starter)world.hotSpot(u,v+.54,'enter','Terra Sokak 3 · Evine gir',1.52)
  const back=group(p,0,0,-d)
  back.rotation.y=PI
- sash(back,m,0,false)
  for(const s of [-1,1]){
   const x=s*2.072
   sash(p,m,x,s===1,s===1?1:2)
@@ -121,93 +81,82 @@ export function starterHouse(t,lot){
    for(const y of [-.581,.581])box(shutter,.372,.056,.022,0,y,.086,iron)
   }
  }
- weathered(near,-1.509,.594,0,.736,.197,7)
- weathered(near,2.895,2.714,0,.276,.382,29)
- weathered(near,1.024,1.006,0,.204,.296,15)
- const half=frontage*.5-.18,e=len-.16,span=half-1.168
+ flaked(near,-1.509,.594,0,1.501,.429,'#d8b884',0)
+ flaked(near,2.895,2.714,0,.633,.817,'#d8b884',1)
+ flaked(near,1.024,1.006,0,.446,.598,'#d8b884',1)
+ const e=len-.16,half=frontage*.5-.18,span=half-1.168
  floor(p,frontage-.3,len,0,-.013,len*.5,finish('lawn','#bcc08d',3,2))
- for(let i=0;i<8;i++){
-  const step=box(p,1.31,.04,.59,.064*sin(4*i),.006,1.35+i*.623,finish('concrete',i%3?'#cfbea5':'#af9e87'))
-  step.rotation.y=.033*cos(2*i)
- }
+ gardenFence(p,near,lot,wall)
  for(const s of [-1,1]){
   const x=s*(half-span*.5)
-  clad(p,.164,.645,depth-.32,s*half,.311,e-depth*.5,stone)
-  wall(s*half,e-depth*.5,.17,depth-.32,false)
-  clad(p,span,.319,.212,x,.145,e,stone)
-  wall(x,e,span,.223,false)
-  for(const dx of [1.172,half]){
-   box(p,.373,1.055,.39,s*dx,.517,e,finish('stonework','#cbb08a'))
-   box(p,.451,.076,.452,s*dx,1.071,e,'#e5cfa9')
-  }
-  for(const y of [.454,.821])box(p,span,.073,.08,x,y,e-.072,timber)
-  for(let j=-6;j<=6;j++){
-   const y=.609+.103*random(10*s+j)
-   box(p,.137,y,.052,x+.211*j,.292+y/2,e,j%3?teal:timber).rotation.z=.067*sin(j*4)
-  }
   for(let i=0;i<5;i++)shrub(q,x+(i-2)*.463,0,e-.512,.441,.52+.397*random(i),38,i+7,true)
  }
- label(near,'KİREMİT SK.  3',1.225,.255,-2.286,.727,e+.058,'#234642',linen)
  tree(q,-2.801,3.519,.737,'lemon')
  wall(-2.801,3.519,.452,.458)
- washingLine(near,world.c)
+ const updateShirt=dryingLine(q,world.c),updateFlowers=gardenDetails(q,near,back,t,lot,wall)
+ t.updateYard=climate=>{updateShirt(climate);updateFlowers(climate)}
  wall(2.636,3.08,2.55,.147,false)
- for(let j=0;j<4;j++){
-  const x=-2.826+.44*j,y=.31+.123*random(j)
-  cyl(near,.209,.132,y,x,y/2,.634,'#b86b49')
-  cyl(near,.218,.211,.058,x,y,.634,'#d78652')
-  shrub(near,x,y,.634,.26,.44,38,j+1,true)
- }
- wall(-2.164,.634,1.77,.405,false)
  flattenShell(p);flattenShell(near);batch(p);batch(near)
  near.userData.near=quality?28:19
  t.blocks.push({q,x:u,z:v+3,range:quality?62:52})
 }
 
-// A shallow view through the rear sash. Model the near bank and station wing
-// at their actual distances so the view shifts with the player.
-function stationGarden(p){
- floor(p,36,27,0,-.041,-16,finish('lawn','#bfbd85',8,6))
- floor(p,36,5.16,0,-.021,-9.54,finish('plaza','#d9b996',11,2))
+// Keep the complete railway behind the window. Its local origin is the
+// centre of this plot, while the station remains in town coordinates.
+function stationGarden(p,world){
+ const x=-starterLot.u,z=-(starterLot.v-starterLot.d*.5)
+ const root=group(p,x,0,z)
+ const pane=glassPane({color:'#344854',roughness:.18,metalness:.49,envMapIntensity:1.84})
+ const materials={roof:finish('tiles','#ffbea8'),oldTile:finish('tiles','#e6bc9e'),pane,windows:glazing()}
+ const trains=stationView({root,materials}),blooms=wallGarden(p,-5.293)
+ world.stationView=(date,v)=>{
+  trains(date)
+  blooms.visible=v.cold<.5
+ }
+ floor(p,54,13.2,0,-.042,-7.88,finish('lawn','#cfd397',12,3.25))
+ floor(p,54,6.842,0,-.023,-10.841,finish('plaza','#d9bdad',16,2.1))
  clad(p,24,.684,.172,0,.324,-5.293,finish('masonry','#b7aa96'))
- box(p,24,.081,.213,0,.682,-5.293,'#dccbb4')
- for(let j=-7;j<=7;j++)shrub(p,j*.846,-.045,-5.66,.561,.815+.214*random(j),32,j,true)
- tree(p,-2.314,-6.83,.704,'lemon')
+ for(let j=-7;j<=7;j++)shrub(p,j*.846,-.045,-6.024,.531,.83+.26*random(j),32,j,true)
+ tree(p,-4.408,-6.368,.689,'lemon')
  tree(p,4.97,-11.349,1.083,'olive')
- const x=-starterLot.u,z=-122-(starterLot.v-starterLot.d*.5)
- const stone=finish('brick','#c19977'),stucco=finish('limewash',linen)
- clad(p,18,3.98,6,x,1.953,z-3,stucco)
- clad(p,18,.876,6.02,x,.416,z-3,stone)
- for(let k=-3;k<=3;k++){
-  const u=x+k*2.443
-  box(p,1.514,2.217,.096,u,1.986,z+.051,teal)
-  for(const a of [-1,1])box(p,.615,2.02,.061,u+.361*a,1.986,z+.12,finish('polished','#48605b'))
-  box(p,1.443,.081,.082,u,2.346,z+.171,teal)
-  clad(p,.336,3.98,.196,u+1.138,1.953,z,stone)
- }
- box(p,18.84,.191,3.941,x,4.553,z-1.313,finish('tiles','#d8a788',9,2)).rotation.x=.353
- box(p,18.9,.136,.145,x,3.886,z+.546,teal)
- clad(p,4.23,5.396,2.408,x,2.686,z-.496,stucco)
+ const brick=finish('brick','#e2be98')
  for(const s of [-1,1]){
-  clad(p,.482,5.428,.512,x+s*1.959,2.711,z+.66,stone)
-  box(p,2.76,.182,3.312,x+s*1.17,5.92,z-.421,finish('tiles','#e1b39d')).rotation.z=-s*.482
+  const u=x+20.573*s
+  clad(p,19.57,4.277,6,u,2.125,z-125.022,brick)
+  box(p,20.15,.133,6.327,u,4.299,z-125.022,teal)
+  box(p,20.15,.211,4.191,u,4.724,z-123.471,materials.oldTile).rotation.x=.28
+  for(let j=-3;j<=3;j++){
+   const a=u+j*2.596
+   box(p,2.293,2.804,.136,a,1.671,z-121.973,linen)
+   materials.windows(p,a,1.651,z-121.89,2.052,2.517,j%2===0,2)
+   for(const k of [-1,1])box(p,.088,2.675,.084,a+k*.374,1.648,z-121.845,teal)
+   box(p,2.191,.102,.086,a,2.24,z-121.842,teal)
+   box(p,2.289,.075,.937,a,3.167,z-121.526,j%2?teal:'#974d2b').rotation.x=.247
+   box(p,2.289,.177,.063,a,2.976,z-121.079,j%2?teal:'#974d2b')
+  }
+  tree(p,x+s*13.74,z-123.29,1.127,'cypress')
+  const lx=x+s*5.78
+  fixedLamp(scene,lx,3.151,z-121.247,6.743,5.31,{width:4.365,cone:.877})
  }
- box(p,3.622,1.171,1.966,x,5.452,z-.331,stucco)
- cyl(p,.56,.56,.089,x,4.537,z+.73,teal,24).rotation.x=PI/2
- cyl(p,.46,.46,.031,x,4.537,z+.789,linen,24).rotation.x=PI/2
- label(p,'BEBEK GARI',3.204,.442,x,3.423,z+.735,teal,linen)
- for(const s of [-1,1])clad(p,19.57,4.277,6,x+s*20.573,2.125,z-3,stone)
-}
-function curtain(p,x,z){
- const g=new T.PlaneGeometry(.426,1.846,32,16),a=g.attributes.position
- for(let i=0;i<a.count;i++){
-  const u=a.getX(i),y=a.getY(i),pinch=Math.exp(-((y+.21)**2)*15)
-  a.setX(i,u*(1-.63*pinch)+Math.sign(x)*.095*pinch)
-  a.setZ(i,.031*sin(52*u+.41*y)+.014*cos(91*u))
+ for(let i=-5;i<=5;i++){
+  const u=x+i*4.937
+  const h=7.64+3.396*random(837+i)
+  box(p,5,h,7,u,h/2-1.08,-39.632,finish('limewash',i%2?'#cbba96':'#dfa683'))
+  box(p,5.16,.419,7.35,u,h-1.057,-39.625,materials.oldTile)
+  for(const a of [-1,0,1])for(let k=0;k<3;k++){
+   box(p,.811,1.487,.123,u+1.36*a,h-2.621-2.667*k,-36.116,k===1&&a===0?frosted():pane)
+  }
  }
- g.computeVertexNormals()
- mesh(p,g,finish('canvas','#c49065',2,2),x,1.608,z+.114)
- box(p,.22,.064,.088,x+Math.sign(x)*.095,1.387,z+.116,linen)
+ fixedLamp(scene,x,3.567,z-123.156,7.17,6.416,{cone:.77})
+ for(let i=-2;i<=2;i++){
+  const a=.786+i*5.357
+  const column=finish('enamel',teal)
+  cyl(p,.036,.075,2.697,a,1.294,-7.332,column,12)
+  cyl(p,.085,.137,.372,a,.181,-7.332,column,10)
+  beam(p,[a,2.654,-7.332],[a+.46,2.739,-7.332],.032,column)
+  dropLantern(p,a+.46,2.501,-7.332,.868)
+  fixedLamp(scene,a+.46,2.377,-7.332,5.814,5.264,{cone:.728})
+ }
 }
 function pennant(p,c,x,z){
  const [name,,shirt,trim]=clubs[c.club]
@@ -283,6 +232,7 @@ function livedIn(p,c,x,z){
  // The scarf stays with the room. Its colours follow the active club.
  const hall=group(p,0,0,z)
  hall.rotation.y=PI
+ if(c.story===5)studioPrint(hall,c)
  box(hall,1.32,.122,.035,1.833,1.772,.021,timber)
  for(const u of [1.362,1.676,1.99,2.304])beam(hall,[u,1.748,.031],[u,1.797,.121],.014,brass)
  const [,,shirt,trim]=clubs[c.club]
@@ -309,7 +259,7 @@ export function starterInterior(world){
  // Keep the triangles at the threshold small even when the trailing camera
  // is flush with the door and an edge is on the projection plane.
  const boards=c.floor===2?finish('ceramic','#d7dedb',1.5,1.71):
-  c.floor===1?finish('floor','#b09279',2.41,2.67):finish('clapboard','#a98c72',4.25,4.72)
+  c.floor===1?finish('floor','#b09279',2.41,2.67):finish('pineBoards','#eedac4',1.904,2.116)
  mesh(p,new T.PlaneGeometry(w,d,6,8),boards,0,0,0,false).rotation.x=-PI/2
  for(const s of [-1,1]){
   world.wall(s*(x+.091),0,.182,d+.332)
@@ -333,33 +283,25 @@ export function starterInterior(world){
  box(p,w,.061,.068,0,.871,-z+.034,pine)
  box(p,w,.125,.086,0,.063,-z+.043,pine)
  for(const u of [-1,0,1])box(p,.089,1.616,.151,u,1.636,-z,pine)
- for(const y of [.866,1.799,2.423])box(p,2.102,.074,.142,0,y,-z,pine)
+ for(const y of [.866,1.966,2.423])box(p,2.102,.074,.142,0,y,-z,pine)
  box(p,2.33,.085,.29,0,.819,-z+.014,linen)
- world.hotSpot(0,z-.281,'exit','Kiremit Sokak’a çık',1.781)
+ world.hotSpot(0,z-.281,'exit','Terra Sokak’a çık',1.781)
  if(!editing){
   clad(p,1.3,h-2.313,.16,0,(h+2.313)/2,z+.08,plaster)
   const entry=group(p,0,0,z+.137)
-  entry.rotation.y=PI;door(entry)
-  box(p,w,.12,d,0,h+.055,0,finish('clapboard','#d0bf9e',4,4))
+  entry.rotation.y=PI;cottageDoor(entry,world)
+  box(p,w,.12,d,0,h+.055,0,finish('oakBoards','#ecdece',1.631,1.821))
   for(let j=-2;j<=2;j++)box(p,w,.143,.144,0,h-.069,1.393*j,pine)
-  beam(p,[-1.323,2.546,-z+.098],[1.323,2.546,-z+.098],.023,iron)
-  for(const s of [-1,1])curtain(p,s*.956,-z)
+  curtains(p,-z)
   pennant(p,c,2.148,-z)
-  weathered(p,-2.271,2.067,-z,.581,.316,61)
-  weathered(p,-2.508,1.803,-z,.219,.115,53)
+  flaked(p,-2.26,2.163,-z,1.231,.969,tint,0)
   const side=group(p,x,0,0)
   side.rotation.y=-PI/2
   playbook(side);livedIn(p,c,x,z)
-  weathered(side,.906,1.447,0,.631,.243,15)
-  weathered(side,.472,1.673,0,.224,.095,40)
-  // A single old enamel pendant hangs over the table.
-  const lx=-.74,lz=-.78
-  beam(p,[lx,h,lz],[lx,2.517,lz],.011,iron)
-  cyl(p,.08,.234,.134,lx,2.559,lz,finish('enamel',teal),20)
-  ell(p,.066,.082,.066,lx,2.486,lz,c.lamps?flat('#ffdaa2',3):linen)
-  if(c.lamps)glow(p,lx,2.482,lz,.892,.73,'#ffc878',.42)
+  flaked(side,.673,1.434,0,1.277,1.045,tint,1)
+  ceilingLamp(p,-.74,-.78,c.lamps)
   const view=group(world.static)
-  stationGarden(view);batch(view)
+  stationGarden(view,world);batch(view)
  }
  flattenShell(p);batch(p)
 }

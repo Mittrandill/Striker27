@@ -10,9 +10,9 @@ const globals=new Set((
  'undefined Infinity NaN Math JSON Number Object String Date Array Boolean RegExp Error Function '+
  'Set Map WeakSet WeakMap Symbol Promise Intl BigInt Reflect Proxy TypeError RangeError '+
  'parseInt parseFloat isNaN isFinite decodeURIComponent encodeURIComponent eval '+
- 'ArrayBuffer Uint8ClampedArray Uint8Array Uint32Array Uint16Array Float32Array Float64Array Int32Array DataView '+
+ 'ArrayBuffer Uint8ClampedArray Uint8Array Uint32Array Uint16Array Int8Array Int16Array Float32Array Float64Array Int32Array DataView '+
  'window globalThis document navigator location performance console devicePixelRatio innerWidth innerHeight '+
- 'self localStorage sessionStorage URL Blob Image Path2D Audio OfflineAudioContext AudioContext HTMLElement File FileReader Event '+
+ 'self localStorage sessionStorage URL Blob TextDecoder createImageBitmap Image Path2D Audio OfflineAudioContext AudioContext HTMLElement File FileReader Event '+
  'ResizeObserver fetch requestAnimationFrame cancelAnimationFrame setInterval clearInterval setTimeout clearTimeout '+
  'atob btoa structuredClone queueMicrotask getComputedStyle addEventListener removeEventListener'
 ).split(/\s+/))

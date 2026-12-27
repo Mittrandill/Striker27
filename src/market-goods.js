@@ -43,6 +43,14 @@ export function fruitGeometry(id,far=false,held=false){
   const size=id==='apple'?1+y*.169+.031*cos(theta*5):id==='tomato'?1+.093*y+.054*sin(theta*7)*(.35+y*y):1
   a.setXYZ(j,x*size,h*(id==='tomato'?.859:citrus?1.174:1),z*size)
  }
+ if(id==='pepper'){
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i),t=(1-y)/2
+   const lobe=Math.cos(4*Math.atan2(x,z)+t*.56)
+   const r=(.64+.48*y+.29*y*y)*(1+.124*lobe)
+   a.setXYZ(i,x*r+.62*t*t,y-.12*Math.max(0,y)**10,z*r+.36*t*t)
+  }
+ }
  g.computeVertexNormals()
  return g
 }
@@ -56,7 +64,7 @@ export function apple(parent){
 }
 function baskets(q,p,side){
  const wood=finish('walnut','#e3b87d'),blue=finish('painted','#305751')
- const skin=peel(),stamp=new T.Object3D()
+ const skin=peel()
  const ids=side<0?['tomato','apple','lemon']:['orange','lemon','lime']
  for(let j=0;j<3;j++){
   const x=(j-1)*1.421,id=ids[j]
@@ -72,46 +80,52 @@ function baskets(q,p,side){
    }
   }
   batch(crate)
-  const citrus=id==='lime'||id==='lemon',tomato=id==='tomato'
- const count=8*4+10
-  const fruits=new T.InstancedMesh(fruitGeometry(id),skin,count)
-  fruits.receiveShadow=true
   const tops=group(p,x,1.037,.671)
   tops.rotation.x=.137
-  for(let k=0;k<count;k++){
-   const n=k+j*113,top=k>=32
-   const a=top?(k-32)%5-2:k%8-3.5
-   const b=top?Math.floor((k-32)/5)-.5:Math.floor(k/8)-1.5
-   const u=(top?.19:.153)*a+(top?.106:.038)*(random(3*n)-.5)+.016*b
-   const v=.164*b+(top?.094:.051)*(random(n+42)-.5)
-   const r=.061+.018*random(n+6)
-   const h=.074+(tomato?.81:citrus?1.1:.95)*r+(top?.081+.036*random(n+32):.017*random(n+59))
-   stamp.position.set(u,h,v)
-   stamp.rotation.set((random(n+9)-.5)*(citrus?3:1.46),random(n)*PI*2,(random(n+1)-.5)*(citrus?2.76:1.15))
-   stamp.scale.set(r,r+.005*random(n+61),r)
-   stamp.updateMatrix()
-   fruits.setMatrixAt(k,stamp.matrix)
-   const palette=produce[id]
-   fruits.setColorAt(k,new T.Color(palette[Math.floor(random(n+13)*palette.length)]))
-   if(!top&&n%2)continue
-   const cap=group(tops,u,h,v)
-   cap.rotation.copy(stamp.rotation)
-   const y=r*(citrus?1.28:tomato?.666:id==='apple'?.79:.944)
-   if(!citrus)cyl(cap,.003,.005,.026,0,y+.006,0,'#553e1d',5).rotation.z=-.27
-   if(tomato){
-    for(let l=0;l<5;l++){
-     const d=l*1.256
-     ell(cap,.006,.003,.022,.018*sin(d),y+.011,.018*cos(d),'#41641e',6).rotation.y=d
-    }
-   }else if(n%4===0||top&&n%3===0)basilLeaf(cap,0,y+.008,0,k*1.4,.057+.033*random(k),.244)
-  }
-  const distant=fruits.clone()
-  distant.geometry=fruitGeometry(id,true)
-  const display=new T.LOD()
-  display.addLevel(fruits,0)
-  display.addLevel(distant,quality?8.38:5.4,.09)
-  crate.add(display)
+  fruitStack(crate,tops,id,j,skin)
  }
+}
+
+// Share the same fruit between the outdoor market and the deeper indoor bins.
+export function fruitStack(crate,tops,id,j,skin,rows=4){
+ const stamp=new T.Object3D()
+ const citrus=id==='lime'||id==='lemon',tomato=id==='tomato'
+ const count=8*rows+rows*2+2
+ const fruits=new T.InstancedMesh(fruitGeometry(id),skin,count)
+ fruits.receiveShadow=true
+ for(let k=0;k<count;k++){
+  const n=k+j*113,top=k>=8*rows
+  const a=top?(k-8*rows)%(rows+1)-rows/2:k%8-3.5
+  const b=top?Math.floor((k-8*rows)/(rows+1))-.5:Math.floor(k/8)-(rows-1)/2
+  const u=(top?Math.min(.19,1.016/rows):.153)*a+(top?.106:.038)*(random(3*n)-.5)+.016*b
+  const v=.164*b+(top?.094:.051)*(random(n+42)-.5)
+  const r=.061+.018*random(n+6)
+  const h=.074+(tomato?.81:citrus?1.1:.95)*r+(top?.081+.036*random(n+32):.017*random(n+59))
+  stamp.position.set(u,h,v)
+  stamp.rotation.set((random(n+9)-.5)*(citrus?3:1.46),random(n)*PI*2,(random(n+1)-.5)*(citrus?2.76:1.15))
+  stamp.scale.set(r,r+.005*random(n+61),r)
+  stamp.updateMatrix()
+  fruits.setMatrixAt(k,stamp.matrix)
+  const palette=produce[id]
+  fruits.setColorAt(k,new T.Color(palette[Math.floor(random(n+13)*palette.length)]))
+  if(!top&&n%2)continue
+  const cap=group(tops,u,h,v)
+  cap.rotation.copy(stamp.rotation)
+  const y=r*(citrus?1.28:tomato?.666:id==='apple'?.79:.944)
+  if(!citrus)cyl(cap,.003,.005,.026,0,y+.006,0,'#553e1d',5).rotation.z=-.27
+  if(tomato){
+   for(let l=0;l<5;l++){
+    const d=l*1.256
+    ell(cap,.006,.003,.022,.018*sin(d),y+.011,.018*cos(d),'#41641e',6).rotation.y=d
+   }
+  }else if(n%4===0||top&&n%3===0)basilLeaf(cap,0,y+.008,0,k*1.4,.057+.033*random(k),.244)
+ }
+ const distant=fruits.clone()
+ distant.geometry=fruitGeometry(id,true)
+ const display=new T.LOD()
+ display.addLevel(fruits,0)
+ display.addLevel(distant,quality?8.38:5.4,.09)
+ crate.add(display)
 }
 
 function priceStrip(side){
@@ -130,7 +144,7 @@ function priceStrip(side){
    q.fillText(name,cost?-160:0,0,cost?216:312)
    if(cost){
     q.font='bold 45px Georgia';q.fillStyle='#eab14f';q.textAlign='right'
-    q.fillText('₺'+cost,161,1,85)
+    q.fillText('€'+cost,161,1,85)
    }
    for(let i=0;i<810;i++){
     q.fillStyle=i%2?'#f6edcd22':'#071f2144'
@@ -140,10 +154,10 @@ function priceStrip(side){
   }
  },true,true)
 }
-function balance(p){
+export function balance(p,x=1.67,y=1.42,z=.868){
  const brass=finish('bronze','#d69957')
  const edge=finish('polished','#ccbe93')
- const s=group(p,1.67,1.42,.868)
+ const s=group(p,x,y,z)
  beam(s,[0,.417,0],[0,1.149,0],.009,brass)
  lathe(s,[[.026,0],[.127,.013],[.209,.056],[.236,.092],[.232,.094],[.19,.056],[.131,.028],[0,.012]],brass,36)
  rim(s,.234,.005,.092,edge)

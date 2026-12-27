@@ -57,7 +57,7 @@ export function shirtPrint(main,trim,name,num,signature){
    g.fillText(signature,0,0,204)
    g.beginPath();g.moveTo(-93,18);g.quadraticCurveTo(47,-3,118,9);g.lineWidth=2.5;g.stroke()
    g.restore()
-  }else{g.font='bold 19px Georgia';g.fillText('B E B E K   •   2 7',288,537)}
+  }else{g.font='bold 19px Georgia';g.fillText('A S T E R   •   2 7',288,537)}
   const shade=g.createLinearGradient(0,0,w,0)
   for(const [f,a] of [[0,.22],[.08,.01],[.18,.27],[.26,.08],[.37,.01],[.72,.01],[.81,.29],[.86,0],[1,.18]])shade.addColorStop(f,'rgba(20,13,7,'+a+')')
   g.fillStyle=shade;g.fillRect(0,0,w,h)
@@ -80,14 +80,14 @@ function signedDisplay(q,x,y,z){
  for(const i of [-1,1])for(const k of [-1,1])
   cyl(q,.0048,.0048,.315,x+i*.17,y+.154,z+k*.16,copper,6)
  box(q,.364,.014,.342,x,y+.314,z,copper)
- label(q,'İMZALI   •   ₺'+catalog.ball[3],.312,.07,x,y+.04,z+.168,ink,linen)
+ label(q,'İMZALI   •   €'+catalog.ball[3],.312,.07,x,y+.04,z+.168,ink,linen)
 }
 export function sportsCounter(parent,s,c){
  const q=group(parent),z=-s.depth+.35
  const iron=finish('enamel',ink),metal=finish('bronze',gold)
  const [,,shirt,trim]=clubs[c.club]
  const name=c.name.trim().split(' ').at(-1).toLocaleUpperCase('tr-TR')
- framedShirt(q,-1.029,1.988,z+.189,'#ece0bd','#1b4050','BEBEK',7)
+ framedShirt(q,-1.029,1.988,z+.189,'#ece0bd','#1b4050','ASTER',7)
  framedShirt(q,0,2.122,z+.189,shirt,trim,name,c.num)
  framedShirt(q,1.029,1.988,z+.189,'#852f2c',linen,'RIHTIM',27)
  for(const side of [-1,1]){
@@ -126,7 +126,7 @@ export function sportsCounter(parent,s,c){
  signedDisplay(q,.774,1.036,-2.921)
  box(q,2.334,.57,.026,0,.523,-2.497,iron,.018)
  box(q,2.251,.494,.021,0,.523,-2.472,metal)
- label(q,'TRİBÜN   SPOR',2.213,.453,0,.522,-2.451,ink,linen)
+ label(q,'VECTOR   SPORT',2.213,.453,0,.522,-2.451,ink,linen)
  const screen=group(q,-.81,1.234,-2.789)
  screen.rotation.x=.34
  label(screen,'HOŞ  GELDİN',.288,.107,0,0,0,'#173535','#a7edaa')

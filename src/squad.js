@@ -4,14 +4,14 @@ import {roleSlot} from './formations.js'
 // The shirt slot is the player's identity, not their current assignment
 // on the tactics board. Names, traits and faces survive role changes.
 const squads=[
- 'Ozan Sancak|Kadir Temiz|İlker Gürel|Berk Balcı|Umut Özen|Hakan Koral|Tuna Diker|Aras Güner|Koray Karaca|Volkan Ergin|Anıl Sayar',
- 'Alper Kırat|Serkan Uçar|Emir Soylu|Sefa Candan|Tolga Sel|Deniz Ertaş|Enes Kılıç|Rüzgar Erdal|Görkem Güngör|Utku Erim|Batu Akın',
- 'İrfan Konur|Efe Satar|Kerim Genç|Erdem Öz|Mert Tunç|Oğuz Gözde|Giray Onat|Ulaş Yener|Okan Esen|Tarık Şener|Yaman Acar',
- 'Taylan Mutlu|Oğuzhan Süer|Kemal Derin|Bülent Avcı|Ömer Tolun|Yiğit Emre|Eray Kaplan|Şahin Ceylan|Kaan Alkan|Ege Işık|Sarp Bilge',
- 'Selim Uğur|Doruk Kurt|Yunus Ayhan|Gökçe Taş|Murat Koç|Burak Zeybek|Tamer Güven|Yalçın Güneş|Baran Göksu|Cenk Tan|Akın Dağ',
- 'Sinan Atıl|Orçun Boz|Ulaş Eryüz|Aykut Baş|Mehmet Çelik|Asım Uslu|Burhan Gündüz|Engin Polatlı|Demir Turan|Caner Aydın|Savaş Uzun',
- 'Harun Başer|Ali Soyer|Eren Kıraç|Şevket Bir|Mustafa Bircan|Bekir Tosun|Çağrı Kaplaner|Turgay Ünal|Kerem Akgün|Fırat Özbay|Teoman Korkut',
- 'Bora Evren|Rıza Gün|Zeki Ağar|Şeref Önal|Recep Barut|Cem Başaran|Mete Ilgın|Ekin Savaş|Arda Göktaş|İlyas Sezer|Vedat Deniz'
+ 'Leon Hartmann|Nelson Mota|Isaac Okoro|Max Lind|Julian Fox|Iker Mora|Andrej Pavic|Ren Ito|Pablo Ortega|Jadon Wells|Enzo Vidal',
+ 'Lucas Brandt|Ivo Costa|Fabio Bassi|Milan Horvat|Joel Romero|Rayan Diallo|Thiago Gomes|Haru Kato|Soren Dahl|Nabil Idris|Pietro Guerra',
+ 'Dario Leoni|Emil Novak|Alonso Rocha|Marcel Duval|Youssef Haddad|Ravi Shah|James Knight|Silas Vela|Sergio Ruiz|Bela Varga|Aron Becker',
+ 'Oliver Berg|Gabriel Nunes|Idris Mensah|Matias Solano|Dani Lopes|Arturo Diaz|Roman Keller|Eric Sorensen|Akira Mori|Elio Marino|Alejandro Reyes',
+ 'David Laurent|Kofi Boateng|Jamal Bello|Lars Vogel|Adam Cole|Erik Holm|Rocco Ferraro|Stefan Marin|Yanis Dembele|Tiago Cardoso|Ryan Hayes',
+ 'Magnus Larsen|Luis Mendez|Minho Kim|Adil Rahman|Tobias Winter|Florian Haas|Abel Moreira|Dennis Mensah|Hadi Haddadi|Valentin Klein|Jun Aoki',
+ 'Jonas Richter|Rene Olivier|Cristian Mora|Edson Pires|Sven Jansen|Daniel Becker|Antonio Rios|Kian Walker|Mario Alba|Salif Kamara|Ben Walsh',
+ 'Gustavo Navarro|Fabian Weiss|Keita Sato|Ruben Paz|Morgan Ellis|Miguel Costa|Rui Fonseca|Dylan West|Ken Okada|Mustafa Diarra|Matteo Conti'
 ].map(row=>row.split('|'))
 const shirts=[1,2,4,5,3,6,8,18,11,7,9]
 export const attributes={pace:'Hız',shot:'Şut',pass:'Pas',touch:'Teknik',stamina:'Dayanıklılık',

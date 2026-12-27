@@ -1,13 +1,20 @@
-import {PI,group,box,cyl,beam,flat,label,floor,finish,batch,quality,random,sin} from './engine.js'
+import {PI,scene,group,box,cyl,beam,label,floor,finish,batch,quality,random,sin} from './engine.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
 import {extension,courts} from './lots.js'
 import {tree,shrub,palm} from './foliage.js'
-import {surface} from './harbour.js'
+import {gateLight,doorstep,patio,pathLight,litRoom} from './sedir-details.js'
+import {promenadePost,dropLantern} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
+import {oliveMedallion} from './park-tiles.js'
+import {quaySeat} from './promenade.js'
+import {yardCase} from './yard-cases.js'
+import {drinkingFountain} from './park-spring.js'
+import {poolDeck} from './pool-deck.js'
 import {starterHouse,isStarterLot} from './starter-house.js'
 import {neighbourhood} from './neighbourhood.js'
 
-const ivory='#f8ebd3',ink='#233437',oak='#83512d',brass='#b48d4f'
+const ivory='#f8ebd3',ink='#233437',oak='#83512d'
 const trim=['#305757','#a34d37','#4f6b89','#497274','#65512f','#39755b']
 const plaster=['#f5d9aa','#eab78d','#e4c896','#c1d9cf','#dfbfac','#e5d9b5']
 
@@ -38,8 +45,7 @@ function garden(t,lot){
   for(const x of [1.18,half]){
    box(shell,.38,1.11,.41,side*x,.55,e,stone)
    box(shell,.45,.071,.48,side*x,1.13,e,ivory)
-   box(fine,.203,.21,.214,side*x,1.27,e,flat('#ffda94',1.46))
-   box(fine,.245,.043,.258,side*x,1.395,e,ink)
+   gateLight(fine,lot,side*x,e)
   }
   if(villa){
    for(let j=0;j<4;j++)box(shell,span,.075,.084,dx,ht+.138+j*.119,e,wood)
@@ -50,28 +56,25 @@ function garden(t,lot){
    box(shell,span,.089,.08,dx,.84,e-.04,trim[style%6])
    for(let j=0;j<4;j++)shrub(bank,side*(1.475+.71*j),0,e-.46,.58,.74,54,style+j,true)
   }
-  for(let j=0;j<Math.floor(len/1.28);j++){
-   const x=side*(pathWidth/2+.14),z=1+j*1.25
-   box(fine,.097,.24,.099,x,.124,z,ink)
-   box(fine,.078,.038,.081,x,.246,z,flat('#ffdc89',1.57))
+  const count=villa?4:3
+  for(let j=0;j<count;j++){
+   pathLight(fine,lot,side*(pathWidth/2+.14),1+j*(len-2.19)/(count-1))
   }
  }
- box(shell,pathWidth,.04,len,0,.003,len*.5,finish('concrete','#aa9481'))
+ box(shell,pathWidth,.04,len,0,.003,len*.5,finish('fieldstone','#aa9481',1,3))
  for(let k=0;k<Math.ceil(len/.71);k++){
   const step=len/Math.ceil(len/.71)
-  box(shell,pathWidth-.054,.042,step-.046,0,.036,(k+.5)*step,finish('concrete',k%2?'#efe7d8':'#e4d9c7'))
+  clad(shell,pathWidth-.054,.042,step-.046,0,.036,(k+.5)*step,finish('marble',k%2?'#efe7d8':'#e4d9c7'))
  }
  box(shell,2.03,.129,1.04,0,.065,.52,stone)
  box(shell,1.86,.167,.78,0,.105,.375,ivory)
  clad(shell,1.25,2.49,.167,0,1.347,.064,finish('walnut','#f1cfb2'))
  for(const s of [-1,1])box(shell,.104,2.56,.15,s*.676,1.39,.114,ink)
  box(shell,1.456,.109,.158,0,2.644,.114,ink)
- box(fine,.044,.524,.099,.471,1.245,.188,brass)
- for(let j=0;j<4;j++)box(fine,.922,.032,.03,0,.506+j*.52,.162,oak)
- label(fine,String(2+style*2+(b>0?1:0)),.35,.24,-1.18,.89,e+.212,ink,ivory)
- if(villa)villaHouse({q,bank,shell,fine,wall,lot,m,wood,white,stone})
+ doorstep({fine,shell,lot})
+ if(villa)villaHouse(t.world,{q,bank,shell,fine,wall,lot,m,wood,white,stone})
  else cottage({bank,shell,fine,wall,lot,m,wood,stone})
- flattenShell(shell);batch(shell);batch(fine)
+ flattenShell(shell);flattenShell(fine);batch(shell);batch(fine)
  fine.userData.near=quality?31:21
  t.blocks.push({q,x:u,z:v+b*3,range:quality?62:52})
 }
@@ -87,7 +90,8 @@ function windowUnit(p,m,x,y,z,w,h,frame,lit,bays=2){
  }
  box(p,w+.33,.102,.314,x,y-.5*h-.123,z+.062,ivory)
 }
-function villaHouse({q,bank,shell:p,fine,wall,lot,m,wood,white}){
+function villaHouse(world,parts){
+ const {bank,shell:p,fine,wall,lot,m,wood,white}=parts
  const {w,d,h,style}=lot,s=style%2?-1:1
  const brick=finish('brick',style%3?'#e2d3be':'#d7c4b4')
  const lime=finish('limewash',['#fff6df','#f7ead5','#f0dfce'][style%3])
@@ -111,8 +115,8 @@ function villaHouse({q,bank,shell:p,fine,wall,lot,m,wood,white}){
  for(const x of [-1,1]){
   const large=x!==s
   const dx=x*(large?3.16:2.26),span=large?3.96:2.45
-  windowUnit(p,m,dx,1.524,.086,span,2.431,ink,style===1&&large,large?3:2)
-  windowUnit(p,m,dx,4.755,-.58,span-(large?.82:.05),2.391,ink,style===3&&!large,large?3:2)
+  windowUnit(p,m,dx,1.524,.086,span,2.431,ink,litRoom(style,large,0),large?3:2)
+  windowUnit(p,m,dx,4.755,-.58,span-(large?.82:.05),2.391,ink,litRoom(style,large,1),large?3:2)
   const edge=group(p,x*(w*.5-.07),0,-d*.5)
   edge.rotation.y=x*PI/2
   for(let j=0;j<2;j++)windowUnit(edge,m,.19,j*3.13+1.65,j&&!large?.085:j?-.75:.086,3.21,1.91,ink,false,3)
@@ -132,38 +136,10 @@ function villaHouse({q,bank,shell:p,fine,wall,lot,m,wood,white}){
  }
  for(let j=0;j<10;j++)box(fine,.131,2.78,.16,(-4.64+j*.161)*s,4.715,-.355,wood)
  // Shaded dining terrace and timber pool deck on separate sides of the path.
- for(let j=0;j<31;j++)box(p,6.436,.096,.214,4.51,.018,1.213+j*.22,wood)
- for(let j=0;j<4;j++)box(p,.112,2.941,.119,-4.48+(j%2?2.29:-2.29),1.46,j<2?1.54:5.49,oak)
- for(const z of [1.54,5.49])box(p,5.157,.192,.195,-4.48,2.866,z,wood)
- for(let j=0;j<14;j++)box(p,.139,.146,4.45,-6.94+j*.38,3.002,3.52,wood)
- box(p,2.76,.108,1.19,-4.43,.797,3.39,wood)
- for(const side of [-1,1])for(const x of [-5.51,-3.35]){
-  box(p,.1,.76,.104,x,.38,3.39+side*.39,ink)
-  box(fine,.685,.39,.59,x,.214,3.39+side*.941,wood)
-  box(fine,.719,.089,.633,x,.441,3.39+side*.941,finish('canvas',ivory))
-  box(fine,.712,.63,.08,x,.63,3.39+side*1.211,wood)
- }
+ poolDeck(world,parts)
+ patio(parts)
  wall(-4.43,3.39,3.33,2.65,false)
  for(const sign of [-1,1])for(const z of [1.54,5.49])wall(-4.48+sign*2.29,z,.12,.12)
- const x=4.55,z=4.545
- surface(false,{parent:q,bank,x,z})
- wall(x,z,5.94,3.693,false)
- for(const sign of [-1,1]){
-  box(p,6.02,.137,.211,x,.078,z+sign*1.777,white)
-  box(p,.211,.137,3.35,x+sign*2.899,.078,z,white)
-  const a=x-2.15+sign*.237
-  const chrome=finish('polished','#d9e7e8')
-  for(let j=0;j<8;j++){
-   const point=t=>[a,.148+.53*sin(PI*t),z+1.561+.235*Math.cos(PI*t)]
-   beam(fine,point(j/8),point((j+1)/8),.03,chrome)
-  }
- }
- for(const x of [2.88,5.97]){
-  box(fine,2.173,.194,.824,x,.186,7.144,wood)
-  box(fine,1.49,.115,.756,x+.27,.328,7.144,finish('canvas',ivory),.042)
-  box(fine,.78,.126,.76,x-.762,.506,7.144,finish('canvas','#e2deb6'),.044).rotation.z=-.46
-  wall(x,7.144,2.18,.82,false)
- }
  for(const x of [-7.41,7.51]){
   tree(bank,x,-2.6,.97,'cypress')
   wall(x,-2.6,.29,.29)
@@ -223,65 +199,70 @@ function cottage({bank,shell:p,fine,wall,lot,m,wood,stone}){
 }
 
 function commonYard(t,{x,z,b}){
- const p=group(t.root,x,0,z),wood=finish('timber','#975835')
+ const p=group(t.root,x,0,z)
+ const name=b===1?'Muse Avlusu':'Linden Avlu'
+ const water=b===1?'Muse Çeşmesi':'Linden Çeşmesi'
  const grass=finish('lawn','#d6e4ad',3,5)
  floor(p,9,15.16,0,-.019,0,grass)
- floor(p,5.87,11,0,.002,b*2.09,finish('plaza','#efdabc',2,4))
- for(const dx of [-3.31,3.31]){
+ floor(p,5.87,11,0,.002,b*2.09,finish('setts','#e4d1ae',2,4))
+ for(const s of [-1,1]){
+  const dx=s*3.31
   tree(p,dx,1.69,1.02,b===1?'plane':'olive')
   t.world.wall(x+dx,z+1.69,.37,.36)
   for(let j=-4;j<=4;j++)shrub(p,dx*1.201,0,j*1.32,.783,1.13,49,j,j%3===0)
- }
- for(const sx of [-1,1]){
-  const bx=sx*1.77,bz=-1.06
-  for(const s of [-1,1]){
-   box(p,.089,.485,.655,bx+s*.73,.238,bz,ink)
-   box(p,.066,.543,.082,bx+s*.73,.714,bz-.261,ink)
-  }
-  for(let j=-2;j<=2;j++)box(p,1.939,.066,.108,bx,.472,bz+.121*j,wood)
-  for(let j=0;j<3;j++)box(p,1.939,.113,.063,bx,.634+.132*j,bz-.248,wood)
+  const bx=s*1.77,bz=-1.06
+  quaySeat(p,bx,bz)
   t.world.wall(x+bx,z+bz,1.97,.59,false)
   t.world.hotSpot(x+bx,z+bz,'parkseat','Avluda dinlen',1.54)
+  t.world.hot.at(-1).restPlace=name
+  for(const edge of [-1,1]){
+   const v=edge>0?1.916:2.837
+   box(p,.058,.018,10.997,s*v,.005,b*2.09,edge>0?'#be8955':'#375952')
+  }
+  const iron=finish('enamel','#294446'),bronze=finish('bronze','#ce9d56')
+  const a=3.38*s,end=b*7.06
+  cyl(p,.043,.086,3.144,a,1.548,end,iron,9)
+  cyl(p,.119,.187,.423,a,.205,end,iron,9)
+  cyl(p,.155,.166,.056,a,.413,end,bronze)
+  for(const y of [2.079,2.608,2.79])cyl(p,.1,.1,.067,a,y,end,bronze)
+  dropLantern(p,a,3.036,end,1.119)
+  fixedLamp(scene,x+a,2.981,z+end,6.764,7.964,{cone:.43})
+  if(s<0){
+   box(p,2.71,.532,.116,a,2.343,end,bronze)
+   for(const sign of [-1,1])label(p,name.toLocaleUpperCase('tr-TR'),2.646,.474,a,2.343,end+sign*.064,'#2c575b',ivory,sign>0?0:PI)
+  }
  }
- const f=b*2.606
- const marble=finish('stonework','#ddcdb4')
- cyl(p,.873,.973,.359,0,.176,f,marble,20)
- cyl(p,.74,.74,.117,0,.32,f,finish('enamel','#46808a'),24)
- cyl(p,.309,.427,1.715,0,.884,f,marble,8)
- cyl(p,.485,.539,.135,0,1.801,f,ivory,8)
- cyl(p,.064,.484,.324,0,2.017,f,finish('bronze','#52857c'),8)
- for(const side of [-1,1]){
-  const dx=.575*side
-  beam(p,[0,1.316,f],[dx,1.306,f],.042,brass)
-  cyl(p,.051,.06,.144,dx,1.273,f,brass)
-  cyl(p,.014,.023,.82,dx,.79,f,flat('#aed6e4',.869),6)
- }
- t.world.wall(x,z+f,1.8,1.8,false)
- t.world.hotSpot(x,z+f,'spring','Avlu çeşmesinden su iç',2.21)
- const labelX=-3.38,end=b*7.06
- cyl(p,.049,.083,2.58,labelX,1.28,end,ink)
- label(p,b>0?'EMEK AVLUSU':'DUTLU AVLU',2.63,.474,labelX,2.343,end+b*.086,'#2c575b',ivory,b>0?0:PI)
+ drinkingFountain({q:p,wall:(u,v,w,d)=>t.world.wall(x+u,z+v,w,d),
+  hot:(u,v,id)=>{
+   t.world.hotSpot(x+u,z+v,id,water+'’nden su iç',2.087)
+   t.world.hot.at(-1).springName=water
+  }},0,b*2.606)
  batch(p)
  t.blocks.push({q:p,x,z,range:53})
+ return yardCase(t,p,b)
 }
 
 export function upperTown(t){
  const p=group(t.root,0,0,-92)
  t.upperLamps=[-58.1,-40.51,-21.61,-2.45,12.19,31.17,49.93]
  // No vehicle lanes here. A continuous paved strip links all the front gates.
- floor(p,124,5.82,0,-.015,0,finish('plaza','#d3b998',37,2))
+ floor(p,124,5.82,0,-.006,0,finish('setts','#dfccac',39,1.831))
+ const rosette=group(t.root,0,0,-92)
+ oliveMedallion(rosette)
+ t.blocks.push({q:rosette,x:0,z:-92,range:41})
  for(const s of [-1,1]){
-  for(let j=0;j<2;j++)box(p,120,.013,.088,0,.001,s*(2.61+j*.156),j?oak:ivory)
+  for(const [offset,w,m] of [[2.244,.258,finish('tesserae','#6e988a',134,.279)],[2.404,.054,ivory],
+   [2.089,.054,ivory],[2.814,.19,finish('quay','#b27e60',47,1)]]){
+   floor(p,124,w,0,.001,s*offset,m)
+  }
   for(const x of t.upperLamps){
    const z=s*3.842
-   cyl(p,.061,.088,3.37,x,1.666,z,ink,9)
-   cyl(p,.132,.248,.664,x,.331,z,ink,9)
-   cyl(p,.194,.168,.39,x,3.481,z,flat('#ffcf7c',2.17),8)
-   cyl(p,.032,.277,.231,x,3.771,z,ink,8)
+   promenadePost(p,x,z,-s)
+   fixedLamp(scene,x,3.92,-92+s*2.753,13,8.7,{cone:.75})
    t.world.wall(x,-92+z,.27,.27)
    if(x===-2.45){
-    label(p,s>0?'‹  SEDİR EVLERİ':'SEDİR EVLERİ  ›',2.29,.383,x,2.714,z+s*.099,'#315356',ivory,s>0?0:PI)
-    label(p,s>0?'KİREMİT SOKAK  ›':'‹  KİREMİT SOKAK',2.29,.383,x,2.271,z+s*.099,'#9b4b36',ivory,s>0?0:PI)
+    label(p,s>0?'‹  CEDAR EVLERİ':'CEDAR EVLERİ  ›',2.29,.383,x,2.714,z+s*.099,'#315356',ivory,s>0?0:PI)
+    label(p,s>0?'TERRA SOKAK  ›':'‹  TERRA SOKAK',2.29,.383,x,2.271,z+s*.099,'#9b4b36',ivory,s>0?0:PI)
    }
   }
  }
@@ -303,7 +284,7 @@ export function upperTown(t){
   batch(verge)
   t.blocks.push({q:verge,x:mid,z:-137,range:49})
  }
- for(const court of courts)commonYard(t,court)
+ t.yardCases=courts.map(court=>commonYard(t,court))
  for(const lot of extension)garden(t,lot)
  neighbourhood(t)
 }

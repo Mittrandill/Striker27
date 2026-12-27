@@ -5,11 +5,12 @@ import {connection,junction} from './country-path.js'
 const {east:side,west,north,south}=limits
 const width=2*(west+side)+1,height=Math.floor(2*(north+south))+1,count=width*height
 const index=(x,z)=>x+z*width
+export const walkGrid={width,height,count,west,north}
 const point=id=>[id%width*.5-west,Math.floor(id/width)*.5-north]
 const bucket=(i,j)=>i+j*width
 const cell=n=>Math.floor(n/4)
 export class Walkways{
- constructor(walls){
+ constructor(walls,pad=.36){
   this.walls=walls
   // Both the avatar and the chase camera make repeated point queries.
   // Pad the buckets for the larger of their two collision radii.
@@ -23,8 +24,8 @@ export class Walkways{
      if(!this.buckets.has(k))this.buckets.set(k,[])
      this.buckets.get(k).push(wall)
     }
-   const lo=Math.max(0,Math.ceil((x+west-w-.36)*2)),hi=Math.min(width-1,Math.floor((x+west+w+.36)*2))
-   const a=Math.max(0,Math.ceil((z+north-d-.36)*2)),b=Math.min(height-1,Math.floor((z+north+d+.36)*2))
+   const lo=Math.max(0,Math.ceil((x+west-w-pad)*2)),hi=Math.min(width-1,Math.floor((x+west+w+pad)*2))
+   const a=Math.max(0,Math.ceil((z+north-d-pad)*2)),b=Math.min(height-1,Math.floor((z+north+d+pad)*2))
    for(let j=a;j<=b;j++)if(hi>=lo)blocked.fill(1,index(lo,j),index(hi+1,j))
   }
   this.next=new Int32Array(count)

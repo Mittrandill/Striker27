@@ -1,11 +1,13 @@
-import {T,group,box,ell,cyl,beam,blob,flat,mat,label,poster,tex,glow,batch,PI,tau,sin,cos,random} from './engine.js'
+import {T,group,box,ell,cyl,beam,blob,mat,label,poster,tex,batch,PI,tau,sin,cos,random} from './engine.js'
+import {studyTop} from './match-notes.js'
+import {readingLamp} from './interior-fixtures.js'
 import {catalog,colors} from './data.js'
 import {spinBike,weightBench} from './gym-equipment.js'
 import {pillow,quilt} from './linen.js'
 import {rug,worktop,breakfastBar,ironCot,compactKitchen} from './interior-details.js'
 const metal='#26292b',wood='#95603d',white='#efe7d7',gold='#b48d4f'
 export {palm as plant} from './foliage.js'
-import {palm as plant} from './foliage.js'
+import {houseplant} from './houseplants.js'
 import {finish} from './engine.js'
 // Truncate an icosahedron into twelve dark pentagons and twenty light panels.
 // Each ring is projected back to the sphere with a recessed seam at the rim.
@@ -76,7 +78,7 @@ export function furniture(p,row,c,editing=false){
   else if(color===wood)material=finish('walnut')
   else if(id==='sofa'||id==='bed'||id==='carpet')material=finish('canvas',color,id==='carpet'?6:3,id==='carpet'?4:2)
   else if(id==='chair')material=finish('leather',color,2,2)
-  else if(id==='desk'||id==='table'||id==='book'||id==='case')material=finish('walnut',color)
+  else if(id==='book'||id==='case')material=finish('walnut',color)
   else if(id==='fridge'||id==='island'||id==='kitchen'||id==='coffee')material=finish('enamel',color)
   return box(q,w,h,d,x,y,z,material,r)
  }
@@ -109,21 +111,12 @@ export function furniture(p,row,c,editing=false){
    for(let j=0;j<19;j++)box(q,.011,.043,.016,.69+(j-9)*.026,.456,-.475,'#ddc4a1')
   }
   break}
- case 'table':case 'desk':{
-  const h=id==='table'?.4:.76
-  legs(w*.44,d*.39,h);B(w,.082,d,0,h,0,cc)
-  if(id==='desk'){
-   B(.63,.035,.43,0,h+.057,0,metal)
-   B(.63,.42,.027,0,h+.255,-.2,metal).rotation.x=-.18
-   B(.57,.353,.03,0,h+.26,-.19,'#689ca9').rotation.x=-.18
-  }else{B(.32,.043,.22,.17,h+.065,0,white);B(.31,.03,.21,.16,h+.1,0,'#283841').rotation.y=.2}
-  cyl(q,.051,.047,.123,-.34,h+.102,.12,white)
-  break}
+ case 'table':case 'desk':studyTop(q,id,w,d,id==='table'?.4:.76,cc,c);break
  case 'kitchen':case 'island':case 'tv':case 'coffee':case 'console':{
   const height=id==='tv'||id==='console'?.47:.93
-  B(w-.05,height-.1,d-.08,0,height/2,0,cc)
+  if(id!=='kitchen')B(w-.05,height-.1,d-.08,0,height/2,0,cc)
   if(id==='kitchen'||id==='island'){
-   box(q,w,.072,d,0,height,0,finish('limewash','#f6ebda',1.42,.452),.016)
+   if(id==='island')box(q,w,.072,d,0,height,0,finish('limewash','#f6ebda',1.42,.452),.016)
    box(q,w-.123,.077,d-.127,0,.038,0,finish('walnut','#a88368'))
   }else B(w,.072,d,0,height,0,id==='tv'?cc:'#e4d6c4')
   const count=Math.round(w/.54)
@@ -145,7 +138,7 @@ export function furniture(p,row,c,editing=false){
  case 'fridge':B(.82,1.96,.73,0,.98,0,cc,.06)
   B(.8,1.26,.079,0,1.296,.371,cc);B(.8,.56,.077,0,.35,.37,cc)
   B(.039,.68,.06,-.29,1.32,.421,gold);break
- case 'plant':case 'cactus':plant(q,0,0,id==='plant'?1:.61);break
+ case 'plant':case 'cactus':houseplant(q,id);break
  case 'bed':
   B(2.07,.32,2.39,0,.22,0,wood,.06);B(2.12,1.1,.162,0,.56,-1.16,cc,.06)
   B(2.04,.29,2.24,0,.5,.05,white,.086)
@@ -166,11 +159,7 @@ export function furniture(p,row,c,editing=false){
     cyl(q,.04,.086,.16,0,.155+j*.48,0,gold)
    }
   }break
- case 'light':
-  cyl(q,.2,.22,.05,0,.03,0,metal);cyl(q,.017,.017,1.59,0,.813,0,gold)
-  cyl(q,.16,.25,.32,0,1.49,0,c.lamps?flat('#ffdda2'):cc)
-  if(c.lamps)glow(q,0,1.47,0,1.6,1.54,'#ffb760')
-  break
+ case 'light':readingLamp(q,c.place!=='home'||c.lamps,cc);break
  case 'ball':B(.39,.51,.39,0,.255,0,cc);ball(q,0,.68,0,.168);break
  case 'weights':weightBench(q,cc);break
  case 'bike':spinBike(q,cc);break

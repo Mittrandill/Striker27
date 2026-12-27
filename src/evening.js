@@ -23,7 +23,7 @@ export function guestIssue(c,i){
 export function eveningIssue(c,id,i=-1){
  if(c.riding||c.driving||c.swim||c.outing)return 'Önce yolculuğunu veya yürüyüşünü tamamla.'
  if(c.hand!=null)return 'Feneri tutabilmek için elindekini bırak.'
- if(!lampById(c,id))return 'Toprak Atölye’den fenerini al.'
+ if(!lampById(c,id))return 'Terra Studio’dan fenerini al.'
  const duration=eveningDuration(c)
  if(c.date%1440+duration>lightingHours[1])return 'Bugünlük ışıklar söndü. Yarın 18.30’da bekleriz.'
  if(duration>before(c))return 'Maç saati yaklaştı. Maçtan sonra uğra.'

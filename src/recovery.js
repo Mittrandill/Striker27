@@ -88,6 +88,7 @@ function petView(world){
 }
 
 export function recoveryView(world){
+ if(world.recovery.id==='door')return world.recovery.view()
  if(world.recovery.id==='cat')return petView(world)
  if(world.recovery.sleeping)return sleepView(world)
  const o=world.player,{bones:b,root}=o,a=world.recovery

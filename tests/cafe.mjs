@@ -141,4 +141,4 @@ for(const type of ['desk','table','coffee','island']){
  assert.equal(a.y,.025)
  assert.deepEqual(c.cups[0],{place:'street',x:12,y:.3,z:15})
 }
-console.log('Kıyı Kahve · three recipes, all taps, cup levels, cargo, shifts, handover, loyalty, save/reload and furniture passed')
+console.log('Café Mira · three recipes, all taps, cup levels, cargo, shifts, handover, loyalty, save/reload and furniture passed')

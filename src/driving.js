@@ -1,13 +1,22 @@
 import {failure,damage,runEngine} from './maintenance.js'
+import {centreGate,bayCentre,cityLift} from './civic-sites.js'
+import {playerBay} from './motor-pool.js'
 import {spec} from './car-specs.js'
 const {abs,min,max,sin,cos,exp,tan}=Math
 const gears=[0,535,330,224,164]
-export const garage={x:15,z:5.05,yaw:Math.PI+.155}
+export const garage={x:playerBay.x,z:playerBay.z,yaw:playerBay.yaw}
+export function alignStarter(c){
+ const p=c.car
+ // B3 is a logical space. An old stored car follows the lift, including its trunk.
+ if(p?.store==='B3')Object.assign(p,bayCentre,{yaw:cityLift.yaw})
+ if(!c.driving&&p&&p.x===15&&p.z===5.05&&abs(p.yaw-Math.PI-.155)<1e-7)Object.assign(p,garage)
+}
 export function carPoint(p,forward,right){
  const a=cos(p.yaw),b=sin(p.yaw)
  return {x:p.x+a*forward+b*right,z:p.z-b*forward+a*right}
 }
 export function carDestination(c){
+ if(c.car?.store)return ['car','Arabam · Vine B3',centreGate.x,centreGate.z]
  const {x,z}=carPoint(c.car||garage,.38,1.52)
  return ['car','Arabam · '+spec(c.car).name,x,z]
 }

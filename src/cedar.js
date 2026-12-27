@@ -1,3 +1,4 @@
+import {bearingCompass} from './kayak-view.js'
 import {glass} from './blue-hour.js'
 import {glazes,contour} from './throwing.js'
 import {T,V,mesh,group,box,ell,cyl,beam,label,mat,batch,canvasMat,PI,sin,cos,random} from './engine.js'
@@ -139,7 +140,8 @@ const opening=z=>.319*sqrt(max(0,1-((z-.093)/.826)**2))
 const arch=(z,x)=>rim(z)+.044*(1-(x/width(z))**2)
 export function craft(parent,detailed=true){
  const q=group(parent)
- q.name='Duru 07 · sedir deniz kanosu'
+ q.userData.ownerId='player'
+ q.name='Luna 07 · sedir deniz kanosu'
  const rubber=mat('#17292c',.76),gold=mat('#d8994f',.414,.56)
  const cordage=mat('#303638',.71),shell=painted()
  clothPatch(q,72,18,(u,v)=>{
@@ -189,7 +191,8 @@ export function craft(parent,detailed=true){
   cyl(q,.153,.159,.04,0,y+.004,z,rubber,32)
   cyl(q,.139,.142,.027,0,y+.017,z,mat('#254749',.44),32)
   mesh(q,new T.TorusGeometry(.124,.006,5,32),gold,0,y+.032,z).rotation.x=PI/2
-  box(q,.102,.019,.021,0,y+.042,z,rubber,.008)
+  if(z>0&&detailed)q.bearing=bearingCompass(q,z,y)
+  else box(q,.102,.019,.021,0,y+.042,z,rubber,.008)
  }
  for(const s of [-1,1]){
   for(const i of [-1,1]){
@@ -204,7 +207,7 @@ export function craft(parent,detailed=true){
   cord(q,[[-.048,y,1.83*s],[-.025,y+.062,1.879*s],[.025,y+.062,1.879*s],[.048,y,1.83*s]],.013,rubber,13)
  }
  if(detailed){
-  const nameplate=label(q,'D U R U   •   07',.271,.062,0,.278,1.082,'#154747','#ffe4a5')
+  const nameplate=label(q,'L U N A   •   07',.271,.062,0,.278,1.082,'#154747','#ffe4a5')
   nameplate.rotation.set(-PI/2,0,PI)
   for(const side of [-1,1]){
    const p=group(q,side*.361,.218,-.59)

@@ -4,20 +4,27 @@ import {Rondo} from '../src/rondo.js'
 import {Finishing,radius} from '../src/drill.js'
 import {animateFootballer} from '../src/football-motion.js'
 import {makePlayer} from '../src/career.js'
+import {challenge} from '../src/duels.js'
 import {Match} from '../src/match.js'
 import assert from 'node:assert/strict'
 import {bundle as build} from '../bundle.cjs'
 import fs from 'node:fs'
 import {jumpDuration,jumpAt} from '../src/stride.js'
+import {localCasting} from '../src/residents.js'
+import {WalkingFloors,alignFloor} from '../src/soles.js'
+import {familyCast} from '../src/farm-life.js'
 
 // Exercise the production rig and clips without a browser texture decoder.
 globalThis.self=globalThis
 const bundle=await build({entryPoints:['src/people.js'],bundle:true,platform:'node',format:'cjs',
- write:false,loader:{'.glb':'binary'},plugins:[{name:'rig-only',setup(b){
+ write:false,metafile:true,loader:{'.glb':'binary','.gz':'binary'},plugins:[{name:'rig-only',setup(b){
   b.onLoad({filter:/people\.js$/},({path})=>({contents:fs.readFileSync(path,'utf8')
    .replace('let loading',"loader.register(p=>{p.assignTexture=async()=>null;return {name:'test'}});let loading")
    .replace('export function person','export { T,files };export function person')}))
  }}]})
+// This older rig has cloth permanently joined to the head and shoulders.
+// A new hairstyle alone cannot remove it from the body or its fallback.
+assert.ok(!Object.keys(bundle.metafile.inputs).some(path=>path.endsWith('Female_Adult_06.glb')))
 const mod={}
 new Function('module',bundle.outputFiles[0].text)(mod)
 const {loadPeople,person,T}=mod.exports
@@ -25,11 +32,98 @@ await loadPeople()
 const at=(q,id)=>q.actor.getObjectByName('Bip01_'+id).getWorldPosition(new T.Vector3())
 const distance=(a,b)=>a.distanceTo(b)
 const rigs=Object.keys(mod.exports.files)
+
+// A narrow lane crosses cell boundaries at an angle. The highest
+// surface wins, and roof planes do not raise feet on the street below.
+{
+ const floors=new WalkingFloors(),p=new T.Group(),plane=new T.Group()
+ p.position.set(-8,0,16);p.rotation.y=Math.PI/4;p.add(plane)
+ plane.rotation.x=-Math.PI/2;plane.scale.set(16,2,1)
+ floors.add(-8,-.028,16,20,20)
+ plane.position.y=.008;floors.plane(plane)
+ plane.position.y=3.6;floors.plane(plane)
+ assert.equal(floors.height(-8,16),.008)
+ assert.equal(floors.height(-3,11),.008)
+ assert.equal(floors.height(-13,21),.008)
+ assert.equal(floors.height(-9,15),-.028)
+ assert.equal(floors.height(41,75),0)
+ const walker={motion:{},shade:new T.Group()}
+ alignFloor(walker,-.028,.025,1/60)
+ assert.ok(Math.abs(walker.motion.groundOffset-.053)<1e-6)
+ alignFloor(walker,.008,.025,1/60)
+ assert.ok(walker.motion.surface>-.028&&walker.motion.surface<.008)
+ assert.ok(Math.abs(walker.shade.position.y+.025-walker.motion.surface-.01)<1e-6)
+}
+
+// Compare the animated mesh itself, independent of the runtime's sparse
+// sole samples. The support foot should stay on the ground as the root moves.
+for(const [index,id] of rigs.entries()){
+ const q=person(new T.Group(),{look:id,street:true,identity:200+index})
+ let mesh
+ q.actor.traverse(m=>{if(m.isSkinnedMesh&&m.material.name.endsWith('_body'))mesh=m})
+ q.root.updateMatrixWorld(true)
+ const p=mesh.geometry.attributes.position,v=new T.Vector3()
+ const vertex=i=>mesh.applyBoneTransform(i,v.fromBufferAttribute(p,i)).applyMatrix4(mesh.matrixWorld)
+ const shoes=[]
+ for(let i=0;i<p.count;i++)if(vertex(i).y<.14)shoes.push(i)
+ assert.ok(shoes.length,id+' shoe vertices')
+ const dt=1/60
+ for(const speed of [1.14,1.68,2.15]){
+  const previous=new Float32Array(shoes.length)
+  let slide=0,prevHead,prevFoot,dy,dz,vertical=0,forward=0
+  for(let frame=-45;frame<90;frame++){
+   q.animate(dt,speed,0,'',frame*dt)
+   if(frame<0)continue
+   q.root.updateMatrixWorld(true)
+   // Abrupt changes of velocity used to occur at toe-off and on the
+   // first sample of the incoming clip, even with a firmly planted shoe.
+   const head=q.jointInRoot(q.bones.Head).y
+   const foot=q.jointInRoot(q.bones.LFoot).z
+   if(frame>1){
+    vertical=Math.max(vertical,Math.abs(head-prevHead-dy))
+    forward=Math.max(forward,Math.abs(foot-prevFoot-dz))
+   }
+   if(frame){dy=head-prevHead;dz=foot-prevFoot}
+   prevHead=head;prevFoot=foot
+   let low=Infinity,drift=0
+   for(let j=0;j<shoes.length;j++){
+    const {y,z}=vertex(shoes[j])
+    if(y<low){low=y;drift=Math.abs(z-previous[j]+speed*dt)}
+    previous[j]=z
+   }
+   assert.ok(low>-.006&&low<.012,id+' sole height '+low+' at '+speed)
+   if(frame)slide+=drift
+  }
+  if(speed<=1.68){
+   assert.ok(slide/89<.001,id+' planted shoe drift '+slide/89+' at '+speed)
+   assert.ok(vertical<.006,id+' vertical head movement '+vertical+' at '+speed)
+   assert.ok(forward<.028,id+' discontinuous swing '+forward+' at '+speed)
+  }
+ }
+}
+
+// Creation order differs in town, at home and in the stadium. Check the
+// final sculpt, including two people who wear the same formal outfit.
+{
+ const profiles=[...Array.from({length:6},(_,i)=>localCasting(i)),...Array.from({length:3},(_,i)=>familyCast(i)),
+  localCasting(0,'gate'),localCasting(0,'lobby')]
+ const faces=profiles.map(profile=>{
+  const spawn=serial=>person(new T.Group(),{...profile,serial,street:true})
+  const a=spawn(0),b=spawn(59)
+  assert.deepEqual(a.identity,b.identity)
+  const head=q=>q.faceParts.find(p=>p.material.name.endsWith('_head')).geometry.attributes.position.array
+  assert.deepEqual(head(a),head(b))
+  return head(a)
+ })
+ for(let i=0;i<faces.length;i++)for(let j=0;j<i;j++)assert.notDeepEqual(faces[i],faces[j])
+}
 for(const id of rigs){
  const q=person(new T.Group(),{look:id,serial:0})
  assert.ok(q?.actor,id+' loaded')
  // The lid tracks move on the sockets' local X axis on these rigs.
- for(const mesh of q.faceParts)assert.equal(mesh.geometry.attributes.portrait?.count,mesh.geometry.attributes.position.count,id+' portrait')
+ for(const mesh of q.faceParts)assert.ok(mesh.geometry.attributes.position.count>0,id+' face geometry')
+ const face=q.faceParts.find(mesh=>mesh.name==='head')
+ assert.ok(face?.morphTargetInfluences.length>=5,id+' facial expressions')
  const lids=['LEyeBlinkTop','REyeBlinkTop','LEyeBlinkBottom','REyeBlinkBottom'].map(k=>q.bones[k])
  const rest=lids.map(b=>b.position.clone())
  let closed=0
@@ -419,4 +513,31 @@ for(const ratio of [390/844,16/9,844/390]){
  assert.equal(cam.userData.headLens,0)
  assert.equal(cam.fov,58);assert.equal(cam.near,.05)
 }
-console.log(rigs.length,'rigs · seven speeds · running direction, planted boots, head view, blinks, on-ball transitions, wrist and elbow angles, arm drive, footfalls, landing, crawl and tread passed')
+// Test the rig shown on the pitch, including the trigger between frames.
+for(const hz of [24,30,60,120]){
+ const m=new Match(makePlayer(),()=>{},90,true,()=>.47)
+ m.awaiting=false;m.hold=0
+ const p=m.me,d=m.players[15],ball=new T.Group()
+ Object.assign(p,{x:1,z:-36.08,face:Math.PI})
+ Object.assign(m.ball,{x:1,z:-36.55})
+ Object.assign(d,{x:1,z:-34.38})
+ for(const x of m.players)if(x!==d&&x!==p)x.stun=3
+ const make=t=>person(new T.Group(),{look:'striker',serial:t.j,onPitch:true,height:t.height,mass:t.mass})
+ const human=make(p),rival=make(d)
+ const frame=dt=>{
+  ball.position.set(m.ball.x,m.ball.y+.023,m.ball.z)
+  animateFootballer(rival,d,m,ball,null,dt,!dt)
+  animateFootballer(human,p,m,ball,null,dt,!dt)
+ }
+ frame(0)
+ challenge(m,d,true)
+ for(let i=0;i<hz&&!m.foul;i++){m.update(1/hz);frame(1/hz)}
+ const {x,z}=m.foul.contact
+ const gap=(o,k)=>{
+  const at=o.bones[k].getWorldPosition(new T.Vector3())
+  return Math.hypot(at.x-x,at.z-z)
+ }
+ assert.ok(gap(rival,(d.action.foot===1?'L':'R')+'Toe0')<.052,'toe and measured impact agree '+hz)
+ assert.ok(Math.min(gap(human,'LFoot'),gap(human,'RFoot'))<.05,'contact at standing ankle '+hz)
+}
+console.log(rigs.length,'rigs · street soles and persistent faces · seven speeds · running direction, planted boots, head view, blinks, on-ball transitions, wrist and elbow angles, arm drive, footfalls, landing, crawl and tread passed')

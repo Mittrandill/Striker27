@@ -1,5 +1,10 @@
 // Both sessions meet at midfield. The session key, not the building,
 // distinguishes days in the attendance ledger.
+export const changingRoom={id:'teamRoom',name:'Kulüp · Soyunma odası',x:-78.12,z:-75.168}
+export function teamRoute(c,id){
+ const ready=c.outfit==='kit'||c.training?.done.includes(id==='run'?'stretch':id==='drill'?'rondo':'')
+ return ready?routeTo(id):{...changingRoom,block:id}
+}
 export const meeting={x:-117,z:-58}
 export const onPitch=(x,z)=>Math.abs(x+120)<34&&Math.abs(z+58)<52.5
 export const blocks={
@@ -52,18 +57,37 @@ export function nextSession(c){
 export function nextBlock(c,s=nextSession(c)){
  return s?.ids.find(k=>!c.training.done.includes(k))
 }
-export function lastStart(c,s){
- return s.close-s.ids.reduce((n,id)=>n+(c.training.done.includes(id)?0:blocks[id].minutes),0)
+export function remainingMinutes(c,s){
+ return s.ids.reduce((n,id)=>n+(c.training.done.includes(id)?0:blocks[id].minutes),0)
+}
+// Preferred start to finish on time. Check-in remains open until close.
+// Reserve the full remaining programme once the player actually joins.
+// A preview, an individual exercise and a calendar pin never reserve it.
+export function lastStart(c,s){return s.close-remainingMinutes(c,s)}
+export function joinUntil(c,s){
+ const a=c.training?.arrival
+ if(a?.session!==s.key||a.fixture!==c.next||a.at<s.open||a.at>=s.close)return s.close
+ const cap=s.ids.reduce((sum,id)=>sum+blocks[id].minutes,0)
+ if(!(a.length>0&&a.length<=cap))return s.close
+ return Math.max(s.close,a.at+a.length)
+}
+export function checkIn(c){
+ const s=gathering(c)
+ if(!s||c.date>=s.close||c.hand!=null||c.place!=='street'||c.driving||c.riding||c.swim)return false
+ const t=c.training
+ if(t.arrival?.session!==s.key||t.arrival.fixture!==c.next||c.date+remainingMinutes(c,s)>joinUntil(c,s))
+  t.arrival={session:s.key,fixture:c.next,at:c.date,length:remainingMinutes(c,s)}
+ return true
 }
 export function gathering(c){
  const s=nextSession(c)
- return s&&c.date>=s.open&&c.date<s.close?s:null
+ return s&&c.date>=s.open&&c.date<joinUntil(c,s)?s:null
 }
 export function restConflict(c,minutes){
  const s=nextSession(c)
  if(!s)return
  const start=lastStart(c,s)
- if((c.date<=start&&c.date+minutes>start)||c.date+minutes>=s.close)return s
+ if((c.date<=start&&c.date+minutes>start)||c.date+minutes>=joinUntil(c,s))return s
 }
 export function routeTo(id){
  return {id:'team',block:id,name:'Takım · Orta saha',...meeting}
@@ -71,15 +95,17 @@ export function routeTo(id){
 export function takesAttendance(c,id,venue,team=false){
  if(!team||venue!=='club'||c.place!=='street'||Math.hypot(c.x-meeting.x,c.z-meeting.z)>5)return false
  const s=gathering(c)
- return !!s&&nextBlock(c,s)===id&&c.date<=lastStart(c,s)
+ return !!s&&nextBlock(c,s)===id
 }
 export function signIn(c,id,venue,score,team){
  if(!takesAttendance(c,id,venue,team))return
  const t=c.training,s=gathering(c)
+ checkIn(c)
  t.done.push(id)
  t.report??={}
  t.report[id]={at:c.date+blocks[id].minutes,score}
  if(status(c,s)==='complete'){
+  delete t.arrival
   t.attended++
   return 'complete'
  }
@@ -88,7 +114,7 @@ export function signIn(c,id,venue,score,team){
 export function overdue(c){
  const t=c.training
  if(!t||c.date<Math.floor(c.next/1440)*1440-2880+1140||t.missed.length+t.excused.length===2)return []
- return sessions(c).filter(s=>c.date>=s.close&&status(c,s)==='active')
+ return sessions(c).filter(s=>c.date>=joinUntil(c,s)&&status(c,s)==='active')
 }
 
 // A full night's sleep offsets a waking day. Coffee and snacks restore

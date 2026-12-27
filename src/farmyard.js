@@ -1,90 +1,17 @@
-import {T,PI,group,box,cyl,ell,beam,mesh,floor,blob,mat,finish,label,canvasMat,batch,random,cos,sin,arc} from './engine.js'
-import {clad,face} from './house-fabric.js'
+import {T,PI,group,box,cyl,ell,beam,mesh,blob,finish,scene,canvasMat,batch,random,cos,sin,arc} from './engine.js'
+import {barn,gable} from './farm-barn.js'
+import {drinkingTrough} from './trough.js'
+import {hay} from './hay.js'
+import {dropLantern,glazedPane} from './lamp-fittings.js'
+import {fixedLamp} from './street-lights.js'
 import {tree} from './foliage.js'
 
 const milk='#f5ebd4',ink='#302724',rust='#963b2b',dark='#222229',straw='#dbad50'
 const {hypot,abs,min,max}=Math
 const tau=2*PI
-const clay='#b18c61'
 const timber=c=>finish('timber',c)
 const steel=c=>finish('bronze',c)
 const hide=c=>finish('suede',c,1.4,1.4)
-
-// Use the same roof pitch and corner boards for the henhouse and cowshed.
-function gable(p,x,z,width,depth,eave,rise,sill=0){
- const half=width*.5,front=z+depth*.5
- const red=finish('clapboard',rust),white=timber(milk),roof=steel('#485b60')
- clad(p,width,eave,depth,x,sill+eave*.5,z,red,true)
- const y=sill+eave
- for(const s of [-1,1]){
-  const end=z+s*depth*.5
-  face(p,[[x-s*half,y,end],[x+s*half,y,end],[x,y+rise,end]],[0,0,width,0,half,rise],red)
-  for(const k of [-1,1]){
-   box(p,.15,eave+.12,.15,x+half*k,y-eave*.5,end,white)
-   beam(p,[x,y+rise,end+s*.09],[x+k*(half+.26),y-.26*rise/half,end+s*.09],.088,white,5)
-  }
-  box(p,width,.146,.095,x,y,end+s*.06,white)
-  const slope=Math.atan2(rise,half),length=hypot(half,rise)+.45
-  const at=x+s*length*.5*cos(slope),height=y+rise-length*.5*sin(slope)
-  box(p,length,.128,depth+.88,at,height,z,roof).rotation.z=-s*slope
-  for(let u=-depth/2;u<=depth/2+.01;u+=.91)
-   box(p,length,.079,.051,at,height+.074,z+u,roof).rotation.z=-s*slope
-  box(p,length,.228,.112,at,height,front+.445,white).rotation.z=-s*slope
- }
- box(p,.176,.137,depth+.97,x,y+rise+.085,z,roof)
-}
-
-function barn(w,p){
- const x=400,z=-115,white=timber(milk),green=steel('#6b8985')
- gable(p,x,z,15,12,4.4,3.47)
- w.wall(x,z,15.25,12.28)
- clad(p,15.19,.57,12.19,x,.28,z,finish('masonry','#ccba98'))
- // Open sliding doors frame a deep, shaded feed store.
- box(p,5.52,3.65,.23,x,1.82,-108.88,'#33221e')
- for(const s of [-1,1]){
-  const u=x+s*2.5
-  clad(p,2.76,3.59,.21,u,1.81,-108.58,finish('clapboard','#7a251b'),true)
-  for(const k of [-1,1]){
-   box(p,.115,3.6,.085,u+k*1.34,1.81,-108.44,white)
-   box(p,2.77,.142,.089,u,1.81+k*1.726,-108.44,white)
-   box(p,4.27,.141,.084,u,1.81,-108.442,white).rotation.z=.904*k
-   box(p,1.14,.1,.17,x+s*5.62,2.59+.62*k,-108.91,white)
-  }
-  box(p,1.13,1.24,.047,x+s*5.62,2.59,-108.95,'#384648')
-  for(let j=-1;j<=1;j++)box(p,.08,1.25,.084,x+s*5.62+j*.55,2.59,-108.89,white)
-  for(let j=0;j<4;j++){
-   const v=z-4.3+2.84*j
-   box(p,.093,1.42,1.88,x+s*7.52,2.63,v,'#394a4c')
-   for(let k=-1;k<=1;k++)box(p,.128,1.52,.072,x+s*7.56,2.63,v+k*.95,white)
-   for(const k of [-1,1])box(p,.162,.126,2.11,x+s*7.59,2.63+k*.73,v,white)
-  }
- }
- box(p,9.1,.13,.141,x,3.729,-108.56,ink)
- box(p,6.7,1.01,.19,x,4.89,-108.86,green)
- label(p,'GÜNEŞ  ÇİFTLİĞİ',6.48,.92,x,4.89,-108.753,'#254f46',milk)
- for(let k=-3;k<=3;k++)box(p,1.39,.09,.081,x,6.15+k*.143,-108.96,ink)
- // Corrugated grain bin and access ladder beside the barn.
- const silo=steel('#afbfbe')
- cyl(p,2.28,2.28,5.59,416,3.73,-118,silo,24)
- cyl(p,2.24,.36,1.38,416,.87,-118,green,24)
- cyl(p,.29,2.46,1.42,416,7.19,-118,green,24)
- cyl(p,.34,.34,.28,416,7.97,-118,silo)
- for(let j=0;j<12;j++)cyl(p,2.319,2.319,.053,416,1.13+.487*j,-118,green,24)
- for(const s of [-1,1]){
-  for(const k of [-1,1])box(p,.19,1.64,.19,416+s*1.44,.82,-118+k*1.44,green)
-  box(p,.062,7.18,.065,416+s*.256,3.66,-115.56,ink)
- }
- for(let j=0;j<19;j++)box(p,.57,.051,.074,416,.33+.342*j,-115.54,ink)
- w.wall(416,-118,4.51,4.93)
-}
-
-function hay(parent,x,y,z,r=.72){
- cyl(parent,r,r,1.75*r,x,y+r,z,finish('canvas',straw),16).rotation.x=PI/2
- for(const s of [-1,1]){
-  cyl(parent,r+.014,r+.014,.043,x,y+r,z+s*r*.52,timber('#976b36'),16).rotation.x=PI/2
-  for(let j=1;j<4;j++)cyl(parent,j*r*.23,j*r*.23,.026,x,y+r,z+s*(.876*r+(4-j)*.01),timber(j===2?straw:'#c19044'),12).rotation.x=PI/2
- }
-}
 
 function yard(w,p,detail){
  const pale=timber('#b5895a'),wood=timber('#725338'),gray=steel('#788887')
@@ -96,7 +23,15 @@ function yard(w,p,detail){
    const a=x+(u-x)*j/n,b=z+(v-z)*j/n
    if(b===-89.9&&Math.abs(a-403)<2.12)continue
    box(p,.141,h+.17,.141,a,.5*h+.087,b,wood)
-   box(p,.158,.042,.158,a,h+.174,b,pale)
+   box(p,.159,.053,.159,a,h+.174,b,pale,.014)
+   box(detail,.151,.136,.151,a,.067,b,timber('#543e28'))
+   for(const y of [.44*h,.94*h])for(const s of [-1,1]){
+    const r=box(detail,x===u?.017:.05,.059,x===u?.05:.017,a+(x===u?.076*s:0),y,b+(x===u?0:.076*s),gray)
+    r.castShadow=false
+    const nail=cyl(detail,.016,.016,.019,a+(x===u?.088*s:0),y,b+(x===u?0:.088*s),ink,6)
+    if(x===u)nail.rotation.z=PI/2
+    else nail.rotation.x=PI/2
+   }
   }
   for(const f of [.44,.94])box(p,abs(u-x)+.089,.126,abs(v-z)+.089,(x+u)/2,h*f,(z+v)/2,pale)
   w.wall((x+u)/2,(z+v)/2,abs(u-x)+.159,abs(v-z)+.159,false)
@@ -105,11 +40,6 @@ function yard(w,p,detail){
   rail(x,z,u,z,low);rail(x,v,u,v,low)
   rail(x,z,x,v,low);rail(u,z,u,v,low)
  }
- floor(p,4.68,47,410,.008,-88.5,finish('road',clay,2,16))
- floor(p,36,5.34,408,.009,-85,finish('road',clay,11,2))
- floor(p,16.1,16.5,399.55,.003,-98.15,finish('lawn','#adb06f',4,4))
- floor(p,16.1,14.2,399.55,.003,-73.88,finish('lawn','#91ac54',4,4))
- floor(p,12.6,15.2,419.1,.003,-97.5,finish('lawn','#dbab62',4,5))
  // The hard-packed approach ends at the rail. A dry layer of litter
  // and spilled kernels breaks up the turf where the hens scratch.
  for(let i=0;i<342;i++){
@@ -132,7 +62,15 @@ function yard(w,p,detail){
   box(p,4.31,.44,.067,403,.271,-90.43+s*.341,wood)
   box(p,.088,.53,.79,403+s*2.093,.27,-90.43,wood)
  }
- box(p,4.1,.254,.61,403,.188,-90.43,timber('#6d482e'))
+ box(p,4.11,.254,.61,403,.188,-90.43,finish('hay','#bc8439',3,.43))
+ for(let i=0;i<5;i++){
+  const a=401.119+i*.941
+  for(const s of [-1,1]){
+   box(p,.087,.414,.033,a,.275,-90.43+s*.392,gray)
+   for(const y of [.121,.428])ell(p,.021,.018,.009,a,y,-90.43+s*.412,ink,6)
+  }
+ }
+ blob(p,403,.009,-90.431,5.933,1.817,.51)
  for(let i=0;i<112;i++){
   const x=401.06+3.86*random(i),z=-90.66+.472*random(500+i)
   box(detail,.128,.009,.009,x,.321,z,i%3?straw:'#a79441').rotation.y=i
@@ -143,10 +81,22 @@ function yard(w,p,detail){
  gable(p,419,-101.5,5.58,4.54,1.95,1.36,.61)
  for(const s of [-1,1]){
   for(const k of [-1,1])box(p,.23,.72,.23,419+2.34*s,.34,-101.5+1.91*k,wood)
-  box(p,.98,.68,.22,419+1.85*s,1.81,-99.19,ink)
+  box(p,.98,.68,.22,419+1.85*s,1.81,-99.19,glazedPane()).castShadow=false
+  fixedLamp(scene,419+1.85*s,1.81,-99.037,1.285,3.143,{front:true})
+  for(const h of [1.48,2.153])box(p,1.066,.067,.201,419+1.85*s,h,-99.091,pale)
+  for(const k of [-1,1])box(p,.065,.694,.092,419+1.85*s+.488*k,1.81,-99.063,milk)
+  box(p,.069,1.135,.119,419+s*.458,1.146,-99.194,milk)
   for(let i=-2;i<=2;i++)box(p,.039,.67,.033,419+1.85*s+i*.187,1.81,-99.065,milk)
  }
- box(p,.91,1.09,.131,419,1.13,-99.19,dark)
+ box(p,1.217,1.441,.111,419,1.137,-100.38,timber('#342219'))
+ box(p,1.117,.104,.176,419,1.759,-99.143,milk)
+ box(p,.093,.172,.413,419,2.401,-99.082,ink)
+ dropLantern(p,419,2.143,-98.897,.674)
+ fixedLamp(scene,419,2.143,-98.897,3.421,4.775,{cone:.62})
+ for(let i=0;i<31;i++){
+  const a=418.639+.723*random(43+i),v=-99.191-.715*random(i+7)
+  box(p,.144,.011,.018,a,.691,v,i%2?'#f5d97d':'#d9ae52').rotation.y=i
+ }
  box(p,.97,.121,2.36,419,.317,-98.15,pale).rotation.x=.271
  for(let i=0;i<9;i++)box(p,1.01,.06,.112,419,.672-i*.066,-99.14+i*.239,wood)
  cyl(p,.69,.6,.1,419,.062,-90.94,rust,20)
@@ -157,28 +107,14 @@ function yard(w,p,detail){
   const d=.57*random(83+j)
   ell(detail,.011,.006,.011,419+d*cos(j),.142,-90.94+d*sin(j),straw,5)
  }
- // Sheep drinking trough and shade.
- const stone=finish('stonework','#a99578')
- for(const s of [-1,1]){
-  box(p,2.6,.42,.16,401,.22,-80.1+.46*s,stone)
-  box(p,.15,.42,.93,401+s*1.22,.22,-80.1,stone)
- }
- box(p,2.33,.069,.81,401,.34,-80.1,mat('#709799',.23,.12))
- cyl(p,.041,.041,.78,399.94,.397,-80.1,gray)
- beam(p,[399.94,.77,-80.1],[400.21,.77,-80.1],.044,gray)
+ drinkingTrough(p,401,-80.1)
  for(const [x,z] of [[392.46,-67.87],[393,-78],[424,-98],[423,-118]]){
   tree(p,x,z,1.12,'olive')
   w.wall(x,z,.52,.52)
  }
  for(const [x,z] of [[394,-108],[421,-110],[422,-114]]){
-  hay(p,x,0,z);hay(p,x+1.53,0,z);hay(p,x+.76,1.235,z)
+  hay(p,x,0,z,.72,detail);hay(p,x+1.53,0,z,.72,detail);hay(p,x+.76,1.236,z,.72,detail)
   w.wall(x+.75,z,3,1.34)
- }
- // Straw gathered along the paling, with gaps along the viewing path.
- for(let i=0;i<218;i++){
-  const x=391.85+15.48*random(i*11),z=(i%2?-105.47:-78.96)+10*random(i*9+32)
-  const size=.14+.1*random(i+17)
-  for(let j=-1;j<=1;j++)box(detail,.047,size,.013,x+.05*j,size*.49,z+j*.05,i%3?'#6c7c33':'#afb44b').rotation.z=-j*.47
  }
 }
 
@@ -379,6 +315,7 @@ function roam(animal,x,z,id,scale,feed,slotX,slotZ,lane=0,yaw=0){
 
 export function farmyard(w,parent){
  const p=group(parent),detail=group(p),herd=group(p)
+ herd.userData.moving=true
  barn(w,p);yard(w,p,detail)
  batch(p);batch(detail)
  const animals=[]

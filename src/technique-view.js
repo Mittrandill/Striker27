@@ -42,7 +42,7 @@ function pitch(g,w,h){
  g.beginPath();g.arc(w/2,h-23,103,Math.PI,Math.PI*2);g.stroke()
  g.fillStyle='#ccdada';g.fillRect(w*.5-65,6,130,18)
 }
-function printIssue(g,issue){
+export function printIssue(g,issue){
  const paper=g.createLinearGradient(0,0,1536,0)
  for(const [stop,colour] of [[0,'#e4dcc7'],[.25,'#fff8e9'],[.458,'#f5f0e2'],[.5,'#a19785'],[.54,'#f0e8d7'],[.8,'#fffdf6'],[1,'#ebe6d8']])paper.addColorStop(stop,colour)
  g.fillStyle=paper;g.fillRect(0,0,1536,960)
@@ -64,7 +64,7 @@ function printIssue(g,issue){
  g.fillStyle='#ce4d2c';g.fillRect(64,487,115,10)
  g.fillStyle='#203736';g.font='43px Arial'
  issue.lines.forEach((line,i)=>g.fillText(line,65,596+i*57,610))
- g.font='bold 31px Arial';g.fillText('LİMON    /    SPOR',65,901)
+ g.font='bold 31px Arial';g.fillText('ORBIT    /    SPOR',65,901)
  g.fillText('POZİSYON ANALİZİ',837,83)
  g.fillStyle='#cf512b';g.fillText('01',1404,83)
  g.save();g.translate(835,107);g.scale(642/1024,744/610)

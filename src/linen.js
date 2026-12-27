@@ -1,4 +1,4 @@
-import {T,PI,mesh,quality,canvasMat,finish} from './engine.js'
+import {T,PI,mesh,group,quality,canvasMat,finish} from './engine.js'
 
 const {abs,max,min,sin,cos,exp}=Math
 const bell=x=>exp(-x*x)
@@ -51,7 +51,9 @@ export function pillow(parent,x,y,z,wide){
  }
  g.computeVertexNormals()
  const m=finish('canvas','#ecddc1',3,1.4)
- mesh(parent,g,m,x,y,z).rotation.y=x>0?-.059:.049
+ const cushion=mesh(group(parent),g,m,x,y,z)
+ cushion.rotation.y=x>0?-.059:.049
+ ;(parent.pillows??=[]).push({cushion,x,y})
 }
 
 // One deformable cover per movable bed. In an idle house this costs one
@@ -63,11 +65,16 @@ export function quilt(parent,colour,wide=false){
  const cloth=mesh(parent,g,woven(colour,wide),0,0,0)
  cloth.frustumCulled=false
  let last=false
- function drape(centre=0,pull=-1,breath=0){
+ function drape(centre=0,pull=-1,breath=0,turn=1,fold=1,head=1,rolled=0){
   const occupied=pull>=0
   if(last===null&&!occupied)return
   last=occupied||null
-  const top=occupied?.022-.514*pull:-.487
+  for(const {cushion,x,y} of parent.pillows||[]){
+   const load=occupied&&abs(x-centre)<.37?head:0
+   cushion.position.y=y-.01*load
+   cushion.scale.set(1+.026*load,1-.147*load,1+.034*load)
+  }
+  const top=occupied?-.487+fold*(.509+rolled*.903-.514*pull):-.487
   for(let i=0;i<pos.count;i++){
    const v=1-uv.getY(i),u=2*uv.getX(i)-1
    const tail=max(0,(abs(u)-.786)/.214)
@@ -87,8 +94,9 @@ export function quilt(parent,colour,wide=false){
     const join=min(1,max(0,(z-.08)*4.1))
     const length=min(1,max(0,(foot-z)*13))
     const gather=.012*sin(x*26+z*11)+.011*cos(z*14-abs(x)*10)
-    y+=(torso+(low-torso)*join+gather)*length
-    y+=shape*edge*.049*(1-pull)
+    const knees=.194*bell((z-.394)*5)*sin(PI*turn)+.051*bell((z-.78)*9)
+    y+=(torso+(low-torso)*join+gather+knees)*length*turn
+    y+=shape*edge*(.049*(1-pull)*turn+.076*sin(PI*fold))+.09*rolled*bell(v*3)
    }
    pos.setXYZ(i,x,y,z)
   }

@@ -1,9 +1,34 @@
 import assert from 'node:assert/strict'
 import {makePlayer} from '../src/career.js'
 import {merchants,shopStops,visitShop,indoors} from '../src/shops.js'
+import {trainPosition,departure,doorTravel,timeText} from '../src/train-clock.js'
 import {ride} from '../src/transit.js'
 import {Walkways} from '../src/walkways.js'
 import {district,limits} from '../src/lots.js'
+
+// The apartment, platform, moving doors and timetable follow one clock.
+for(const minute of [0,720,1410,1440,1740,3270,10080]){
+ for(let j=0;j<3600;j++){
+  const date=minute+j/120
+  const state=departure(date)
+  const offset=doorTravel(date)
+  assert.ok(offset>=0&&offset<=1)
+  assert.equal(state.parked,j<1200)
+  assert.equal(trainPosition(date)===0,j<=1200) // Exact departure still touches the platform.
+  assert.ok(offset===0||state.parked)
+  if(j>=120&&j<=1080)assert.equal(offset,1)
+  if(j<12||j>1188)assert.equal(offset,0)
+  assert.equal(state.scheduled-state.arrives,10)
+  assert.ok(state.scheduled>date&&state.scheduled<=date+30)
+  assert.equal(state.waiting,Math.ceil((state.parked?state.scheduled:state.arrives)-date))
+ }
+}
+assert.equal(timeText(departure(1439).arrives),'00:00')
+assert.equal(timeText(departure(1439).scheduled),'00:10')
+assert.equal(timeText(departure(1450).scheduled),'00:40')
+assert.equal(timeText(departure(0).scheduled),'00:10')
+assert.equal(doorTravel(0),0)
+assert.equal(doorTravel(10),0)
 
 const c={...makePlayer(),x:-36,z:-51.7,place:'street',date:510}
 const companion={i:1,q:{root:{position:{set(){}},rotation:{}}}}

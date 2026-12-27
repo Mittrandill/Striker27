@@ -1,5 +1,6 @@
 import {T,PI,quality,mesh} from './engine.js'
-import {sandHeight,shore,waveModes} from './waves.js'
+import {sandHeight,shore,waveModes,duneBed} from './waves.js'
+import {shades} from './beach-layout.js'
 import {SandBed} from './sand.js'
 import {spray} from './snow-surface.js'
 import {strand,grains} from './sediment.js'
@@ -24,22 +25,24 @@ const swell=waveModes(false).map(([x,z,w,a])=>a+'*sin(dot(position.xz,vec2('+x+'
 function surface(bed){
  const dents=new T.DataTexture(bed.data,bed.n,bed.n,T.RedFormat)
  dents.minFilter=dents.magFilter=T.LinearFilter;dents.needsUpdate=true
+ const sunbeds={value:shades.map(({x,z,angle})=>new T.Vector4(x,z,Math.cos(angle),Math.sin(angle)))}
  const age={value:0},wind={value:0},rain={value:0}
  const {strandMap,grainMap}=sediment()
  const mat=new T.MeshStandardMaterial({color:'#dbb987',roughness:.9})
+ mat.userData.prewarm=true
  mat.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{dents:{value:dents},strandMap:{value:strandMap},grainMap:{value:grainMap},age,wind,rain})
-  const shared='uniform sampler2D dents; uniform float rain; varying vec2 beachUV,strandUV; varying float waterline,coast;\n'
-  s.vertexShader=shared+'uniform float age,wind; attribute float distanceToSea;\n'+
+  Object.assign(s.uniforms,{sunbeds,dents:{value:dents},strandMap:{value:strandMap},grainMap:{value:grainMap},age,wind,rain})
+  const shared='uniform sampler2D dents; uniform float rain; varying vec2 beachUV,strandUV; varying float waterline,coast,dune;\n'
+  s.vertexShader=shared+'uniform float age,wind; attribute float distanceToSea,bed;\n'+
    s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    coast=distanceToSea;
+    coast=distanceToSea;dune=bed;
     strandUV=uv;
     beachUV=(position.xz-vec2(-42.5,28.))/32.+.5;
     transformed.y-=texture2D(dents,beachUV).r*.039;
     waterline=-.49+(.65+wind*1.47)*(${swell})-transformed.y;
    `)
-  s.fragmentShader=shared+'uniform sampler2D strandMap,grainMap;\n'+s.fragmentShader
+  s.fragmentShader=shared+'uniform vec4 sunbeds[4]; uniform sampler2D strandMap,grainMap;\n'+s.fragmentShader
    .replace('#include <color_fragment>',`
     #include <color_fragment>
     vec4 strata=texture2D(strandMap,strandUV)-vec4(128./255.);
@@ -62,6 +65,21 @@ function surface(bed){
     diffuseColor.rgb*=max(.13,1.+1.37*strata.b+grit-.14*film);
     diffuseColor.rgb*=vec3(1.+.075*tint,1.+.17*tint,1.+.32*tint);
     diffuseColor.rgb*=1.-.53*printDepth+.63*ridge;
+    if(dune>.01){
+     float under=smoothstep(.021,.94,dune+.22*grit);
+     diffuseColor.rgb*=mix(vec3(1.),vec3(.477,.458,.292),under);
+     diffuseColor.rgb*=1.+under*(.254*tint+.65*grit);
+    }
+    if(metre.y<9.){
+     for(int i=0;i<4;i++){
+      vec4 q=sunbeds[i];
+      vec2 d=metre+vec2(-57.5,15.5)-q.xy;
+      vec2 local=abs(vec2(dot(d,vec2(q.z,-q.w)),dot(d,q.wz)));
+      float table=length(max(vec2(abs(local.x-.844)-.206,local.y-.714),vec2(0.)));
+      diffuseColor.rgb*=1.-.308*(1.-smoothstep(.0,.471,table));
+      diffuseColor.rgb*=1.-.48*(1.-smoothstep(.056,.263,length(local)));
+     }
+    }
    `)
    .replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
@@ -83,12 +101,13 @@ export function sandSurface(world,parent){
  const bed=world.sand=new SandBed(quality?1024:640),drops=spray(0xd4ae76)
  const {mat,dents,age,wind,rain}=surface(bed)
  const g=new T.PlaneGeometry(30,25,quality?300:150,quality?240:120).rotateX(-PI/2).translate(-42.5,0,28)
- const a=g.attributes.position,distance=new Float32Array(a.count)
+ const a=g.attributes.position,distance=new Float32Array(a.count),drift=new Float32Array(a.count)
  for(let i=0;i<a.count;i++){
   const x=a.getX(i),z=a.getZ(i)
-  a.setY(i,sandHeight(x,z));distance[i]=z-shore(x)
+  a.setY(i,sandHeight(x,z));distance[i]=z-shore(x);drift[i]=duneBed(x,z)
   g.attributes.uv.setXY(i,(x+57.5)/30,(z-15.5)/20)
  }
+ g.setAttribute('bed',new T.BufferAttribute(drift,1))
  g.setAttribute('distanceToSea',new T.BufferAttribute(distance,1));g.computeVertexNormals()
  // Reuse the shoreline, UVs and erosion field at both distances. Only
  // change which grid intersections are drawn outside walking range.

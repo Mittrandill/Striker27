@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {bundle} from '../bundle.cjs'
 import {Match} from '../src/match.js'
 import {createCareer,settle} from '../src/career.js'
 
@@ -7,13 +8,18 @@ export async function matchBrowser(page,pic){
  // Render the actual samples off-device, through the game compressor.
  const files=Object.fromEntries(['terrace','supporters','pressure','save','close','gasp','roar','away','field','spiker'].map(name=>
   [name,'data:audio/mpeg;base64,'+readFileSync('art/stadium/'+name+'.mp3').toString('base64')]))
+ const {outputFiles}=await bundle({
+  stdin:{resolveDir:process.cwd()+'/src',contents:readFileSync('src/audio.js','utf8')+
+   "\nexport {ctx};export * from './atmosphere.js';export * from './commentary.js'"},
+  bundle:true,format:'esm',write:false
+ })
  const mixLevels=await page.evaluate(async ({code,files})=>{
   const hz=44100
   window.AudioContext=class extends OfflineAudioContext{
    constructor(){super(2,hz*100,hz)}
    async resume(){}
   }
-  const url=URL.createObjectURL(new Blob([code+'\nexport {ctx}'],{type:'application/javascript'}))
+  const url=URL.createObjectURL(new Blob([code],{type:'application/javascript'}))
   const mix=await import(url)
   URL.revokeObjectURL(url)
   const opts={sound:true,music:100,rain:100,crowd:0}
@@ -79,8 +85,7 @@ export async function matchBrowser(page,pic){
     analyst:rms(93.51,94.68),mutedAnalyst:peak(95.4,96.95),independent:rms(97.13,98)
    }
   })
- },{code:['audio','atmosphere','broadcast-cues','commentary'].map(n=>readFileSync('src/'+n+'.js','utf8')
-  .replace(/^import .*broadcast-cues\.js'.*$/m,'').replace(/^export \{lines\}$/m,'')).join('\n'),files})
+ },{code:outputFiles[0].text,files})
  for(const m of mixLevels){
   assert.ok(m.floor>.008&&m.calm>.015&&m.resume>.015,'continuous crowd through loops and resume')
   assert.ok(m.box>m.calm*1.15&&m.goal>m.box*1.2,'crowd should build under pressure and peak at a goal')
@@ -106,7 +111,7 @@ export async function matchBrowser(page,pic){
   }
  })
  await page.goto('http://127.0.0.1:5277/')
- await page.evaluate(()=>localStorage.setItem('s27.options',JSON.stringify({quality:1,sound:false})))
+ await page.evaluate(()=>localStorage.setItem('s27.epic.options',JSON.stringify({quality:1,sound:false})))
  await page.reload()
  const click=id=>page.locator('[data-act="'+id+'"]').first().click()
  await click('quick')
@@ -179,7 +184,7 @@ export async function matchBrowser(page,pic){
  await click('approach:2')
  await click('layout:0')
  assert.equal(await page.locator('#score').innerText(),paused)
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).formation),7)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).formation),7)
  await click('close')
  await page.waitForFunction(()=>document.querySelector('#keys').textContent.includes('WASD'))
  await page.keyboard.press('Escape')
@@ -207,7 +212,7 @@ export async function matchBrowser(page,pic){
  assert.ok(await page.locator('#highlights').isChecked())
  await page.locator('#highlights').uncheck()
  await slider.fill('18');await click('saveopts')
- const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')))
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')))
  assert.equal(saved.passSeconds,.9)
  assert.equal(saved.commentary,42)
  assert.equal(saved.analyst,39)
@@ -215,9 +220,9 @@ export async function matchBrowser(page,pic){
  assert.equal(saved.ceremony,false)
  assert.equal(saved.replays,false)
  assert.equal(saved.highlights,false)
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).crowd),18)
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).pitchVolume),52)
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.options')).ambience),64)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).crowd),18)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).pitchVolume),52)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('s27.epic.options')).ambience),64)
  console.log('Continuous crowd, match controls, camera and independent audio settings passed')
  await checkShotHistory(page,click,pic)
 }
@@ -237,7 +242,7 @@ async function checkShotHistory(page,click,pic){
  }
  assert.deepEqual(m.result.shots.map(s=>s.outcome),['goal','miss','post'])
  settle(c,m.result)
- await page.evaluate(c=>localStorage.setItem('s27.career',JSON.stringify(c)),c)
+ await page.evaluate(c=>localStorage.setItem('s27.epic.career',JSON.stringify(c)),c)
  await page.reload()
  await click('resume')
  await page.waitForSelector('#where')

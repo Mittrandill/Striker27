@@ -1,4 +1,9 @@
 import * as T from 'three'
+import {poolFloor} from './pool-shading.js'
+import {shoreline,breaker,seaFloor,streetReflections} from './sea-shading.js'
+import {cliffFoot} from './foreshore.js'
+import {lineFloats} from './swim-line.js'
+import {breakerTexture} from './tide-cells.js'
 import {Yakamoz,span,visibility} from './yakamoz.js'
 import {waveModes,waveHeight} from './waves.js'
 
@@ -72,13 +77,16 @@ export function nightWater(material,quality){
  }
 }
 
-export function waterMaterial(pool,quality){
+export function waterMaterial(pool,quality,bottom=null){
  const material=new T.ShaderMaterial({
   // Let the sand show through the last centimetres of the incoming wave.
   // Keep depth writes for swimmers and spray beyond the water surface.
   transparent:!pool,depthWrite:true,
-  defines:{...(pool?{POOL:1}:{}),...(quality?{DETAIL:1}:{})},
-  uniforms:{uClock:{value:0},uLive:{value:0},uWind:{value:0},uDusk:{value:0},uLight:{value:1},uCloud:{value:0},
+  defines:{...(pool?{POOL:1}:bottom?{HARBOUR:1}:{}),...(quality?{DETAIL:1}:{})},
+  uniforms:{...(pool?{poolFrame:{value:new T.Vector4(0,0,2.8,1.675)}}:{}),
+    ...(bottom?{boundary:{value:Array.from({length:lineFloats},()=>new T.Vector2())},uTrial:{value:0},
+    seaFloor:{value:bottom},cliffs:{value:cliffFoot()},foamMap:{value:breakerTexture()}}:{}),
+    uClock:{value:0},uLive:{value:0},uWind:{value:0},uDusk:{value:0},uLight:{value:1},uCloud:{value:0},
     waves:{value:waveModes(pool).map(v=>new T.Vector4(...v))},
     boat:{value:new T.Vector4(400,62,1,0)},throttle:{value:0},
     skiff:{value:new T.Vector4(400,50,0,1)},stroke:{value:0},
@@ -111,7 +119,9 @@ export function waterMaterial(pool,quality){
    varying float crest;
    uniform float uLight,uClock,uLive,uWind,uDusk,uCloud,throttle;
    uniform vec4 boat,skiff;
-   #ifndef POOL
+   #ifdef POOL
+    uniform vec4 poolFrame;
+   #else
     uniform vec4 afterglow;
     uniform sampler2D traces;
    #endif
@@ -121,6 +131,7 @@ export function waterMaterial(pool,quality){
    uniform mat4 uProjection;
    uniform sampler2D uMirror;
    uniform vec3 uSun;
+   ${shoreline}
    float hash(vec2 p){
     vec3 v=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
     v+=dot(v,v.yzx+33.33);
@@ -209,24 +220,7 @@ export function waterMaterial(pool,quality){
       foam+=spume*.72;
       grad+=micro*stern;
      }
-     float beach=smoothstep(-57.8,-56.6,p.x)*(1.-smoothstep(-28.4,-27.3,p.x));
-     float shore=30.4+1.04*sin(.37*p.x)+.49*sin(.72*p.x);
-     float sand=p.y-shore+crest*6.3;
-     float swash=abs(sand-.24+.17*sin(.9*p.x+t*1.7)+.33*(fine-.5));
-     float froth=.48*fine+.35*h+.17*swell.y;
-     if(beach>0.&&sand<2.3&&p.y>25.){
-      float bubbles=noise(p*vec2(18.,29.)+micro*2.+vec2(0.,t*2.6));
-      froth+=.48*(bubbles-.5);
-      // Use the local crest of the rendered grid and the slope at the
-      // shoreline, so the foam is not clipped to a hard triangle edge.
-      float d=p.y-shore;
-      float thickness=crest+.12*d+(d>0. ? .016 : -.0073)*d*d;
-      coverage=mix(1.,smoothstep(.002,.09,thickness+(.058*froth-.029)),beach);
-     }
-     foam+=mix((1.-smoothstep(.02,.63,abs(p.y-25.78)))*(.36+h)*(.36+uWind),
-       (1.-smoothstep(.05,.93,swash))*(.1+.85*smoothstep(.31,.69,froth))+
-       .33*smoothstep(.42,.97,h)*exp(-abs(sand-1.86)),beach);
-     foam+=smoothstep(.108,.23,crest)*smoothstep(.45,.88,h)*uWind;
+     ${breaker}
     #endif
     vec3 n=normalize(vec3(-grad.x,1.,-grad.y));
     vec3 reflected=reflect(-v,n);
@@ -238,28 +232,23 @@ export function waterMaterial(pool,quality){
     vec3 bank=sky*tint*(.38+.62*smoothstep(-.08,.29,reflected.y));
     if(uLive>.5){
      vec4 q=uProjection*vec4(wp,1.);
-     vec2 uv=.5+.5*q.xy/max(.01,q.w)-grad*vec2(.062,.144);
+     #ifdef HARBOUR
+      vec3 hit=wp+reflected*min(9.,dist*.194);
+      q=uProjection*vec4(hit,1.);
+      vec2 uv=.5+.5*q.xy/max(.01,q.w);
+     #else
+      vec2 uv=.5+.5*q.xy/max(.01,q.w)-grad*vec2(.062,.144);
+     #endif
      vec2 margin=min(uv,1.-uv);
      float inside=smoothstep(0.,.043,min(margin.x,margin.y));
-     bank=mix(bank,texture2D(uMirror,clamp(uv,.001,.999)).rgb,inside);
+     bank=mix(bank,texture2D(uMirror,clamp(uv,.001,.999),-1.347).rgb,inside);
     }
     vec3 water;
     float occlusion=0.;
     #ifdef POOL
-     vec2 bed=(p-grad*1.36-v.xz*.62)*6.5;
-     vec2 tile=abs(fract(bed)-.5);
-     float grout=smoothstep(.435,.502,max(tile.x,tile.y));
-     vec2 rays=bed*1.48+sin(bed.yx*.72+t)+swell*3.5;
-     float caustic=pow(1.-abs(.5*sin(rays.x-t)+.5*sin(rays.y+.48*t)),6.);
-     water=mix(vec3(.007,.171,.251),vec3(.047,.614,.685),hash(floor(bed))*.28+grout*.39+.45*caustic);
-     tint+=vec3(.03,.13,.16)*(1.-uLight);
+     ${poolFloor}
     #else
-     float depth=smoothstep(25.,45.,p.y+2.*(swell.y-.5));
-     water=mix(vec3(.013,.185,.194),vec3(.004,.051,.087),depth);
-     water=mix(water,vec3(.31,.44,.309),beach*(1.-smoothstep(-.3,3.18,sand)));
-     water=mix(water,vec3(.36,.291,.18),beach*(1.-smoothstep(-.14,.56,sand)));
-     water*=.72+.44*h+.34*swell.y;
-     water+=vec3(.018,.146,.127)*max(0.,crest*3.8)*(.46+.54*uLight);
+     ${seaFloor}
      // Project the deck and the flared hull onto the moving water. Keep the
      // reflected bank intact. Only direct sky glints and the water below
      // the surface lose light in the shadow.
@@ -272,7 +261,7 @@ export function waterMaterial(pool,quality){
       vec2 hull=abs(vec2(dot(deck,boat.zw),dot(deck,vec2(-boat.w,boat.z))));
       float radius=2.44-.98*smoothstep(5.3,9.45,hull.x);
       float keelShade=1.-smoothstep(-.35,.63,max(hull.x-9.,hull.y-radius));
-      occlusion=max(under,keelShade)*(.24+.76*smoothstep(.023,.254,uSun.y))*(1.-.82*uCloud);
+      occlusion=max(occlusion,max(under,keelShade)*(.24+.76*smoothstep(.023,.254,uSun.y))*(1.-.82*uCloud));
       occlusion=max(occlusion,contact);
       water*=(1.-.51*occlusion)*(1.-.56*contact);
      }
@@ -281,7 +270,8 @@ export function waterMaterial(pool,quality){
     float light=max(0.,dot(reflected,uSun));
     float glint=pow(light,342.)*2.25+pow(light,26.)*.172;
     col+=glint*mix(vec3(.26,.41,.71),vec3(1.,.85,.59),uLight)*(1.-uCloud)*(1.-occlusion);
-    col=mix(col,vec3(.76,.89,.91)*tint,clamp(foam,0.,.87));
+    col=mix(col,vec3(.836,.935,.944)*tint*(1.-.47*occlusion),clamp(foam,0.,.946));
+    ${streetReflections}
     #ifndef POOL
      col*=1.-.55*contact;
      float dark=1.-smoothstep(.04,.41,uLight);
@@ -316,5 +306,6 @@ export function waterMaterial(pool,quality){
     #include <colorspace_fragment>
    }`
  })
+ if(material.defines.HARBOUR)material.userData.prewarm=true
  return material
 }

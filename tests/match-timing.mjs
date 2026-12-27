@@ -22,7 +22,7 @@ export async function matchTiming(page){
  const click=id=>page.locator('[data-act="'+id+'"]').first().click()
  await page.addInitScript(quality=>{
   const matchCamera=Number(location.search.slice(1))
-  localStorage.setItem('s27.options',JSON.stringify({quality,adaptive:false,sound:false,layout:0,matchCamera,replays:false,highlights:false}))
+  localStorage.setItem('s27.epic.options',JSON.stringify({quality,adaptive:false,sound:false,layout:0,matchCamera,replays:false,highlights:false}))
  },quality)
  for(const camera of [0,2]){
   await page.goto('http://127.0.0.1:5277/?'+camera)

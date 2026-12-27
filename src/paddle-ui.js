@@ -37,14 +37,14 @@ function chart(c){
 export function paddleMap(c){
  const issue=kayakIssue(c),n=remaining(c)
  const order=pinnedOrder(c)
- let note=completeCollection(c)&&!c.mavi.plain?'“Duru’yu boyadık. Önce gövdeye yakından bak, sonra bir kürek çek. Beş dükkânın ışığı da peşinde.”':'“Lodos dindi mi kayalıkların dibi cam dolar. Denizin kenarlarını yuvarladığı parçaları sepete ayırdım. Al da bir fener yap.”'
+ let note=completeCollection(c)&&!c.mavi.plain?'“Luna’yı boyadık. Önce gövdeye yakından bak, sonra bir kürek çek. Beş dükkânın ışığı da peşinde.”':'“Lodos dindi mi kayalıkların dibi cam dolar. Denizin kenarlarını yuvarladığı parçaları sepete ayırdım. Al da bir fener yap.”'
  if(order&&!samples(c,order).length){
   const {colors,extra,complete}=materials(c,order)
   const list=colors.map(i=>glass[i].name)
   if(extra)list.push(extra+' parça daha')
   if(!complete)note='“'+order.shop.name+' için lazımmış. '+list.join(' · ')+'. Elimde varsa seni o sepetlere yönlendiririm.”'
  }
- return '<article class="blueSlip"><div>'+chart(c)+'</div><section><small>SAFFET REİS’İN KROKİSİ　 /　 07</small>'+
+ return '<article class="blueSlip"><div>'+chart(c)+'</div><section><small>CARLO MARINO’NUN KROKİSİ　 /　 07</small>'+
   '<h2>Kürek başına</h2><p>'+note+'</p>'+
   '<div class="gemLegend">'+glass.map(({name},i)=>'<span>'+pebble(i)+name+'</span>').join('')+'</div>'+
   '<ul><li>'+key('W')+' Kürek çek. '+key('A')+' '+key('D')+' Yön ver. '+key('S')+' Geri.</li>'+

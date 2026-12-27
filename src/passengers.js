@@ -1,4 +1,5 @@
 import {T,V,human,scene,quality,mesh,canvasMat,PI,sin,cos} from './engine.js'
+import {ferryCast} from './residents.js'
 import {clubs} from './data.js'
 import {opponent} from './career.js'
 
@@ -63,7 +64,7 @@ export function paper(root,height=.934){
    const map=sheet.material.map,g=map.image.getContext('2d')
    g.fillStyle='#ece4cf';g.fillRect(0,0,640,450)
    g.fillStyle=ink;g.textAlign='center'
-   g.font='900 60px Georgia';g.fillText('Bebek Postası',320,64)
+   g.font='900 60px Georgia';g.fillText('Aster Post',320,64)
    g.fillRect(16,79,608,6)
    g.fillStyle='#a53d2c';g.font='bold 41px Arial';g.fillText('MAÇA DOĞRU',320,135)
    g.fillStyle=ink;g.font='bold 32px Georgia';g.fillText(headline,320,177,588)
@@ -91,9 +92,8 @@ export function paper(root,height=.934){
  }
 }
 
-const cast=['suit','denim','rose','red']
 function board(i){
- const o=human(scene,{look:cast[i],street:true,serial:52+i,identity:566+i,shirt:'#243a55',hair:i+1,skin:1,trim:'#d1b980'})
+ const o=human(scene,ferryCast(i))
  if(i&&o.motion)o.motion.seated=1
  if(i===1)o.read=paper(o.root)
  return o

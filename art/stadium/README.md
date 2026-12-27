@@ -1,8 +1,10 @@
 # Maç sesleri
 
-`spiker.mp3` için ElevenLabs ile oyuna özel 182 Türkçe replik üretildi. Spiker Serhan’ın 130, yorumcu Orçun Togan’ın 52 kaydı var. Sesler 24 kHz mono olarak tek dosyada. Bunlar aşağıdaki CC0 arşivinin dışında kalır.
+`spiker.mp3` içinde oyuna özel 382 Türkçe replik var. 316 repliği spiker Ian, 66 repliği yorumcu Nate söylüyor. Bu karakterler için ElevenLabs'teki Serhan ve Orçun Togan sesleri kullanıldı. Oyuncunun özel adı ses hizmetine gönderilmez. Futbolcunun adı için kayıt yoksa uygun olduğunda forma numarası kullanılır. Kayıtlar 24 kHz mono ve çevrimdışı çalışıyor. Aşağıdaki CC0 saha kayıtlarından ayrı tutuluyorlar.
 
-`voices.json` metinleri, sesleri, kayıt kimliklerini ve saniye cinsinden başlangıç ile bitiş zamanlarını içerir. Oyun sadece `src/broadcast-cues.js` içindeki zamanları kullanır. `src/commentary.js` maçın akışına göre replikleri seçer ve karşılıklı konuşmaları yönetir. Oynarken bir ses servisine bağlanmak gerekmez.
+`voices.json` metinleri, kaynak sesleri, üretim kimliklerini ve saniye cinsinden başlangıç ile bitiş zamanlarını içerir. Oyun `src/broadcast-cues.js` dosyasındaki zamanları okur. `src/broadcast-text.js` aynı kayıtların isteğe bağlı altyazılarını taşır. Beş kısa söyleyiş için var olan kayıtların doğal duraklarından yararlanılır. Bu bölümlerin zamanları `src/broadcast-play.js` içinde bulunur.
+
+[Anlatımın ritmi ve maç incelemesi](../../tools/commentary.md) teknik kararları açıklar. `src/commentary.js` pozisyonu takip eder. `src/audio.js` konuşma, tribün ve saha seslerini dengeler. `tools/pack-commentary.mjs` yerel ham kayıt arşivinden yeni bir ses paketi hazırlamak içindir. Oynamak veya projeyi derlemek için ham kayıtlar gerekmez.
 
 Tribün ve saha sesleri [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındaki Freesound kayıtlarından kesildi. Kayıtların ses seviyesi ve frekans dengesi ayarlandı. Tribün sesleri stereo, sahadaki temaslar ise kameraya göre konumlandırılmak üzere mono olarak saklanıyor.
 

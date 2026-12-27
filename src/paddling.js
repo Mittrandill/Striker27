@@ -4,13 +4,14 @@ import {sound} from './audio.js'
 import {captureFrame,subjectsNear} from './camera-view.js'
 import {Kayak,steer,rudder,pots,distance,relative,mooring,slip,hardEdge,guideTo,guidedStroke} from './kayak.js'
 import {availablePot,beachKayak,landGlass,nextMark} from './blue-hour.js'
+import {paddleEye,paddleSpray} from './kayak-view.js'
 import {rowingRig} from './paddler.js'
 import {creel} from './basket.js'
 import {paddleControls} from './paddle-ui.js'
 import {pinnedOrder,nextBasket,materials,samples} from './commissions.js'
 
 const {abs,min,max,atan,tan}=Math
-const focus=V(),origin=V()
+const focus=V()
 const nearest=(c,k)=>pots.findIndex((p,i)=>distance(k,p)<3.39&&availablePot(c,i))
 const home=pots.length
 function canoeView(w,s,hull,sample,dt){
@@ -23,13 +24,9 @@ function canoeView(w,s,hull,sample,dt){
  for(const part of parts)part.visible=!eye
  let fov
  if(eye){
-  origin.set(0,.989,-.116)
-  cam.position.copy(hull.localToWorld(origin))
-  const angle=facing-.46*(haul?.side||0)*lift
-  const pitch=-.327+s.look-.321*lift-hull.rotation.x*.37
-  cam.rotation.set(pitch,-angle,-hull.rotation.z*.44,'YXZ')
-  fov=82
+  fov=paddleEye(s,hull,sample,lift,cam,dt)
  }else{
+  s.wetEye=null
   const heading=facing+(haul?lift*arc(s.orbit,haul.side*2.26):0)
   const dx=sin(heading),dz=-cos(heading)
   const side=(haul?.side||0)*lift
@@ -79,6 +76,7 @@ export function paddling(w,canvas,trip){
  const route=order&&!samples(c,order).length?nextBasket(c,order,k):-1
  const target=route>=0?route:nextMark(c,-1)
  const rig=marks.rig??=rowingRig(w,hull)
+ const drops=marks.drops??=paddleSpray()
  const basket=marks.basket??=creel(hull)
  const fov=cam.fov,near=cam.near
  cam.near=.036;cam.updateProjectionMatrix()
@@ -150,7 +148,7 @@ export function paddling(w,canvas,trip){
   const zoom=tan(PI*.15)/tan(PI*cam.fov/360)
   const frame=subjectsNear(w,cam.position,zoom).filter(p=>Number.isFinite(p.score))
   s.subject=frame.sort((a,b)=>a.score-b.score)[0]?.id||''
-  s.name='Deniz kanosu · '+(s.last||'Bebek Koyu')
+  s.name='Deniz kanosu · '+(s.last||'Aster Koyu')
   return captureFrame(canvas,0,cam.fov)
  }
  let damp=0,splash=false,rings=0,knock=0
@@ -215,9 +213,15 @@ export function paddling(w,canvas,trip){
   trim(hull,sample,k,harbour.surface,w.weather.climate,dt)
   const lift=smooth(t,.127,.599)*(1-smooth(t,3.512,3.948))
   rig.pose(k,1,lift,smooth(t,.349,.943)*(1-smooth(t,3.472,3.889)),haul?.side||1,smooth(t,1.18,1.89)*(1-smooth(t,2.84,3.46)))
+  // The camera is inside the raised shoulder straps during a full pull.
+  // The body and hands stay visible below the eye line.
+  rig.jacket.visible=!s.eye
   basket.show(rig,haul)
   const {age,now}=w.weather.climate,{x,y,z}=rig.point
-  const touching=k.dip>.24&&y<harbour.surface(x,z,age,now.wind)+.015
+  hull.bearing?.(sample.yaw,s.angle)
+  const surface=harbour.surface(x,z,age,now.wind)
+  drops(dt,k,rig.point,surface)
+  const touching=k.dip>.24&&y<surface+.015
   damp-=dt;rings-=dt
   if(touching&&!splash&&damp<0){
    w.swimming.ripple(w.swimming.sea,x,z,.673+.092*k.speed,true)
@@ -235,6 +239,8 @@ export function paddling(w,canvas,trip){
  s.end=()=>{
   for(const part of s.parts)part.visible=true
   harbour.kayak=null
+  drops.clear()
+  hull.bearing?.(0,null)
   rig.destroy()
   rig.shaft.visible=false;basket.p.visible=basket.piece.visible=false
   player.root.rotation.set(0,PI-w.yaw,0,'YXZ')

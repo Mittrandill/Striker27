@@ -1,3 +1,7 @@
+import {rivieraDoor} from './home-door.js'
+import {matchPrint,printCredit} from './story-print.js'
+import {tables} from './cafe-layout.js'
+import {stripedAwning} from './cafe-shade.js'
 import {glassPane} from './surfaces.js'
 import {T,PI,mesh,canvasMat,tex,floor,poster,flat,finish,group,box,ell,beam,cyl,glow,batch,blob,sin,cos,label} from './engine.js'
 import {colors} from './data.js'
@@ -19,7 +23,7 @@ function menuBoard(p,x,z){
   for(const [j,t] of ['Simit & çay','Köfte & ayran','Çift espresso','Limonata'].entries()){
    g.font='italic 34px Georgia';g.fillText(t,w/2,268+55*j)
   }
-  g.fillStyle='#dca657';g.font='600 21px Arial';g.fillText('K I Y I    •    B E B E K',w/2,518)
+  g.fillStyle='#dca657';g.font='600 21px Arial';g.fillText('B A Y    •    A S T E R',w/2,518)
  },false)
  for(const s of [-1,1]){
   const a=group(q,0,.58,.14*s);a.rotation.x=-s*.24
@@ -29,31 +33,20 @@ function menuBoard(p,x,z){
  }
  blob(q,0,.01,0,1.25,1,.7);batch(q,true)
 }
-function canopy(p,s){
- const q=group(p,4*s,2.99,.098),metal=finish('bronze',brass)
- const material=canvasMat(1024,512,(g,w,h)=>{
-  g.fillStyle='#e6d3b3';g.fillRect(0,0,w,h)
-  for(let x=0;x<w;x+=128){
-   g.fillStyle='#1d4337';g.fillRect(x,0,60,h)
-   g.fillStyle='#2a5341';g.fillRect(x+66,0,3,h);g.fillRect(x+119,0,3,h)
-   g.fillStyle='#8f703f';g.fillRect(x+62,0,1,h)
-  }
-  g.fillStyle='#00000022';g.fillRect(0,h-8,w,8)
- },false)
- const top=poster(q,5.65,1.82,0,-.191,.91,material)
- top.rotation.x=-PI/2+.211;top.castShadow=true
- poster(q,5.65,.157,0,-.458,1.796,material).castShadow=true
- for(const i of [-1,1])beam(q,[i*2.69,-.87,.01],[i*2.69,-.383,1.793],.016,metal)
- box(q,5.68,.033,.035,0,-.54,1.799,metal)
- for(let i=0;i<7;i++){
-  const x=(i-3)*.79
-  ell(q,.036,.052,.036,x,-.6,1.745,flat('#ffcd87',3.9),9)
-  if(i%2===1)glow(q,x,-.602,1.77,.58,.54,'#ffb964',.44)
- }
- batch(q)
-}
-function bistro(p,x,z,detail,far){
+function bistro(p,x,z,detail,far,number){
  const q=group(p,x,0,z),m=finish('bronze','#625743'),top=finish('walnut','#f8dfc7')
+ const plaque=canvasMat(144,144,(g,w,h)=>{
+  g.fillStyle='#124437';g.fillRect(0,0,w,h)
+  g.strokeStyle='#e9c285';g.lineWidth=4;g.strokeRect(7,7,w-14,h-14)
+  g.fillStyle='#fff2c9';g.font='bold 106px Georgia';g.textAlign='center';g.fillText(number,w/2,109)
+ },false)
+ box(q,.116,.096,.017,.022,.826,-.374,m,.006)
+ box(q,.144,.012,.076,.022,.779,-.373,m,.005)
+ for(const s of [-1,1])poster(q,.091,.089,.022,.827,-.374+.009*s,plaque,s<0?PI:0)
+ for(const r of [.491,.524]){
+  const rim=mesh(q,new T.TorusGeometry(r,.0029,4,42),finish('bronze',brass),0,.773,0,false)
+  rim.rotation.x=PI/2
+ }
  cyl(q,.566,.566,.054,0,.746,0,top,40)
  cyl(q,.57,.562,.014,0,.717,0,finish('bronze',brass),40)
  cyl(q,.047,.064,.71,0,.37,0,m,16)
@@ -95,7 +88,6 @@ export function coffeeHouse(p,{fine,far}){
   }
   box(q,.141,2.98,.32,1.011*s,1.5,.056,g)
   box(q,.025,.634,.074,1.008*s,1.31,.236,m)
-  canopy(q,s)
   for(let j=0;j<2;j++){
    const center=(2.42+j*3.64)*s
    box(q,1.47,.32,.36,center,.235,.316,finish('walnut'),.027)
@@ -103,13 +95,14 @@ export function coffeeHouse(p,{fine,far}){
    for(let k=0;k<4;k++)shrub(q,center+(k-1.5)*.33,.36,.32,.178,.24,30,j*17+k*7,true)
   }
   palm(q,s*1.62,.89,1.07)
-  for(const z of [2.1,-2.19,-5.31])bistro(q,s*5,z,fine,far)
   const lamp=group(q,.84*s,2.984,.481)
   beam(lamp,[0,0,-.42],[0,.08,0],.029,m)
   cyl(lamp,.069,.165,.106,0,.035,0,m,24)
   cyl(lamp,.13,.13,.023,0,-.027,0,flat('#ffce88',4),24)
   glow(lamp,0,-.059,.01,.87,.75,'#ffbd77',.55)
  }
+ stripedAwning(q)
+ for(const {x,z,number} of tables)bistro(q,x,z,fine,far,number)
  menuBoard(q,2.744,1.81)
  floor(q,1.81,1.13,0,.019,.656,finish('canvas','#2e3930',4,2))
  // The narrow mosaic strip runs parallel to the oak boards at the bar.
@@ -132,7 +125,7 @@ export function coffeeHouse(p,{fine,far}){
  box(pos,.27,.027,.193,0,.014,0,coal,.012)
  box(pos,.053,.216,.062,0,.127,0,coal)
  box(pos,.481,.3,.047,0,.268,0,coal,.018).rotation.x=-.18
- label(pos,'K I Y I',.43,.19,0,.272,.047,'#123129','#ffdca9')
+ label(pos,'B A Y',.43,.19,0,.272,.047,'#123129','#ffdca9')
  const cabinet=group(bar,2.303,1.14,.01)
  const glass=glassPane({color:0xcde9f2,transparent:true,opacity:.15,metalness:.7,roughness:.08,depthWrite:false})
  box(cabinet,1.83,.58,.656,0,.285,0,glass).castShadow=false
@@ -244,35 +237,27 @@ function gallery(q,c){
   const x=side*6.916,y=1.965,ry=-side*PI/2
   box(q,.051,1.789,2.592,x,y,.138,wood)
   box(q,.03,1.697,2.492,x-side*.034,y,.138,milk)
-  poster(q,2.216,1.345,x-side*.051,y+(award?.056:0),.138,tex(side>0||award?'court':'city',1,1,true,0xe6dccb),ry)
+  poster(q,2.216,1.345,x-side*.051,y+(award?.056:0),.138,award?matchPrint(c):tex(side>0?'court':'city',1,1,true,0xe6dccb),ry)
   box(q,.109,.045,1.12,x-side*.091,2.983,.138,gold)
   if(c.lamps)box(q,.069,.015,1.043,x-side*.091,2.956,.138,flat('#ffe4bd',1.85))
-  if(award)label(q,'YAMUK KALE    /    '+(c.storySponsor?'27':'BEBEK'),1.42,.129,x+.056,1.235,.138,null,coal,ry)
+  if(award)label(q,printCredit(c),2.02,.093,x+.056,1.235,.138,null,coal,ry)
  }
 }
 
-function doorway(parent,lamps){
- const q=group(parent,0,0,.235)
- const wood=finish('walnut','#cfa57b'),brassMat=finish('bronze',brass)
- box(q,1.68,2.61,.209,0,1.303,4.911,wood)
- box(q,1.427,2.477,.061,0,1.241,4.789,finish('clapboard','#295758',.845,1.414))
+function doorway(parent,lamps,world){
+ const frame=group(parent,0,0,5.072)
+ frame.rotation.y=PI
+ rivieraDoor(world,frame)
+ const brassMat=finish('bronze',brass)
  for(const s of [-1,1]){
-  box(q,.093,2.58,.056,s*.785,1.291,4.779,wood)
-  for(const y of [.617,1.574])box(q,.528,.762,.043,s*.303,y,4.744,finish('walnut','#70867a'))
-  box(q,.085,.389,.067,s*.507,1.117,4.707,brassMat,.016)
-  box(q,.187,.04,.041,s*.423,1.145,4.665,brassMat,.008)
   const x=s*1.36
   box(parent,.106,.404,.032,x,1.932,4.923,brassMat)
   box(parent,.069,.338,.024,x,1.932,4.902,lamps?flat('#ffdfad',1.8):milk)
   if(lamps)glow(parent,x,1.93,4.881,.637,.864,'#ffc575',.36)
  }
- box(q,1.749,.095,.231,0,2.569,4.822,wood)
- label(q,'27',.308,.193,0,2.219,4.742,'#212f32',milk,PI)
- box(q,1.648,.023,.249,0,.011,4.81,wood)
- batch(q)
 }
 
-export function apartmentDetails(p,c,editing){
+export function apartmentDetails(p,c,editing,world){
  const q=group(p),brassMat=finish('bronze',brass),timber=finish('walnut','#f6d6a9',3,1)
  waterfront(q,c,editing)
  for(const s of [-1,1]){
@@ -290,7 +275,7 @@ export function apartmentDetails(p,c,editing){
  if(!editing){
   bedroomWall(q,c.lamps)
   gallery(q,c)
-  doorway(q,c.lamps)
+  doorway(q,c.lamps,world)
   for(const z of [-3.311,3.348])for(const x of [-5.827,-2.839,0,2.839,5.827]){
    cyl(q,.088,.091,.023,x,3.506,z,brassMat,18)
    cyl(q,.067,.067,.017,x,3.491,z,c.lamps?flat('#ffda92',3):coal,18)

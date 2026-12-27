@@ -1,3 +1,6 @@
+import {offer,task,checkOff,reportLine} from './threads.js'
+import {playerStyle} from './player-style.js'
+import {worldEdition} from './career-upgrade.js'
 import {practiceNote,changeSquad} from './sun-crew.js'
 import {kept} from './evening-stories.js'
 import {issueCard} from './club-access.js'
@@ -6,8 +9,9 @@ import {blocks,venues,prepareSchedule,nextSession,signIn,takesAttendance,strain,
 import {clubs,roles,catalog,food,furniture,contacts,clamp,cash,skills} from './data.js'
 import {remember,finishLetter} from './letters.js'
 import {starterLot,studio,starterKit} from './starter-layout.js'
-export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>({
- name,role,club,num,skin,hair,clubCard:issueCard({name,club,num}),stats:[...roles[role][2]],xp:0,sp:2,level:1,age:19,
+export const makePlayer=(name='Alex Rowan',role=0,club=0,num=10,skin=1,hair=0,appearance)=>({
+ ...(appearance?{appearance:playerStyle(appearance)}:{}),
+ worldEdition,name,role,club,num,skin,hair,clubCard:issueCard({name,club,num}),stats:[...roles[role][2]],xp:0,sp:2,level:1,age:19,
  cash:7300,salary:4000,fans:380,trust:48,energy:83,food:67,water:58,mood:78,
  date:510,awake:0,round:0,season:1,next:2*1440+1080,results:[],table:league(),career:[],goals:0,assists:0,apps:0,
  bonds:[25,35,12,18,15,10],talked:[0,0,0,0,0,0],chats:[[],[],[],[],[],[]],dates:{},guest:-1,until:0,
@@ -15,10 +19,10 @@ export const makePlayer=(name='Deniz Kaya',role=0,club=0,num=10,skin=1,hair=0)=>
  news:['İlk profesyonel sözleşmeni imzaladın. Ev anahtarın ve ilk maaşın hazır.'],
  earned:0,trophies:0,rank:0,offers:null
 })
-// A missing starter flag denotes a saved Riva 27 career. Never resize that home
+// A missing starter flag denotes a saved Riviera 27 career. Never resize that home
 // or replace its inventory when loading a previous version of the game.
 export function homeDestination(c){
- return c.starter?['home','Kiremit Sokak 3',starterLot.u,starterLot.v+.88]:['home','Bahçeli ev',-28,.65]
+ return c.starter?['home','Terra Sokak 3',starterLot.u,starterLot.v+.88]:['home','Bahçeli ev',-28,.65]
 }
 export function homeArrival(c,place){
  if(place==='home')return {place,x:0,z:c.starter?1.66:2.67,yaw:0}
@@ -30,7 +34,7 @@ export function createCareer(...args){
  c.outfit='ferry'
  prepareSchedule(c)
  c.home=structuredClone(starterKit)
- c.news[0]='İlk maaşın hesabında. Kiremit Sokak 3’teki küçük evin anahtarını teslim aldın.'
+ c.news[0]='İlk maaşın hesabında. Terra Sokak 3’teki küçük evin anahtarını teslim aldın.'
  return Object.assign(c,homeArrival(c,'home'),{hand:null,townVersion:1})
 }
 const league=()=>clubs.map((_,id)=>({id,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}))
@@ -96,6 +100,7 @@ export function rest(c,kind,minutes){
    const m=restDuration(c,kind,minutes)
    if(!m)return 'Maç vakti geldi.'
    advance(c,m,true);update(c,goodSleep(m))
+   checkOff(c,'sleep',null,m)
    jot(c,'home','Uyandım',duration(m)+' uyku · Enerji '+Math.round(c.energy))
    return before(c)?'Uyandın. Su içmeyi unutma.':'Maç vakti geldi.'
  }
@@ -161,7 +166,10 @@ export function completeTraining(c,id,venue,score,team=false){
   const label={run:'tempo',bike:'tempo',lift:'form',slalom:'kontrol',rondo:'pas kalitesi',drill:'gol',freeKick:'gol'}[id]
   result=exercise(c,skill,clamp(Math.round(score),0,5),minutes,label)
  }
- if(id==='stretch'?venue==='gym':blocks[id].venue===venue)kept(c,id)
+ if(id==='stretch'?venue==='gym':blocks[id].venue===venue){
+  kept(c,id)
+  checkOff(c,id,null,venue==='club'?clamp(Math.round(score),0,5):null)
+ }
  jot(c,'calendar',name,(team?'Takım idmanı':'Bireysel çalışma')+' · '+duration(minutes))
  const note=practiceNote(c,id,venue,score)
  if(note){
@@ -188,24 +196,39 @@ export function recoverToSession(c){
  return venues[s.venue]+' · İdman saati geldi.'
 }
 export function chat(c,i,option){
+ if(!contacts[i]||![1,2].includes(option))return
  const step=c.talked[i]
  const story=contacts[i][4][step]
  if(!story||!available(c,'chat'+i))return 'Yarın tekrar konuş.'
  const error=pay(c,0,15);if(error)return error
- const [line,b,bonus,reply]=story[option]
+ const [line,b,,reply]=story[option]
  c.dates['chat'+i]=day(c)
  c.bonds[i]=clamp(c.bonds[i]+b);c.talked[i]++
+ remember(c,i,story[0],line,reply)
+ const job=offer(c,i,step,option)
+ return record(c,contacts[i][0]+' '+(b>0?'+':'')+b+' · '+job.title+' · Görevlerine eklendi.')
+}
+export function report(c,key){
+ const job=task(c,key)
+ if(!job?.ready)return
+ const {i,bonus,closing,mark}=job
+ mark.done=Math.floor(c.date)
  const perk={pas:2,shot:1,fit:4}[bonus]
  let result
  if(perk!=null){
-   c.stats[perk]=Math.min(c.stats[perk]+1,99);result=skills[perk]+' +1'
- }else if(bonus==='money'){c.cash+=1200;result='+₺1.200'}
+   if(c.stats[perk]<99){c.stats[perk]++;result=skills[perk]+' +1'}
+   else{gain(c,10);result=skills[perk]+' 99 · +10 XP'}
+ }else if(bonus==='money'){c.cash+=1200;result='+€1.200'}
  else {
    const d={star:{fans:180},mood:{mood:12},coach:{trust:7},rest:{energy:15}}[bonus]
-   update(c,d);result=delta(d)
+   const stat=Object.keys(d)[0],before=c[stat]
+   update(c,d)
+   if(c[stat]>before)result=delta({[stat]:Math.round((c[stat]-before)*10)/10})
+   else{gain(c,10);result='+10 XP'}
  }
- remember(c,i,story[0],line,reply)
- return record(c,contacts[i][0]+' '+(b>0?'+':'')+b+'  ·  '+result)
+ remember(c,i,'',reportLine(job),closing,job.event==='boat'?mark.value:undefined)
+ jot(c,'people',contacts[i][0]+' · '+job.title,closing+' · '+result)
+ return record(c,contacts[i][0]+' · '+job.title+' · '+result)
 }
 export const meetTypes=[
  ['Sahilde buluş',60,70,9,{mood:10,energy:-4}],
@@ -221,6 +244,7 @@ export function meet(c,i,k,trained=false,story){
  const error=pay(c,price,trained?0:min)
  if(error)return error
  c.dates['meet'+i]=day(c)
+ checkOff(c,['bench','lunch',null,'together'][k],i)
  if(k===2){
    if(c.starter)Object.assign(c,homeArrival(c,'home'))
    else {c.place='home';c.x=-2.8;c.z=1.8}
@@ -229,7 +253,7 @@ export function meet(c,i,k,trained=false,story){
  c.bonds[i]=clamp(c.bonds[i]+bond)
  const effect=trained?{mood:6,trust:3}:d
  update(c,effect);if(k===3)gain(c,38)
- jot(c,'people',contacts[i][0],['Sahil yürüyüşü','Kıyı Kahve’de yemek','Evde misafir','Birlikte idman','Forma hediyesi'][k])
+ jot(c,'people',contacts[i][0],['Sahil yürüyüşü','Café Mira’da yemek','Evde misafir','Birlikte idman','Forma hediyesi'][k])
  if(story)remember(c,i,story.line,story.answer,story.reply)
  else remember(c,i,'Bugüne ne dersin?',title,['Deniz havası iyi geldi.','Bir dahaki sefere benden!','Çayın kokusu hâlâ üstümde.','Beraber daha iyi çalışıyoruz.','İlk maçta bunu giyeceğim.'][k])
  const note=record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(effect))
@@ -290,6 +314,10 @@ export function settle(c,result){
  c.goals+=goals;c.assists+=assists;c.apps++;c.round++
  c.date=c.next+120;c.next+=4*1440
  c.awake=Math.min(1440,(c.awake||0)+120)
+ if(!result.forfeit){
+  checkOff(c,'match',null,score.join(' – '))
+  if(goals||assists)checkOff(c,'contribute',null,goals+' gol · '+assists+' asist')
+ }
  jot(c,'cup',clubs[c.club][0]+'  '+score.join(' – ')+'  '+clubs[foe][0],goals+' gol · '+assists+' asist · '+note.toFixed(1)+' puan')
  if(c.training)prepareSchedule(c)
  c.cash+=income;c.earned+=income

@@ -9,7 +9,7 @@ export function pass(hand,c){
   q.fillStyle=navy;q.fillRect(0,0,384,240)
   q.fillStyle='#027b7c';q.fillRect(0,169,384,71)
   q.fillStyle=gold;q.fillRect(0,161,384,8)
-  q.font='900 76px Arial';q.fillText('BSK',18,94)
+  q.font='900 76px Arial';q.fillText('AAC',18,94)
   q.font='bold 26px Arial';q.fillText('SPORCU KARTI',22,139)
   q.fillStyle=cream;q.font='900 81px Arial';q.fillText(c.num,258,111)
   q.font='bold 33px Arial';q.fillText(c.name,19,217,345)
@@ -22,7 +22,7 @@ export function pass(hand,c){
 function readerFace(){
  return canvasMat(256,384,q=>{
   q.fillStyle='#09212b';q.fillRect(0,0,256,384)
-  q.fillStyle=cream;q.font='bold 44px Arial';q.textAlign='center';q.fillText('BSK',128,65)
+  q.fillStyle=cream;q.font='bold 44px Arial';q.textAlign='center';q.fillText('AAC',128,65)
   q.strokeStyle=gold;q.lineWidth=10;q.lineCap='round'
   for(let i=0;i<4;i++){
    q.beginPath();q.arc(35,192,61+29*i,-.53,.53);q.stroke()
@@ -43,6 +43,7 @@ export function buildGate(world,p,badge){
   for(const h of [.45,1.03])box(frame,1.77,.074,.09,.87,h,s*3,steel)
   world.wall(-63.14,-54+s*3,1.79,.26,false)
   const leaf=group(frame)
+  leaf.userData.moving=true
   panels.push([s,leaf])
   for(const h of [.18,1.02,2.41])box(leaf,.11,.103,2.47,0,h,s*1.235,steel)
   for(let i=0;i<16;i++)box(leaf,.072,2.27,.044,0,1.295,s*(.077+i*.154),steel)
@@ -58,6 +59,7 @@ export function buildGate(world,p,badge){
   lights.push(box(frame,.12,.063,2.18,.2,3.98,s*1.187,amber))
   // The clubhouse vestibule opens automatically once inside the grounds.
   const door=group(p,-74,0,-59)
+  door.userData.moving=true
   windows.push([s,door])
   box(door,1.435,2.82,.041,s*.738,1.44,.081,glass).castShadow=false
   for(const i of [.028,1.447])box(door,.048,2.86,.071,i*s,1.438,.081,steel)

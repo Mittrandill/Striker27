@@ -1,6 +1,9 @@
 import {Euler,Quaternion,Vector3,Matrix4} from 'three'
 
 const {sin,cos,PI,abs,min,max,sqrt,hypot}=Math
+// The street rigs use local X toward the ground and Y toward the toe.
+const shoeFrame=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(
+ new Vector3(0,-1,0),new Vector3(0,0,1),new Vector3(-1,0,0)))
 const mix=(a,b,t)=>a+(b-a)*t
 const clamp=t=>max(0,min(1,t))
 function curve(a,b,x){
@@ -22,10 +25,11 @@ export function jumpAt(remaining){
    curve(-.012,.054,impact)*(1-curve(.054,recovery,impact))
  return {air,height,tuck,bend,weight:curve(0,.095,elapsed)*(1-curve(.045,recovery,impact))}
 }
-export function strideRate(speed,scale,female){
+export function strideRate(speed,scale,female,stroll){
  const velocity=speed/scale
- const run=curve(1.65,2.48,velocity)
- const walk=velocity/(female?1.36:1.32)
+ const run=stroll?curve(1.78,2.65,velocity):curve(1.65,2.48,velocity)
+ const walkLength=stroll?(.99+.277*min(1.7,velocity))*stroll.stride*(female?.973:1):female?1.36:1.32
+ const walk=velocity/walkLength
  const rate=mix(walk,min(2.17,1.135+.124*velocity),run)
  return {rate,run,sprint:curve(2.45,6.74,velocity),length:velocity/max(rate,.01)}
 }
@@ -40,12 +44,18 @@ const kneeDrive=[0,.022,.102,.125,.119,.105,.06,.018,0]
 const trail=[-.42,-.535,-.421,-.188,.013,.179,.3,.337,.26]
 const push=[0,-.057,-.041,.018,.041,.055,.058,.038,0]
 const pitch=[-.72,-.99,-1.08,-.97,-.78,-.48,-.21,.065,.086]
-function path(keys,i,t,vector=0,scale=0,enter=0,leave=0){
+function path(keys,i,t,vector=0,scale=0,enter=null,leave=null){
  const a=keys[i]+(vector?vector[i]*scale:0),b=keys[i+1]+(vector?vector[i+1]*scale:0)
- const c=i>0?keys[i-1]+(vector?vector[i-1]*scale:0):enter?b-2*enter:a
- const d=i<7?keys[i+2]+(vector?vector[i+2]*scale:0):leave?a+2*leave:b
+ const c=i>0?keys[i-1]+(vector?vector[i-1]*scale:0):enter!==null?b-2*enter:a
+ const d=i<7?keys[i+2]+(vector?vector[i+2]*scale:0):leave!==null?a+2*leave:b
  return arc(c,a,b,d,t)
 }
+
+// From the toe leaving the ground to the opposite heel strike. The
+// ankle comes up early, then drops as the knee carries it past the shin.
+const stepAcross=[0,.014,.231,.501,.744,.916,1.041,1.101,1]
+const stepLift=[.063,.136,.172,.107,.064,.049,.035,.012,.004]
+const stepRoll=[-.677,-.911,-.842,-.46,-.171,.022,.158,.19,.174]
 
 // One arm, sampled at equal intervals through a front-crawl cycle.
 // Shoulder-to-elbow and elbow-to-wrist directions in swimmer space.
@@ -98,7 +108,7 @@ export function movement(root,actor,bones,aim){
  }
  // Solve the two-link chain with the knee pole pointing forward. Only
  // joint angles change, so the mesh keeps its own femur and shin lengths.
- function plant(l,x,y,z,pitch,weight,turnout=0){
+ function plant(l,x,y,z,pitch,weight,turnout=0,yaw=null){
   const {thigh,shin,foot,toe,a,b,sign}=l
   const h=point(thigh)
   x-=h.x;y-=h.y;z-=h.z
@@ -118,7 +128,14 @@ export function movement(root,actor,bones,aim){
   aim(thigh,shin,kx,ky,kz,weight)
   const extend=reach/distance
   aim(shin,foot,x*extend-kx,y*extend-ky,z*extend-kz,weight)
-  if(toe){
+  if(yaw!==null){
+   // Lock the entire sole to its heading, including roll around the
+   // ankle-to-toe axis. Otherwise a knee twist rocks the shoe sideways.
+   delta.setFromEuler(euler.set(-pitch-.017,yaw,0,'YXZ')).multiply(shoeFrame)
+   rotation.identity()
+   for(let p=foot.parent;p&&p!==root;p=p.parent)rotation.premultiply(p.quaternion)
+   foot.quaternion.slerp(delta.premultiply(rotation.invert()),weight)
+  }else if(toe){
    const a=sign*turnout*.52,f=cos(pitch-.625),out=sign*.082
    aim(foot,toe,out*cos(a)+f*sin(a),sin(pitch-.625),f*cos(a)-out*sin(a),weight)
   }
@@ -147,7 +164,90 @@ export function movement(root,actor,bones,aim){
    bone.rotation.z+=Math.atan2(sin(angle-bone.rotation.z),cos(angle-bone.rotation.z))*weight
   }
  }
- function walking(phase,stride,weight,turn,pace){
+ // Street cycles follow one path through contact and swing. In particular,
+ // both shoes go into the two-link solver through the whole step: an ankle
+ // never jumps between the source walk clip and a different planted pose.
+ function strollPose(phase,stride,weight,turn,pace,style){
+  const a=phase*2*PI,shift=sin(a+.044),drive=cos(a+.145)
+  const leg=limbs[0].a+limbs[0].b
+  const sway=style.roll*(1.32-.17*pace)
+  const pelvis=point(hip),compression=.5+.5*cos(a*2-.12)
+  // Keep the captured joint rotations, remove forward travel baked into
+  // the clips. The pelvis is lowest at the transfer between the two feet.
+  const step=stride*.214
+  const down=(step*step)/(2*leg)
+  const rise=leg+.103-.012-(down-.016)*compression
+  actor.position.x+=(sway*shift-pelvis.x)*weight
+  actor.position.y+=(rise-pelvis.y)*weight
+  actor.position.z+=((leg>.81?.015:.003)+.004*sin(a*2-.25)-pelvis.z)*weight
+  tilt(hip,0,-.064*drive*weight,.016*shift*weight)
+  const spine=point(bones.Spine1),sx=spine.x,sz=spine.z
+  const top=point(bones.Head)
+  const lean=style.lean+(leg>.81?.094:.043)*pace+.008*cos(2*a)
+  const pitch=lean-.64*(top.z-sz)+.014*sin(2*a-.43)
+  const bank=1.12*(top.x-sx)-(leg>.81?.025:.011)*shift-turn*.094
+  tilt(bones.Spine1,pitch*weight,(.137*drive+turn*.174)*weight,bank*weight)
+  tilt(bones.Head,(-pitch-(leg>.81?.006:.157)+.012*cos(a*2-.29))*weight,(-.081*drive+turn*.18)*weight,
+   (-bank-.013*shift)*weight)
+  for(const l of limbs){
+   const side=l.sign,u=(phase+(side<0?.5:0))%1
+   const shoe=l.toe.position.length()
+   const off=.536,heelAngle=.174,pushAngle=.677,heelBack=.017
+   const strike=1-curve(0,.105,u),push=curve(.32,off,u)
+   const angle=heelAngle*strike-pushAngle*push
+   let z=step-u*stride-heelBack*strike+shoe*(cos(.625)-cos(.625+pushAngle*push))
+   let y=.103+.004*strike+shoe*(sin(.625+pushAngle*push)-sin(.625))
+   let x=style.width,roll=angle,curl=pushAngle*push
+   if(u>off){
+    // The foot rolls over the toes, lifts behind the body, then swings
+    // forward. Ease into the heel strike at ground speed, not at rest.
+    const t=(u-off)/(1-off),f=t*8,i=min(7,Math.floor(f)),s=f-i
+    const span=max(.01,stride*off-heelBack-shoe*(cos(.625)-cos(.625+pushAngle)))
+    const tangent=-stride*(1-off)/(8*span)
+    z=step-heelBack+span*(path(stepAcross,i,s,0,0,tangent,tangent)-1)
+    y=.103+path(stepLift,i,s,0,0,0,0)
+    roll=path(stepRoll,i,s,0,0,0,0)
+    curl*=1-curve(0,.31,t)
+    x+=.013*sin(PI*t)**2
+   }
+   l.heading=side*.094
+   x+=.094*(shoe*(cos(.625)-cos(.625+pushAngle*push))*(1-curve(off,.68,u))-heelBack*strike)
+   plant(l,side*x,y,z,roll,weight,.047,l.heading)
+   l.lock=1-curve(.51,.592,u)+curve(.924,.998,u)
+   l.air=u>off?u<.6?.046*curve(off,.594,u):.021*(1-curve(.925,1,u)):0
+   l.x=side*x;l.y=y;l.z=z;l.pitch=roll
+   delta.setFromEuler(euler.set(0,0,PI*.5+curl*.935,'XYZ'))
+   l.toe.quaternion.slerp(delta,weight)
+   // Shoulder motion precedes the bent elbow. The wrist settles a few
+   // frames later, with relaxed fingers on the way past the thigh.
+   const cycle=2*PI*u,swing=-cos(cycle+.18),lag=-cos(cycle-.17)
+   const amp=style.arm*(.6+.4*pace)
+   const upper=-.146+.374*amp*swing
+   const lower=upper+.33+.127*amp*lag+.045*pace
+   const out=.153+.021*abs(turn)+.018*sin(cycle-.22)
+   const across=-side*(.113+.044*lag)
+   if(l.clavicle)tilt(l.clavicle,0,-side*.066*swing*weight,side*.022*sin(cycle)*weight)
+   aim(l.arm,l.fore,side*out,-cos(upper),sin(upper),weight)
+   aim(l.fore,l.palm,across,-cos(lower),sin(lower),weight)
+   const palm=lower-.109-.112*lag-.087*sin(cycle-.43)
+   wrist(side,across*.63,-cos(palm),sin(palm),weight,.16+.048*lag,.107)
+  }
+ }
+ // Resolve a thin sole, a boot or a heel at the ankle before applying
+ // the common ground offset to the actor. This keeps the head steady
+ // when the lowest vertex switches between shoes during double support.
+ function fitShoes(sole,weight,dt){
+  const floor=max(-.017,min(.005,sole()))
+  sole.rest=floor+((sole.rest??floor)-floor)*Math.exp(-dt*8)
+  for(const l of limbs){
+   if(!l.lock)continue
+   const bottom=l.sign>0?sole.left:sole.right
+   const adjust=max(-.012,min(.012,sole.rest+l.air-bottom))
+   if(abs(adjust)>.0002)plant(l,l.x,l.y+adjust*l.lock*weight,l.z,l.pitch,1,.047,l.heading)
+  }
+ }
+ function walking(phase,stride,weight,turn,pace,stroll){
+  if(stroll)return strollPose(phase,stride,weight,turn,pace,stroll)
   const a=phase*2*PI,shift=sin(a+.29)
   // Retain the captured hip trajectory. Correct the planted ankle against
   // the distance travelled and roll through heel, sole and toe.
@@ -318,5 +418,5 @@ export function movement(root,actor,bones,aim){
   }
  }
  const tracked=limbs.flatMap(l=>[l.clavicle,...l.fingers.map(f=>f.bone)])
- return {walking,running,swimming,jump,tilt,cycle,powder,plantFoot,point,tracked,wrist,finishMotion}
+ return {walking,fitShoes,running,swimming,jump,tilt,cycle,powder,plantFoot,point,tracked,wrist,finishMotion}
 }

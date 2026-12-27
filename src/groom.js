@@ -61,7 +61,8 @@ export function hairMesh(head,a){
  const random=i=>variation(a.seed,i+181)
  const xyz=[],nrm=[],tint=[],uv=[],indices=[]
  const part=a.part,cut=a.cut
- const volume=[0,.016,.006,.024,.017][cut]*(.79+.47*a.length)
+ const volume=a.hero?[0,.016,.006,.024,.017][cut]*(.79+.47*a.length):
+  [0,.014,.003,.025,.021][cut]*(.63+.72*a.length)
  const red=a.base==='red',broad=red||a.base==='tee'
  const depth=a.base==='coat'?.123:broad?.126:.116
  const size=.083*(1+.049*a.width)+(broad?.002:0)
@@ -75,11 +76,11 @@ export function hairMesh(head,a){
   const lat=phi+(PI*.5-phi)*t
   const atRoot=1-smooth(0,.153,t),top=smooth(.51,1,t)
   const ridge=bell(s*part+.41,.069)*front
-  const curlNoise=(.56*sin(angle*22+t*17)+.44*cos(angle*31-t*22))*(curl?.0034:.00062)
+  const curlNoise=(.56*sin(angle*22+t*17)+.44*cos(angle*31-t*22))*(curl?.0052:.00062)
   const amount=volume*(1-atRoot)*(.21+.45*top+front*(1-top)*(cut===3?1.12:.75))
   const d=amount+depthOffset+curlNoise*(1-top)-(cut===1?.0079:0)*ridge-.012*atRoot
   const r=cos(lat),h=sin(lat)
-  const slope=(cut===1||cut===3?.012:.003)*(1-atRoot)*(1-.8*top)
+  const slope=(a.hero?(cut===1||cut===3?.012:.003):cut===1?.015:cut===3?.007:.001)*(1-atRoot)*(1-.8*top)
   const x=.106+(.117+d)*h
   const y=-.005+((c>0?.111:depth)+d)*r*c+(cut===3?.006:0)*front*(1-atRoot)
   const z=(size+d)*r*s+part*slope

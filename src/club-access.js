@@ -1,6 +1,10 @@
 import {clubs} from './data.js'
 
-export const reader={x:-62.86,z:-54,name:'Bebek SK · Güvenlik'}
+// The gate is recessed from the perimeter rail. Both strips along the
+// inside of the rail are already on club grounds, even on a resumed save.
+export const eastRail=-62.25
+const onGrounds=({x,z})=>x<(Math.abs(z+54)<3?-64:eastRail)
+export const reader={x:-62.86,z:-54,name:'Aster AC · Güvenlik'}
 export const issueCard=({name,club,num})=>({holder:name,team:club,number:num})
 export function authorized(c){
  const card=c.clubCard
@@ -16,7 +20,7 @@ export class Access{
   this.wait=0;this.seen=false;this.automatic=false
  }
  target(c,destination){
-  return destination.x< -64&&c.x>=-64&&!this.grant?reader:destination
+  return onGrounds(destination)&&!onGrounds(c)&&!this.grant?reader:destination
  }
  near(c){
   return c.x>=-64&&c.x< -60.85&&Math.abs(c.z+54)<2.55
@@ -29,7 +33,7 @@ export class Access{
    return guest?'Giriş tek kişilik. Önce arkadaşınla yürüyüşünü bitir.':'Kart geçersiz · Giriş reddedildi.'
   }
   this.grant=5;this.denied=0;this.scan=.91
-  return 'BSK  #'+c.num+'  ·  '+c.name+'  ·  Giriş onaylandı'
+  return 'AAC  #'+c.num+'  ·  '+c.name+'  ·  Giriş onaylandı'
  }
  update(c,guest,dt){
   const x=c.x+64,z=Math.abs(c.z+54)
@@ -68,7 +72,7 @@ export class Access{
  }
  can(c,x,z){
   if(this.blocks(x,z))return false
-  if(c.x>=-64&&x< -64)return !!this.grant&&Math.abs(z+54)<2.17&&!c.riding&&authorized(c)
+  if(!onGrounds(c)&&onGrounds({x,z}))return !!this.grant&&Math.abs(z+54)<2.17&&!c.riding&&authorized(c)
   return true
  }
 }

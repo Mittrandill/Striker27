@@ -18,7 +18,7 @@ function roundel(p){
    g.stroke()
   }
   g.textAlign='center';g.fillStyle=cream;g.font='bold 153px Georgia'
-  g.fillText('KIYI',0,61)
+  g.fillText('BAY',0,61)
   g.font='bold 45px Georgia';g.fillText('K A H V E',0,135)
   g.fillStyle=copper;g.fillRect(-98,170,196,4)
   g.font='600 29px Arial';g.fillText('1 9 8 7',0,232)
@@ -38,7 +38,7 @@ function labelInk(i){
   g.fillStyle=base;g.fillRect(0,0,w,h)
   g.strokeStyle='#edbf75';g.lineWidth=4;g.strokeRect(8,8,w-16,h-16)
   g.textAlign='center'
-  g.fillStyle=cream;g.font='bold 52px Georgia';g.fillText('KIYI',144,81)
+  g.fillStyle=cream;g.font='bold 52px Georgia';g.fillText('BAY',144,81)
   g.fillStyle='#ffcd8e';g.beginPath();g.arc(144,170,51,PI,2*PI);g.fill()
   g.strokeStyle=cream
   for(let k=0;k<3;k++){

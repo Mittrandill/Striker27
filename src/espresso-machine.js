@@ -6,18 +6,19 @@ import {taps} from './drinks.js'
 export const spoutZ=-6.493,trayY=1.046,spoutY=1.291,pitch=.323
 export const dialHeight=1.509,dialOffset=.522,front=-6.423
 
-function fascia(){
+function fascia(station){
  const face=canvasMat(2048,316,(g,w,h)=>{
   const dark='#0d3732',ivory='#fff0c9',gold='#d5a460'
   const shade=g.createLinearGradient(0,0,0,h)
-  for(const [t,tint] of [[0,'#092621'],[.14,'#245449'],[.48,'#133d38'],[1,'#071d21']])shade.addColorStop(t,tint)
+  const colors=station?['#301812','#914834','#722f26','#361818']:['#092621','#245449','#133d38','#071d21']
+  for(const [t,tint] of [[0,colors[0]],[.14,colors[1]],[.48,colors[2]],[1,colors[3]]])shade.addColorStop(t,tint)
   g.fillStyle=shade;g.fillRect(0,0,w,h)
   g.lineWidth=4;g.strokeStyle=gold;g.strokeRect(8,8,w-16,h-16)
   g.lineWidth=1.5;g.strokeRect(16,16,w-32,h-32)
   g.textAlign='center'
   g.font='bold 56px Georgia';g.fillStyle=ivory
-  g.fillText('K I Y I',1024,91)
-  g.fillStyle=gold;g.font='600 17px Arial';g.fillText('B E B E K     •     1 9 8 7',1024,122)
+  g.fillText(station?'P E R O N':'B A Y',1024,91)
+  g.fillStyle=gold;g.font='600 17px Arial';g.fillText(station?'A S T E R   G A R I':'A S T E R     •     1 9 8 7',1024,122)
   g.fillRect(671,71,184,3);g.fillRect(1193,71,184,3)
   for(let i=0;i<3;i++){
    g.fillStyle=ivory;g.font='bold 38px Georgia'
@@ -43,25 +44,29 @@ function fascia(){
     }
    }
    g.font='bold 19px Georgia';g.fillText(side===1?'°C':'bar',0,39)
+   if(station){
+    g.save();g.rotate(side>0?1.912:1.743)
+    g.fillStyle='#ac3523';g.fillRect(-3.8,-89,7.6,108);g.restore()
+   }
    ring(7,dark);g.restore()
   }
  },false)
  face.roughness=.335;face.metalness=.14
  return face
 }
-export function espressoMachine(p,far,base){
+export function espressoMachine(p,far,base,station=false){
  const q=group(p)
  const brass=finish('bronze','#d39f60'),steel=mat('#bac5cb',.24,.74)
- const body=mat('#123f38',.265,.37),dark=mat('#161b1b',.34),china=mat('#f9e8c5',.27)
+ const body=mat(station?'#80372c':'#123f38',.265,.37),dark=mat('#161b1b',.34),china=mat('#f9e8c5',.27)
  box(q,1.39,.661,.568,0,1.308,-6.976,body,.044)
  box(q,1.365,.221,.296,0,dialHeight,-6.58,brass,.018)
  box(q,1.342,.012,.273,0,1.398,-6.585,dark,.003)
  // Even from across the street the brass dials and wordmark are visible.
- poster(base,1.324,.204,0,dialHeight,front,fascia())
+ poster(base,1.324,.204,0,dialHeight,front,fascia(station))
  const distant=ink=>mat(ink,.77)
- box(far,1.39,.661,.568,0,1.308,-6.976,distant('#123f38'))
- box(far,1.365,.221,.296,0,dialHeight,-6.58,distant('#d39f60'))
- box(far,1.4,.06,.345,0,1.015,-6.557,distant('#b69876'))
+ if(far)box(far,1.39,.661,.568,0,1.308,-6.976,distant('#123f38'))
+ if(far)box(far,1.365,.221,.296,0,dialHeight,-6.58,distant('#d39f60'))
+ if(far)box(far,1.4,.06,.345,0,1.015,-6.557,distant('#b69876'))
  box(q,1.4,.056,.345,0,1.011,-6.557,brass,.012)
  box(q,1.369,.012,.304,0,1.028,-6.552,dark,.005)
  for(let i=-33;i<=33;i++)box(q,.011,.012,.283,.02*i,trayY-.006,-6.548,steel,.002)
@@ -71,7 +76,7 @@ export function espressoMachine(p,far,base){
   for(const y of [1.081,1.355])ell(q,.006,.006,.005,.629*side,y,-6.51,steel)
   for(let i=0;i<3;i++){
    const x=side*(.542-.121*i)
-   cyl(far,.049,.036,.071,x,1.679,-6.788,distant('#f9e8c5'),8)
+   if(far)cyl(far,.049,.036,.071,x,1.679,-6.788,distant('#f9e8c5'),8)
    cyl(q,.049,.036,.071,x,1.679,-6.788,china,24)
    cyl(q,.042,.042,.002,x,1.715,-6.788,dark)
    mesh(q,new T.TorusGeometry(.022,.004,6,18),china,x+.043,1.681,-6.782)
@@ -81,8 +86,8 @@ export function espressoMachine(p,far,base){
  beam(q,[-.65,1.704,-6.761],[.65,1.704,-6.761],.009,brass)
  for(let i=0;i<3;i++){
   const x=(i-1)*pitch
-  cyl(far,.075,.05,.102,x,1.344,spoutZ,distant('#ae835b'),8)
-  beam(far,[x,1.337,spoutZ],[x+.196,1.337,spoutZ+.169],.021,distant('#713821'),5)
+  if(far)cyl(far,.075,.05,.102,x,1.344,spoutZ,distant('#ae835b'),8)
+  if(far)beam(far,[x,1.337,spoutZ],[x+.196,1.337,spoutZ+.169],.021,distant('#713821'),5)
   for(const [r,y,h,m] of [[.075,1.389,.022,steel],[.065,1.366,.039,brass],[.069,1.337,.021,dark],[.049,1.32,.018,steel],[.012,1.301,.02,brass]])
    cyl(q,r,r,h,x,y,spoutZ,m,24)
   for(const s of [-1,1])cyl(q,.018,.018,.005,x+s*.097,1.395,spoutZ,flat('#ffdeb1',2.4),12)

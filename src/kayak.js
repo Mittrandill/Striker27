@@ -3,13 +3,13 @@
 const {hypot,min,max,abs,cos,sin,atan2,PI,exp}=Math
 const clamp=(x,l=-1,h=1)=>max(l,min(h,x))
 export const boathouse={x:-53.9,z:24.84}
-export const slip={x:-54,z:36.4,yaw:PI,name:'Bebek Plajı'}
+export const slip={x:-54,z:36.4,yaw:PI,name:'Aster Plajı'}
 export const lanternRock={x:-75.7,z:62.2,r:4.1}
 export const reefs=[
  lanternRock,{x:-79.9,z:65.1,r:1.88},{x:-71.83,z:60.5,r:1.31},
  {x:-31,z:104.6,r:2.17},{x:-28.3,z:105.7,r:1.06},{x:-76.2,z:39.2,r:2.58}
 ]
-// Saffet's mesh baskets are fixed to moorings. Only the little marker
+// Carlo's mesh baskets are fixed to moorings. Only the little marker
 // floats; the rounded glass stays in the basket until the rope is pulled.
 export const pots=[
  {x:-54,z:42.8,glass:0,name:'Kum dili'},

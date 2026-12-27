@@ -1,14 +1,19 @@
 import {bakeDetail,applyDetailShader,implicitFinish} from './detail.js'
 import {renderScale} from './texels.js'
+import {appearance} from './identity.js'
+import {hairTones} from './groom.js'
 import {person} from './people.js'
 import {detailAtCamera,releaseDetail} from './human-detail.js'
 import {bindWalker} from './crowd.js'
 import {FrameBudget} from './frame-budget.js'
+import {primeMaterials} from './first-draw.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import {elements,joinRigid,copyRigid} from './rigid-geometry.js'
 import {clamp} from './data.js'
 import {lightingEnvironment,finish} from './surfaces.js'
+import {leafShadows,surfaceWeather} from './weather-surfaces.js'
+import {installDayShadows} from './day-shadows.js'
 import {Optics,Scaler} from './optics.js'
 import {jersey} from './kit.js'
 export {finish}
@@ -76,11 +81,17 @@ export function draw(ms,adaptive=true){
  detailAtCamera(scene,cam,quality)
  if(scene.userData.arriving){
   scene.userData.arriving=false
+  if(quality&&!scene.userData.leafDepth)scene.userData.leafDepth=leafShadows(scene)
   // Issue shader links together before the first draw asks for uniforms.
   // Include the reverse view and interiors to avoid pauses on a turn.
   if(renderer.extensions.has('KHR_parallel_shader_compile'))prepareModels(scene)
  }
+ if(quality)scene.userData.horizon?.draw(renderer,cam.position,scene.userData.daylight)
+ if(quality)scene.userData.district?.draw(renderer,cam.position,scene.userData.daylight)
  if(quality)scene.userData.water?.draw(renderer,cam,quality,resolution,ms)
+ if(quality)scene.userData.polish?.draw(renderer,cam,quality,resolution,ms)
+ scene.userData.gymGlass?.draw(renderer,cam,quality,resolution,ms)
+ if(quality)scene.userData.window?.draw(renderer,cam,quality,resolution,ms)
  optics.draw(renderer,scene,cam,resolution)
 }
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -88,6 +99,7 @@ export function setup(q=1){
  quality=q
  budget.reset();budget.level=0;scale=1
  if(!renderer){
+  installDayShadows()
   renderer=new T.WebGLRenderer({canvas:document.querySelector('#view'),alpha:false,antialias:true,powerPreference:'high-performance'})
   renderer.outputColorSpace=T.SRGBColorSpace
   renderer.setOpaqueSort(frontToBack)
@@ -97,11 +109,17 @@ export function setup(q=1){
  renderer.shadowMap.enabled=q!==0
  shadowTime=0
  if(optics&&optics.q!==q){optics.dispose();optics=null}
- if(!optics)optics=q?new Optics(renderer,q):new Scaler()
+ if(!optics)optics=q?new Optics(renderer,q):new Scaler(renderer)
  if(scene){
    releaseDetail(scene)
    scene.userData.cleanup?.()
+   scene.userData.horizon?.dispose()
+   scene.userData.evening?.dispose()
+   scene.userData.leafDepth?.dispose()
    scene.userData.water?.dispose()
+   scene.userData.polish?.dispose()
+   scene.userData.window?.dispose()
+   scene.userData.gymGlass?.dispose()
    const done=new Set()
    scene.traverse(o=>{
      if(o.shadow)o.shadow.dispose()
@@ -124,10 +142,14 @@ export function setup(q=1){
 export function prepareModels(level,models){
  if(level!==scene||!renderer||renderer.getContext().isContextLost())return
  const pending=models?new T.Group():scene,previous=renderer.getRenderTarget()
- if(models)pending.children.push(...models)
+ if(models){
+  pending.children.push(...models)
+  level.userData.evening?.add(pending)
+ }
  try{
-  renderer.setRenderTarget(quality?optics.color:null)
+  renderer.setRenderTarget(optics.color)
   renderer.compile(pending,cam,scene)
+  if(models||level.userData.district||!quality&&level.userData.evening)primeMaterials(renderer,level,cam,pending)
  }finally{renderer.setRenderTarget(previous)}
 }
 export function resize(){
@@ -143,7 +165,8 @@ export function light(indoor=false,field=false){
  const sun=new T.DirectionalLight(field?0xd9eeff:0xffe2bd,field?2.32:2.1)
  scene.add(hemi,sun,sun.target)
  sun.castShadow=true
- const span=indoor?10:field?61:20
+ scene.userData.keyShadow=sun.shadow
+ const span=indoor?10:field?61:quality===1?16:20
  Object.assign(sun.shadow.camera,{left:-span,right:span,bottom:-span,top:span,near:1,far:field?165:indoor?62:96})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.mapSize.setScalar(quality===2?4096:2048)
@@ -191,7 +214,9 @@ export function poster(p,w,h,x,y,z,m,ry=0){
  o.scale.set(w,h,1);o.rotation.y=ry;return o
 }
 export const floor=(p,w,d,x,y,z,m)=>{
- const o=poster(p,w,d,x,y,z,m);o.rotation.x=-PI/2;return o
+ const o=poster(p,w,d,x,y,z,m);o.rotation.x=-PI/2
+ if(w>=1&&d>=1&&!o.material.transparent)scene?.userData.walkingFloors?.plane(o)
+ return o
 }
 export function tex(name,u=1,v=1,lit=false,tint=0xffffff){
  const key=name+[u,v,lit,tint]
@@ -210,7 +235,11 @@ export function canvasMat(w,h,paint,lit=true,transparent=false){
 }
 export function label(p,text,w,h,x,y,z,bg='#101a27',color='#ffffff',angle=0){
  const key='sign'+text+w+h+bg+color
- const m=materials[key]??=canvasMat(1024,max(48,1024*h/w|0),(q,a,b)=>{
+ // Fit the type to the physical plaque. A small house number or vehicle
+ // plate should not allocate the same canvas as a storefront fascia.
+ const density=quality===2?1072:quality?733:563
+ const pixels=min(1024,max(224,32*Math.ceil(max(w*density,String(text).length*41)/32)))
+ const m=materials[key]??=canvasMat(pixels,max(48,pixels*h/w|0),(q,a,b)=>{
    if(bg){q.fillStyle=bg;q.fillRect(0,0,a,b)}
    q.font='900 '+Math.floor(b*.65)+'px Arial';q.textAlign='center';q.textBaseline='middle';q.fillStyle=color;q.fillText(text,a*.5,b*.54,a*.92)
  },true,!bg)
@@ -230,7 +259,8 @@ export function glow(p,x,y,z,w,h,color,alpha=.45){
  if(!materials[key]){
   const m=canvasMat(128,128,q=>{
    const g=q.createRadialGradient(64,64,0,64,64,64)
-   g.addColorStop(0,'white');g.addColorStop(.19,'#ffffff68');g.addColorStop(1,'#ffffff00')
+   g.addColorStop(0,'white');g.addColorStop(.147,'#ffffff60')
+   g.addColorStop(.369,'#ffffff29');g.addColorStop(.687,'#ffffff0c');g.addColorStop(1,'#ffffff00')
    q.fillStyle=g;q.fillRect(0,0,128,128)
   })
   materials[key]=new T.SpriteMaterial({map:m.map,blending:T.AdditiveBlending,transparent:true,opacity:alpha,color,depthWrite:false})
@@ -248,6 +278,11 @@ export function lightString(p,points){
    depthWrite:false,blending:T.AdditiveBlending
   })
   m.onBeforeCompile=shader=>{
+   shader.uniforms.weather=surfaceWeather
+   shader.fragmentShader='uniform vec4 weather;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    diffuseColor.a*=1.-.979*smoothstep(.231,.871,weather.w);
+   `)
    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
     vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
     mvPosition.xy+=position.xy;
@@ -275,16 +310,55 @@ export function combineInterior(room){
  })
  for(const list of byMaterial.values()){
   if(list.length<2)continue
+  const first=list[0]
+  const profile=first.material.userData.profile&&!first.geometry.attributes.surfaceProps
   const parts=list.map(o=>{
-   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   const g=copyRigid(o.geometry)
+   if(profile)bakeDetail(o,g)
    return g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
   })
-  const first=list[0]
-  const combined=mesh(room,mergeGeometries(parts),first.material,0,0,0,first.castShadow)
+  let m=first.material
+  if(profile){
+   const key='interior:'+m.id
+   if(!materials[key]){
+    materials[key]=m.clone()
+    applyDetailShader(materials[key],true)
+   }
+   m=materials[key]
+  }
+  const combined=mesh(room,joinRigid(parts),m,0,0,0,first.castShadow)
   combined.receiveShadow=first.receiveShadow
   for(const part of list)part.removeFromParent()
  }
 }
+// Keep the structural parts first in large, static batches. A distant
+// draw can stop at a primitive boundary. The close draw and its shadow
+// still use every triangle, with no second copy of the vertex attributes.
+const extent=new T.Vector3()
+function partitionTrim(list,geos){
+ if(!scene?.userData.walkingFloors||list.length<5)return
+ let count=0
+ for(const g of geos)count+=elements(g)
+ if(count<1200)return
+ const trim=[]
+ let first=0,vertices=0
+ for(let j=0;j<list.length;j++){
+  const o=list[j],g=geos[j],shape=o.geometry
+  if(!shape.boundingBox)shape.computeBoundingBox()
+  shape.boundingBox.getSize(extent).multiply(o.scale)
+  const x=abs(extent.x),y=abs(extent.y),z=abs(extent.z)
+  const length=max(x,y,z),width=x+y+z-length-min(x,y,z)
+  if(length<.177||width<.071&&length<.452){
+   trim.push(g)
+  }else{
+   geos[first++]=g
+   vertices+=elements(g)
+  }
+ }
+ for(const g of trim)geos[first++]=g
+ if(vertices<count*.903)return vertices
+}
+
 // Batch rigid parts by surface type, keeping per-vertex color.
 export function batch(p,recurse=false){
  if(recurse)for(const o of p.children.slice())if(o.isGroup)batch(o,true)
@@ -293,14 +367,15 @@ export function batch(p,recurse=false){
   if(!o.isMesh||o.isInstancedMesh||o.material.vertexColors||o.material.transparent)continue
   const m=o.material
   if(!m.userData.surface&&(m.onBeforeCompile!==T.Material.prototype.onBeforeCompile||m.map||m.normalMap||m.isShaderMaterial))continue
-  const k=m.isMeshBasicMaterial?'unlit':m.userData.surface||['solid',m.roughness,m.metalness,o.castShadow].join(':')
+  const surface=m.userData.surface||['solid',m.roughness,m.metalness].join(':')
+  const k=m.isMeshBasicMaterial?'unlit':[surface,o.castShadow,o.receiveShadow,m.side].join(':')
   ;(groups[k]??=[]).push(o)
  }
  for(const [key,list] of Object.entries(groups)){
   if(list.length<2)continue
   const geos=list.map(o=>{
    o.updateMatrix()
-   const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()
+   const g=copyRigid(o.geometry)
    bakeDetail(o,g)
    g.applyMatrix4(o.matrix)
    const a=new Float32Array(g.attributes.position.count*3)
@@ -308,6 +383,7 @@ export function batch(p,recurse=false){
    g.setAttribute('color',new T.BufferAttribute(a,3));p.remove(o)
    return g
   })
+  const structural=partitionTrim(list,geos)
   const id='batched:'+key
   if(!materials[id]){
    const m=list[0].material.clone()
@@ -316,7 +392,9 @@ export function batch(p,recurse=false){
    if(m.userData.profile)applyDetailShader(m,true)
    m.color.set(0xffffff);m.vertexColors=true;materials[id]=m
   }
-  mesh(p,mergeGeometries(geos),materials[id],0,0,0,key!=='unlit'&&list[0].castShadow)
+  const merged=mesh(p,joinRigid(geos),materials[id],0,0,0,key!=='unlit'&&list[0].castShadow)
+  merged.receiveShadow=list[0].receiveShadow
+  if(structural!=null)merged.geometry.userData.structural=structural
  }
 }
 // Elliptical cross-sections form the tapered limbs, cheekbones and clothing.
@@ -339,9 +417,12 @@ export function human(parent,config={}){
  const loaded=person(parent,config)
  if(loaded){
   loaded.shade=blob(loaded.root,0,.018,0,1.29,.91,.61)
+  // Teams can join practice after the town's materials were bound.
+  scene.userData.evening?.add(loaded.root)
   return loaded
  }
  const {shirt='#142338',trim='#c3f539',num=10,skin=1,hair=0,street=false,name='',boots='#e9ecde'}=config
+ const identity=appearance(config)
  const derm=skins[skin]||skins[1],shorts=street?'#202834':shirt,black='#101115'
  const root=group(parent),hips=group(root,0,.96,0),body=group(hips),head=group(body,0,.642,.026)
  const arms=[],legs=[],fore=[],calves=[]
@@ -358,14 +439,15 @@ export function human(parent,config={}){
   beam(body,[.068*s,.485,-.058],[.212*s,.446,-.04],.012,trim)
   beam(body,[.078*s,.491,-.041],[.224*s,.453,-.026],.004,'#f8f2cc')
  }
- const hairColor=['#1a1717','#372419','#211c19','#916543'][hair]
+ const hairColor=hairTones[hair]??hairTones[0]
+ head.scale.set(1+.08*identity.width,1+.08*identity.chin,1+.06*identity.temple)
  if(config.longHair){
   ell(head,.103,.132,.079,0,-.017,-.063,hairColor,14)
   ell(head,.05,.154,.045,.008,-.094,-.149,hairColor,10).rotation.x=.26
   ell(head,.043,.052,.043,0,.022,-.146,hairColor,10)
   body.scale.x=.91;root.scale.setScalar(.955)
  }
- loft(head,[[-.105,.032,.042,.038],[-.081,.067,.077,.018],[-.04,.083,.094],[.005,.091,.104,-.003],[.06,.089,.104,-.009],[.108,.067,.081,-.012],[.132,.005,.013,-.01]],derm,16)
+ loft(head,[[-.105,.032+.008*identity.jaw,.042,.038],[-.081,.067+.01*identity.jaw,.077,.018],[-.04,.083+.006*identity.cheek,.094],[.005,.091,.104,-.003],[.06,.089,.104,-.009],[.108,.067,.081,-.012],[.132,.005,.013,-.01]],derm,16)
  ell(head,.096,hair===2?.078:.092,.114,0,.065,-.012,hairColor,18)
  ell(head,.091,.097,.068,0,.034,-.052,hairColor,18)
  if(name&&quality){
@@ -378,18 +460,19 @@ export function human(parent,config={}){
    tuft.rotation.x=-.26-.49*random(i+13);tuft.rotation.z=sin(a)*.73
   }
  }
- ell(head,.015,.03,.018,0,-.01,.101,derm)
- ell(head,.027,.004,.006,0,-.057,.094,'#7f493a')
+ ell(head,.015+.004*identity.nose,.03,.018+.005*identity.bridge,0,-.01,.101,derm)
+ ell(head,.027+.005*identity.lip,.004,.006,0,-.057,.094,'#7f493a')
  if(hair!==2)for(let j=0;j<(street?26:10);j++){
   const a=tau*random(j+12),r=random(j)*.065
   ell(head,.038,.029+random(j+8)*.017,.044,sin(a)*r,.119-r*.46,cos(a)*r+.014,hairColor,7)
  }
  for(const s of [-1,1]){
   ell(head,.015,.026,.019,s*.088,-.009,-.009,derm,8)
-  ell(head,.017,.0055,.005,s*.038,.002,.091,'#ccaa91',9)
-  ell(head,.0075,.006,.004,s*.037,.003,.094,'#211914',9)
+  const eye=s*(.038+.005*identity.eyes)
+  ell(head,.017,.0055,.005,eye,.002,.091,'#ccaa91',9)
+  ell(head,.0075,.006,.004,eye,.003,.094,identity.iris,9)
   ell(head,.009,.016,.009,s*.092,-.009,-.012,'#9b634c',7)
-  ell(head,.02,.004,.007,s*.038,.018,.092,hairColor,7).rotation.z=s*.15
+  ell(head,.02,.004,.007,eye,.018+.004*identity.brow,.092,hairColor,7).rotation.z=s*.21*identity.tilt
   const arm=group(body,s*.199,.421,0),elbow=group(arm,s*.012,-.293,0);arms.push(arm);fore.push(elbow)
   loft(arm,[[-.315,.042,.044],[-.23,.046,.052],[-.12,.059,.064],[.012,.056,.06]],derm)
   loft(arm,[[-.174,.068,.068],[-.149,.074,.071],[-.131,.068,.07],[-.052,.078,.082],[.013,.069,.068],[.048,.032,.028]],sleeve)
@@ -433,8 +516,9 @@ export function human(parent,config={}){
   const fabric=materials.crowd??=(quality?new T.MeshStandardMaterial({roughness:.81,vertexColors:true}):new T.MeshLambertMaterial({vertexColors:true}))
   bindWalker(root,fabric)
  }else batch(root,true)
+ scene.userData.evening?.add(root)
  let phase=0,step=0
- return {root,body,head,animate(dt,speed=0,kick=0,pose='',clock=0){
+ return {root,body,head,identity,animate(dt,speed=0,kick=0,pose='',clock=0){
   step=ease(step,min(1,speed/1.3),16,dt)
   const race=clamp((speed-2)/4,0,1)
   phase+=dt*step*(6+race*7)

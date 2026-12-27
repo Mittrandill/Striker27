@@ -52,6 +52,10 @@ export function gullFeeding(ship){
   const lift=.996+.225*draw+.415*swing-.732*fall
   const forward=.237+.078*draw+.267*swing-.233*fall
   target.set(-.21-.062*draw+.12*swing,lift,forward)
+  if(!b){
+   if(!airborne)crumb.position.copy(ship.worldToLocal(root.localToWorld(target)))
+   return
+  }
   o.reach(b.RUpperArm,b.RForearm,b.RHand,-1,root.localToWorld(target),1,.024,.035,.43)
   o.wrist(-1,.22,(.46-.232*swing)*f,1,1,.773*(1-release)+.043,.33)
   const thumb=b.RFinger0

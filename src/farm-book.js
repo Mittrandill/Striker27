@@ -25,19 +25,19 @@ export function farmHint(c){
  if(stash(c))return 'Limonata bagajda. Kulüp otoparkına gidip kasayı al.'
  if(fullCase(c))return 'Üç şişe hazır. Kulüp sahasının doğu kenarındaki yedek kulübesinde paylaş.'
  if(c.farm?.juice)return 'Çiftlikte yarım kalan limonatan var. Presin başından devam edebilirsin.'
- if(canInvite(c)&&!next)return 'Güneş ailesini maça çağırmak için çiftlikte yanlarına uğra.'
+ if(canInvite(c)&&!next)return 'Solis ailesini maça çağırmak için çiftlikte yanlarına uğra.'
  if(next)return c.farm.plans[next.id].name+' ile sözleştin. '+next.target+'.'
- if(squadPhotoOpen(c)&&!currentPrint(c))return 'Takım fotoğrafı için yedek kulübesine uğra. Güneş ailesi de bir baskı bekliyor.'
+ if(squadPhotoOpen(c)&&!currentPrint(c))return 'Takım fotoğrafı için yedek kulübesine uğra. Solis ailesi de bir baskı bekliyor.'
  if(c.farm?.picking&&!knowsRecipe(c)&&Object.keys(chores).some(k=>!harvested(c,k)&&harvestLog(c,k).length))return 'Yarım kalan çiftlik işin var. Sepetin akşama kadar orada.'
 }
 export function farmLink(c){
  const team=fullCase(c)||first(c)||canInvite(c)||c.farm?.ticket||squadPhotoOpen(c)&&!currentPrint(c)
  const text=fullCase(c)?(stash(c)?'Kasayı bagajdan al':'Takım molası · 3 şişe hazır'):
-  canInvite(c)&&!first(c)?'Güneş ailesini maça davet et':
+  canInvite(c)&&!first(c)?'Solis ailesini maça davet et':
   team&&c.farm?.ticket&&!first(c)?'Maç daveti · 3 bilet':
   team?promisesDone(c)+' / 3 söz · '+(first(c)?.title||'Takım fotoğrafı'):
-  knowsRecipe(c)?c.farm.juice?'Presten devam et':'Emine’nin limonatası · Tarif sende':orchard(c)+' · Emine’nin limonatası'
- return paper(team?'farm:team':'farm',sunSeal+'<span>Güneş Çiftliği<small>'+text+'</small></span>'+icon('next'),'paperLink groveLink')
+  knowsRecipe(c)?c.farm.juice?'Presten devam et':'Lucia’nın limonatası · Tarif sende':orchard(c)+' · Lucia’nın limonatası'
+ return paper(team?'farm:team':'farm',sunSeal+'<span>Solis Çiftliği<small>'+text+'</small></span>'+icon('next'),'paperLink groveLink')
 }
 export function familyLine(c,i){
  if(!i&&stamp(c))return 'Bak, fotoğrafınızı presin hemen üstüne astım. Müşteriler soruyor, “Şu ortadaki bizim limonları toplayan çocuk” diyorum.'
@@ -68,7 +68,7 @@ function fieldPage(c){
  const fresh=Object.keys(c.farm?.fresh||{}).filter(k=>pickedToday(c,k))
  return '<p class="inkNote">'+hint+'</p><div class="farmList">'+work+'</div>'+
  '<small class="fieldHelp">A / D ile seç, E’yi basılı tut. Üçünü de bitirince ödülünü alırsın.</small>'+
- mark('lemonPress',recipe?'Emine’nin limonatası':'Pres · '+orchard(c),needs||mixMinutes+' dk · 3 şişe · Her biri 228–270 ml',sunSeal)+
+ mark('lemonPress',recipe?'Lucia’nın limonatası':'Pres · '+orchard(c),needs||mixMinutes+' dk · 3 şişe · Her biri 228–270 ml',sunSeal)+
  '<div class="farmStock">'+paper('way:farmStand','Limon × '+count(c,'lemon')+' · Tezgâh')+
  paper('plant','Fesleğen × '+count(c,'herb')+' · Ev')+'</div>'+
  (fresh.length?paper('recipes',icon('food')+'<span>Bugünkü hasat<small>Bugün kullanırsan her ürün +2 moral verir. Kalanlar çantanda saklanır.</small></span>'+icon('next')):'')
@@ -87,20 +87,20 @@ function teamPage(c){
   const number='<em class="kitStamp">'+p.number+'</em>'
   return mark(target,p.name,info,number)
  }).join('')
- const note=currentPrint(c)?'Baskı Emine’nin presinde. Albümden silersen oradan da kalkar.':
+ const note=currentPrint(c)?'Baskı Lucia’nın presinde. Albümden silersen oradan da kalkar.':
   open?'Kulübede poz ver. Boşluk ile çek, albüme koy.':'Üç sözü de tutunca açılır. Bireysel idmanlar da sayılır.'
  const ticket=c.farm?.ticket,visit=c.farm?.visit
  const invite=ticket?mark('stadium','Kale arkası · Ön sıra · 3 bilet',
   '“'+banners[ticket.sign]+'” · İlk oynayacağın iç saha maçı. Simülasyonda bilet saklanır.',icon('cup')):
-  canInvite(c)?mark('farm','Güneş ailesini maça davet et','Çiftlikte Emine, Hasan veya Elif’le konuş. Pankartı birlikte seçin.',icon('cup')):''
+  canInvite(c)?mark('farm','Solis ailesini maça davet et','Çiftlikte Lucia, Mateo veya Isabel’le konuş. Pankartı birlikte seçin.',icon('cup')):''
  const cards=matchPost(c),newMail=cards.filter(p=>!p.sign.read).length
- const prints=cards.length?paper('post:farm',icon('envelope')+'<span>Elif’in kartları · '+cards.length+' / 3<small>'+
+ const prints=cards.length?paper('post:farm',icon('envelope')+'<span>Isabel’in kartları · '+cards.length+' / 3<small>'+
   (newMail?newMail+' yeni · ':'')+(c.place==='home'?'Girişteki kartlara bak':'Evinin yolunu göster')+'</small></span>'+icon('next')):''
- const stub=visit?'<p class="fieldHelp">Güneş ailesi tribündeydi · '+clubs[visit.club][1]+' '+visit.score.join(' – ')+' '+clubs[visit.foe][1]+' · “'+banners[visit.sign]+'”</p>':''
+ const stub=visit?'<p class="fieldHelp">Solis ailesi tribündeydi · '+clubs[visit.club][1]+' '+visit.score.join(' – ')+' '+clubs[visit.foe][1]+' · “'+banners[visit.sign]+'”</p>':''
  return '<section class="promiseList">'+invite+prints+header+list+
  mark('teamBreak','Takım fotoğrafı · '+promisesDone(c)+' / 3',note,icon('shutter'))+
  (photo?paper('frame:'+photo.id,currentPrint(c)?'Albümde aç':'Önceki takımla çekilen fotoğrafı aç','inkLink'):'')+stub+
- '<p class="fieldHelp">Sözler isteğe bağlı. Takım yoklaması için Fuat Hoca’yla idmana çık.</p></section>'
+ '<p class="fieldHelp">Sözler isteğe bağlı. Takım yoklaması için Marco Hoca’yla idmana çık.</p></section>'
 }
 export function farmPage(c,team){
  const tabs='<div class="farmTabs">'+paper('farm','Çiftlik · '+familyProgress(c)+'/4',team?'':'on')+

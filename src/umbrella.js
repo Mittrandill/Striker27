@@ -1,4 +1,5 @@
 import {T,V,PI,sin,cos,max,min,scene,group,mat,cyl,ell,beam,mesh,batch,canvasMat} from './engine.js'
+import {lightNewPart} from './street-lights.js'
 import {canopy,sheltered} from './rain-kit.js'
 
 const palettes=[null,['#142f49','#244b66','#f4bb70'],['#982f2f','#c44836','#ffe3a1'],['#2c675d','#528878','#f6efcb']]
@@ -119,6 +120,7 @@ function move(kit,o,id,dt,age,weather,speed,hero){
    s.models[s.id]={shaft,top:shaft.children[0]}
   }else{
    const model=s.models[s.id]=build(o.root,s.id,hero)
+   lightNewPart(model.shaft)
    if(!hero)s.library[s.id]=model.shaft
   }
  }
@@ -142,11 +144,12 @@ function move(kit,o,id,dt,age,weather,speed,hero){
 
 function holder(library=[]){return {library,models:[],cover:0,visible:false,progress:0,phase:0}}
 
+import {inHospital,inPolice} from './civic-sites.js'
 export function rainGear(w,weather,dt){
  const {c,home,auto,swimming,pose,grasp}=w
  const roof=scene.userData.roof?.image
  const deck=w.pastime?.type==='voyage'&&!w.pastime.boarding
- w.exposure=weather.rain>.015&&!home&&!c.driving&&(deck||!sheltered(roof,c.x,c.z))?weather.rain:0
+ w.exposure=weather.rain>.015&&!inPolice(c.x,c.z)&&!inHospital(c.x,c.z)&&!w.lounge&&!home&&!c.driving&&(deck||!sheltered(roof,c.x,c.z))?weather.rain:0
  const using=pose==='drink'||pose==='eat'
  const hand=using?w.ate:c.hand
  const free=!swimming.active&&!c.riding&&!c.driving&&!auto?.busy&&!auto?.manual&&
@@ -174,7 +177,7 @@ export function carryUmbrella(w,weather,dt,speed){
 export function pedestrianGear(w,o,weather,dt,speed){
  const talking=o.friend&&w.conversation?.i===o.i
  const free=o.q.bones&&(!o.pose||talking)&&o.jump==null&&!o.aboard&&
-  (o.dir||o===w.companion||talking||o.friend&&o.i<3&&!o.task?.root.visible)&&
+  (o.dir||o.commuting||o===w.companion||talking||o.friend&&o.i<3&&!o.task?.root.visible)&&
   !(o.friend&&w.pastime?.i===o.i)&&!(o===w.companion&&w.station)
  const id=free&&weather.rain>.41&&!sheltered(scene.userData.roof?.image,o.x,o.z)?1+o.i%3:0
  if(!id&&!o.umbrella?.visible)return

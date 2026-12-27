@@ -1,4 +1,7 @@
-import {T,scene,group,cam,blob,flat,human,box,cyl,batch,PI,aimSun} from './engine.js'
+import {distantCampus} from './campus.js'
+import {clubShadows} from './club-shadows.js'
+import {lampLevel} from './street-lights.js'
+import {T,quality,scene,group,cam,blob,flat,human,box,cyl,batch,PI,aimSun} from './engine.js'
 import {pitchConditions} from './ball-physics.js'
 import {savePose} from './football-motion.js'
 import {clubParking} from './team-bus.js'
@@ -18,7 +21,6 @@ import {clubhouse,approach,inClub,clubRoom} from './clubhouse.js'
 const course=blocks.slalom
 const hand=new T.Vector3()
 const lightTarget=new T.Vector3()
-const floodColor=new T.Color(0xe4efff),floodDirection=new T.Vector3(23,27,-19)
 function resetPivot(o){
  if(!o.pivot)return
  o.pivot.position.set(0,0,0)
@@ -81,9 +83,11 @@ export class Court {
  constructor(world){
   this.world=world
   this.root=group(scene)
-  this.field=trainingGround(world,this.root)
-  this.interior=clubhouse(world,this.root)
-  approach(world,group(this.root))
+  this.structure=group(this.root)
+  this.field=trainingGround(world,this.structure)
+  this.skyline=distantCampus(centre,this.field.pitch)
+  this.interior=clubhouse(world,this.structure)
+  approach(world,group(this.structure))
   this.depart=clubParking(world,this.root)
   // Turn the local shooting axis towards the south goal. The keeper, ball,
   // and reticle now share the same coordinate system as the ball flight.
@@ -103,11 +107,13 @@ export class Court {
   this.ball=ball(p,0,radius+.008,0,radius)
   this.shade=blob(p,0,.017,0,.55,.37,.87)
   const keeper=footballer(world.c.club,0,world.c)
-  this.keeper=human(p,{identity:keeper.id,name:keeper.name.split(' ').at(-1),num:keeper.number,skin:keeper.skin,hair:keeper.hair,
+  this.keeper=human(p,{identity:keeper.id,name:keeper.name.split(' ').at(-1),num:keeper.number,skin:keeper.skin,hair:keeper.hair,height:keeper.height,mass:keeper.mass,
    shirt:'#faae1c',trim:'#212734',gloves:true,club:clubs[world.c.club][1]})
   this.keeper.root.position.set(goal.line-.22,.026,0)
   this.keeper.root.rotation.y=-PI/2
   this.squad=new TrainingGroup(this)
+  this.shades=clubShadows(scene,this,quality,centre)
+  this.power=0
   this.focus=new T.Mesh(new T.RingGeometry(.174,.207,28),flat('#bcff28').clone())
   this.focus.material.depthTest=false;this.focus.renderOrder=4
   p.add(this.focus);this.focus.rotation.y=-PI*.5;this.focus.visible=false
@@ -115,40 +121,37 @@ export class Court {
  pitchSpot(c){
   if(!onPitch(c.x,c.z))return
   const here=Math.hypot(c.x-meeting.x,c.z-meeting.z)<=5
-  return {id:'pitch',name:here&&gathering(c)?'Fuat Hoca · Takım idmanına katıl':'Saha · Antrenman seç'}
+  return {id:'pitch',name:here&&gathering(c)?'Marco Hoca · Takım idmanına katıl':'Saha · Antrenman seç'}
  }
  inside(x,z){return inClub(x,z)}
  location(x,z){
   if(inClub(x,z))return clubRoom(x,z)
   if(x> -81.5&&z> -48&&z< -23)return 'Kulüp otoparkı'
-  if(x<centre.x-38)return 'Bebek SK · Batı tribünü'
+  if(x<centre.x-38)return 'Aster AC · Batı tribünü'
   if(x<centre.x+38)return 'Kulüp sahası'
-  return 'Bebek SK · Spor tesisleri'
+  return 'Aster AC · Spor tesisleri'
  }
  view(c,light){
   this.root.visible=c.x< -33
+  this.skyline(!this.root.visible,lampLevel(light))
   if(!this.root.visible)return
   this.field.track(c)
-  if(this.world.pastime?.type!=='break'){
+  if(this.world.pastime?.type!=='break'&&!this.world.briefing){
    const active=!!gathering(c)&&Math.hypot(c.x-meeting.x,c.z-meeting.z)<58
    this.squad.show(active)
    if(active)this.squad.gather(c,this.world.clock)
   }
   this.training.visible=Math.hypot(c.x-spot.x,c.z-spot.z)<48
   this.interior.visible=Math.hypot(c.x+74,c.z+68.5)<26
-  if(onPitch(c.x,c.z))this.illuminate(light,c)
-  else this.field.lights(light<.48)
+  if(this.interior.visible)this.interior.userData.refresh()
+  this.illuminate(light)
   // Reuse existing point lights where the shops and promenade are out of
   // range. The renderer keeps the same number of lights in every district.
   if(inClub(c.x,c.z)){
    const lamp=this.world.shopLight
-   lamp.position.set(-74,2.94,c.z)
-   lamp.intensity=10
-  }
-  if(c.x< -82&&light<.48&&!onPitch(c.x,c.z)){
-   const lamp=this.world.streetLight
-   lamp.position.set(c.x,6,c.z)
-   lamp.intensity=62*(.48-light)
+   const aisle=c.z< -71?-74.62:c.z< -64.5?-67.84:-61.73
+   lamp.position.set(-74,3.443,aisle)
+   lamp.color.set(0xfff0da);lamp.intensity=4.761
   }
  }
  start(kind,team=false){
@@ -163,6 +166,7 @@ export class Court {
    new Finishing(c.stats[1]-(strain(c).reduced?22:0),free,team||!!this.pair,pitchConditions(c))
   this.kick=false
   this.root.visible=this.training.visible=true
+  this.skyline(false,0)
   grasp.view(false);grasp.dress('kit',0,c)
   if(umbrella?.current)umbrella.current.shaft.visible=false
   this.target.visible=kind==='slalom'
@@ -222,22 +226,15 @@ export class Court {
   lightTarget.copy(w.player.root.position)
   if(this.kind==='freeKick'||this.kind==='drill')lightTarget.z+=this.game.line*.5
   if(this.kind==='rondo')lightTarget.z-=4
-  this.illuminate(v.daylight*(1-.58*v.cloud),lightTarget)
+  const light=v.daylight*(1-.58*v.cloud)
+  scene.userData.evening?.update(light)
+  this.illuminate(light)
   aimSun(w.sun,lightTarget)
   return event
  }
- illuminate(light,point){
-  this.field.lights(light<.48)
-  const amount=Math.max(0,1-light/.48)
-  if(!amount)return
-  const {sun,hemi,offset}=this.world.sun
-  // Use the same shadow pass for the strongest bank of floodlights.
-  sun.intensity+=amount*2.54;hemi.intensity+=amount*.74
-  sun.color.lerp(floodColor,amount)
-  offset.lerp(floodDirection,amount)
-  const lamp=this.world.streetLight
-  lamp.position.set(point.x,7,point.z)
-  lamp.intensity=amount*14
+ illuminate(light){
+  this.power=lampLevel(light)
+  this.field.lights(this.power)
  }
  play(dt,dir,advance){
   if(this.kind==='slalom')return this.slalom(dt,dir,advance)
@@ -264,8 +261,7 @@ export class Court {
   const distance=Math.max(g.freeKick?6.45:4.88,8.4/cam.aspect-g.line)
   cam.position.set(origin.x-(g.freeKick?1.6:1.32)-.17*g.aim*push,(g.freeKick?2.9:2.12)+.55*push,origin.z-distance+push*1.52)
   cam.lookAt(spot.x-.07-.36*push*g.aim,1.05+.13*push,spot.z+goal.line)
-  this.focus.visible=!g.flying
-  this.focus.scale.setScalar(g.freeKick?1.42:1)
+  this.focus.visible=!g.freeKick&&!g.flying
   this.focus.position.set(goal.line-.62,g.targetHeight,g.aim)
   const x=g.x-(g.freeKick?freeDistance-goal.line:0),z=g.z
   this.shade.position.set(x,.017,z)
