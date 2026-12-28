@@ -1,4 +1,5 @@
 import {T,quality,group,box,cyl,ell,floor,finish,batch,random,scene,human} from './engine.js'
+import {solisRounds} from './solis-rounds.js'
 import {millTrack} from './mill-track.js'
 import {stoneMill} from './stone-mill.js'
 import {mill,reserve} from './valley-layout.js'
@@ -83,6 +84,7 @@ function residents(w){
   o.spot=w.hot.at(-1)
   return o
  })
+ if(w.farmStay)return solisRounds(w,folk)
  let atHome
  return c=>{
   const home=nightAtFarm(c)
@@ -133,7 +135,7 @@ export function countryside(w){
  tractor(w,vehicles,454.5,-92.35,'#206483',true)
  const house=farmhouse(w,farm),yard=farmyard(w,farm),crops=fields(w,farm)
  const vines=makeVines(farm),stand=pressStand(w,farm)
- return {root,rotor,vines,stand,family:residents(w),inside:house.inside,feed:yard.feed,
+ return {root,rotor,vines,stand,family:residents(w),room:house.room,inside:house.inside,feed:yard.feed,
   name(c){
    if(house.inside(c.x,c.z))return 'Solis ailesi · Çiftlik evi'
    if(c.x>388&&c.z< -63)return 'Solis Çiftliği · '+(c.x<427?'Ağıllar':c.x<458?'Avlu':c.z< -100?'Limonluk':'Bostan')

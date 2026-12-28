@@ -4,6 +4,8 @@ import {spec} from '../src/car-specs.js'
 import {signs,signal,canCross,stopLine,stopForSignal,notice,totalDue,settleFines,penalties,Warden} from '../src/traffic-code.js'
 import {cityLoop,lineStops,responseSites,ambulanceRoute,roadLane} from '../src/municipal-routes.js'
 import {ambulanceBay,cityLift,centreGate} from '../src/civic-sites.js'
+import {Pavements} from '../src/pavements.js'
+import {beachPin} from '../src/beach-plans.js'
 import {platform,operateLift} from '../src/vine-slot.js'
 
 for(const s of signs){
@@ -86,4 +88,8 @@ assert.equal(ambulanceRoute.at(0).x,ambulanceBay.x)
  assert.ok(!w.c.car.store&&platform(w.c.car))
  assert.deepEqual(w.c.car.cargo,[{goods:'ball'}])
 }
-console.log('Eight crossings, both directions, fees, 27A, emergency access and restoring the car lift passed')
+const riviera=lineStops.find(p=>p.name==='Riviera')
+const route=new Pavements([]).route(riviera,{x:beachPin[2],z:beachPin[3]})
+const crossing=signs[route.find(p=>p[2]!=null)?.[2]]
+assert.ok(crossing&&crossing.at(crossing.d).x< -31,'Riviera must have a direct crossing to Aster')
+console.log(signs.length,'crossings, both directions, fees, 27A, emergency access and restoring the car lift passed')

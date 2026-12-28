@@ -40,6 +40,21 @@ export function traceShot(m,outcome){
  }
 }
 
+// The opening scene starts just after a low finish from 12 metres.
+// Use the same shot schema as a live strike, without manufacturing a clip.
+export function openingGoal(result,number,minute){
+ const path=[],elevation=[]
+ for(let n=0;n<=12;n++){
+  const t=n/12
+  path.push(Math.round(-39+65*t),120-10*n)
+  elevation.push(Math.round(13+143*t-119*t*t))
+ }
+ result.shots.push({id:0,minute,side:1,number,you:false,kind:'normal',outcome:'goal',
+  path,elevation,height:Math.max(...elevation),distance:12.62,speed:89})
+ result.teams[1].shots++
+ result.score[1]++
+ result.scoring.push({minute,side:1,score:result.score.slice(),number,own:false,you:false})
+}
 export function shotTotals(shots){
  let goals=0,onTarget=0,distance=0
  for(const s of shots){

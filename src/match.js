@@ -1,3 +1,4 @@
+import {openingMinute,pendingDeal} from './black-envelope.js'
 import {touchEvidence,crossing,goalCheck,inspect} from './video-referee.js'
 import {stoppage,interruption,stamp,played,tickMatch,expired} from './match-time.js'
 import {clamp} from './data.js'
@@ -20,7 +21,7 @@ import {advanceInput,buttons,releaseInput} from './match-input.js'
 import {cross,lob,crossPoint,lobPoint} from './cross.js'
 import {followUp,looseShot,punch,blockShot} from './rebound.js'
 import {tacklePose} from './tackle.js'
-import {launchShot,measureShot,traceShot} from './shots.js'
+import {launchShot,measureShot,traceShot,openingGoal} from './shots.js'
 const {max,min,abs,hypot,sign}=Math
 const maxJockeyPace=3.16
 const teamStats=()=>({possession:0,attempts:0,passes:0,shots:0,saves:0,tackles:0,fouls:0})
@@ -55,6 +56,13 @@ export class Match{
    const profile=roster[side*11+j]
    this.players.push({...profile,side,j,dir,system,job:systems[system].roles[j],x:-x*dir,z:-z*dir,vx:0,vz:0,
     face:side?0:Math.PI,ax:x,az:z,age:0,kick:0,stun:0,save:null,dribbleFoot:profile.foot})
+  }
+  if(!quick&&pendingDeal(c)){
+   // The purchased opener happened before the playable kick-off. Keep
+   // the original starter flag, ceremony and the substitute's 57' entry.
+   this.minute=Math.max(this.start,openingMinute)
+   this.time=(this.minute-this.start)*seconds/90
+   openingGoal(this.result,this.players[21].number,openingMinute)
   }
   this.me=this.players[roleSlot(c.role)]
   this.reset(0)

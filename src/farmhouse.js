@@ -210,7 +210,7 @@ function table(p,x,z){
  fixedLamp(scene,ox+x,2.11,oz+z,3.53,4.292,{cone:.767})
 }
 
-function rooms(p,wall,c){
+function rooms(p,wall,c,room){
  const layout=[
   ['pantry',-4.7,-4.27,0,3],['fridge',-6.39,-4.15,0,0],['book',-2.38,-4.34,0,2],
   ['sofa',7,2.108,3,3],['carpet',5.079,2.073,0,5],['table',5.083,2.176,1,2],
@@ -220,7 +220,8 @@ function rooms(p,wall,c){
  for(const row of layout){
   const [id,x,z,rot]=row,[,a,b]=catalog[id]
   if(id!=='carpet')wall(x,z,rot%2?b:a,rot%2?a:b,['fridge','book','plant'].includes(id))
-  furniture(p,row,c)
+  const piece=furniture(p,row,c)
+  if(id==='bed')Object.assign(room,{id:'farmBed',bed:piece,row:[id,ox+x,oz+z,rot],x:ox+x-1.54,z:oz+z})
  }
  const q=group(p)
  table(q,-4.68,0)
@@ -262,8 +263,9 @@ export function farmhouse(w,parent){
  floor(shell,15.52,9.544,0,.006,0,finish('floor','#edcfae',7,4))
  flattenShell(shell);batch(shell);combineInterior(shell)
  const dry=yard(garden,wall)
- const details=rooms(interior,wall,w.c)
- return {inside,update(c){
+ const room={},details=rooms(interior,wall,w.c,room)
+ if(w.farmStay)w.hotSpot(room.x,room.z,room.id,'Odanda uyu',1.22)
+ return {inside,room,update(c){
   const d=(c.x-ox)**2+(c.z-oz)**2
   root.visible=d<170**2
   garden.visible=d<53**2

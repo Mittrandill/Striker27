@@ -1,6 +1,9 @@
 import {clamp} from './data.js'
 
 const {hypot,min,max,abs,sqrt,exp}=Math
+// While playing, x/z stay on the last public path for the return trip.
+// Interaction, collision and map pins use the actor's visible position.
+export const personPosition=o=>o?.ballPlaying?o.q.root.position:o
 
 // A grounded step can brake faster than it accelerates. In the air the
 // direction at take-off persists. A pressed key only trims the landing.
@@ -62,7 +65,8 @@ export function followPath(world,v,dt,speed){
 export function passPeople(world,x,z,stepX,stepZ){
  for(const o of world.walkers){
   if(o.closed||o.aboard||o.serving||o===world.companion||o.staff&&!o.commuting)continue
-  const dx=x-o.x,dz=z-o.z
+  const pos=personPosition(o)
+  const dx=x-pos.x,dz=z-pos.z
   if(abs(dx)>.98||abs(dz)>.98)continue
   const dist=hypot(dx,dz)
   if(dist<.001||dist>.59+hypot(stepX,stepZ))continue
@@ -85,7 +89,8 @@ export function pedestrian(world,o,nx,nz,speed,dt,stopAt=Infinity){
  let avoid=0,braking=1
  const horizon=.79+min(1.32,speed*.48)
  function predict(q){
-  const dx=q.x-o.x,dz=q.z-o.z
+  const pos=personPosition(q)
+  const dx=pos.x-o.x,dz=pos.z-o.z
   if(abs(dx)>horizon||abs(dz)>horizon)return
   // Two members of a household may step through the same gate in the
   // same frame. Break the tie before steering them towards the same wall.

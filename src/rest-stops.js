@@ -37,7 +37,7 @@ function availableSeat(r,o,goal){
 }
 
 export function restStop(r,o,goal){
- if(goal.other!=null||o.agenda.plan.excursion)return goal
+ if(goal.sandSlot!=null||goal.other!=null||o.agenda.plan.excursion)return goal
  if(goal.seaside&&!o.agenda.plan.wet){
   const seat=availableSeat(r,o,goal)
   if(seat)return seat

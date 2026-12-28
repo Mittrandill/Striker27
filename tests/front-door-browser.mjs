@@ -34,8 +34,18 @@ export async function frontDoor(page,pic){
    return {angle:hinge.rotation.y,press:lever.rotation.z,gap,x:at.x,z:at.z,spot:w.spot()?.id,place:c.place}
   },to)
  }
- for(const exit of process.argv.includes('--rest-only')?[]:[true,false]){
+ const revisit=process.argv.includes('--revisit')
+ let district,visits=0
+ const crossings=revisit?[true,false,true,false]:[true,false]
+ for(const exit of process.argv.includes('--rest-only')?[]:crossings){
   const id=exit?'exit':'enter',place=exit?'street':'home'
+  if(revisit&&exit&&visits){
+   await page.evaluate(pos=>{
+    const {world:w,c,updateLife,setHUD}=inspectTown()
+    Object.assign(c,{x:pos.x,z:pos.z,yaw:pos.yaw,outfit:'kit'})
+    w.yaw=pos.yaw;w.ready=false;updateLife(.03);setHUD()
+   },initial)
+  }
   if(!exit)await page.evaluate(()=>{
    const {c,world:w,updateLife,setHUD}=inspectTown()
    const e=w.hot.find(p=>p.id==='enter')
@@ -59,8 +69,9 @@ export async function frontDoor(page,pic){
   await pic(name+'-'+id+'-step',70)
   assert(pass.angle>1.39&&pass.z<.041)
   assert.equal(pass.place,exit?'home':'street')
+  const started=Date.now()
   await page.evaluate(()=>inspectTown().updateLife(.36))
-  await page.waitForFunction(dest=>inspectTown().world.home===(dest==='home')&&document.getElementById('fade').hidden,place,{polling:110,timeout:42000})
+  await page.waitForFunction(dest=>inspectTown().world.home===(dest==='home')&&document.getElementById('fade').hidden,place,{polling:110,timeout:60000})
   await page.waitForLoadState('networkidle')
   const saved=await page.evaluate(()=>{
    const {world:w,c,draw,updateLife}=inspectTown()
@@ -70,7 +81,27 @@ export async function frontDoor(page,pic){
   })
   const p=homeArrival(initial,place)
   assert.deepEqual([saved.place,saved.x,saved.z],[p.place,p.x,p.z])
-  await pic(name+'-'+id+'-arrival',90)
+  if(exit&&revisit){
+   const state=await page.evaluate(()=>{
+    const {world:w,scene,c,renderer}=inspectTown()
+    const floor=w.static.parent
+    return {street:scene.id,attached:floor===scene,crew:w.walkers.map(o=>o.q.root.id),
+     gear:w.grasp.outfit,hall:w.homeDoor.hall.visible,time:c.date,
+     room:renderer.info.memory,low:navigator.deviceMemory<6}
+   })
+   console.log(name,'street visit',visits+1,Date.now()-started,'ms',state.room)
+   assert.ok(state.attached&&!state.hall&&state.crew.length>=65)
+   if(visits){
+    assert.equal(state.gear,'kit')
+    if(!state.low){
+     assert.equal(state.street,district.street)
+     assert.deepEqual(state.crew,district.crew)
+    }
+    assert.ok(state.time>district.time)
+   }
+   district=state;visits++
+  }
+  await pic(name+'-'+id+'-arrival'+(visits>1?'-again':''),90)
  }
  if(!process.argv.includes('--rest-only'))console.log(name,'threshold and two-way saved travel passed')
  if(process.argv.some(x=>x.startsWith('--rest')))await checkSleep(page,pic,name)

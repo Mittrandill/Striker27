@@ -2,6 +2,9 @@ import {rainWindow} from './rain-window.js'
 import {roomLights} from './room-light.js'
 import {byId} from './cast-list.js'
 import {garland} from './post-rail.js'
+import {farmOnly} from './black-envelope.js'
+import {Pavements} from './pavements.js'
+import {inFarm,workSpot} from './solis-work.js'
 import {countryside} from './countryside.js'
 import {yamac} from './yamac.js'
 import {inMall,inSupermarket,levelAt,floors,floorHeight,department} from './retail.js'
@@ -11,6 +14,7 @@ import {aimSun,renderer} from './engine.js'
 import {starterInterior} from './starter-house.js'
 import {promenade} from './quay-stone.js'
 import {recline} from './sun-rest.js'
+import {BeachField} from './beach-field.js'
 import {beach} from './beach.js'
 import {sandy} from './sand.js'
 import {onBeach,beachDepth} from './waves.js'
@@ -25,7 +29,7 @@ import {cycleMarkers} from './cycle-markers.js'
 import {glassPane} from './surfaces.js'
 import {WalkingFloors,alignFloor} from './soles.js'
 import {jumpAt,jumpDuration} from './stride.js'
-import {walkerMotion,groundStep,passPeople,pedestrian} from './pedestrians.js'
+import {walkerMotion,groundStep,passPeople,pedestrian,personPosition} from './pedestrians.js'
 import {footballer} from './squad.js'
 import {roleSlot} from './formations.js'
 import {sound} from './audio.js'
@@ -104,24 +108,37 @@ export function moveShops(c){
 }
 const wood='#905737',cream='#f4e5d1',glass=()=>glassPane({color:'#40788a',transparent:true,opacity:.25,metalness:.67,roughness:.088,envMapIntensity:2.5,depthWrite:false})
 export class World{
- constructor(c,editing=false){
+ // Rebuilding for the editor remains synchronous. On a new street visit,
+ // let the browser paint the arrival card between districts.
+ static async town(c,progress){
+  const w=new World(c,false,true)
+  for(const step of w.populate())await progress(step)
+  return w
+ }
+ constructor(c,editing=false,defer=false){
   moveShops(c)
   settleIn(c)
   if(c.clubCard===undefined)c.clubCard=issueCard(c)
   scene.userData.arriving=true
+  this.farmStay=farmOnly(c)
   this.c=c;this.editing=editing;this.home=c.place==='home';this.static=group();c.positions??={}
   this.walls=[];this.hot=[];this.walkers=[];this.items=[];this.yaw=c.yaw||0;this.pitch=this.home?.142:.079
   this.door=[];this.sun=light(this.home);this.weather=new Weather(c,this.home)
   this.sky=new T.Color(0xb3d4e0);scene.background=this.sky
   scene.fog=new T.FogExp2(0xc8d7dd,this.home?.004:.0088)
   this.floors=new WalkingFloors()
+  if(!defer)for(const _ of this.populate()){}
+ }
+ *populate(){
+  const {editing,c}=this
   if(this.home)this.apartment()
   else{
    scene.userData.walkingFloors=this.floors
-   this.block()
+   yield* this.block()
    delete scene.userData.walkingFloors
   }
-  if(!editing)this.updateFrame=photoFrame(this)
+  if(!this.home&&!this.farmStay)yield 'travel'
+  if(!editing&&!this.farmStay)this.updateFrame=photoFrame(this)
   if(!editing&&this.home){
    if(c.mavi?.lamps.length)this.sconce=hallHook(this)
    if(c.farm?.letters||c.mavi?.signs)this.mailRail=garland(this,this.sconce||hallMount(this))
@@ -132,26 +149,49 @@ export class World{
   this.player.root.rotation.y=PI-this.yaw
   if(this.access)this.card=pass(this.player.hand,c)
   this.grasp=new Grasp(this.player)
-  this.coffee=new Coffee(this)
+  if(!this.farmStay)this.coffee=new Coffee(this)
   this.jump=0
   this.gear=equipment(this.player.root)
   this.clock=0;this.ready=false
   this.swimming=new Swimming(this)
-  if(!this.home)this.trial=new SeaTrial()
-  if(!this.home)this.bicycle=new Bicycle(this)
-  if(!this.home)this.cycleTrial=new CycleTrial()
+  if(!this.home&&!this.farmStay){
+   this.trial=new SeaTrial()
+   this.bicycle=new Bicycle(this)
+   this.cycleTrial=new CycleTrial()
+  }
   if(this.home||this.swimming.active){c.riding=false;c.driving=false}
   if(c.outing&&!this.home)this.follow(c.outing.i)
   if(!this.home){
-   this.auto=new PlayerCar(this)
-   this.routines=new Routines(this)
-   scene.onBeforeRender=townVisibility(this,sites,quality)
+   if(this.farmStay){
+    this.farmNav=new Pavements(this.walls)
+    this.paths=this.farmNav.paths
+   }else{
+    this.auto=new PlayerCar(this)
+    this.routines=new Routines(this)
+    this.beachBall=new BeachField(this)
+    scene.onBeforeRender=townVisibility(this,sites,quality)
+   }
    scene.userData.evening=eveningLights(scene,renderer,quality)
   }else{
    this.lighting=roomLights(scene,renderer,quality,this)
    if(!editing)scene.userData.window=rainWindow(scene,this)
   }
   this.update(.001,{},0)
+ }
+ returnOutside(clock){
+  // The last frame of the door animation leaves the avatar in the hall.
+  if(this.homeDoor){
+   const {hinge,hall,lever}=this.homeDoor
+   hinge.rotation.y=0;lever.rotation.z=0;hall.visible=false
+  }
+  this.yaw=this.c.yaw;this.pitch=.079
+  this.player.root.rotation.y=PI-this.yaw
+  this.ready=this.pov=false
+  this.pace=this.jump=0
+  this.stepState=this.lastGround=null
+  this.weather.climate.reset(this.c)
+  this.routines.time=0
+  this.update(.001,{},clock)
  }
  wall(x,z,w,d,tall=true){
   this.walls.push([x,z,w/2,d/2,tall])
@@ -279,7 +319,21 @@ export class World{
   this.coffee.sync()
   if(this.bulb&&index===this.c.home.findIndex(r=>r[0]==='light'))this.lighting.move(x,z)
  }
- block(){
+ *block(){
+  if(this.farmStay){
+   // Keep the same farm, family, snow, fences and working cameras. The
+   // closed road no longer needs a simulated city behind the tree line.
+   yield 'country'
+   this.staff=[]
+   this.snow=new Snow()
+   this.streetLight=new T.PointLight(0xffbe74,0,10.8)
+   this.doorLight=new T.PointLight(0xffb45e,0,6.8)
+   this.shopLight=new T.PointLight(0xffd19d,0,7.5)
+   scene.add(this.streetLight,this.doorLight,this.shopLight)
+   this.country=countryside(this)
+   return
+  }
+  yield 'shore'
   const p=this.static
   floor(p,128,48,0,-.028,-96.3,finish('stone','#ede4d6',29,11))
   floor(p,160,87.8,0,-.028,-28.4,finish('stone','#ede4d6',36,20))
@@ -297,6 +351,7 @@ export class World{
   this.row=fenerRow(this)
   quay(this)
   this.pier=pier(this)
+  yield 'streets'
   this.court=new Court(this)
   this.pools=canvasMat(128,128,q=>{
     const gradient=q.createRadialGradient(64,64,0,64,64,64)
@@ -339,7 +394,9 @@ export class World{
     if(i!==-2)this.wall(i*14,z-8.22,14,1.65)
   }
   for(const {decor} of this.shopInteriors)combineInterior(decor)
+  yield 'town'
   this.town=new Town(this)
+  yield 'locals'
   coastFrontage(this)
   this.services=services(this)
   this.vine=vineParking(this)
@@ -363,7 +420,9 @@ export class World{
   roadsideStaff(this)
   clubStaff(this)
   this.yamac=yamac(this)
+  yield 'country'
   this.country=countryside(this)
+  yield 'harbour'
   this.wharf=wharf(this)
   dutyPosts(this)
   this.streets.services()
@@ -506,7 +565,8 @@ export class World{
   if(c.driving||c.riding||c.swim||this.auto?.manual||this.auto?.busy||this.recovery||this.jump||this.pose==='sit')return
   let nearest,score=Infinity
   const consider=o=>{
-   const dx=o.x-c.x,dz=o.z-c.z,d=hypot(dx,dz)
+   const pos=personPosition(o)
+   const dx=pos.x-c.x,dz=pos.z-c.z,d=hypot(dx,dz)
    if(d>(o.staff||o.key?2.8:2.22))return
    const person=o.q.identity?.seed??o.id
    if(!byId.has(person)||id!=null&&person!==id||o.closed||o.aboard||o.serving||o.jump>0)return
@@ -551,12 +611,14 @@ export class World{
    if(dx*sin(this.yaw)-dz*cos(this.yaw)>.48*hypot(dx,dz))return s
    staff=s
   }
-  const extra=this.auto?.spot()||staff||this.coffee.spot()
+  const farm=farmOnly(this.c)
+  const extra=!farm&&(this.auto?.spot()||staff||this.coffee.spot())
   if(extra)return extra
   const c=this.c
   if(this.access?.near(c)&&!this.access.grant)return {id:'reader',name:'Hector Rivas · Güvenlik'}
   let best=null,score=1e3
   for(const s of this.hot){
+   if(farm&&!workSpot(s.id))continue
    if(!this.home&&inside(c.x,c.z)!==inside(s.x,s.z))continue
    if(s.merchant&&indoors(c.x,c.z)!==s.merchant)continue
    const d=hypot(s.x-c.x,s.z-c.z)
@@ -567,11 +629,14 @@ export class World{
    if(this.destination(s))return s
    if(k<score){score=k;best=s}
   }
+  if(farm)return best
   return best||this.trial?.spot(c)||this.court?.pitchSpot(c)||vehicleAt(this)
  }
  can(x,z){
+  if(farmOnly(this.c)&&!inFarm(x,z))return false
   if(this.swimming?.active)return this.swimming.contains(x,z)
   if(!this.home&&onBeach(x,z)){
+   if(this.beachBall?.blocks(x,z))return false
    if(z>25.53&&(x< -56.85||x> -28.15))return false
    if((this.c.hand!=null||this.c.riding||this.companion)&&beachDepth(x,z)>.17)return false
    return !this.paths.hits(x,z)
@@ -712,7 +777,9 @@ export class World{
   root.position.set(c.x,elevation+.025+up,c.z)
   avatar.shade.position.y=.018-up
   this.bicycle?.update(actual*dt,requested>0,braking,dt)
-  const shirt=swim||this.pastime?.type==='break'||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c)
+  const session=this.pastime,photo=session?.type==='sandPhoto'
+  const playingSand=photo||session?.type==='sandBall'&&session.game.hero
+  const shirt=playingSand?'sand'+(photo?session.round.side:session.side):swim||this.pastime?.type==='break'||this.station&&this.station.set.kind!=='study'?'kit':this.fitting?.id||wearing(c)
   this.grasp.dress(shirt,shirt==='craft'?(this.fitting?.stencil??c.mavi?.stencil):0,c)
   const umbrella=rainGear(this,atmosphere,dt)
   this.swimming.update(dt,actual,root.rotation.y,jump,atmosphere)
@@ -759,7 +826,7 @@ export class World{
    avatar.motion.brake=this.stepState?.brake||0
    avatar.motion.bank=this.stepState?.bank||0
   }
-  const step=avatar.animate(dt,manual?abs(this.auto.drive.speed):this.recovery?.stride??actual,0,manual?'push':swim?'swim':cycling?'ride':jump?'jump':this.pose,
+  const step=!playingSand&&avatar.animate(dt,manual?abs(this.auto.drive.speed):this.recovery?.stride??actual,0,manual?'push':swim?'swim':cycling?'ride':jump?'jump':this.pose,
     swim?this.swimming.stroke*PI*2:cycling?this.bicycle.phase:clock,jump,soft?loose*.39:loose,this.swimming.drive,scan)
   this.sand?.animate(dt,this.weather.climate.age,atmosphere,root.rotation.y,step,actual,snow,avatar.support)
   this.swimming.footprint(dt,root.rotation.y,step,avatar.support)
@@ -787,10 +854,12 @@ export class World{
    root.position.z-=1.776*sin(a)
    root.position.y+=1.776*(1-cos(a))
   }
-  this.country?.family(c)
+  this.country?.family(c,dt,atmosphere)
   this.routines?.update(dt,atmosphere)
+  this.beachBall?.update(dt,atmosphere)
   const deck=this.harbour?.ride&&!this.harbour.ride.boarding
   for(const o of this.walkers){
+   if(o.ballPlaying)continue
    if(o.aboard){
     if(o.task)o.task.root.visible=false
     // An off-camera pedestrian may still have an open umbrella when the
@@ -883,8 +952,10 @@ export class World{
    this.row.update(clock,lightness,atmosphere.wind)
    this.marks.update(this.weather.climate.age,atmosphere.wind,lightness)
   }
-  if(this.streetLight){
-   scene.userData.evening?.update(lightness)
+  scene.userData.evening?.update(lightness)
+  if(this.farmStay){
+   this.streetLight.intensity=this.doorLight.intensity=this.shopLight.intensity=0
+  }else if(this.streetLight){
    this.pools.opacity=.106*warm
    const px=4+18*clamp(Math.round((c.x-4)/18),-2,1),pz=c.z<10.775?6.639:14.911
    this.streetLight.position.set(px,3.91,pz)
@@ -894,7 +965,7 @@ export class World{
    this.doorLight.color.set(0xffb45e);this.streetLight.color.set(0xffbe74)
    this.doorLight.intensity=2.5+warm*12.5
   }
-  if(this.shopLight){
+  if(this.shopLight&&!this.farmStay){
    this.pulsePanel()
    this.entrySigns()
    this.formFilm(clock)

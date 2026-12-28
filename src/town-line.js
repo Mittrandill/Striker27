@@ -4,6 +4,7 @@ import {patrolCar,van} from './civic-motors.js'
 import {cityLoop,lineStops,offset} from './municipal-routes.js'
 import {unit,driveUnit} from './traffic-flow.js'
 import {Response} from './response.js'
+import {closestStop,timetable} from './households.js'
 import {board,alight,atSeat} from './riders.js'
 import {driver,showCar} from './vehicles.js'
 
@@ -95,7 +96,12 @@ export class TownLine{
  stop(){
   const {state}=this,at=state.next,a=lineStops[at]
   this.riders=this.riders.filter(({o,to},i)=>{
-   if(at!==to)return true
+   if(at!==to){
+    // On a long loop a break may have started since boarding. If the
+    // right stop for the new destination comes first, get off here.
+    const plan=timetable(this.w.c,o.id)
+    if(plan?.key!=='break'||closestStop(plan.breakAt)?.i!==at)return true
+   }
    const p=offset(a,.336*(i%3)-.13,.287*Math.floor(i/3))
    alight(o,p,a.yaw)
    o.arrived=at
@@ -150,7 +156,8 @@ export function startServices(st){
   }
  }
  const patrol=st.patrol=unit(patrolCar(),cityLoop,w.c.civic?.beat??168)
- patrol.model.userData.ready.then(()=>prepareModels(scene,[patrol.model]))
+ const level=scene
+ patrol.model.userData.ready.then(()=>prepareModels(level,[patrol.model]))
  patrol.driver=w.walkers.find(o=>o.id===811)
  board(patrol.driver,patrol)
  st.others=[st.medical.v,st.line.v,patrol]

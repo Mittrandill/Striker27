@@ -11,7 +11,7 @@ import {houseplant} from './houseplants.js'
 import {finish} from './engine.js'
 // Truncate an icosahedron into twelve dark pentagons and twenty light panels.
 // Each ring is projected back to the sphere with a recessed seam at the rim.
-export function ball(p,x,y,z,r=.121){
+export function ball(p,x,y,z,r=.121,shell='#f9f6ed',patch='#14233a'){
  const q=group(p,x,y,z)
  const ico=new T.IcosahedronGeometry(1,0),vertices=[],links=[],faces=[]
  const coords=ico.attributes.position
@@ -49,12 +49,12 @@ export function ball(p,x,y,z,r=.121){
     const b=tri[(i+1)%3];links[a].add(b);links[b].add(a)
     rim.push(point(a,b),point(b,a))
   })
-  panel(rim,new T.Color('#f9f6ed'))
+  panel(rim,new T.Color(shell))
  }
  links.forEach((edges,a)=>{
    const normal=vertices[a],u=normal.clone().cross(new T.Vector3(0,1,0)).normalize(),v=normal.clone().cross(u)
    const angle=b=>Math.atan2(v.dot(b),u.dot(b))
-   panel([...edges].map(b=>point(a,b)).sort((a,b)=>angle(a)-angle(b)),new T.Color('#14233a'))
+   panel([...edges].map(b=>point(a,b)).sort((a,b)=>angle(a)-angle(b)),new T.Color(patch))
  })
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))

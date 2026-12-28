@@ -163,7 +163,7 @@ function reading(root,o,screen){
   o.wrist(1,-.643,.025,.71,touch,.173,.336)
  }
 }
-function gesture(o,kind,t,weight,speaking){
+export function gesture(o,kind,t,weight,speaking){
  const b=o.bones
  if(kind==='watch'){
   o.tilt(b.Head,.467*weight,.201*weight,0)

@@ -1,3 +1,4 @@
+import {sandDuty} from './beach-plans.js'
 import {appointment} from './meetups.js'
 import {people,byId} from './cast-list.js'
 import {district} from './lots.js'
@@ -164,20 +165,24 @@ export function timetable(c,id,weather=forecast(c)){
  const meeting=minute>=resume&&!recovering?appointment(id,day,wet,resume,close):null
  if(meeting&&(medicalLeave(c,meeting.other)||c.civic?.rescue?.id===meeting.other))meeting.cancelled=true
  const together=meeting&&!meeting.cancelled&&minute>=meeting.at&&minute<meeting.end
- const breakAt=together?meeting:visit||(excursion?errandPoint('Cypress’te ziyaret',280.4,-100.13):errandPoint(...errand[eastern?(wet?10:8)+dayKey%2:dayKey%(wet?4:8)]))
+ const trip=recovering?null:sandDuty(c,id,day,minute,open,close,resume,weather)
+ const game=trip&&!together&&minute>=trip.at?trip:undefined
+ const breakAt=together?meeting:game||visit||(excursion?errandPoint('Cypress’te ziyaret',280.4,-100.13):errandPoint(...errand[eastern?(wet?10:8)+dayKey%2:dayKey%(wet?4:8)]))
  const name=registration?.plate
  const duty=p.club!=null?(floor(c.next/1440)===day?'Maç hazırlığı':wet?'Salon çalışması':'Takım idmanı'):
   roles[id]?.[wet?1:0]||p.place
  const key=recovering||minute<leave||minute>=back?'home':minute<open?'out':
-  minute>=close?'back':together||pause&&minute>=lunch&&minute<resume?'break':'work'
+  minute>=close?'back':together||game||pause&&minute>=lunch&&minute<resume?'break':'work'
  const target=key==='home'||key==='back'?home:key==='break'?breakAt:null
  const label={home:recovering?'Evde dinleniyor':'Evinde',out:'İşe gidiyor',back:'Eve dönüyor',break:breakAt.label,work:duty}[key]
- const following=key==='home'?leave:key==='out'?open:key==='break'?(together?meeting.end:resume):
+ let following=key==='home'?leave:key==='out'?open:key==='break'?(together?meeting.end:game?game.end:resume):
   key==='back'?back:pause&&minute<lunch?lunch:meeting&&!meeting.cancelled&&minute<meeting.at?meeting.at:close
- const activity=key==='home'?'Evden çıkış':key==='out'||key==='break'?p.place:key==='back'?'Evinde':following===lunch?breakAt.label:following===meeting?.at?meeting.label:'Eve dönüş'
+ const leavesForBeach=key==='work'&&trip&&minute<trip.at&&trip.at<following
+ if(leavesForBeach)following=trip.at
+ const activity=leavesForBeach?'Aster Plajı · Kumda 2’ye 2':key==='home'?'Evden çıkış':key==='out'||key==='break'?p.place:key==='back'?'Evinde':following===lunch?breakAt.label:following===meeting?.at?meeting.label:'Eve dönüş'
  const mode=car?'Otomobil · '+name:taxi?'Taksi · '+registrations.get(802).plate:bus?'27A · Dolmuş':'Yürüyüş'
  const shelter=rainRooms[id]&&errandPoint(duty,...rainRooms[id])
- return {id,p,day,minute,home,open,close,leave,back,key,label,wet,dayKey,target,breakAt,meeting,shelter,commute,mode,duty,
+ return {id,p,day,minute,home,open,close,leave,back,key,label,wet,dayKey,target,breakAt,meeting,game,shelter,commute,mode,duty,
   next:recovering?{when:time(leave),at:(day+1)*1440+leave}:next(following),activity,eastern,recovering,excursion,motorist,retired,lunch,resume}
 }
 export function closestStop(p){

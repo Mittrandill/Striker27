@@ -33,7 +33,9 @@ export function coastPoint(d,offset=0){
 }
 
 export const coastCrossings=[57-begin,130-begin,back+13,back+48]
-const targets=[[0,10.2],[0,-51.2],[-43,-22.37],[42,-22.37]]
+// The Riviera stop serves the beach. Its pedestrian crossing sits west
+// of the boarding area and clear of the lay-bys on the straight.
+const targets=[[0,10.2],[0,-51.2],[-43,-22.37],[42,-22.37],[-36.4,9.6]]
 const stations=curve.getSpacedPoints(1500)
 export const ringCrossings=targets.map(([x,z])=>{
  let distance=Infinity,at=0

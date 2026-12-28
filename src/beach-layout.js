@@ -1,7 +1,7 @@
 import {sandHeight} from './waves.js'
 
 // Share the canopy centres with the rain and puddle mask.
-export const shades=[-54.3,-48.9,-36.3,-30.77].map((x,i)=>{
+export const shades=[-54.3,-50.57,-34.38,-30.77].map((x,i)=>{
  const z=21.2+Math.sin(i*4)
  return {x,z,y:sandHeight(x,z),tone:['#cb4e32','#167675','#d37932','#206988'][i],angle:.17*Math.cos(i*6.7)}
 })

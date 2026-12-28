@@ -26,6 +26,7 @@ const special={hospital:'sağlık hasta kabul doktor muayene tedavi',emergency:'
  barn:'çiftlik hayvan tavuk koyun inek ahır kümes yem',orchard:'meyve çiftlik hasat limon ağaç',vegetables:'sebze çiftlik hasat domates biber tarla',
  teamRoom:'soyunma odası forma dolap kulüp antrenman idman maç taktik',teamBus:'deplasman takım otobüsü maç',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
  supermarket:'süper market alışveriş gıda',aqueduct:'su kemeri lavanta seyir yeri fotoğraf manzara mola',windmill:'değirmen yel değirmeni patika fotoğraf zeytinlik',cemetery:'mezarlık kabristan çeşme',parking:'otopark park araç',
+ beachBall:'plaj sahil kumda 2x2 mac futbol 2v2 pano aster',
  rod:'olta balık carlo marino rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
  evening:'mavi saat turkuaz camlı fener deniz ışık akşam arkadaşlar buluşma sahil',
  kiln:'çömlek vazo terra studio atölye çark seramik fener deniz camı mavi saat gar',
@@ -44,7 +45,7 @@ export function category(id){
  if(['mall','supermarket','farmStand','orchard','vegetables','barn','cows','hens','lemonPress'].includes(id))return 'life'
  if(['tower','teamBus','clubParking','parking'].includes(id))return 'go'
  if(['rod','supper','grocer','cat','bakery','books','fruit','juice','roastery','home','sports','cafe','store','florist','pottery','kiln','evening'].includes(id))return 'life'
- if(['gym','club','stadium','court','team','teamRoom','teamBreak','freeKick','rondo','slalom','pool','sea','beach'].includes(id))return 'sport'
+ if(['gym','club','stadium','court','team','teamRoom','teamBreak','freeKick','rondo','slalom','pool','sea','beach','beachBall'].includes(id))return 'sport'
  if(['cycle','bus','station','ferry','kayak','petrol','workshop','car'].includes(id))return 'go'
  return 'town'
 }

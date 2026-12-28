@@ -39,7 +39,7 @@ export function selectCase(w,number){
  let best=Infinity,pick
  const avoid=w.c.civic?.lastPatient
  for(const o of w.walkers){
-  if(o.closed||o.chatting||o.aboard||o.staff||o.friend||o.serving||o.jump||o.inTransit||o.id===avoid||o.discharged!=null||o.agenda?.step?.kind==='park')continue
+  if(o.agenda?.plan?.game||o.closed||o.chatting||o.aboard||o.staff||o.friend||o.serving||o.jump||o.inTransit||o.id===avoid||o.discharged!=null||o.agenda?.step?.kind==='park')continue
   if(o.id<208||o.id>239)continue
   for(const site of responseSites){
    const p=site.patient,d=hypot(p.x-o.x,p.z-o.z)

@@ -11,7 +11,7 @@ export function watch(o,angle){
  v.copy(o.jointInRoot(b.MUpperLip)).sub(o.jointInRoot(b.MJaw))
  return angle-Math.atan2(v.x,v.z)
 }
-function stance(o,front,i,angle,energy,t){
+export function portraitStance(o,front,i,angle,energy,t){
  const b=o.bones
  if(!b)return
  const lean=(front?.524:.026)+.02*sin(t*1.26)
@@ -54,7 +54,7 @@ export function squadPortrait(s,dt){
   o.root.position.set(middle+(front?.83:0)+.061*a*a,.023,z-a)
   o.root.rotation.set(0,PI/2-yaw,0,'YXZ')
   if(j>=0)o.animate(dt,0,0,'',s.age+i*.489)
-  stance(o,front,i,yaw,s.poseIndex,s.age+i*.71)
+  portraitStance(o,front,i,yaw,s.poseIndex,s.age+i*.71)
  }
  squad.secondBall.visible=true
  squad.secondBall.position.set(middle+1.322,.13,z)

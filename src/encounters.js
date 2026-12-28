@@ -1,3 +1,4 @@
+import {beachConversation} from './beach-banter.js'
 import {addressOf} from './households.js'
 import {backgrounds} from './backgrounds.js'
 import {people,byId} from './cast-list.js'
@@ -70,7 +71,13 @@ export function conversationPage(c,id,requested,actor){
  const source=page.startsWith('echo')?+page.slice(4):null
  const memory=source!=null&&about(c,source)?.id===id?hear(c,stories,source):null
  const duo=(page==='hello'||page==='side')&&exchange(actor)
- const line=memory?memory.line:page==='hello'||page==='side'?greeting(c,id,actor,note.visits||0):page==='tip'?voice.tip:
+ const sand=beachConversation(c,id,note.visits||0)
+ const onSand=sand&&(page==='sand'||page==='sandPlay'||page==='hello'&&sand.automatic&&!duo&&!actor?.agenda?.plan?.meeting?.cancelled)
+ if(onSand){
+  if(sand.round)note.beachReply=sand.round
+  if(sand.invitation)note.beachAsked=sand.invitation
+ }
+ const line=onSand?(page==='sandPlay'&&sand.moment?sand.moment.line:sand.line):memory?memory.line:page==='hello'||page==='side'?greeting(c,id,actor,note.visits||0):page==='tip'?voice.tip:
   page==='news'&&ready?choice[2]:page==='answer'&&choice?choice[1]:
   page==='question'?question:page==='roots'?origin:page==='future'?ambition:past
  if(page==='hello'||page==='side')note.visits=(note.visits||0)+1
@@ -80,7 +87,7 @@ export function conversationPage(c,id,requested,actor){
  }
  const echo=about(c,id)
  const shared=Object.keys(c.encounters).map(k=>about(c,+k)).filter(e=>e?.id===id&&!e.heard)
- return {past,question,options,choice,ready,link,page,line,note,birthplace,voice,echo,memory,shared,duo}
+ return {past,question,options,choice,ready,link,page,line,note,birthplace,voice,echo,memory,shared,duo,sand,onSand}
 }
 
 const searchable=new Map(people.map(p=>[p.id,normalized([p.name,p.place,p.job,addressOf(p.id)?.name,backgrounds[p.id][0],tradeAt(p.place)].join(' '))]))

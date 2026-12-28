@@ -247,9 +247,10 @@ export function person(parent,config){
  const up=new T.Vector3(0,1,0)
  const gait=movement(root,actor,bones,aim)
  const street=!!(config.street&&costume.length)
- const wardrobe=street&&config.hero?layers(parent,root,costume[0],cast,identity):null
+ let wardrobe
  let shoes=costume[0],sole=street?shoeContact(shoes,root):null
- const changeLayer=wardrobe?(id,piece)=>{
+ const changeLayer=street?(id,piece)=>{
+  wardrobe??=layers(parent,root,costume[0],cast,identity,female,config.hero?config.num:undefined)
   const next=wardrobe(id,piece)
   if(next&&next!==shoes){shoes=next;sole=shoeContact(next,root);fitted?.dress?.(next);lightNewPart(next)}
  }:null

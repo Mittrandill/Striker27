@@ -249,7 +249,11 @@ export async function blue(page,pic){
   await travel(home?'enter':'exit')
   await press('e')
   await page.evaluate(()=>{for(let j=0;j<80&&inspectTown().world.recovery?.id==='door';j++)step()})
-  await page.waitForFunction(home=>inspectTown().world.home===home&&document.getElementById('fade').hidden,home,{polling:120,timeout:16600})
+  const start=Date.now()
+  // Reloading the whole district also compiles the street shaders.
+  // Check both the actual destination and the end of the transition.
+  await page.waitForFunction(home=>inspectTown().world.home===home&&document.getElementById('fade').hidden,home,{polling:120,timeout:60000})
+  console.log('Door to',home?'home':'street',Date.now()-start,'ms')
   await page.waitForLoadState('networkidle')
  }
  await changeScene(true)

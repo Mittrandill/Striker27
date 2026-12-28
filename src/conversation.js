@@ -1,3 +1,4 @@
+import {personPosition} from './pedestrians.js'
 import {cam,V,sin,cos} from './engine.js'
 
 // An off-centre portrait keeps the face well away from the choices without
@@ -6,7 +7,8 @@ export function conversation(w,i,panel,visitor){
  const o=visitor||w.walkers.find(p=>p.friend&&p.i===i)
  if(!o)return
  const {q}=o,base=q.root.rotation.y,pose=o.pose,fov=cam.fov
- const facing=Math.atan2(w.c.x-o.x,w.c.z-o.z)
+ const at=personPosition(o)
+ const facing=Math.atan2(w.c.x-at.x,w.c.z-at.z)
  const eye=V()
  let t=0,h,wid,height,vertical,range
  w.pose='talk';w.pace=0
@@ -47,8 +49,8 @@ export function conversation(w,i,panel,visitor){
    h=h==null?eye.y:h+(eye.y-h)*(1-Math.exp(-dt*1.65))
    const side=.03*sin(clock*.64)
    const x=sin(facing),z=cos(facing)
-   cam.position.set(o.x+range*x+side*z,h+.015+.008*sin(clock*.89),o.z+range*z-side*x)
-   cam.lookAt(o.x,h-.028,o.z)
+   cam.position.set(at.x+range*x+side*z,h+.015+.008*sin(clock*.89),at.z+range*z-side*x)
+   cam.lookAt(at.x,h-.028,at.z)
    cam.userData.focusDistance=range+.325
   },
   end(){

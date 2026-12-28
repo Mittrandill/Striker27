@@ -1,3 +1,4 @@
+import {farmOnly} from './black-envelope.js'
 import {btn,icon} from './ui.js'
 import {chores,familyProgress} from './farm-life.js'
 import {farmStop} from './lemonade.js'
@@ -69,14 +70,14 @@ export function farmTouch(s){
    keys.hidden=packed;done.hidden=!packed
    if(packed){
     const pin=done.querySelector('[data-act="farm:route"]')
-    const next=farmStop(s.c)
+    const next=farmOnly(s.c)?null:farmStop(s.c)
     s.route=next?.target
     pin.hidden=!next
     if(next){
      pin.innerHTML='<kbd>M</kbd>'+icon('pin')+next.name
      pin.title=next.name+' için rota çiz'
     }
-    done.querySelector('p').textContent=job.note+' '+(s.learned?'Lucia’nın limonata tarifi sende.':
+    done.querySelector('p').textContent=farmOnly(s.c)?s.result:job.note+' '+(s.learned?'Lucia’nın limonata tarifi sende.':
      familyProgress(s.c)<4?'Lucia’nın tarifi · '+familyProgress(s.c)+' / 4 iş':'')
    }
    const act=s.feed?s.id==='feedHens'?'Yem serp':'Ot koy':names[s.id][s.target]+' kopar'

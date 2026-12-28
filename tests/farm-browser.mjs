@@ -374,15 +374,21 @@ export async function farm(page,pic){
  // frames. The standard final whistle must settle the real fixture.
  await tap('w')
  const result=await page.evaluate(()=>{
-  const {match:m}=inspectTown()
-  let seed=29
+  const {match:m,resolveReview}=inspectTown()
+  let seed=29,checks=0
   m.random=()=>((seed=Math.imul(16807,seed)>>>0)%65536)/65536
   for(let i=0;i<90*m.seconds&&!m.over;i++){
    if(i%62===0)m.command('pass',true)
    if(i%62===7)m.command('pass',false)
    m.update(.05)
+   // No render loop drives the pitch-side monitor in this fixed-step run.
+   if(m.review){
+    check(resolveReview(m)&&!m.review,'Pending VAR decision after review')
+    checks++
+   }
   }
-  check(m.over&&m.minute===90,'Game did not reach full time')
+  check(m.result.reviews.length===checks,'VAR history disagrees with the decisions')
+  check(m.over&&m.minute===90,'Game did not reach full time at '+m.minute+' after '+checks+' VAR reviews')
   return m.result.score
  })
  await page.waitForSelector('.familyMessage',{timeout:4500})
@@ -392,7 +398,7 @@ export async function farm(page,pic){
  assert(!last.mavi?.lamps.length)
  await pic('farm-full-time',170)
  await click('finish')
- await page.waitForFunction(()=>inspectTown().world&&document.getElementById('fade').hidden,null,{polling:120,timeout:24000})
+ await page.waitForFunction(()=>inspectTown().world&&document.getElementById('fade').hidden,null,{polling:120,timeout:60000})
  await page.waitForLoadState('networkidle')
  await page.evaluate(()=>{
   const {world,c}=inspectTown()

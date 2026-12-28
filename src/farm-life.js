@@ -1,3 +1,6 @@
+import {farmOnly,closedCareer} from './black-envelope.js'
+import {payForTask,payRate} from './solis-work.js'
+import {cash} from './data.js'
 import {day,advance,update,record} from './career.js'
 import {jot} from './diary.js'
 import {count,bagLimit,goods,minutesError} from './shore.js'
@@ -41,6 +44,7 @@ export function rowAt(id,x){
  return row.reduce((best,v,i)=>Math.abs(v-x)<Math.abs(row[best]-x)?i:best,0)
 }
 export function workIssue(c,id){
+ if(closedCareer(c))return 'Bu kayıt sona erdi.'
  if(!Object.hasOwn(chores,id))return 'Böyle bir iş yok.'
  if(nightAtFarm(c))return 'Çiftlikte işler 06.00–20.00 arasında yapılır.'
  if(harvested(c,id))return 'Bugünkü iş tamam. Yarın yine uğra.'
@@ -50,7 +54,7 @@ export function workIssue(c,id){
  if(c.hand!=null)return 'Önce elindekini bırak.'
  const error=minutesError(c,minutes)
  if(error)return error
- if(key&&count(c,key)>=bagLimit)return goods[key].name+' için çantanda yer yok.'
+ if(key&&!farmOnly(c)&&count(c,key)>=bagLimit)return goods[key].name+' için çantanda yer yok.'
 }
 const none=Object.freeze([])
 export function harvestLog(c,id){
@@ -88,6 +92,12 @@ export function helpOnFarm(c,id){
  const first=!helped(c,id)
  c.farm[id]=day(c)
  advance(c,minutes)
+ if(farmOnly(c)){
+  payForTask(c,id)
+  const earned=chores[id].name+' · +'+cash(payRate(c,id))
+  jot(c,'food','Solis Çiftliği',earned)
+  return record(c,earned+' · Yevmiyeni aldın.')
+ }
  if(key){
   c.shore.stock[key]++
   ;(c.farm.fresh??={})[key]=day(c)

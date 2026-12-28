@@ -5,6 +5,8 @@ import {blueStops} from './blue-hour.js'
 import {shoreStops} from './shore.js'
 import {landing} from './voyage.js'
 import {blocks,meeting,changingRoom} from './training.js'
+import {personPosition} from './pedestrians.js'
+import {beachPin} from './beach-plans.js'
 import {swimStops} from './swimming.js'
 import {circuit} from './open-water.js'
 import {course} from './cycle-trial.js'
@@ -33,7 +35,7 @@ export const destinations=[
  ...civicStops,...sites.map(([id,n,x,z])=>[id,n,x,id==='home'?.65:z-3]),
  [changingRoom.id,changingRoom.name,changingRoom.x,changingRoom.z],
  ['team','Takım idmanı · Orta saha',meeting.x,meeting.z],['freeKick','Kulüp · Frikik',blocks.freeKick.x,blocks.freeKick.z],
- ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,bikeDestination({}),carDestination({}),...roadside,
+ ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,beachPin,bikeDestination({}),carDestination({}),...roadside,
  ['igde','Olive Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
  ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,...blueStops,wheelStop,blueWalk,
  ['ferry','Aster İskelesi · Bay 27',landing.x,landing.z],teamStop,...eastStops,
@@ -201,7 +203,8 @@ function directory(c,loc,w){
  })
  visits.forEach((p,i)=>{
   const actor=w.walkers.find(o=>o.friend&&o.i===i)
-  const [x,z]=actor&&!actor.aboard&&!actor.closed?[actor.x,actor.z]:p
+  const position=personPosition(actor)
+  const [x,z]=actor&&!actor.aboard&&!actor.closed?[position.x,position.z]:p
   const [name,role]=contacts[i],info=actor?.closed?'Evinde · Buluşma yeri':actor?.activity||role
   rows.push({id:'friend'+i,x,z,name,info,type:'friends',key:'find:'+i,pin:name[0],text:keywords('',name+' '+info)})
  })

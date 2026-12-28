@@ -31,7 +31,7 @@ export function lifeStory(id,thread,local,available,today=''){
  const question=page==='question',past=page==='past',next=page==='news'
  const roots=page==='roots',future=page==='future',profile=!local&&past
  const duo=thread.duo?.met&&thread.duo
- const stage=duo?duo.title:page==='hello'?(note.visits===1?'Tanışma':'Yeniden karşılaştınız'):page==='tip'?'Mahalleden bir öneri':memory?memory.title:roots?birthplace+' yılları':future?'Bundan sonrası':past?'Hayat hikâyesi':
+ const stage=thread.onSand?'Kumda 2’ye 2':duo?duo.title:page==='hello'?(note.visits===1?'Tanışma':'Yeniden karşılaştınız'):page==='tip'?'Mahalleden bir öneri':memory?memory.title:roots?birthplace+' yılları':future?'Bundan sonrası':past?'Hayat hikâyesi':
   next?'Son konuşmanızdan beri':question?'Sana bir sorum var':'Sohbet'
  const who='<h2>'+p.name+'</h2><small>'+p.age+' yaşında · '+p.job+'</small><small>'+p.place+'</small>'
  const label=profile?'<h2>Kişi kartı</h2>':'<div class="storyWho">'+headshot(id)+'<div>'+who+'</div></div>'
@@ -47,16 +47,20 @@ export function lifeStory(id,thread,local,available,today=''){
  const other=echo&&next?btn(echo.action,icon('people')+echo.who+' ile bunu konuş','storyNext'):''
  const ask=shared.map(m=>btn(m.action,m.from+' bana anlattı. Sen ne hatırlıyorsun?','response')).join('')
  const listen=duo&&thread.together&&page==='hello'?btn('hearFriend:'+duo.id,icon('people')+'Sen ne diyorsun, '+duo.name+'?','storyNext'):''
+ const beach=thread.onSand?btn(thread.sand.action,icon('next')+thread.sand.label,'storyNext'):
+  thread.sand?go('sand',thread.sand.round?'Plaj maçını hatırlıyor musun?':'Plajda maç mı var?','response'):''
+ const moment=thread.onSand&&thread.sand.moment&&page!=='sandPlay'?go('sandPlay',thread.sand.moment.ask,'response'):''
+ const picture=thread.onSand&&thread.sand.picture?btn('coast:frame:'+thread.sand.picture,icon('gallery')+'Birlikte çekildiğimiz fotoğraf','response'):''
  const context=duo&&page==='side'?'<div class="previousLine">'+duo.name+' · '+duo.reply+'</div>':question?'<div class="previousLine">'+thread.past+'</div>':''
  let reply
  if(question&&!choice)reply=options.map(([text],i)=>btn('opinion:'+id+':'+i,'<kbd>'+(i+1)+'</kbd><span>'+text+'</span>','response')).join('')
- else if(page==='hello'||page==='side')reply=listen+ask+resume+tip+start+go('roots','Nerede büyüdün?','storyLink')
+ else if(page==='hello'||page==='side'||page==='sand'||page==='sandPlay')reply=listen+moment+beach+picture+ask+resume+tip+start+go('roots','Nerede büyüdün?','storyLink')
  else if(memory)reply=btn('contact:'+memory.source,memory.from+' ile konuş','storyNext')+start+resume
  else if(page==='tip')reply=btn(voice.action,icon(voice.action.startsWith('target:')?'pin':'next')+voice.label,'storyNext')+resume+start
- else if(past)reply=ask+resume+go('roots','Seni biraz daha tanımak isterim','response')+tip
+ else if(past)reply=ask+resume+beach+go('roots','Seni biraz daha tanımak isterim','response')+tip
  else if(roots)reply=go('future','Şimdi ne yapmak istiyorsun?')+resume
  else if(future)reply=resume+go('past','İlk anlattığına dönelim','storyLink')
- else reply=other+ask+(page==='answer'&&!ready?btn('story',icon('book')+'Görevlerde gör','storyNext'):'')+tip+go('past','Hikâyeni yeniden anlat','storyLink')+go('roots','Seni biraz daha tanımak isterim','storyLink')+
+ else reply=other+ask+beach+(page==='answer'&&!ready?btn('story',icon('book')+'Görevlerde gör','storyNext'):'')+tip+go('past','Hikâyeni yeniden anlat','storyLink')+go('roots','Seni biraz daha tanımak isterim','storyLink')+
   (choice?go(question?(ready?'news':'answer'):'question',question?'Son cevabın':'Konuşmayı hatırla','storyLink'):'')
  return '<article class="device messenger lifeStory'+(local?' inPerson':'')+'" aria-label="'+p.name+' ile sohbet">'+
   '<div class="mailTop">'+(local?'':back('bookBack'))+label+close()+'</div>'+

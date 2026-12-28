@@ -160,6 +160,11 @@ export function dailyActivity(r,o,weather){
   endActivity(o)
   return
  }
+ if(stop&&p.game){
+  endActivity(o)
+  o.activity=p.label;o.resting=true;o.pace=0;o.motion=null
+  return
+ }
  const previous=o.interlude
  const distance=hypot(c.x-o.x,c.z-o.z)
  const close=!c.driving&&distance<2.15
@@ -241,7 +246,7 @@ export function savePauses(people,c){
  const entries={}
  for(const o of people){
   const s=o.interlude,p=o.agenda.plan
-  if(!s||!p||o.closed||o.aboard||o.serving||c.outing?.i===o.i&&o.friend||
+  if(!s||!p||p.game||o.closed||o.aboard||o.serving||c.outing?.i===o.i&&o.friend||
     o.commuting&&!o.atStop&&o.agenda.step?.kind!=='pause')continue
   const {kind,before,start,until,workAt,walkAt,stopIndex}=s
   const snapshot={kind,before,start,until,workAt,walkAt,stopIndex,key:p.key,wet:p.wet,peer:o.peer?.id,meeting:p.key==='break'?p.breakAt.other:undefined}

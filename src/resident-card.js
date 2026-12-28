@@ -1,3 +1,4 @@
+import {personPosition} from './pedestrians.js'
 import {timetable,addressOf} from './households.js'
 import {lineStops} from './municipal-routes.js'
 import {byId} from './cast-list.js'
@@ -6,7 +7,7 @@ import {icon,btn,title,row} from './ui.js'
 
 export function residentLocation(w,id){
  const o=w.walkers.find(o=>o.id===id)
- if(o&&!o.aboard&&!o.closed)return o
+ if(o&&!o.aboard&&!o.closed)return personPosition(o)
  if(o?.vehicle?.point){
   if(o.vehicle.id===814&&o.id!==814&&o.id!==813&&w.streets.medical?.data?.phase==='rest')return o
   return o.vehicle.point
@@ -29,7 +30,7 @@ export function agendaCard(c,w,id){
  const plate=servicePlates[id]
  const car=w.streets?.fleet?.registry.get(id),location=parkingAddress(car)
  const linked=fleetDirectory.get(id)
- let current=o?.activity||a.label,mode=a.mode
+ let current=o?.activity||a.label,mode=a.game?'Yürüyüş':a.mode
  if(id===815&&shift&&!shift.v.hidden)current='27A · '+lineStops[shift.state.next].name+' yönünde'
  if(id===811&&w.streets?.patrol?.point)current='Şehir devriyesinde'
  if(ride===med?.v&&med?.data){

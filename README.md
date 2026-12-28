@@ -112,6 +112,44 @@ Sahilde yanından geçen yayalar kısa bir bakışla sana dönebilir. Her birini
 5. Mobilya almak için Form Home’a girip teşhir alanının ortasına yürü. İlk evin Terra Sokak 3’te. Önceki sürümden gelen kariyerlerde evin Riviera 27’de kalır. Kapıya yaklaşıp **E** ile içeri gir. Eşyalarını yerleştirmek için **B** tuşuna bas.
 6. Maç gününde kadroyu aç. **Soyunma odasına git · Taktik konuşması** ile dolabının başına geç. Teknik direktör Adrian Cole rakibe ve görevine göre taktik verir. **1 / 2 / 3** ile oyun planını seç. Deplasmanda takım otobüsüne binersin. Kadro ekranında hazırlığı geçme seçeneği de var.
 
+## Aster Plajı’nda Kumda 2’ye 2
+
+**Tab → Kumda 2’ye 2** üzerinden saati ve oyuncuları görüp panoyu haritada işaretleyebilirsin. İlk gün, normal hava ayarlarında Jade ve Omar’ın maçı 10.15’te başlar. 27A ile geliyorsan Riviera’da in ve ışıklı geçitten sahile geç. Tahta yoldan denize bakarken sağdaki maç panosuna yaklaş ve **E** tuşuna bas. Solda yüzme parkuru var.
+
+**Jade ile oyna** veya **Omar ile oyna** seçenekleriyle kaptanın yanına geçersin. O gün yerini sana bırakan kişi de saha kenarında kalır. Erken geldiysen başlama saatine kadar beklersin. İstersen **Kenardan izle** ile oyunu takip et. **C** ile kamera açısını değiştir, **Ayrıl** ile kaldırımda dolaşmaya dön. Sahadaki bir oyuncunun yanına yürüyüp **N** ile de seslenebilirsin.
+
+| Hareket | WASD düzeni | Ok düzeni |
+| --- | --- | --- |
+| Hareket | W A S D | Yön tuşları |
+| Pas ver veya pas iste | L | S |
+| Ara pas | O | W |
+| Şut veya müdahale | Ş (İngilizce klavyede `;`) | D |
+| Sprint | P | E |
+| Mola | Esc | Esc |
+
+Hücum yönün sağa. Güç için şutu basılı tut, yukarı veya aşağıyla köşeyi seçip bırak. **Boşluk** da şut tuşu olarak çalışır. Rakipteyken aynı tuşla topu almaya çalış. Üç golü ilk bulan kazanır. Gol ve taç duraklamaları dışında 75 saniye oynarsınız. Süre biterken çektiğin şutun sonucunu beklersin. Tamamlanan maç kariyer saatinden 22 dakika alır. Erken ayrılırsan sonuç ve ödül yazılmaz. Başlama saatini beklerken geçen zaman takvimde kalır.
+
+Aynı gün tek karşılaşmayı tamamlayabilirsin. Maç sonundaki **Birlikte fotoğraf çek** ile beş kişilik kadrajı aç. Oklarla üç pozu değiştir, **F** ile film seç ve **E** ile çek. Fotoğrafı kaydedip evine asabilirsin. **Plaj karnem** son sekiz karşılaşmanın gollerini, asistleri ve albümde kalan fotoğrafları gösterir. Plajın skorları lig istatistiklerinden ayrı tutulur. Oynarsan XP kazanırsın.
+
+Maçtan sonra Rehber’den bir oyuncuya o golü sorabilir veya aynı gün rövanş için sözleşebilirsin. Panoda ve **Görevler → Planlarım** bölümünde bir sonraki uygun tarihi görürsün. Erteleme haberini Kıyı Defteri’ne kaydedersin. Hava bozarsa veya bir oyuncu hastaneye giderse rövanş bir hafta içinde uygun bir sabaha kayar. Açık havada söz verdiğin maça yetişemezsen arkadaşların bunu hatırlar. Her dörtlü üç farklı eşleşmeyle oynar. Sonraki karşılaşmalarda kaptanlar değişir. Oyuncular evlerinden veya işlerinden yola çıkar, sahada ısınır ve ardından günlük programlarına döner. Sahaya yaklaştığında dört kişilik oyun canlanır.
+
+## Siyah zarf
+
+Silas Voss maç hazırlığına girerken özel hattan arayabilir. Her uygun sezonda **%6** ihtimalle tek bir lig maçını seçer. İlk sezonun ilk iki maçı, antrenman, plaj futbolu ve hızlı maç bu hikâyenin dışında kalır. **Esc** ile yanıtı erteleyebilirsin. Aynı maçın hazırlığına döndüğünde aynı teklif seni bekler.
+
+- **Kabul edersen** rakip 2. dakikada 1–0 öne geçer. İlk 11’deysen santrayla devam edersin. Yedeksen 57. dakikada girersin. Maçın kalanında istediğin sonucu almaya çalışabilirsin.
+- **Yakalanma ihtimalin %25**. Soruşturma maç sonunda biter. Yakalanmazsan normal maç ücretine ek olarak maç maaşının 25 katını, en az €90.000 alırsın. Maçı simüle etsen veya maçtan çekilsen de soruşturma yapılır.
+- İlk anlaşmadan yakalanmadan çıkarsan Silas **2–4 sezon sonra** geri gelir. Yeni kulübünü de bulur. O günkü ücret hesabının iki katını önerir. Herhangi bir 10 sezon içinde en fazla iki teklif alabilirsin.
+- **Reddedersen** çoğu zaman hayatına devam edersin. %5 ihtimalle Silas seni öldürür ve bu kayıt kalıcı olarak sona erer. Ana menüdeki **Son Sayfa** ile karakterinin son istatistiklerini okuyabilirsin. Yeni kariyere başlamak için **Yeni Kariyer**’i seç.
+
+İki seçenekte de kararını ayrıca onaylarsın. Karar hemen kaydedilir. Oyunu yeniden açmak teklifi veya riskin sonucunu değiştirmez.
+
+### Futboldan men edilirsen
+
+Kurul şikeyi tespit ederse ödemeye el koyar ve lisansını kalıcı olarak iptal eder. **Çiftliğe Dön** ile yalnızca Solis Çiftliği’nde yaşayabilir ve çalışabilirsin. **Tab** ile mesai defterinden bir iş seç veya avluda yürüyüp **E** ile başla. Ahırda ve kümeste yem dağıt, bostanda sebze ve limonlukta meyve topla. Hedef değiştirmek için **A / D**, çalışmak için **E** tuşunu basılı tut. Üçüncü hedefte ücretini alırsın. İşler her sabah yenilenir. Günün öncelikli işinde €60 ek ücret var. Paydos etmek için evdeki yatağa yaklaşıp **E**’ye bas veya defterden odana dön. Sabah 06.30’da yeni bir siparişle güne başlarsın.
+
+Lucia teslimatları düzenler, Mateo ağıllarla, Isabel bahçeyle ilgilenir. Ailenin yanına gidip **E** ile konuşabilirsin. Siparişi teslim ettiğinde nerede çalıştıkları ve sana ne söyledikleri değişir. Öğle molasında evin çevresinde buluşurlar. Yağmurda, karda ve akşam sekizden sonra eve dönerler.
+
 ## Kıyı Defteri
 
 **Tab** ile telefonu aç. **Kıyı Defteri** içindeki ajanda antrenmana en geç ne zaman başlayabileceğini, vardiyayı, vapuru ve maç saatini gösterir. **Günlük** son yedi günün her biri için en fazla 24 anı saklar. Albümdeki fotoğraflar çekildikleri güne eklenir. **M** ile haritayı açıp yer veya etkinlik ara. Yakınlaştırmak için tekerleği kullan, sürükleyerek gezin. Defterdeki yol tarifi düğmeleri de rota çizer.
@@ -403,6 +441,12 @@ Bitki ve top evdeki depoya teslim edilir. **B** ile düzenlemeyi açıp eşyayı
 Tek oyunculu, tarayıcı tabanlı bir prototip. Kasabada sahil, çarşı, meydan, parklar ve çevre yolu bulunur. 43 konut parselinin bahçe girişlerine yürüyebilirsin. Konutlar arasında yalnızca oyuncunun kayıtlı evinin içi oynanabilir. Evin içi ile stadyum ayrı 3B sahnelerdir. Kendi otomobilini ve bisikletini kullanabilirsin. Maçta süre sıkıştırılmıştır. Ofsayt, faul, serbest vuruş, penaltı, korner, kale vuruşu ve taç oyunda yer alır. Sarı ve kırmızı kart uygulanmaz. Karakterlerin gövdeleri ve hareketleri 16 iskeletli modeli paylaşır. Futbolcular aynı forma kalıbını ve kişiye özel yüzleri kullanır. Rehber 178 kişiyi içerir. Uzak tribün kalabalığı dekor olarak çizilir. İsim, numara ve forma renkleri oyun içinde uygulanır. Azure Arena’daki kalabalık, tribün bölümleri halinde farklı renk ve hareketlerle çizilir. Solis ailesinin davetli olduğu maçlarda kale arkasındaki yedi seyirci yakın planda iskeletli modellere geçer. Performans ayarında seyircilerin geometrisi sadeleşir. Kapak ve ara ekranlar daha gerçekçi bir görsel stile sahiptir. Ana kontroller klavye ve fare içindir. Dokunmatik kontrollerin kapsamı sınırlıdır.
 
 ## Geliştirme
+
+Siyah zarfın teklif sıklığını, ikinci görüşmeyi, riskleri, kalıcı sonuçları ve çiftlik ücretlerini `node tests/black-envelope.mjs` ile sınayabilirsin. Bu test `npm test` içinde de çalışır. Sunucu açıkken `node tests/black-envelope-release.mjs --path=paid` derlenmiş oyunda teklif, erteleme, telefon ekranı ve kayıt yenilemeyi geçici bir tarayıcı profilinde dener. Diğer yollar için `repeat`, `refuse`, `death`, `farm`, `pitch`, `play` veya `transfer` seç. Klasik görünüm için `--classic` ekle. `node tests/browser.mjs --gpu --trace --routes --solis-life` ile Solis ailesinin dört günlük rotalarını ve kayıt sonrası konumlarını sınayabilirsin.
+
+Plajdaki maçlar için `npm run test:beach` hareketi, fikstürü, konuşmaları ve 504 deneme maçını kontrol eder. Plaj maçını `npm run browser -- --gpu --routes --sand-ball` ile tek başına sınayabilirsin. Bu test sahaya yürüyüşü, yakın konuşmayı, haritayı, oyun ve seyirci kontrollerini, dar ekranı, takım fotoğrafını, kaydı açmayı ve rövanşı kapsar. Aynı komuta `--week` eklemek kadroların ulaşımını, kıyafetlerini ve hava açılınca ısınmaya başlamalarını, `--walk-week` eklemek bir haftanın maç öncesi ve sonrası şehir hareketlerini denetler. `--walk-week --no-calls` yalnızca bu denemedeki yeni sağlık çağrılarını kapatıp tüm rotaları kontrol eder.
+
+Sunucu çalışırken `node tests/beach-release.mjs` derlenmiş oyunu ayrı bir tarayıcı profilinde açar. Test yeni bir kariyerde sahile yürür, kaptan seçer, klavyeyle oynar ve maç sonunda fotoğraf ile rövanşın kaydedildiğini doğrular. `--classic` diğer karakter sürümünü açar. `--film` denemenin videosunu `tests/captures` klasörüne kaydeder.
 
 Günlük yaşamı denetlemek için `npm test` ardından `npm run browser -- --gpu --routes --daylife` çalıştır. `--daylife --meetups` iki hava durumunda bir haftalık buluşmaları, ortak sohbeti ve hastane çıkışını sınar. `--daylife --stops` öğle molası yerlerini ve boş bank seçimini kontrol eder. Aynı tarayıcı komutunda son seçenek olarak `--story`, `--residents`, `--cycle`, `--tower`, `--doors --rest` veya `--shore` ilgili senaryoyu açar. `--story --close-frame` diğer fotoğraf açısını ve sponsor kararını sınar.
 

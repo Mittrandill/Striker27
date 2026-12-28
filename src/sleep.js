@@ -11,8 +11,8 @@ const mix=(a,b,t)=>a+(b-a)*t
 // including if the window closes in the middle of a rest.
 export function bedtime(w,spot,minutes,alarm){
  const index=+spot.id.slice(5)
- const [kind,u,v,turn]=w.c.home[index],yaw=turn*PI/2,wide=kind==='bed'
- const bed=w.items[index],sx=cos(yaw),sz=sin(yaw)
+ const [kind,u,v,turn]=spot.row??w.c.home[index],yaw=turn*PI/2,wide=kind==='bed'
+ const bed=spot.bed??w.items[index],sx=cos(yaw),sz=sin(yaw)
  const side=u*sx-v*sz>0?-1:1
  const centre=wide?side*.49:-.028
  const a={id:'sleep',sleeping:true,seated:true,progress:0,duration:7.4,

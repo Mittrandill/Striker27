@@ -1,3 +1,4 @@
+import {pendingDeal,farmOnly} from './black-envelope.js'
 import {verdicts,checks} from './video-referee.js'
 import {minuteLabel,clockText} from './match-time.js'
 import {outfit,streetwear,wearing} from './wardrobe.js'
@@ -13,6 +14,7 @@ import {sailTimes} from './voyage.js'
 import {getRoll,rollLimit,photoData} from './postcards.js'
 import {shotTotals} from './shots.js'
 import {systems,selectedSystem,clubSystem,roleSlot,positionName,approaches,selectedApproach} from './formations.js'
+import {beachPlan,beachState,firstName,latestRound} from './beach-plans.js'
 import {keyNames,passTimes} from './match-input.js'
 import {seasons,skies,forecast} from './climate.js'
 import {clubs,roles,needs,skills,food,cash,time,colors,catalog,contacts} from './data.js'
@@ -30,6 +32,7 @@ const paths={
  wallet:'M20 9V7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15v-4M14 11h8v5h-8a2.5 2.5 0 0 1 0-5M15 13.5h.1',
  road:'M4 10l2-6h12l2 6M3 10h18v8H3zM5 19v2M19 19v2M7 14h1M16 14h1',
  skies:'M8 3v1M3 5l1 1M2 10h1m10-5-1 1M5 12a4 4 0 1 1 7-3M7 20a3.5 3.5 0 0 1 0-7 5.5 5.5 0 0 1 11 0 3.5 3.5 0 0 1 0 7Z',
+ check:'M4 12l5 5L20 6',
  calendar:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15l3 3 5-5',
  anchor:'M12 7a2.5 2.5 0 1 1-.01-5A2.5 2.5 0 0 1 12 7ZM12 7v14M7 10h10M2 14l3-2v5M22 14l-3-2v5M3 14q1 6 9 7 8-1 9-7',
  book:'M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2v15',
@@ -91,10 +94,16 @@ function cover(c,w){
 export function arrival(c){
  const home=c.place==='home',w=forecast(c)
  const art=cover(c,w)
+ const game=home||farmOnly(c)?null:beachPlan(c)
+ const beachSoon=game?.open&&game.start-c.date<121&&game.end>c.date
+ const beachTip=beachSoon&&(game.repeat?firstName(game.ids[2*game.repeat.side])+' ile rövanşın var. ':
+   firstName(game.ids[0])+' ve '+firstName(game.ids[2])+' bugün Aster Plajı’nda kaptan. ')+
+   (c.date<game.start?'Başlama saati '+time(game.start)+'. ':'Son katılım saati '+time(game.end)+'. ')+
+   'Tab ile maç panosuna bakabilirsin.'
  const s=c.training?.fixture===c.next?nextSession(c):null
  const match=before(c)<=90
  const imminent=s&&gathering(c)&&lastStart(c,s)-c.date<=100
- const title=home?(c.starter?'Terra Sokak':'Evim'):'Aster'
+ const title=farmOnly(c)?'Solis Çiftliği':home?(c.starter?'Terra Sokak':'Evim'):'Aster'
  const tips=home?
   ['Tab ile Kıyı Defteri’ni aç. Ajandada idman ve maç saatlerini bulabilirsin.',
    'Yatmadan önce C ile alarm kur. Saatini sabah idmanına göre ayarlayabilirsin.',
@@ -106,20 +115,20 @@ export function arrival(c){
    'Rıhtımda Carlo Marino’nun yanındaki oltayı al. Tuttuğun balığı akşam yemeği için ayırabilirsin.',
    'Telefonun kamerasıyla üç farklı konuyu fotoğrafla. Sofia’nın sergisi için Orbit Books’a uğra.',
    'Aster Plajı’nda kanoyla açıl. Gece küreklerin suya değerken yakamozu görebilirsin.']
- const tip=match?(away(c)?'Deplasman için kulüp otoparkındaki takım otobüsüne bin.':'Azure Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.'):
+ const tip=farmOnly(c)?'Tab ile mesai defterini aç. Ahırda, kümeste veya bahçede bir iş seç. Her sabah yeni bir sipariş gelir.':match?(away(c)?'Deplasman için kulüp otoparkındaki takım otobüsüne bin.':'Azure Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.'):
   imminent?venues[s.venue]+' · '+trainingTime(c,s):
   home&&unreadCards(c)?'Evine kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
   !home&&w.rain?'H ile hava durumunu aç. Şemsiyenin rengini seçebilir, bir sonraki vapuru kontrol edebilirsin.':
-  tips[(day(c)+Math.floor(c.date/240)+(home?2:1))%tips.length]
+  beachTip||tips[(day(c)+Math.floor(c.date/240)+(home?2:1))%tips.length]
  return '<section class="arrival" role="status"><div class="travelPrint">'+art+
    '<div>Port Azure　/　Gün '+(day(c)+1)+'<i>'+icon('anchor')+'</i></div></div>'+
    '<div class="arrivalNote"><div class="arrivalTime">'+weatherSeal(w)+'<span>'+time(c.date)+'　·　'+skies[w.index]+'　'+w.degrees+'°</span></div>'+
    '<strong>'+title+'</strong><p>'+tip+'</p><div class="progressWave"><i></i></div>'+
-   '<small>'+(home?'Evin':'Kasaba')+' yükleniyor…</small></div></section>'
+   '<small>'+(farmOnly(c)?'Çiftlik':home?'Evin':'Kasaba')+' yükleniyor…</small></div></section>'
 }
-export function menu(has,sound,epic=false){
+export function menu(has,sound,epic=false,ending){
  const item=(key,ico,text)=>btn(key,icon(ico)+text+icon('next'),'menuItem')
- return '<div class="start">'+logo+'<div class="strap">Futbol Kariyeri</div><nav>'+(has?item('resume','play','Devam Et'):'')+item('new','shirt','Yeni Kariyer')+item('quick','bolt','Hızlı Maç')+item('controls','pad','Kontroller')+item('options','gear','Ayarlar')+'</nav></div>'+
+ return '<div class="start">'+logo+'<div class="strap">Futbol Kariyeri</div><nav>'+(ending==='death'?item('lastPage','book','Son Sayfa'):has?item('resume','play',ending==='farm'?'Çiftliğe Dön':'Devam Et'):'')+item('new','shirt','Yeni Kariyer')+item('quick','bolt','Hızlı Maç')+item('controls','pad','Kontroller')+item('options','gear','Ayarlar')+'</nav></div>'+
  (epic?'':btn('edition','Klasik　·　Ana oyuna dön '+icon('next'),'classicBadge'))+
  '<div class="foot"><div><kbd>'+icon('up')+'</kbd><kbd>'+icon('down')+'</kbd> Gezin <kbd>Enter</kbd> Seç</div><div>'+btn('sound',icon(sound?'sound':'mute'),'circle','Ses')+btn('full',icon('full'),'circle','Tam ekran')+'</div></div>'
 }
@@ -152,6 +161,14 @@ export function directoryLink(c){
  return btn('directory',icon('people')+'<strong>Rehber</strong><small>'+
   (unread?unread+' kişiden haber var':people.length+' kişi')+'</small><span>'+
   [201,320,255].map(headshot).join('')+'</span>'+icon('next'),'directoryLink')
+}
+function sandInvite(c){
+ const event=beachPlan(c),state=beachState(c,event),last=latestRound(c)
+ const title=event.repeat?'Kumda rövanş':'Kumda 2’ye 2'
+ const info=state==='done'?(last.again?'Rövanş planlandı':'Maç sonucu · '+last.score.join(' – ')):
+  state==='soon'||state==='now'?firstName(event.ids[0])+' · '+(state==='now'?'Sahaya gel':time(event.start)):
+  state==='over'?'Günün maçları bitti':'Ertelendi'
+ return btn('sand:board',icon('shirt')+'<span>'+title+'</span><small>'+info+'</small>'+icon('next'),'todayEvent sandInvite')
 }
 export function phone(c){
  const replies=newReplies(c)+unreadCards(c)
@@ -186,7 +203,7 @@ export function phone(c){
   '<div class="phoneBody"><div class="playerID">'+badge(c.club)+'<div><b>'+c.name+'</b>'+
   '<small>'+clubs[c.club][0]+' · '+roles[c.role][1]+' · '+rating(c)+' GEN</small></div><b>'+cash(c.cash)+'</b></div>'+
   '<div class="cardLine">AAC · Sporcu kartı <span>'+statusLine+'</span></div>'+
-  '<div class="needs inline">'+status(c)+'</div>'+training+outing+directoryLink(c)+
+  '<div class="needs inline">'+status(c)+'</div>'+training+outing+sandInvite(c)+directoryLink(c)+
   '<div class="phoneApps">'+app+'</div>'+
   '<div class="nextRival">'+icon('cup')+clubs[opponent(c)][0]+'<span>'+coming+'</span></div>'+
   '</div></div></article>'
@@ -384,7 +401,8 @@ export function lineup(c,quick,layout,keys,live=false){
  const trip=!quick&&!live&&away(c)
  const missed=(atKickoff.training?.missed.length||0)-(c.training?.missed.length||0)
  return title(live?'Maç duraklatıldı':quick?'Gösteri karşılaşması':c.season+'. sezon  /  '+(c.round+1)+'. hafta',live?'Taktikler':'Maç günü')+
- '<div class="lineupGrid"><div>'+fixture(c)+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
+ '<div class="lineupGrid"><div>'+fixture(c)+
+ (!quick&&pendingDeal(c)?'<p class="dealNote"><b>Siyah zarf</b> · '+clubs[opponent(c)][0]+' 2. dakikada öne '+(live?'geçti':'geçecek')+'. '+cash(pendingDeal(c).price)+' tutarındaki ödeme maç sonunda soruşturmanın sonucuna bağlı.</p>':'')+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
  btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
  (trip?row('Takım otobüsü','Deplasman · '+clubs[opponent(c)][5]):'')+
@@ -466,16 +484,20 @@ function highlights(c,r,clips){
 export function shotButton(r,css){
  return r.shots?.length?btn('shots',icon('target')+'Şut haritası',css):''
 }
-export function results(c,r,quick,clips=[]){
+export function results(c,r,quick,clips=[],retry=false){
  const allGoals=clips.filter(k=>k.kind==='goal').length===r.scoring?.length
  return '<div class="resultTitle">'+title(r.added&&r.duration?clockText(r.duration/60)+(r.addedFirst?' · 45+'+r.addedFirst:'')+' · 90+'+r.added:quick?'Hızlı Maç':'90 dakika','Maç sonu')+shotButton(r,'openShots')+'</div>'+
  '<div class="finalScore fixture"><div>'+badge(c.club)+clubs[c.club][0]+'</div><b>'+r.score.join(' – ')+'</b><div>'+badge(r.foe)+clubs[r.foe][0]+'</div></div>'+
+ (r.deal?'<div class="dealNote'+(r.deal.caught?' caught':'')+'" role="status">'+(r.deal.caught?
+  '<b>Ömür boyu men</b> · Silas Voss ile anlaşman ortaya çıktı. '+cash(r.deal.price)+' tutarındaki ödemeye el kondu. Lucia Solis sana çiftlikte iş teklif etti.':
+  '<b>Silas Voss　+'+cash(r.deal.price)+'</b> · Soruşturma kapandı. '+(r.deal.repeat?'“İkinci zarfı da aldın. Artık birbirimizi tanımıyoruz.”':'“Sözümü tuttum. O anahtarı sakla.”'))+'</div>':'')+
  '<div class="resultBody">'+(clips.length?highlights(c,r,clips):'')+'<div>'+
  (r.visitors?'<p class="familyMessage"><b>Isabel Solis</b> · '+afterGame(r.visitors,2)+(r.visitors.posted?' Sana bir şey çizdim. Yarın sabah kapının yanındaki ipe bak.':'')+'</p>':'')+
  (allGoals?'':goalList(c,r))+reviewList(r)+matchStats(r)+row('Maç puanın',r.note.toFixed(1))+
  row('Gol　/　Asist　/　Pas',r.goals+'　/　'+r.assists+'　/　'+r.passes)+
- (quick?'':(r.deduction?row('Devamsızlık kesintisi','−'+cash(r.deduction)):'')+row('Net gelir',cash(r.income))+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
- '</div></div>'+btn('finish',quick?'Ana menü':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
+ (quick?'':(r.deduction?row('Devamsızlık kesintisi','−'+cash(r.deduction)):'')+row('Net maç ücreti',cash(r.income))+(r.deal&&!r.deal.caught?row('Toplam gelir',cash(r.income+r.deal.price)):'')+row('Taraftar','+'+r.fans)+row('Gelişim','+'+r.xp+' XP'))+
+ '</div></div>'+(retry?'<p class="penalty">Sonuç kaydedilemedi. Tarayıcıda yer açıp tekrar dene.</p>':'')+
+ btn('finish',retry?'Kaydetmeyi tekrar dene':quick?'Ana menü':r.deal?.caught?'Solis Çiftliği’ne git':c.offers?'Sözleşmeleri incele':'Stadyumdan çık','primary')
 }
 export function contracts(c){
  return title('Sezonu '+c.rank+'. bitirdin','Sözleşmeler')+

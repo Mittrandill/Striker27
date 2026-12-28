@@ -40,7 +40,7 @@ function lettering(){
    g.quadraticCurveTo(x+.33*r,y-.55*r,x+r,y-.412*r);g.stroke()
   }
   g.fillStyle=aqua;g.textAlign='left';g.font='bold 35px Georgia'
-  g.fillText('B  O  Ğ  A  Z  İ  Ç  İ',422,106)
+  g.fillText('P  O  R  T     A  Z  U  R  E',422,106)
   g.font='bold 138px Georgia'
   g.fillStyle='#031e27';g.fillText('Aster Plajı',419,260,758)
   g.fillStyle=white;g.fillText('Aster Plajı',415,253,758)

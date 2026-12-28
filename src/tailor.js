@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {fitWardrobe} from './physique.js'
+import {fitWardrobe,garmentFrame} from './physique.js'
 import {registerDetail} from './human-detail.js'
 import {preserveDetail} from './texels.js'
+import {teamKit} from './team-kit.js'
 import {outfit} from './wardrobe.js'
 import {servicePrint,serviceColor} from './service-shirt.js'
 import {glass} from './blue-hour.js'
@@ -256,11 +257,11 @@ const clothShader=`
     diffuseColor.rgb=mix(diffuseColor.rgb,luma*garment,.95);
    }
 `
-export function streetMaterial(source,model,identity){
+export function streetMaterial(source,model,identity,tint){
  if(!source.map||!sourceSkin[model])return source
  const material=source.clone()
  const grey=shirts[model]?.[1]??1
- const swatch=dye[identity.seed]
+ const swatch=tint??dye[identity.seed]
  const patch=servicePrint(material,identity.seed,model)
  material.customProgramCacheKey=()=>patch?'service-shirt':'street-body'
  material.onBeforeCompile=s=>{
@@ -299,13 +300,50 @@ function fabric(source,choice,identity,piece){
 
 // Change the skinned layer only. The actor, face, skeleton, IK, blink and gait
 // continue uninterrupted. An outfit allocates its atlas on the first fitting.
-export function layers(parent,root,kit,cast,identity){
+// A borrowed sports top uses the same bones, head, hands and skin as the
+// street outfit. These layers never enter the purchased wardrobe.
+function captainBand(garment){
+ // In bind pose, one metre along the sleeve is one metre along the arm.
+ // Interpolate that coordinate through the skinned triangles, including
+ // on the sleeveless training top. No floating mesh or per-frame fitting.
+ const {arm,elbow,local}=garmentFrame(garment)
+ const mid=arm.clone().lerp(elbow,.536)
+ const twist=new T.Quaternion().setFromUnitVectors(elbow.clone().sub(arm).normalize(),new T.Vector3(0,1,0))
+ const matrix=new T.Matrix4().makeRotationFromQuaternion(twist)
+  .multiply(new T.Matrix4().makeTranslation(-mid.x,-mid.y,-mid.z)).multiply(local)
+ const m=garment.material,compile=m.onBeforeCompile,key=m.customProgramCacheKey()
+ m.customProgramCacheKey=()=>key+'-captain'
+ m.onBeforeCompile=function(s,r){
+  compile.call(this,s,r)
+  s.uniforms.sleeveFrame={value:matrix}
+  s.vertexShader='uniform mat4 sleeveFrame; varying vec3 sleevePos;\n'+s.vertexShader
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nsleevePos=(sleeveFrame*vec4(position,1.)).xyz;')
+  s.fragmentShader='varying vec3 sleevePos;\n'+s.fragmentShader.replace('#include <alphamap_fragment>',`
+   #include <alphamap_fragment>
+   float bandY=abs(sleevePos.y);
+   float bandAA=clamp(fwidth(sleevePos.y)*.65,.0006,.021);
+   float tape=(1.-smoothstep(.034-bandAA,.034+bandAA,bandY))*(1.-smoothstep(.093,.114,length(sleevePos.xz)));
+   float piping=smoothstep(.024-bandAA,.024+bandAA,bandY);
+   diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.98,.72,.20),vec3(.012,.055,.068),piping),tape);
+  `)
+ }
+}
+function pitchWear(id,female,identity,number){
+ if(id!=='sand0'&&id!=='sand1')return
+ const coral=id==='sand1'
+ return {model:female?'trainer':'striker',shirt:coral?'#f3623c':'#22c6a4',trim:coral?'#661f2d':'#064540',
+  name:coral?'Mercan':'Laguna',club:coral?'MER':'LAG',pattern:coral?3:1,num:number??(identity.seed%32+1),
+  complexion:identity.complexion,skin:identity.skin}
+}
+export function layers(parent,root,kit,cast,identity,female=false,number){
  const built=new Map([['kit',kit]])
  let current=kit,atlas,printed
  return (id,piece)=>{
-  const choice=outfit(id)
+  const sport=pitchWear(id,female,identity,number)
+  const choice=sport||outfit(id)
   if(!choice)return
-  let next=built.get(id)
+  const captain=sport&&piece===true,slot=captain?id+'Captain':id
+  let next=built.get(slot)
   if(!next){
    let body
    cast.get(choice.model)?.traverse(p=>{
@@ -317,12 +355,15 @@ export function layers(parent,root,kit,cast,identity){
    if(!bones.every(Boolean))return
    next.skeleton=new T.Skeleton(bones,body.skeleton.boneInverses)
    fitWardrobe(next,identity.form,choice.model)
-   next.material=fabric(body.material,choice,identity,piece)
+   next.material=!sport?fabric(body.material,choice,identity,piece):
+    female?streetMaterial(body.material,choice.model,identity,sport.shirt):
+     preserveDetail(teamKit(body.material,sport))
+   if(captain)captainBand(next)
    if(id==='craft'){atlas=body.material.map;printed=piece}
    next.boundingSphere=kit.boundingSphere.clone()
    kit.parent.add(next)
    registerDetail(parent,root,[next],false)
-   built.set(id,next)
+   built.set(slot,next)
   }
   if(id==='craft'&&printed!==piece){
    cotton(atlas,id,piece,next.material.map)

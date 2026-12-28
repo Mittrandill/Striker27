@@ -1,5 +1,5 @@
 import {scene,group,flat,cyl,box,batch,poster,canvasMat,finish,PI,combineInterior} from './engine.js'
-import {signs,signal,stopLine,canCross,Warden,stopForSignal} from './traffic-code.js'
+import {signs,signal,stopLine,canCross,Warden,stopForSignal,gapTo} from './traffic-code.js'
 
 const {abs,hypot,max,min}=Math
 function roundel(limit){
@@ -99,7 +99,7 @@ export class CrossingLights{
   for(const id of this.people){
    const sign=signs[id]
    if(sign.road!==lane.id)continue
-   const gap=(sign.d-lane.d)*dir-front-stopLine
+   const gap=gapTo(lane,sign,dir)-front-stopLine
    if(gap>=-.15)d=min(d,max(0,gap-.23))
   }
   return d

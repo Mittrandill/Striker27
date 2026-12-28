@@ -44,6 +44,21 @@ takip et. Arkadaşına verdiğin sözü tutunca Mesajlar’dan Haber ver’i se�
 Sohbet eden iki kişinin yanına yaklaşırsan ikisinin de fikrini dinleyebilirsin.
 İlk gün hava açıksa öğleden sonra Café Mira’nın karşısındaki rıhtıma uğra.
 
+Tab → Kumda 2’ye 2 ile plaj maçına rota çiz. İlk gün saat 10.15’te Aster
+Plajı’nda, denize bakarken sağdaki panoyu E ile aç. Kaptanını seç veya izle.
+Hücum sağa. WASD düzeninde L ile pas ver, Ş ile şut çek. Üç golü bulan
+kazanır. Maçtan sonra fotoğraf çekebilir ve rövanş için sözleşebilirsin.
+
+Silas Voss çok ender olarak lig maçı hazırlığında arar. Her 10 sezonda
+en fazla iki teklif görebilirsin. Esc ile kararı erteleyebilirsin.
+Kabul edersen rakip 2. dakikada öne geçer. Yakalanmazsan en az €90.000
+alırsın ve 2–4 sezon sonra Silas ikinci kez arar. Reddedersen %5 ihtimalle
+karakterin ölür ve bu kayıt biter. Kayıt yenilemek sonuçları değiştirmez.
+
+Yakalanma ihtimalin %25. Yakalanırsan yalnızca Solis Çiftliği’nde
+çalışabilirsin. Tab ile mesai defterini aç. İş seçip üç hedefte E tuşunu
+basılı tut. Yatağın yanında E ile uyu. Sabah 06.30’da yeni mesai başlar.
+
 H ile hava durumunu ve gün ışığı saatlerini gör. Vapurda R ile tur hızını
 değiştir. Esc ile önizlemeyi kapatabilir veya iskeleye dönebilirsin.
 Ayarlar’da Acil araç sireni seviyesini sıfıra indirerek sireni kapatabilirsin.

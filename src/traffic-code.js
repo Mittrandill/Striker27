@@ -6,8 +6,11 @@ import {cash} from './data.js'
 const {PI,cos,abs,floor,min,max,hypot}=Math
 const cycle=32
 export const stopLine=2.79
-export const signs=[...ringCrossings.map(d=>['ring',d]),...coastCrossings.map(d=>['coast',d])]
- .map(([road,d],i)=>({id:i,road,d,at:road==='ring'?ringAt:coastPoint,delay:(i*11+9)%cycle}))
+// Offset each road separately so adding a crossing to one street does
+// not change when traffic stops at every light on the other street.
+const signals=(road,at,distances,offset)=>distances.map((d,i)=>({road,d,at,delay:(i*11+offset)%cycle}))
+export const signs=[...signals('ring',ringAt,ringCrossings,9),...signals('coast',coastPoint,coastCrossings,21)]
+ .map((s,id)=>({...s,id}))
 export const speedLimit=road=>road==='coast'?40:30
 export const rules={
  light:['Kırmızı ışık',85],

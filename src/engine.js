@@ -1,4 +1,4 @@
-import {bakeDetail,applyDetailShader,implicitFinish} from './detail.js'
+import {applyDetailShader,implicitFinish} from './detail.js'
 import {renderScale} from './texels.js'
 import {appearance} from './identity.js'
 import {hairTones} from './groom.js'
@@ -9,7 +9,7 @@ import {FrameBudget} from './frame-budget.js'
 import {primeMaterials} from './first-draw.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import {elements,joinRigid,copyRigid} from './rigid-geometry.js'
+import {elements,joinMeshes} from './rigid-geometry.js'
 import {clamp} from './data.js'
 import {lightingEnvironment,finish} from './surfaces.js'
 import {leafShadows,surfaceWeather} from './weather-surfaces.js'
@@ -95,7 +95,48 @@ export function draw(ms,adaptive=true){
  optics.draw(renderer,scene,cam,resolution)
 }
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
-export function setup(q=1){
+// Keep one outdoor scene during a visit to a small interior. A room and
+// the street can share model geometry and maps. Disposing the room must
+// never evict the street's buffers while the player is inside.
+let exterior
+export function keepExterior(){
+ if(!scene?.userData.town||exterior||navigator.deviceMemory<6||
+   renderer.getContext().isContextLost())return false
+ const shared=new WeakSet()
+ scene.traverse(o=>{
+  for(const item of [o.geometry,o.material,o.material?.map,o.material?.bumpMap,o.skeleton])if(item)shared.add(item)
+ })
+ exterior={scene,cam,quality,materials,shapes,shared}
+ scene=cam=null
+ return true
+}
+export function dropExterior(){
+ if(!exterior)return
+ const old=exterior.scene
+ exterior=null
+ disposeLevel(old)
+}
+export function disposeLevel(level){
+ releaseDetail(level)
+ level.userData.cleanup?.()
+ for(const key of ['horizon','evening','leafDepth','water','polish','window','gymGlass'])level.userData[key]?.dispose()
+ const done=new Set()
+ const dispose=item=>{
+  if(!item||done.has(item)||exterior?.shared.has(item))return
+  item.dispose();done.add(item)
+ }
+ level.traverse(o=>{
+  if(o.shadow)dispose(o.shadow)
+  if(o.isInstancedMesh)dispose(o)
+  if(o.isSkinnedMesh)dispose(o.skeleton)
+  dispose(o.geometry)
+  if(o.material&&!done.has(o.material)){
+   for(const map of [o.material.map,o.material.bumpMap])if(map&&!map.userData.keep)dispose(map)
+   dispose(o.material)
+  }
+ })
+}
+export function setup(q=1,returning=false){
  quality=q
  budget.reset();budget.level=0;scale=1
  if(!renderer){
@@ -110,37 +151,52 @@ export function setup(q=1){
  shadowTime=0
  if(optics&&optics.q!==q){optics.dispose();optics=null}
  if(!optics)optics=q?new Optics(renderer,q):new Scaler(renderer)
- if(scene){
-   releaseDetail(scene)
-   scene.userData.cleanup?.()
-   scene.userData.horizon?.dispose()
-   scene.userData.evening?.dispose()
-   scene.userData.leafDepth?.dispose()
-   scene.userData.water?.dispose()
-   scene.userData.polish?.dispose()
-   scene.userData.window?.dispose()
-   scene.userData.gymGlass?.dispose()
-   const done=new Set()
-   scene.traverse(o=>{
-     if(o.shadow)o.shadow.dispose()
-     if(o.isInstancedMesh)o.dispose()
-     if(o.isSkinnedMesh)o.skeleton.dispose()
-     if(o.geometry&&!done.has(o.geometry)){o.geometry.dispose();done.add(o.geometry)}
-     if(o.material&&!done.has(o.material)){
-       for(const map of [o.material.map,o.material.bumpMap])if(map&&!map.userData.keep)map.dispose()
-       o.material.dispose();done.add(o.material)
-     }
-   })
+ if(scene)disposeLevel(scene)
+ if(returning&&exterior?.quality===q&&!renderer.getContext().isContextLost()){
+  scene=exterior.scene;cam=exterior.cam
+  materials=exterior.materials;shapes=exterior.shapes
+  exterior=null
+  resize()
+  return true
  }
+ if(returning||exterior&&exterior.quality!==q)dropExterior()
  materials={};shapes={}
  scene=new T.Scene()
  lightingEnvironment(renderer,scene,q)
  cam=new T.PerspectiveCamera(58,1,.05,370);resize()
 }
+// Once per new district, let the graphics driver finish linking in the
+// background. The same first-draw pass and full shader checks still run.
+export async function prepareTown(progress){
+ const level=scene
+ if(!level.userData.arriving||!level.userData.town)return
+ await progress('lights')
+ if(!renderer.extensions.has('KHR_parallel_shader_compile'))return
+ renderScale(1)
+ detailAtCamera(level,cam,quality)
+ if(quality&&!level.userData.leafDepth)level.userData.leafDepth=leafShadows(level)
+ const previous=renderer.getRenderTarget()
+ let linking
+ try{
+  renderer.setRenderTarget(optics.color)
+  linking=renderer.compileAsync(level,cam,level)
+ }finally{renderer.setRenderTarget(previous)}
+ await linking
+ if(scene!==level||renderer.getContext().isContextLost())return
+ await progress('finish')
+ const target=renderer.getRenderTarget()
+ try{
+  renderer.setRenderTarget(optics.color)
+  primeMaterials(renderer,level,cam,level)
+  level.userData.arriving=false
+ }finally{renderer.setRenderTarget(target)}
+}
 // The target must match the colour space of the main pass. Late arriving
 // vehicles use a temporary traversal list without reparenting any meshes.
 export function prepareModels(level,models){
  if(level!==scene||!renderer||renderer.getContext().isContextLost())return
+ // Vehicles loaded during a phased build will join the full scene pass.
+ if(models&&level.userData.arriving&&!level.userData.evening)return
  const pending=models?new T.Group():scene,previous=renderer.getRenderTarget()
  if(models){
   pending.children.push(...models)
@@ -312,11 +368,7 @@ export function combineInterior(room){
   if(list.length<2)continue
   const first=list[0]
   const profile=first.material.userData.profile&&!first.geometry.attributes.surfaceProps
-  const parts=list.map(o=>{
-   const g=copyRigid(o.geometry)
-   if(profile)bakeDetail(o,g)
-   return g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
-  })
+  const merged=joinMeshes(list,{inverse:inv,detail:!!profile})
   let m=first.material
   if(profile){
    const key='interior:'+m.id
@@ -326,7 +378,7 @@ export function combineInterior(room){
    }
    m=materials[key]
   }
-  const combined=mesh(room,joinRigid(parts),m,0,0,0,first.castShadow)
+  const combined=mesh(room,merged,m,0,0,0,first.castShadow)
   combined.receiveShadow=first.receiveShadow
   for(const part of list)part.removeFromParent()
  }
@@ -335,27 +387,27 @@ export function combineInterior(room){
 // draw can stop at a primitive boundary. The close draw and its shadow
 // still use every triangle, with no second copy of the vertex attributes.
 const extent=new T.Vector3()
-function partitionTrim(list,geos){
+function partitionTrim(list){
  if(!scene?.userData.walkingFloors||list.length<5)return
  let count=0
- for(const g of geos)count+=elements(g)
+ for(const o of list)count+=elements(o.geometry)
  if(count<1200)return
  const trim=[]
  let first=0,vertices=0
  for(let j=0;j<list.length;j++){
-  const o=list[j],g=geos[j],shape=o.geometry
+  const o=list[j],shape=o.geometry
   if(!shape.boundingBox)shape.computeBoundingBox()
   shape.boundingBox.getSize(extent).multiply(o.scale)
   const x=abs(extent.x),y=abs(extent.y),z=abs(extent.z)
   const length=max(x,y,z),width=x+y+z-length-min(x,y,z)
   if(length<.177||width<.071&&length<.452){
-   trim.push(g)
+   trim.push(o)
   }else{
-   geos[first++]=g
-   vertices+=elements(g)
+   list[first++]=o
+   vertices+=elements(shape)
   }
  }
- for(const g of trim)geos[first++]=g
+ for(const o of trim)list[first++]=o
  if(vertices<count*.903)return vertices
 }
 
@@ -373,27 +425,19 @@ export function batch(p,recurse=false){
  }
  for(const [key,list] of Object.entries(groups)){
   if(list.length<2)continue
-  const geos=list.map(o=>{
-   o.updateMatrix()
-   const g=copyRigid(o.geometry)
-   bakeDetail(o,g)
-   g.applyMatrix4(o.matrix)
-   const a=new Float32Array(g.attributes.position.count*3)
-   for(let j=0;j<a.length;j+=3)o.material.color.toArray(a,j)
-   g.setAttribute('color',new T.BufferAttribute(a,3));p.remove(o)
-   return g
-  })
-  const structural=partitionTrim(list,geos)
+  const first=list[0]
+  for(const o of list){o.updateMatrix();p.remove(o)}
+  const structural=partitionTrim(list)
   const id='batched:'+key
   if(!materials[id]){
-   const m=list[0].material.clone()
-   m.onBeforeCompile=list[0].material.onBeforeCompile
-   m.customProgramCacheKey=list[0].material.customProgramCacheKey
+   const m=first.material.clone()
+   m.onBeforeCompile=first.material.onBeforeCompile
+   m.customProgramCacheKey=first.material.customProgramCacheKey
    if(m.userData.profile)applyDetailShader(m,true)
    m.color.set(0xffffff);m.vertexColors=true;materials[id]=m
   }
-  const merged=mesh(p,joinRigid(geos),materials[id],0,0,0,key!=='unlit'&&list[0].castShadow)
-  merged.receiveShadow=list[0].receiveShadow
+  const merged=mesh(p,joinMeshes(list,{tint:true}),materials[id],0,0,0,key!=='unlit'&&first.castShadow)
+  merged.receiveShadow=first.receiveShadow
   if(structural!=null)merged.geometry.userData.structural=structural
  }
 }

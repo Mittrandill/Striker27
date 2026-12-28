@@ -53,6 +53,19 @@ function stationed(w,o){
 function sheltered(o,plan){
  return plan.wet&&plan.shelter
 }
+// At normal speed the clock advances 1.1 game minutes per second. Leave
+// room for corners and a short warm-up. Never run across a red light.
+function beachPace(s,d,minutes,pace){
+ if(s.measure!==s.path||s.from!==s.j){
+  let distance=0
+  for(let i=s.j+1;i<s.path.length;i++){
+   const [x,z]=s.path[i],[u,v]=s.path[i-1]
+   distance+=hypot(x-u,z-v)
+  }
+  s.measure=s.path;s.from=s.j;s.tail=distance
+ }
+ return max(pace,min(2.24,1.1*(d+s.tail)/max(2,minutes-9)))
+}
 function walkOK(st,sign,o){
  if(!canCross(sign,st.world.c.date))return false
  const pt=sign.at(sign.d)
@@ -122,7 +135,7 @@ export class Routines{
   line.waiting.delete(o.id)
   o.atStop=false;o.commuting=false;o.closing=false
   if(saved&&abs(w.c.date-saved.date)<.45&&saved.key===plan.key&&saved.wet===plan.wet&&
-   (plan.key!=='break'||saved.meeting===plan.breakAt.other)){
+   (plan.key!=='break'||saved.meeting===plan.breakAt.other&&saved.sandSlot===plan.breakAt.sandSlot)){
    const p=at(saved.x,saved.z)
    if(!this.nav.paths.hits(p.x,p.z)){
     place(o,p,saved.yaw)
@@ -216,6 +229,13 @@ export class Routines{
   a.step=null
   a.plan=timetable(this.w.c,o.id)
   const home=homeBound(a.plan.key)||o.discharged!=null&&o.discharged/1440>=a.plan.day
+  // A shift or a meetup can start while the rider is still on the bus.
+  // The next plan check would otherwise see the same key and keep the
+  // workplace as the destination for the whole break.
+  if(!home&&a.plan.key==='break'){
+   const dest=restStop(this,o,a.plan.breakAt)
+   return this.walk(o,dest,'break',a.plan.game?'Aster Plajı’na gidiyor':a.plan.label)
+  }
   if(a.plan.motorist&&!home)return this.travel(o,a.entry,'post',a.plan.duty)
   this.walk(o,home?a.plan.home:a.entry,home?'home':'post',home?'Evine yürüyor':'İşine yürüyor')
  }
@@ -292,7 +312,7 @@ export class Routines{
    jump=true
   }
   if(jump)return this.reset(o,plan)
-  if(k?.day===plan.day&&k.key===plan.key&&k.wet===plan.wet&&k.breakAt.other===plan.breakAt.other)return
+  if(k?.day===plan.day&&k.key===plan.key&&k.wet===plan.wet&&k.breakAt.other===plan.breakAt.other&&k.breakAt.sandSlot===plan.breakAt.sandSlot)return
   if(plan.key==='home'&&o.closed)return
   if(homeBound(plan.key)){
    if(k&&homeBound(k.key)&&(a.step||line.waiting.has(o.id)||this.taxi?.calls.has(o.id)))return
@@ -304,7 +324,7 @@ export class Routines{
   if(plan.key==='work'&&k?.key==='out'&&(a.step||line.waiting.has(o.id)||this.taxi?.calls.has(o.id)||this.fleet?.registry.get(o.id)?.pending))return
   if(plan.key==='break'){
    line.waiting.delete(o.id)
-   return this.travel(o,restStop(this,o,plan.breakAt),plan.excursion?'visit':'break',plan.label,plan.excursion?'car':'walk')
+   return this.travel(o,restStop(this,o,plan.breakAt),plan.excursion?'visit':'break',plan.game?'Aster Plajı’na gidiyor':plan.label,plan.excursion?'car':'walk')
   }
   if(plan.key==='work'&&(plan.motorist||k?.excursion&&k.key==='break')){
    return this.travel(o,a.entry,'post',plan.duty)
@@ -338,7 +358,9 @@ export class Routines{
    o.activity=s.label
   }
   if(id==null)s.crossing=null
-  const pace=(1.219+o.id%7*.062)*(o.agenda.plan.p.age>60?.824:1)
+  const plan=o.agenda.plan
+  let pace=(1.219+o.id%7*.062)*(plan.p.age>60?.824:1)
+  if(plan.game&&s.kind==='break')pace=beachPace(s,d,plan.game.kickoff-w.c.date,pace)
   const snow=w.snow?.active?w.snow.depth(o.x,o.z):0
   const speed=(id!=null?max(1.746,pace):pace*(o.agenda.plan.wet?1.063:1))*(1-1.14*snow)
   const u=o.x,v=o.z
@@ -413,7 +435,7 @@ export class Routines{
    const {plan:k,step:s}=o.agenda
    const wait=this.line.waiting.get(o.id),cab=this.taxi?.calls.get(o.id)
    feet[o.id]={date:c.date,x:o.x,z:o.z,yaw:o.q.root.rotation.y,key:k.key,wet:k.wet,label:o.activity,
-    meeting:k.key==='break'?k.breakAt.other:undefined,bench:o.atStop?o.bench:undefined,
+    meeting:k.key==='break'?k.breakAt.other:undefined,sandSlot:k.game?.sandSlot,bench:o.atStop?o.bench:undefined,
     target:s?.dest||(wait||cab?at(o.x,o.z):null),kind:s?.kind||(wait?'stop':cab?'cab':null),
     bus:s?.bus||(wait?{at:wait.at,to:wait.to}:cab?{from:cab.from,to:cab.to}:null)}
   }

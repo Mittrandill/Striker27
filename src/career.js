@@ -1,3 +1,6 @@
+import {trackChallenge} from './beach-plans.js'
+import {prepareEnvelope,retired,closedCareer,farmOnly,pendingDeal,settleDeal} from './black-envelope.js'
+import {moveToFarm} from './solis-work.js'
 import {offer,task,checkOff,reportLine} from './threads.js'
 import {playerStyle} from './player-style.js'
 import {worldEdition} from './career-upgrade.js'
@@ -30,6 +33,7 @@ export function homeArrival(c,place){
 }
 export function createCareer(...args){
  const c=makePlayer(...args)
+ prepareEnvelope(c)
  c.starter=true
  c.outfit='ferry'
  prepareSchedule(c)
@@ -41,7 +45,7 @@ const league=()=>clubs.map((_,id)=>({id,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}))
 export const rating=c=>Math.round(c.stats.reduce((a,b)=>a+b,0)/5)
 export const ready=c=>Math.round(c.energy*.4+c.water*.23+c.food*.23+c.mood*.14)
 export const day=c=>Math.floor(c.date/1440)
-export const before=c=>Math.max(0,c.next-c.date)
+export const before=c=>farmOnly(c)?Infinity:closedCareer(c)?0:Math.max(0,c.next-c.date)
 export const duration=input=>formatDuration(Math.ceil(input))
 const formatDuration=m=>m>=1440?Math.floor(m/1440)+' gün'+(m%1440?' '+duration(m%1440):''):m>=60?Math.floor(m/60)+' sa'+(m%60?' '+m%60+' dk':''):m+' dk'
 export const starter=c=>c.trust+c.bonds[3]*.23+ready(c)*.32>=66
@@ -49,6 +53,7 @@ export function update(c,changes){
  for(const [k,n] of Object.entries(changes)) c[k]=clamp(c[k]+n,0,k==='cash'||k==='fans'?1e10:100)
 }
 export function gain(c,amount){
+ if(retired(c))return
  c.xp+=amount
  while(c.xp>=100){c.xp-=100;c.level++;c.sp+=3;record(c,'Seviye '+c.level+' · 3 yeni gelişim puanı kazandın.')}
 }
@@ -59,11 +64,13 @@ function needsOverTime(c,minutes,sleep){
  update(c,{food:-h*(sleep?1.7:3.1),water:-h*(sleep?2:4),energy:h*(sleep?9:-2.8),mood:-h*(c.food<20||c.water<20?3:.35)})
 }
 export function advance(c,minutes,sleep=false){
+ if(closedCareer(c)||!Number.isFinite(minutes))return
  const m=Math.min(before(c),minutes)
  c.date+=m
+ if(c.sandGames)trackChallenge(c)
  needsOverTime(c,m,sleep)
  if(c.date>=c.until)c.guest=-1
- if(c.training)for(const s of overdue(c)){
+ if(c.training&&!farmOnly(c))for(const s of overdue(c)){
   c.training.missed.push(s.key)
   c.training.absences++
   c.training.deduction+=fine(c)
@@ -110,6 +117,7 @@ export function rest(c,kind,minutes){
  return delta({energy:e,mood})+(xp?'  ·  +'+xp+' XP':'')
 }
 export function exercise(c,k,count,minutes=70,label='isabet'){
+ if(retired(c))return
  const {reduced}=strain(c)
  const good=!reduced&&ready(c)>=54
  advance(c,minutes)
@@ -123,6 +131,7 @@ export function exercise(c,k,count,minutes=70,label='isabet'){
 }
 export const available=(c,id)=>c.dates[id]!==day(c)
 export function trainingError(c,id,venue,team=false){
+ if(retired(c))return 'Futbol kariyerin sona erdi.'
  if(c.hand!=null)return 'Antrenman için önce elini boşalt.'
  if(before(c)<blocks[id].minutes)return 'Maç saati yaklaştı. Stadyuma git.'
  if(team&&!takesAttendance(c,id,venue,team))return 'Takım idmanı için programı kontrol et ve orta sahada hocaya katıl.'
@@ -268,6 +277,7 @@ export const opponent=c=>schedule(c.round).find(p=>p.includes(c.club)).find(x=>x
 export const away=c=>schedule(c.round).some(([,visitor])=>visitor===c.club)
 export const sorted=c=>[...c.table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)
 export function skip(c){
+ if(retired(c))return c
  const m=before(c)
  const {food,water,energy,mood,awake=0}=c
  advance(c,m)
@@ -288,13 +298,15 @@ function roll(str){
  return g
 }
 export function simulate(c){
+ if(retired(c))return null
  const diff=rating(c)*.27+clubs[c.club][4]*.73-clubs[opponent(c)][4]+(ready(c)-50)/7
- const score=[roll(diff),roll(-diff)]
+ const score=[roll(diff),roll(-diff)+(pendingDeal(c)?1:0)]
  const goals=Math.min(score[0],+(Math.random()<(starter(c)?.48:.2)))
  const assists=Math.min(score[0]-goals,+(Math.random()<.39))
  return {score,goals,assists,passes:4,note:Math.min(10,5.4+Math.random()*1.2+goals*1.55+assists)}
 }
 export function settle(c,result){
+ if(retired(c)||c.offers)return null
  const {score,goals,assists,note}=result,foe=opponent(c)
  const w=score[0]>score[1],lose=score[0]<score[1]
  const deduction=c.training?.deduction||0
@@ -310,6 +322,8 @@ export function settle(c,result){
      if(x>y){row.w++;row.pts+=3}else if(x===y){row.d++;row.pts++}else row.l++
    }
  }
+ const deal=settleDeal(c)
+ if(deal)result={...result,deal}
  c.results.unshift({...result,foe,round:c.round})
  c.goals+=goals;c.assists+=assists;c.apps++;c.round++
  c.date=c.next+120;c.next+=4*1440
@@ -319,12 +333,19 @@ export function settle(c,result){
   if(goals||assists)checkOff(c,'contribute',null,goals+' gol · '+assists+' asist')
  }
  jot(c,'cup',clubs[c.club][0]+'  '+score.join(' – ')+'  '+clubs[foe][0],goals+' gol · '+assists+' asist · '+note.toFixed(1)+' puan')
- if(c.training)prepareSchedule(c)
+ if(c.training&&!deal?.caught)prepareSchedule(c)
  c.cash+=income;c.earned+=income
  update(c,{energy:-34,water:-29,food:-22,mood:w?16:lose?-11:2,trust:Math.round((note-5.9)*4)+(w?4:-1),fans})
  gain(c,xp);c.guest=-1
  record(c,clubs[foe][0]+'  ·  '+score.join(' – ')+'  ·  '+note.toFixed(1)+' puan  ·  +'+cash(income))
- if(c.round===7){
+ if(deal){
+   const msg=deal.caught?'Şike tespit edildi. Ömür boyu futboldan men edildin. Silas’ın parasına el kondu.':
+    'Silas Voss · '+cash(deal.price)+' hesabına geçti. Soruşturma kapandı.'
+   record(c,msg)
+   jot(c,'book',deal.caught?'Son düdük':'Siyah zarf',msg)
+   if(deal.caught)moveToFarm(c)
+ }
+ if(c.round===7&&!deal?.caught){
    c.rank=sorted(c).findIndex(r=>r.id===c.club)+1
    if(c.rank===1){c.trophies++;c.cash+=11000}
    c.career.unshift({club:c.club,rank:c.rank,season:c.season,goals:c.results.reduce((a,b)=>a+b.goals,0)})
@@ -335,6 +356,7 @@ export function settle(c,result){
  return {...result,income,deduction,fans,xp,foe}
 }
 export function sign(c,i){
+ if(retired(c)||!c.offers?.[i])return
  const o=c.offers[i]
  if(o.id!==c.club)c.trust=42
  changeSquad(c,o.id)

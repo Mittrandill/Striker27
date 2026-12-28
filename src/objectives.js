@@ -1,4 +1,7 @@
+import {personPosition} from './pedestrians.js'
 import {promises} from './threads.js'
+import {pendingChallenge,challengeDay,firstName} from './beach-plans.js'
+import {challengeTime} from './beach-results.js'
 import {residentsToVisit} from './encounters.js'
 import {contacts,clubs,time} from './data.js'
 import {opponent,away,before} from './career.js'
@@ -14,7 +17,8 @@ export function friendPoint(c,i,actor,visits){
  const who=contacts[i]?.[0]
  if(!who)return
  if(actor&&!actor.closed&&!actor.aboard){
-  return {friend:i,name:who,x:actor.x,z:actor.z,tip:actor.atStop?actor.agenda.plan.label:actor.commuting?'Yolda · Konumu güncelleniyor':'Yanına gelince E veya N ile konuş'}
+  const position=personPosition(actor)
+  return {friend:i,name:who,x:position.x,z:position.z,tip:actor.atStop?actor.agenda.plan.label:actor.commuting?'Yolda · Konumu güncelleniyor':'Yanına gelince E veya N ile konuş'}
  }
  const plan=actor?.agenda?.plan||timetable(c,320+i)
  const [x,z]=plan.key==='break'?[plan.breakAt.x,plan.breakAt.z]:visits[i]
@@ -25,6 +29,12 @@ export function friendPoint(c,i,actor,visits){
 
 export function errands(c){
  const list=[]
+ const game=pendingChallenge(c)
+ if(game){
+  const captain=firstName(game.ids[2*game.side])
+  const when=challengeTime(c,challengeDay(c,game))
+  list.push(['sand:board',captain+' ile rövanş','Aster Plajı · '+(when||'Uygun hava bekleniyor')])
+ }
  for(const [i,[name]] of contacts.entries()){
   for(const job of promises(c,i)){
    list.push(['friend:'+i+':job'+job.key,name+' · '+job.title,job.ready?'Tamamladın · Haber ver':job.hint])

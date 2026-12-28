@@ -1,5 +1,5 @@
 import {surfaceTest,reachesView} from '../src/projected-bounds.js'
-import {copyRigid,elements,joinRigid} from '../src/rigid-geometry.js'
+import {copyRigid,elements,joinRigid,joinMeshes} from '../src/rigid-geometry.js'
 import './pitch-scene.mjs'
 import './first-draw.mjs'
 import {turnMill,track,mill,trailStart,trailEnd} from '../src/valley-layout.js'
@@ -90,6 +90,39 @@ import {streetMaterial} from '../src/tailor.js'
  assert.ok(retained>5000&&skipped>5000)
 }
 
+// Shared positions, normal matrices, colour, hard edges and UV frequency
+// must survive baking under both a room transform and a street transform.
+{
+ const root=new T.Group(),box=new T.BoxGeometry(.8,1.7,2.4)
+ const source=box.attributes.uv.array.slice()
+ root.position.set(-36,1,7)
+ root.rotation.set(-.21,.8,.05)
+ const list=[box,box,new T.SphereGeometry(.9,13,8).toNonIndexed(),new T.CylinderGeometry(.2,.3,.9,18)].map((geo,i)=>{
+  const o=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xba8515+312*i}))
+  o.scale.set(.32+i*.08,1.1,.71)
+  o.rotation.set(.17*i,.52,-.76)
+  o.position.set(-i,i*i,4+i)
+  o.material.userData.profile={layer:i,r:.7,m:.19,u:1.2,v:2,size:.91}
+  root.add(o)
+  return o
+ })
+ root.updateMatrixWorld(true)
+ const inverse=root.matrixWorld.clone().invert()
+ for(const inv of [null,inverse]){
+  const joined=joinMeshes(list,{inverse:inv,tint:!inv})
+  const compare=joinRigid(list.map(o=>copyRigid(o.geometry).applyMatrix4(inv?
+   new T.Matrix4().multiplyMatrices(inv,o.matrixWorld):o.matrix)))
+  for(const name of ['position','normal'])assert.deepEqual(joined.attributes[name].array,compare.attributes[name].array)
+  assert.deepEqual(joined.index.array,compare.index.array)
+  assert.equal(!!joined.attributes.color,!inv)
+  const {surfaceProps,uv}=joined.attributes
+  assert.equal(surfaceProps.normalized,true)
+  assert.deepEqual(Array.from(surfaceProps.array.subarray(72,75)),[1,179,48])
+  assert.equal(uv.getX(1),Math.fround(1.2*2.4*.71/.91))
+  assert.equal(uv.getY(0),Math.fround(2*1.7*1.1/.91))
+  assert.deepEqual(box.attributes.uv.array,source)
+ }
+}
 // Mixed indexed and unindexed parts must preserve the same triangle order,
 // including the end of the draw range used by distant static shadows.
 {

@@ -95,32 +95,3 @@ export function applyDetailShader(mat,combined){
    `)
  }
 }
-
-// Preserve the original metric size and finish of each piece while merging
-// different materials into a single draw, including previously flat props.
-export function bakeDetail(o,g){
- const p=o.material.userData.profile
- if(!p)return
- const {u,v,size}=p,{x,y,z}=o.scale
- const shape=o.geometry,params=shape.parameters||{}
- const {uv,normal}=g.attributes
- const count=normal.count
- const data=new Uint8Array(count*3)
- const curved=shape.type==='CylinderGeometry',round=shape.type==='SphereGeometry'
- const radius=Math.max(params.radiusTop||0,params.radiusBottom||0)
- const w=(params.width||1)*x,h=(params.height||1)*y,d=(params.depth||1)*z
- for(let j=0;j<count;j++){
-  let a=Math.abs(normal.getX(j))>.7?d:w,b=Math.abs(normal.getY(j))>.7?d:h
-  if(curved){
-   const cap=Math.abs(normal.getY(j))>.8
-   a=radius*(cap?2:Math.PI*2)*x;b=cap?radius*2*z:h
-  }else if(round){a=2*Math.PI*x;b=Math.PI*y}
-  if(uv)uv.setXY(j,uv.getX(j)*u*Math.max(.079,a)/size,uv.getY(j)*v*Math.max(.079,b)/size)
-  data[j*3]=p.layer
-  data[j*3+1]=Math.round(p.r*255)
-  data[j*3+2]=Math.round(p.m*255)
- }
- if(!uv)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(count*2),2))
- const attr=new T.BufferAttribute(data,3,true)
- g.setAttribute('surfaceProps',attr)
-}

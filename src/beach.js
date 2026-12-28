@@ -1,3 +1,4 @@
+import {beachNotice} from './beach-mesh.js'
 import {beachRevetment} from './tide-rock.js'
 import {beachEntrance} from './beach-entrance.js'
 import {shadePair} from './beach-chairs.js'
@@ -22,6 +23,7 @@ export function beach(world){
  sandGarden(p)
  shells(p)
  beachEntrance(world,p)
+ world.updateBeachBoard=beachNotice(world)
  // The last high tide leaves small groups of half-buried stone and shell.
  const minerals=['#a48462','#726057','#d6b38e','#ffefcd','#bd9871','#987c69']
  for(let j=0;j<53;j++){

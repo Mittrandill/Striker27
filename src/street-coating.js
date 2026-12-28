@@ -9,8 +9,14 @@ const marks=`
   float way=road.y;
   float across=min(.12,max(.003,.56*fwidth(road.x)));
   float along=min(.12,max(.003,.56*fwidth(way)));
-  vec4 d=abs(way-crossings);
-  float stopAt=min(min(d.x,d.y),min(d.z,d.w));
+  float stopAt=circuit;
+  for(int k=0;k<STOP_COUNT;k++){
+   float d=abs(way-crossings[k]);
+   #ifndef EAST_CURVE
+    d=min(d,circuit-d);
+   #endif
+   stopAt=min(stopAt,d);
+  }
   float walk=1.-smoothstep(1.936-along,1.952+along,stopAt);
   float band=abs(fract(stopAt/.594+.5)-.5)*.594;
   float crossing=walk*(1.-smoothstep(.162-along,.171+along,band))*(1.-smoothstep(2.995-across,3.012+across,side));
@@ -54,18 +60,18 @@ const marks=`
 export function streetCoating(length,intersections,east=false){
  const m=finish('road','#a59d99',east?2.346:2.216,length/3.24)
  const compile=m.onBeforeCompile
- m.customProgramCacheKey=()=>'worn-road-'+quality+(east?'-east':'')
+ m.customProgramCacheKey=()=>'worn-road-'+quality+(east?'-east':'')+'-'+intersections.length
  m.onBeforeCompile=function(shader,renderer){
   compile.call(this,shader,renderer)
   if(east)shader.fragmentShader='#define EAST_CURVE\n'+shader.fragmentShader
   shader.uniforms.asphalt={value:east?new T.Vector2(7.6,3.418):new T.Vector2(7.18,3.151)}
   shader.uniforms.circuit={value:length}
-  shader.uniforms.crossings={value:new T.Vector4(...intersections)}
+  shader.uniforms.crossings={value:new Float32Array(intersections)}
   shader.vertexShader='varying vec2 roadUV;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    roadUV=uv;
   `)
-  shader.fragmentShader='uniform float circuit;uniform vec2 asphalt;uniform vec4 crossings;varying vec2 roadUV;\n'+shader.fragmentShader
+  shader.fragmentShader='#define STOP_COUNT '+intersections.length+'\nuniform float circuit;uniform vec2 asphalt;uniform float crossings[STOP_COUNT];varying vec2 roadUV;\n'+shader.fragmentShader
    .replace('// AWNING AND GROUND FINISH',marks)
    .replace('// WATER RETENTION','waves+=.11*rut+.24*gutter;')
    .replace('#include <metalnessmap_fragment>',`
