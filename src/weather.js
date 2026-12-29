@@ -14,8 +14,8 @@ export class Weather{
   this.home=home;this.stadium=stadium
   this.path=scene.userData.daylight=daylight()
   this.dome=sky(scene,this.path)
-  this.land=stadium||home&&c.starter?null:scenery(home)
-  this.precipitation=precipitation(scene,quality,home,stadium,c.starter)
+  this.land=c.place==='arena'||stadium||home&&c.starter?null:scenery(home)
+  this.precipitation=precipitation(scene,quality,home,stadium,c.starter,!stadium&&c.place==='arena')
  }
  update(c,dt,rig,inside=false){
   const w=this.climate,v=w.update(c,dt),home=this.home

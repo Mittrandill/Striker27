@@ -2,7 +2,7 @@ import {T,group,box,beam,cyl,ell,floor,mesh,finish,flat,label,PI,batch} from './
 import {stoneOven} from './stone-oven.js'
 import {coffeeRoom} from './coffee-room.js'
 import {showroom} from './showroom.js'
-import {playerEntrance} from './arena-lobby.js'
+import {printCard} from './window-prints.js'
 import {pulseRoom} from './pulse-room.js'
 import {clad,flattenShell} from './house-fabric.js'
 
@@ -113,27 +113,49 @@ function cafe(p,wall,w){
   ring(p,5.23*s,-5.38,.55,2.735)
  }
 }
-function tunnel(p,wall,w){
- playerEntrance(p,w)
- const steel=finish('lining','#213956'),lime=flat('#bfff64',1.87)
- for(const s of [-1,1]){
-  for(let i=0;i<7;i++){
-   const z=-.86-.706*i,x=s*(5.82-.155*i)
-   clad(p,1.002,3.72,.596,x,1.86,z,steel).rotation.y=-s*.21
-   box(p,.05,3.2,.044,x-s*.527,1.83,z,lime)
-   wall(x,z,1,.63)
+function gallery(p,wall,w){
+ const oak=finish('walnut','#875632'),brass=finish('bronze',gold),plaster=finish('limewash','#faf5e7')
+ for(let i=-2;i<=2;i++){
+  const x=i*2.61
+  box(p,.082,.106,6.9,x,3.697,-3.695,coal)
+  for(const z of [-5.91,-1.48]){
+   cyl(p,.051,.05,.19,x,3.531,z,brass)
+   cyl(p,.114,.115,.25,x,3.392,z,coal).rotation.x=z< -3?.6:-.6
+   cyl(p,.093,.093,.018,x,3.286,z+(z< -3?-.074:.074),flat('#ffe1a5',2)).rotation.x=z< -3?.6:-.6
   }
-  box(p,.079,.013,6.8,1.46*s,.023,-3.52,lime)
  }
- for(const z of [-1.21,-3.02,-4.83]){
-  clad(p,8.8,.24,.54,0,3.59,z,steel)
-  box(p,7.96,.045,.07,0,3.456,z,lime)
+ box(p,13.51,3.83,.096,0,1.916,-7.338,plaster)
+ const frame=(q,u,v)=>{
+  box(q,u+.3,v+.3,.09,0,0,0,oak)
+  box(q,u+.226,v+.226,.061,0,0,.028,paper)
+  for(const s of [-1,1])box(q,u+.249,.014,.025,0,s*(v/2+.119),.058,brass)
  }
+ // Share the active postcard exhibition with the bookshop.
+ const mount=group(p,0,1.98,-7.196)
+ frame(mount,2.82,2.372)
+ w.galleryPrint=group(p,0,1.98,-7.116)
+ w.galleryPrint.userData.near=36
+ for(const s of [-1,1]){
+  for(let i=0;i<2;i++){
+   const q=group(p,s*(3.064+2.248*i),1.984,-7.19)
+   frame(q,1.395,1.86)
+   printCard(q,i+(s<0?0:2),0,0,.065,1.395,1.86)
+   const r=group(p,s*6.652,2,-2.054-3.025*i)
+   r.rotation.y=-s*PI/2
+   frame(r,1.49,2)
+   printCard(r,i+(s<0?4:6),0,0,.065,1.49,2)
+  }
+  const x=3.61*s
+  box(p,3.36,.153,.781,x,.484,-3.492,oak,.041)
+  for(const k of [-1,1])box(p,.124,.412,.674,x+1.236*k,.212,-3.492,coal)
+  wall(x,-3.492,3.36,.781,false)
+ }
+ label(p,'L U M E N     /     KIYI KARTPOSTALLARI',2.91,.184,0,.537,-7.164,coal,paper)
 }
 export function fitOut(w,decor,x,id){
  const p=group(decor,x,0,0)
  const wall=(dx,z,width,depth,tall)=>w.wall(x+dx,z,width,depth,tall)
- ;({gym:changingRoom,store:bedrooms,cafe,stadium:tunnel})[id](p,wall,w)
+ ;({gym:changingRoom,store:bedrooms,cafe,gallery})[id](p,wall,w)
  flattenShell(p);batch(p)
 }
 export function entrance(p,x,id){
@@ -153,7 +175,7 @@ export function entrance(p,x,id){
  }else{
   const cap=cyl(p,2.93,2.97,.206,x,2.708,.158,finish('lining','#233650'),48)
   cap.scale.z=.61
-  const rim=mesh(p,new T.TorusGeometry(2.92,.043,6,42),flat('#baff51',1.68),x,2.604,.158)
+  const rim=mesh(p,new T.TorusGeometry(2.92,.043,6,42),flat('#ffda89',1.4),x,2.604,.158)
   rim.rotation.x=PI/2;rim.scale.y=.61
  }
 }

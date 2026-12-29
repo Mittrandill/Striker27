@@ -23,6 +23,7 @@ import {civicStops} from './civic-sites.js'
 import {roadPoints} from './streets.js'
 import {coastPath} from './coast-road.js'
 import {countryPath} from './country-path.js'
+import {trainStop} from './match-day.js'
 import {teamStop} from './team-bus.js'
 import {arches,mill,track} from './valley-layout.js'
 import {eastStops} from './retail.js'
@@ -38,7 +39,7 @@ export const destinations=[
  ['court','Kulüp · Şut antrenmanı',blocks.drill.x,blocks.drill.z],['club','Kulüp binası',-74,-60],...stops,...swimStops,beachPin,bikeDestination({}),carDestination({}),...roadside,
  ['igde','Olive Parkı',130,-8],['slalom','Kulüp · Topla slalom',blocks.slalom.x,blocks.slalom.z],
  ['rondo','Kulüp · Üçe bir pas',blocks.rondo.x,blocks.rondo.z],...shoreStops,...blueStops,wheelStop,blueWalk,
- ['ferry','Aster İskelesi · Bay 27',landing.x,landing.z],teamStop,...eastStops,
+ ['ferry','Aster İskelesi · Bay 27',landing.x,landing.z],teamStop,trainStop,...eastStops,
  ...lineStops.map(a=>['line'+a.i,'27A · '+a.name+' durağı',a.x,a.z])
 ]
 export function addresses(c){

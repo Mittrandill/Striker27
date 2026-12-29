@@ -61,6 +61,6 @@ export function briefingPlan(c,mode,approach=selectedApproach(c)){
   if(!s)return null
   cut('coach',5.23,s.key==='fitness'?'Kondisyon':'Top çalışması',training[nextBlock(c,s)],'Marco Serra')
  }
- if(match||team)cut('exit',2.63,match?(away(c)?'Takım otobüsü':'Oyuncu tüneli'):'Antrenman sahası')
+ if(match||team)cut('exit',2.63,match?'Takım otobüsü':'Antrenman sahası')
  return {mode,shots,heading,approach,board:['support','press','counter'][approach],out:mode!=='change'||!shirt}
 }

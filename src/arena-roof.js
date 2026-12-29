@@ -2,7 +2,7 @@ import {T,PI,group,box,beam,mesh,finish,batch,canvasMat,quality} from './engine.
 
 // A mitred canopy. Each wing ends on a common diagonal seam instead of
 // protruding past its neighbours at the corners. All sizes are in metres.
-const eaves=26.753,rise=.0792,depth=26.12
+export const eaves=26.753,rise=.0792,depth=26.12
 function shell(q,half,d){
  const positions=[],uv=[]
  function face(a,b,c,d){

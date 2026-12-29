@@ -113,20 +113,21 @@ const relief=`
  float depth=(.79+.334*white-.176*water)*(1.-.549*distant);
  normal=normalize(normal+mat3(viewMatrix)*vec3(bent.x,.0,bent.y)*depth);
 `
-export function playingSurface(studs){
+export function playingSurface(studs,lamps=null){
+ const turned=!!lamps
  const m=tex('turf').clone()
  if(studs){
   m.defines={...m.defines,STUD_MARKS:1}
   m.addEventListener('dispose',()=>studs.dispose())
  }
- m.customProgramCacheKey=()=>'playing-surface-'+quality+Boolean(studs)
+ m.customProgramCacheKey=()=>'playing-surface-'+quality+Boolean(studs)+turned
  m.onBeforeCompile=shader=>{
   if(studs)shader.uniforms.studs={value:studs}
   shader.uniforms.pitchWeather=surfaceWeather
   shader.uniforms.sward={value:turfTile()}
   shader.vertexShader='varying vec2 pitchLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
-   pitchLocal=(modelMatrix*vec4(position,0.)).xz;
+   pitchLocal=${turned?'position.xy*vec2(96.,-140.)':'(modelMatrix*vec4(position,0.)).xz'};
   `)
   shader.fragmentShader=`
    varying vec2 pitchLocal;
@@ -136,6 +137,18 @@ export function playingSurface(studs){
     uniform sampler2D studs;
    #endif
   `+chalk+shader.fragmentShader.replace('#include <map_fragment>',surface)
+  // In the walkable stadium the emitters belong to the canopy, not
+  // the city sun. Let the banks light only the grass and the chalk.
+  if(lamps){
+   shader.uniforms.bankPower=lamps
+   shader.fragmentShader='uniform float bankPower;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+    #include <emissivemap_fragment>
+    vec2 edge=abs(pitchLocal);
+    vec2 spill=1.-smoothstep(vec2(33.,50.),vec2(44.,63.),edge);
+    float wash=(.91+.079*cos(edge.y*.23)+.043*cos(edge.x*.24))*spill.x*spill.y;
+    totalEmissiveRadiance+=diffuseColor.rgb*vec3(.83,.96,1.)*(.17+wash)*bankPower;
+   `)
+  }
   if(quality)shader.fragmentShader=shader.fragmentShader
    .replace('#include <roughnessmap_fragment>',gloss)
    .replace('#include <normal_fragment_maps>',relief)

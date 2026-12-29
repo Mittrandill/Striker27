@@ -1,4 +1,5 @@
-import {PI,group,box,beam,floor,finish,batch,sin,cos,quality} from './engine.js'
+import {trainStop} from './match-day.js'
+import {PI,group,box,beam,floor,finish,batch,sin,cos,quality,label} from './engine.js'
 import {platformFixtures,permanentWay} from './rail-platform.js'
 import {stationMemories} from './rail-memories.js'
 import {concourse} from './rail-lobby.js'
@@ -79,6 +80,12 @@ function arcade(t){
  floor(q,4.29,7.361,0,.007,0,finish('ceramic','#f2d6af',2,3))
  for(const i of [-1,1])box(shell,.079,.012,7.36,i*1.624,.015,0,teal)
  t.world?.hotSpot(0,-125,'station','27G ile Pine Yolu’na git · 5 dk',1.727)
+ if(t.world){
+  t.world.hotSpot(trainStop[2],trainStop[3],'stadium','Azure Arena treni · 6 dk',1.7)
+  for(const s of [-1,1])box(shell,.044,1.645,.064,s*1.403,4.017,-3.113,iron)
+  box(shell,3.614,.526,.109,0,3.148,-3.113,iron)
+  for(const side of [-1,1])label(shell,'AZURE ARENA    •    06 dk',3.545,.458,0,3.148,-3.113+side*.06,'#112942','#eafea4',side<0?PI:0)
+ }
  fine.userData.near=quality?38:24
  flattenShell(shell);flattenShell(fine);batch(shell);batch(fine)
  t.blocks?.push({q,x,z,range:82})

@@ -840,16 +840,14 @@ const views={
  formFloor:[12.432,-34.283,-.696,.674,759],
  formCarpet:[17.418,-36.391,.31,.567,799],
  formCenter:[14.142,-34.124,-.637,.129,837,3,2,false,[14.362,1.53,-33.649,11.57,1.281,-37.779]],
- entryBoard:[28,-3.931,0,-.235,924,1,0,false,[28,1.633,-2.114,28,2.012,-6.932]],
- entryHome:[28,-3.931,0,-.235,924,1,0,false,[28,1.633,-2.114,28,2.012,-6.932]],
- entrySeason:[28,-3.931,0,-.235,924,1,0,false,[28,1.633,-2.114,28,2.012,-6.932]],
- entrySide:[27.468,-3.122,.446,.12,1101,0,3,false,[26.206,1.632,-3.719,28.14,1.635,-5.347]],
- entryEast:[30.104,-3.468,-.971,.11,1149,3,1],
- entryScan:[28.04,-4.485,0,.612,848],
- entryReady:[28,-1.88,0,.277,1237,1,2,false,[28.283,1.647,-4.345,28,1.123,-5.367]],
- entryBadge:[28,-4.17,0,.277,1237,1,2,false,[28.283,1.647,-4.345,28,1.123,-5.367]],
- entryLine:[28.021,-.277,0,1.013,943],
- entryKnees:[28.4,-1.967,0,.277,1141,0,1,false,[26.819,.726,-1.317,28,.914,-5.147]],
+ lumenPrint:[28,-3.931,0,-.235,924,1,0,false,[28,1.633,-2.114,28,2.012,-6.932]],
+ lumenSide:[27.468,-3.122,.446,.12,1101,0,3,false,[26.206,1.632,-3.719,28.14,1.635,-5.347]],
+ lumenEast:[30.104,-3.468,-.971,.11,1149,3,1],
+ lumenBenches:[28,-1.88,0,.277,1237,1,2,false,[28,1.647,-1.737,32,1.123,-5.367]],
+ expressGate:[0,-128.581,0,-.247,1017,0,1,false,[0,1.589,-123.17,0,2.648,-129.241]],
+ expressDark:[0,-128.581,0,-.247,1379,3,1,false,[0,1.589,-123.17,0,2.648,-129.241]],
+ coachBay:[-74.435,-44.05,-1.62,.071,898,0,1,false,[-69.699,2.14,-48.181,-76.21,1.682,-41.742]],
+ coachRain:[-74.435,-44.05,-1.62,.071,1273,3,1,false,[-69.699,2.14,-48.181,-76.21,1.682,-41.742]],
  liveBikePanel:[-11.65,-34.52,0,.05,635,0,1,true,[-14,1.647,-37.45,-14.198,2.04,-40.27]],
  liveBikeView:[-11.65,-34.52,0,.05,635,0,1,true],
  liveLiftPanel:[-16.24,-34.6,0,.05,676,0,1,true,[-14,1.647,-37.45,-14.198,2.04,-40.27]],
@@ -927,14 +925,14 @@ const views={
  formEvTable:[12.684,-35.816,-.942,.175,1259],
  formEvCounter:[13.762,-37.198,.082,.057,689],
  formEvReverse:[16.34,-39.26,-2.689,.051,829],
- arenaShop:[27.241,7.629,.126,-.201,761],
- arenaShopDark:[26.881,7.068,.158,-.188,1231],
- arenaLobby:[28.13,1.402,-.048,.044,856],
- arenaLobbyLate:[28.151,.385,-.111,.03,1264],
- arenaSideWall:[28.722,-2.089,1.228,.087,854],
- arenaWall:[27.427,-3.441,-1.729,.058,750],
- arenaGuards:[26.439,-3.763,.362,.021,843],
- arenaBands:[28.63,-2.486,-.366,.336,860],
+ lumenShop:[27.241,7.629,.126,-.201,761],
+ lumenShopDark:[26.881,7.068,.158,-.188,1231],
+ lumenLobby:[28.13,1.402,-.048,.044,856],
+ lumenLobbyLate:[28.151,.385,-.111,.03,1264],
+ lumenSideWall:[28.722,-2.089,1.228,.087,854],
+ lumenWall:[27.427,-3.441,-1.729,.058,750],
+ lumenVisitor:[26.439,-3.763,.362,.021,843],
+ lumenBands:[28.63,-2.486,-.366,.336,860],
 
  railCaseOld:[-.366,-125.526,-pi/2,-.138,725],
  railCaseA:[-.366,-125.526,-pi/2,-.138,725],
@@ -1884,10 +1882,6 @@ export async function reviewLighting(page){
      if(c.hand===7)c.sips=2
     }
     c.mallFloor=name.startsWith('ymc2')?1:name.startsWith('ymc3')?2:0
-    const lobby=name.startsWith('entry')
-    const fixture=lobby&&{round:c.round,next:c.next,rank:c.rank}
-    if(name==='entryHome')Object.assign(c,{round:1,next:6*1440+1080})
-    if(name==='entrySeason')Object.assign(c,{round:7,rank:2})
     if(name.startsWith('railCase')){
      c.encounters={}
      if(!name.endsWith('Old'))for(const id of [210,222]){
@@ -2198,7 +2192,6 @@ export async function reviewLighting(page){
      inspectTown().updateLife(sit?2.51:.94)
      if(w.pose||!w.can(c.x,c.z)||c.date-date!==(sit?35:2)||(!sit&&c.water<60))throw Error('Park interaction did not finish '+[name,w.pose,c.water,c.date,date])
     }
-    if(fixture)Object.assign(c,fixture)
     if(meal){
      inspectTown().dismiss()
      if(w.pastime||w.pose||!w.can(c.x,c.z))throw Error('Failed to leave '+name)

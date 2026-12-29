@@ -3020,3 +3020,22 @@ tr :first-child{text-align:left}
 .farmMemory .shorePicture{width:100%;height:auto;max-height:44vh;display:block;object-fit:contain}
 .farmMemory figcaption{padding:10px 4px 3px;font-size:14px;font-weight:750}
 .farmMemory small{display:block;font-size:12px;color:#536059;margin-top:3px}
+
+/* Arena, south concourse */
+.arenaPlan{height:179px;position:relative;background:#2a4958;border-radius:10px;margin-top:13px;overflow:hidden}
+.arenaPlan svg{position:absolute;inset:0;width:100%;height:100%}
+.arenaPlan button,.arenaPlan i{position:absolute;transform:translate(-50%,-50%)}
+.arenaPlan button{display:flex;justify-content:center;align-items:center;min-height:35px;background:var(--ink);border:1px solid #86adc1;border-radius:5px;color:#ecf9ff;padding:5px 7px;font-size:clamp(9px,2.4vw,11px);font-weight:800}
+.arenaPlan button:hover,.arenaPlan button:focus-visible{color:var(--ink);background:var(--lime)}
+.arenaPlan i{width:12px;height:12px;background:var(--lime);border:2px solid white;box-shadow:0 1px 1px 3px #03192766,0 0 0 8px #c0fb3626;border-radius:50%;pointer-events:none}
+.standTicket{margin-top:14px;display:flex;background:#ddf6ef;color:#0b2b39;border-radius:10px;overflow:hidden}
+.standTicket>div{display:grid;gap:4px;flex:1;padding:14px}
+.standTicket>div+div{background:var(--lime);border-left:2px dashed #0c364652;flex:0 0 auto}
+.standTicket b{font:italic 900 30px Barlow}
+.standTicket small{font-size:10px;color:#24505a;font-weight:700;letter-spacing:.045em}
+.standTicket strong{font-size:13px;line-height:1.6}
+.standShirt{display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 80%,#778790,#334555 58%,#273a4a);border-radius:8px}
+.standShirt>div{display:grid;justify-items:center;align-content:center;clip-path:polygon(35% 0,44% 6%,56% 6%,65% 0,83% 6%,100% 27%,87% 40%,80% 34%,82% 100%,18% 100%,20% 34%,13% 40%,0 27%,17% 6%);height:141px;aspect-ratio:1.04;background:repeating-linear-gradient(90deg,#ffffff15 0 7px,transparent 7px 14px),linear-gradient(to bottom,var(--edging) 4%,var(--cloth) 4% 95%,var(--edging) 95%);font:900 63px/1 Barlow;color:var(--edging)}
+.standShirt span{font:800 14px Inter;letter-spacing:.12em}
+#sequence.terraceVisit button:first-of-type{left:2.45%;right:auto}
+@media(max-width:404px){.arenaPlan button{padding-inline:3px}.standTicket>div{padding:9px}.standTicket b{font-size:24px}}

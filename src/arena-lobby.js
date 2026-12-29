@@ -1,6 +1,6 @@
-import {T,PI,beam,group,box,cyl,poster,canvasMat,flat,finish,floor,blob} from './engine.js'
+import {T,PI,beam,group,box,cyl,poster,canvasMat,flat,finish,floor,blob,batch} from './engine.js'
 import {clubs,time} from './data.js'
-import {schedule} from './career.js'
+import {schedule} from './fixtures.js'
 import {authorized} from './club-access.js'
 import {clubEmblem} from './club-emblems.js'
 
@@ -58,6 +58,8 @@ function backWall(p,w){
   }
   box(p,.169,3.842,.278,s*3.582,1.921,-7.168,frame)
  }
+ box(p,11.517,1.674,.291,0,4.409,-7.299,frame)
+ box(p,10.841,.043,.199,0,3.804,-7.084,lamp)
  // The dark recess behind the readers uses the same two colours as the
  // pitch tunnel. Its sign shows the next career fixture in home-away order.
  box(p,8.302,1.651,.159,0,.826,-7.313,frame)
@@ -102,7 +104,10 @@ function gates(p,w){
  let ctx
  const face=canvasMat(512,276,g=>{ctx=g;scanner(g,w.c,false)})
  const glass=new T.MeshStandardMaterial({color:0x3aaac2,metalness:.51,roughness:.079,transparent:true,opacity:.477,depthWrite:false})
- const z=-5.476
+ const z=-5.476,leaves=[]
+ // The entrance is merged into one static mesh in public visits. Keep
+ // the actual hinge axes outside that batch only during the team arrival.
+ const frame=w.arriving?group(undefined,p.position.x,p.position.y,p.position.z):p
  for(let i=-2;i<=2;i++){
   const x=i*2,q=group(p,x,0,z)
   box(q,.563,.123,.866,0,.079,0,pad,.026)
@@ -125,16 +130,27 @@ function gates(p,w){
    if(Math.abs(x+d)>3)continue
    cyl(q,.063,.063,.858,d*.265,.606,0,metal)
    cyl(q,.064,.064,.059,d*.265,1.016,0,strip)
-   box(q,.617,.686,.037,d*.607,.622,0,glass).castShadow=false
-   for(const h of [.284,.955])box(q,.631,.024,.048,.619*d,h,0,metal)
-   box(q,.03,.691,.064,.927*d,.618,0,strip)
-   for(const k of [-1,0,1])box(q,.047,.241,.056,d*(.623+.109*k),.602,.006,rail).rotation.z=-.417
+   const leaf=group(frame,x+d*.265,0,z)
+   box(leaf,.617,.686,.037,d*.342,.622,0,glass).castShadow=false
+   for(const h of [.284,.955])box(leaf,.631,.024,.048,.354*d,h,0,metal)
+   box(leaf,.03,.691,.064,.662*d,.618,0,strip)
+   for(const k of [-1,0,1])box(leaf,.047,.241,.056,d*(.358+.109*k),.602,.006,rail).rotation.z=-.417
+   if(w.arriving){
+    batch(leaf)
+    leaves.push({leaf,d,lane:x+d})
+   }
   }
   blob(p,x,.018,z,1.368,1.527,.54)
  }
  let key=''
- return c=>{
-  const active=(c.x-28)**2+(c.z+4.27)**2<=2.18**2&&authorized(c)
+ return (c,party)=>{
+  if(party)for(const {leaf,d,lane} of leaves){
+   const person=party.find(o=>o.lane===lane)
+   if(!person?.q.root.visible)continue
+   const distance=person.q.root.position.z-frame.position.z-z
+   leaf.rotation.y=d*1.49*T.MathUtils.smoothstep(2.04-distance,0,1.11)
+  }
+  const active=(w.arriving||c.x**2+(c.z+27.29)**2<=2.5**2)&&authorized(c)
   const state=active?c.club+'-'+c.num:''
   if(key===state)return
   key=state;scanner(ctx,c,active);face.map.needsUpdate=true
@@ -160,9 +176,7 @@ function runner(p){
 export function playerEntrance(p,w){
  runner(p)
  const board=backWall(p,w),readers=gates(p,w)
- w.entrySigns=()=>{
-  const {c}=w
-  if(Math.abs(c.x-28)>36||c.z>35||c.z< -9.5)return
-  board(c);readers(c)
+ return party=>{
+  board(w.c);readers(w.c,party)
  }
 }

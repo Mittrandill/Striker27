@@ -13,7 +13,7 @@ function sample(c,s,o,i){
 }
 export function fittingMenu(c,s){
  const o=clothes[s.index],available=owns(c,o)
- const status=wearing(c)===s.id?'Üzerinde':available?'Askında':o.hint?'Hediye':'Vector Sport · '+cash(o.price)
+ const status=wearing(c)===s.id?'Üzerinde':available?'Askında':o.venue?'Azure Arena · '+cash(o.price):o.hint?'Hediye':'Vector Sport · '+cash(o.price)
  const personal=available&&s.id==='craft'
  const altered=personal&&s.stencil!==(c.mavi.stencil||0)
  const artwork=personal&&c.mavi.lamps.find(p=>p.id===s.stencil)
@@ -21,7 +21,7 @@ export function fittingMenu(c,s){
   '<div aria-live="polite"><small>Fener baskısı</small><b>'+(artwork?cleanName(artwork.name):'Atölye baskısı')+
   '</b></div>'+control('stencil:1','Sonraki baskı',icon('arrow'))+'</div>':'<p>'+o.description+'</p>'
  const choose=available?control('wear','Giy',altered?'Baskıyı seç ve giy':wearing(c)===s.id?'Böyle kalsın':'Giy','putOn'):
-  o.hint?'<div class="gift">'+o.hint+'</div>':s.store?control('wear','Satın al ve giy','Satın al ve giy　'+cash(o.price),'putOn'):
+  o.venue?'<div class="gift">Aster Garı’ndan Azure Arena trenine bin. Forma sağdaki mağazada.</div>':o.hint?'<div class="gift">'+o.hint+'</div>':s.store?control('wear','Satın al ve giy','Satın al ve giy　'+cash(o.price),'putOn'):
    control('boutique','Vector Sport’u göster',icon('pin')+' Mağazayı göster','putOn')
  return '<section id="fitting" aria-label="Kıyafet seçimi">'+
   '<header>'+icon('shirt')+'<b>'+(s.store?'Vector Sport':'Askılık')+'</b><span>'+cash(c.cash)+'</span>'+btn('close',icon('close'),'','Vazgeç')+'</header>'+

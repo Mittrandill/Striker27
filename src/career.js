@@ -1,3 +1,5 @@
+import {schedule,opponent,away,fixtureInterval} from './fixtures.js'
+import {attendFixture} from './match-day.js'
 import {trackChallenge} from './beach-plans.js'
 import {prepareEnvelope,retired,closedCareer,farmOnly,pendingDeal,settleDeal} from './black-envelope.js'
 import {moveToFarm} from './solis-work.js'
@@ -81,7 +83,7 @@ export function advance(c,minutes,sleep=false){
 }
 export function pay(c,amount,min){
  if(amount>c.cash)return 'Bakiyen yetersiz.'
- if(min>before(c))return 'Maç başlamak üzere. Önce stadyuma git.'
+ if(min>before(c))return 'Maç başlamak üzere. Kulüpteki takım otobüsüne git.'
  c.cash-=amount;advance(c,min)
 }
 export function eat(c,i){
@@ -133,7 +135,7 @@ export const available=(c,id)=>c.dates[id]!==day(c)
 export function trainingError(c,id,venue,team=false){
  if(retired(c))return 'Futbol kariyerin sona erdi.'
  if(c.hand!=null)return 'Antrenman için önce elini boşalt.'
- if(before(c)<blocks[id].minutes)return 'Maç saati yaklaştı. Stadyuma git.'
+ if(before(c)<blocks[id].minutes)return 'Maç saati yaklaştı. Kulüpteki takım otobüsüne git.'
  if(team&&!takesAttendance(c,id,venue,team))return 'Takım idmanı için programı kontrol et ve orta sahada hocaya katıl.'
  if(id==='stretch'&&!team&&!available(c,id))return 'Bugünkü esneme çalışman tamamlandı.'
 }
@@ -268,13 +270,8 @@ export function meet(c,i,k,trained=false,story){
  const note=record(c,contacts[i][0]+' +'+bond+'  ·  '+delta(effect))
  return note+(i===2&&k===0?finishLetter(c,'bench'):i===4&&k===1?finishLetter(c,'cafe'):'')
 }
-export function schedule(round){
- const list=[0,1,2,3,4,5,6,7]
- for(let k=0;k<round%7;k++)list.splice(1,0,list.pop())
- return list.slice(0,4).map((v,i)=>((i+round)%2?[v,list[7-i]]:[list[7-i],v]))
-}
-export const opponent=c=>schedule(c.round).find(p=>p.includes(c.club)).find(x=>x!==c.club)
-export const away=c=>schedule(c.round).some(([,visitor])=>visitor===c.club)
+
+export {schedule,opponent,away}
 export const sorted=c=>[...c.table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf)
 export function skip(c){
  if(retired(c))return c
@@ -322,11 +319,12 @@ export function settle(c,result){
      if(x>y){row.w++;row.pts+=3}else if(x===y){row.d++;row.pts++}else row.l++
    }
  }
+ const guestReply=attendFixture(c,result)
  const deal=settleDeal(c)
  if(deal)result={...result,deal}
  c.results.unshift({...result,foe,round:c.round})
  c.goals+=goals;c.assists+=assists;c.apps++;c.round++
- c.date=c.next+120;c.next+=4*1440
+ c.date=c.next+120;c.next+=fixtureInterval
  c.awake=Math.min(1440,(c.awake||0)+120)
  if(!result.forfeit){
   checkOff(c,'match',null,score.join(' – '))
@@ -338,6 +336,7 @@ export function settle(c,result){
  update(c,{energy:-34,water:-29,food:-22,mood:w?16:lose?-11:2,trust:Math.round((note-5.9)*4)+(w?4:-1),fans})
  gain(c,xp);c.guest=-1
  record(c,clubs[foe][0]+'  ·  '+score.join(' – ')+'  ·  '+note.toFixed(1)+' puan  ·  +'+cash(income))
+ if(guestReply)record(c,guestReply)
  if(deal){
    const msg=deal.caught?'Şike tespit edildi. Ömür boyu futboldan men edildin. Silas’ın parasına el kondu.':
     'Silas Voss · '+cash(deal.price)+' hesabına geçti. Soruşturma kapandı.'

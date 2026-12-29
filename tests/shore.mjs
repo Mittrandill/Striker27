@@ -622,7 +622,7 @@ for(const early of [true,false]){
  assert.doesNotMatch(arrival(c),/onload|<img/)
  c.date=c.next-30
  assert.match(arrival(c),/takım otobüsüne bin/)
- assert.match(arrival({...c,round:1}),/Azure Arena/)
+ assert.match(arrival({...c,round:1}),/takım otobüsüne bin/)
  for(const sky of [0,3,4,5,6]){
   c.climate={sky,season:3,time:3}
   const report=outlook(c)

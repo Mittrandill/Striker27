@@ -1,5 +1,5 @@
 import {clamp,clubs} from './data.js'
-import {opponent,away} from './career.js'
+import {opponent} from './career.js'
 import {remember} from './letters.js'
 import {jot} from './diary.js'
 
@@ -13,7 +13,7 @@ export const chapters=[
 ]
 export const stage=c=>Number.isInteger(c.story)&&chapters[c.story]?c.story:0
 export const chapterFriend=c=>chapters[stage(c)][2]
-export const chapterPlace=c=>['','','court',away(c)?'teamBus':'stadium','','home'][stage(c)]
+export const chapterPlace=c=>['','','court','teamBus','','home'][stage(c)]
 export function printTitle(c){
  const m=c.storyMatch
  return m&&clubs[m.team]&&clubs[m.foe]?clubs[m.team][0]+'  '+m.score[0]+' – '+m.score[1]+'  '+clubs[m.foe][0]:'Side Net'

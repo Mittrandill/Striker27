@@ -48,7 +48,7 @@ async function resume(){
  stamp('world ready')
 }
 async function knock(){
- await wait('#prompt[data-id="stadium"]')
+ await wait('#prompt[data-id="teamBus"]')
  await key('e')
  await wait('.silasSheet')
 }
@@ -63,7 +63,7 @@ function career(){
   if(offerFor(c))decideDeal(c,'accept')
   skip(c);settle(c,simulate(c))
  }
- c.place='street';c.x=28;c.z=-4.27;c.yaw=0
+ c.place='street';c.x=-74.6;c.z=-44.5;c.yaw=-Math.PI/2
  Object.assign(c,{trust:98,energy:98,water:95,food:91,mood:90})
  assert(offerFor(c))
  if(direct){
@@ -134,7 +134,7 @@ async function playFixture(c,slower){
    const before=(await read()).envelope
    assert.equal(before.history[0].outcome,'signed')
    await page.reload();await resume()
-   await wait('#prompt[data-id="stadium"]')
+   await wait('#prompt[data-id="teamBus"]')
    await key('e')
    await wait('[data-act="simulate"]')
    assert.equal(await page.locator('.silasSheet').count(),0)
@@ -142,6 +142,7 @@ async function playFixture(c,slower){
   }
   if(mode==='pitch'||mode==='play'){
    await click('startmatch')
+   await click('arrive')
    await wait('.scoreboard')
    await page.waitForSelector('#fade',{state:'hidden'})
    if(slower&&await action('skipFilm').isVisible())await key('Space')

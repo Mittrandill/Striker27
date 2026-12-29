@@ -4,7 +4,7 @@ import {pendingChallenge,challengeDay,firstName} from './beach-plans.js'
 import {challengeTime} from './beach-results.js'
 import {residentsToVisit} from './encounters.js'
 import {contacts,clubs,time} from './data.js'
-import {opponent,away,before} from './career.js'
+import {opponent,before} from './career.js'
 import {chapters,stage,chapterFriend,printTitle} from './story.js'
 import {promiseOf} from './evening-stories.js'
 import {letters,finished,printFor} from './letters.js'
@@ -62,7 +62,7 @@ function hint(c,point,near){
   return (c.storyTries?'En iyi '+c.storyBest+'/5 gol · '+c.storyTries+' deneme · ':'')+
    'Güney kalesi · E · 35 dk'
  }
- if(s===3)return 'Gün '+(Math.floor(c.next/1440)+1)+' · '+time(c.next)+' · '+clubs[opponent(c)][0]+' · '+(away(c)?'Takım otobüsü':'Azure Arena')
+ if(s===3)return 'Gün '+(Math.floor(c.next/1440)+1)+' · '+time(c.next)+' · '+clubs[opponent(c)][0]+' · Kulüp otoparkı · Takım otobüsü'
  if(s===5)return (c.storySponsor?'Sponsor baskısı · €2.750':'Mahalle baskısı · 500 taraftar')+' · '+(c.starter?'Girişte anahtarın yanında':'Salonun galeri duvarında')
  return point?.tip||'Yüz yüze konuş'
 }

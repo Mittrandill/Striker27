@@ -36,7 +36,7 @@ export class CycleTrial{
  toggle(c){
   if(this.active)return this.stop()
   if(!c.riding)return
-  if(!before(c))return 'Maç vakti. Önce stadyuma git.'
+  if(!before(c))return 'Maç vakti. Kulüpteki takım otobüsüne git.'
   this.elapsed=0
   this.splits=[]
   this.next=0

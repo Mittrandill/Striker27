@@ -228,7 +228,7 @@ console.log('Beach football · two layouts at 30/60/120 Hz, pass, shot, post, re
  c.outing={i:2}
  assert.match(beachError(c),/buluşma/)
  c.outing=null;c.next=c.date+20
- assert.match(beachError(c),/Stadyum/)
+ assert.match(beachError(c),/takım otobüsüne/)
 }
 
 for(const side of [0,1,-1]){

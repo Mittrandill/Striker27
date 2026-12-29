@@ -3,6 +3,7 @@ import {touchEvidence,crossing,goalCheck,inspect} from './video-referee.js'
 import {stoppage,interruption,stamp,played,tickMatch,expired} from './match-time.js'
 import {clamp} from './data.js'
 import {onList} from './farm-tickets.js'
+import {matchGuest} from './match-day.js'
 import {lineupFor} from './squad.js'
 import {gameDirection,setCamera,trackPlay} from './head-view.js'
 import {beginTrick,localSide,trickAt,driveTrick,advanceTricks,automaticTrick} from './tricks.js'
@@ -36,6 +37,7 @@ export class Match{
   this.exhibition=quick
   this.isAway=!quick&&away(c)
   this.invited=onList(c,this.isAway,quick)
+  this.guest=quick?undefined:matchGuest(c)
   this.fitness=quick?100:ready(c);this.start=quick||starter(c)?0:57
   this.stamina=this.fitness;this.time=0;this.clock=0;this.minute=this.start;this.cam=0
   this.officials=officials();this.players=[];releaseInput(this)

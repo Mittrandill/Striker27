@@ -2,13 +2,15 @@ import {pendingDeal,farmOnly} from './black-envelope.js'
 import {verdicts,checks} from './video-referee.js'
 import {minuteLabel,clockText} from './match-time.js'
 import {outfit,streetwear,wearing} from './wardrobe.js'
-import {people} from './cast-list.js'
+import {people,byId} from './cast-list.js'
 import {headshot} from './portraits.js'
 import {newsFor} from './encounters.js'
 import {authorized} from './club-access.js'
 import {afterGame} from './farm-tickets.js'
 import {away} from './career.js'
 import {postcard} from './shore-art.js'
+import {groundPrint} from './ground-print.js'
+import {venueName,guestPass,kickoff} from './match-day.js'
 import {canopies,canopy} from './rain-kit.js'
 import {sailTimes} from './voyage.js'
 import {getRoll,rollLimit,photoData} from './postcards.js'
@@ -91,9 +93,11 @@ function cover(c,w){
  return '<img src="'+thumbnails.get(card.sign)+'" alt="'+card.sender+'">'
 }
 // Loading does not create a roll, mutate a legacy save or advance the clock.
-export function arrival(c){
- const home=c.place==='home',w=forecast(c)
- const art=cover(c,w)
+export function arrival(c,coach=false){
+ const home=c.place==='home',ground=c.place==='arena',w=forecast(c)
+ const host=coach&&away(c)?opponent(c):c.club
+ const stadium=coach?venueName(c):'Azure Arena'
+ const art=ground?groundPrint(clubs[host],clubs[c.club],stadium,w.daylight<.34):cover(c,w)
  const game=home||farmOnly(c)?null:beachPlan(c)
  const beachSoon=game?.open&&game.start-c.date<121&&game.end>c.date
  const beachTip=beachSoon&&(game.repeat?firstName(game.ids[2*game.repeat.side])+' ile rövanşın var. ':
@@ -103,7 +107,7 @@ export function arrival(c){
  const s=c.training?.fixture===c.next?nextSession(c):null
  const match=before(c)<=90
  const imminent=s&&gathering(c)&&lastStart(c,s)-c.date<=100
- const title=farmOnly(c)?'Solis Çiftliği':home?(c.starter?'Terra Sokak':'Evim'):'Aster'
+ const title=ground?stadium:farmOnly(c)?'Solis Çiftliği':home?(c.starter?'Terra Sokak':'Evim'):'Aster'
  const tips=home?
   ['Tab ile Kıyı Defteri’ni aç. Ajandada idman ve maç saatlerini bulabilirsin.',
    'Yatmadan önce C ile alarm kur. Saatini sabah idmanına göre ayarlayabilirsin.',
@@ -115,16 +119,16 @@ export function arrival(c){
    'Rıhtımda Carlo Marino’nun yanındaki oltayı al. Tuttuğun balığı akşam yemeği için ayırabilirsin.',
    'Telefonun kamerasıyla üç farklı konuyu fotoğrafla. Sofia’nın sergisi için Orbit Books’a uğra.',
    'Aster Plajı’nda kanoyla açıl. Gece küreklerin suya değerken yakamozu görebilirsin.']
- const tip=farmOnly(c)?'Tab ile mesai defterini aç. Ahırda, kümeste veya bahçede bir iş seç. Her sabah yeni bir sipariş gelir.':match?(away(c)?'Deplasman için kulüp otoparkındaki takım otobüsüne bin.':'Azure Arena’da maçın var. Oyuncu girişinden sahaya çıkabilirsin.'):
+ const tip=coach?clubs[host][0]+' – '+clubs[host===c.club?opponent(c):c.club][0]+' · Başlama saati '+time(c.next)+'. Takım otobüsü oyuncu girişine gidiyor.':ground?'Gişe solunda, forma mağazası sağında. M ile stat rehberini açabilir, Aster Garı’na dönüş peronunu bulabilirsin.':farmOnly(c)?'Tab ile mesai defterini aç. Ahırda, kümeste veya bahçede bir iş seç. Her sabah yeni bir sipariş gelir.':match?'Maç için kulüpte hazırlan ve otoparktaki takım otobüsüne bin.':
   imminent?venues[s.venue]+' · '+trainingTime(c,s):
   home&&unreadCards(c)?'Evine kart geldi. Girişte T ile alıp E ile arkasındaki notu okuyabilirsin.':
   !home&&w.rain?'H ile hava durumunu aç. Şemsiyenin rengini seçebilir, bir sonraki vapuru kontrol edebilirsin.':
   beachTip||tips[(day(c)+Math.floor(c.date/240)+(home?2:1))%tips.length]
  return '<section class="arrival" role="status"><div class="travelPrint">'+art+
-   '<div>Port Azure　/　Gün '+(day(c)+1)+'<i>'+icon('anchor')+'</i></div></div>'+
+   '<div>'+(coach?clubs[host][5]+'　/　'+(c.round+1)+'. hafta':'Port Azure　/　Gün '+(day(c)+1))+'<i>'+icon(ground?'cup':'anchor')+'</i></div></div>'+
    '<div class="arrivalNote"><div class="arrivalTime">'+weatherSeal(w)+'<span>'+time(c.date)+'　·　'+skies[w.index]+'　'+w.degrees+'°</span></div>'+
    '<strong>'+title+'</strong><p>'+tip+'</p><div class="progressWave"><i></i></div>'+
-   '<small>'+(farmOnly(c)?'Çiftlik':home?'Evin':'Kasaba')+' yükleniyor…</small></div></section>'
+   '<small>'+(ground?'Stadyum':farmOnly(c)?'Çiftlik':home?'Evin':'Kasaba')+' yükleniyor…</small></div></section>'
 }
 export function menu(has,sound,epic=false,ending){
  const item=(key,ico,text)=>btn(key,icon(ico)+text+icon('next'),'menuItem')
@@ -325,9 +329,19 @@ export function profile(c){
  row('Hoca güveni',Math.round(c.trust)+' / 100')+row('Hazırlık',ready(c)+'%')+row('Tahmini rol',starter(c)?'İlk 11':'Yedek')+
  btn('editPlayer',icon('shirt')+'Görünümü düzenle','primary')+back('phone')
 }
+export function standTicket(t){
+ if(!t||!clubs[t.club]||!clubs[t.foe]||!byId.has(t.id))return ''
+ return '<section class="standTicket">'+
+ '<div><small>AZURE ARENA　 ·　 '+t.season+'. SEZON</small><b>'+clubs[t.club][1]+'　–　'+clubs[t.foe][1]+'</b>'+
+ '<strong>'+byId.get(t.id).name+'</strong><small>'+kickoff(t.at)+'</small></div>'+
+ '<div><small>BATI TRİBÜNÜ</small><b>'+t.gate+'</b><strong>'+t.row+'. sıra · '+t.seat+'. koltuk</strong><small>'+(t.score?'MAÇ SONUCU　'+t.score.join(' – '):'TEK GİRİŞ')+'</small></div></section>'
+}
 export function league(c){
+ const pass=guestPass(c)
  return title('Meridian Ligi  /  '+c.season+'. sezon','Puan durumu')+'<table><thead><tr><th>Kulüp</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody>'+
  sorted(c).map(r=>'<tr class="'+(r.id===c.club?'self':'')+'"><td>'+clubs[r.id][0]+'</td><td>'+[r.played,r.w,r.d,r.l,r.gf-r.ga,r.pts].join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+
+ box('target:teamBus','Takım otobüsü','Maça git · Kulüp otoparkı')+box('target:stadium','Azure Arena','Gişe, tribün turu ve forma mağazası · Aster Garı')+
+ (pass?standTicket(pass):c.arena?.last?.season===c.season?standTicket(c.arena.last):'')+
  '<h3>Fikstür</h3>'+Array.from({length:7},(_,i)=>{
  const prev=c.results.find(r=>r.round===i),match={club:c.club,round:i}
  const name=(i+1)+'. '+clubs[prev?.foe??opponent(match)][0]+' · '+(away(match)?'Deplasman':'İç saha')
@@ -405,14 +419,14 @@ export function lineup(c,quick,layout,keys,live=false){
  (!quick&&pendingDeal(c)?'<p class="dealNote"><b>Siyah zarf</b> · '+clubs[opponent(c)][0]+' 2. dakikada öne '+(live?'geçti':'geçecek')+'. '+cash(pendingDeal(c).price)+' tutarındaki ödeme maç sonunda soruşturmanın sonucuna bağlı.</p>':'')+(live?'':quick?btn('switch','Rakibi değiştir '+icon('next'),'sub'):row('Forma şansı',starter(atKickoff)?'İlk 11':'57. dakikada girersin')+row('Maça hazırlık',ready(atKickoff)+' / 100')+meter(ready(atKickoff)))+
  btn('squad',icon('shirt')+'Kadrolar ve özellikler '+icon('next'),'sub openSquad')+
  '<section id="approach">'+approach(c)+'</section><section id="pitchKeys">'+pitchKeys(layout,keys,true)+'</section>'+
- (trip?row('Takım otobüsü','Deplasman · '+clubs[opponent(c)][5]):'')+
+ (!quick&&!live?row('Kulüpten takım otobüsüyle',trip?'Deplasman · '+clubs[opponent(c)][5]:'Azure Arena'):'')+
  (!quick&&!live&&c.farm?.ticket?row('Solis ailesi',trip?'İç saha maçını bekliyor':'Kale arkası · Ön sıra · 3 bilet'):'')+
  (!live&&!quick&&before(c)?'<p>Başlama vuruşuna '+duration(before(c))+' var. Kalan süreyi takım kampında geçirirsin.</p>':'')+
  (!quick&&!live&&atKickoff.training?.deduction?'<p class="penalty">'+(missed?'Şimdi maça geçersen '+missed+' seansı kaçırırsın. Güven −'+missed*trustCost+'. ':'')+'Toplam ücret kesintisi '+cash(atKickoff.training.deduction)+'.</p>'+(missed?btn('trainingPlan','Antrenman programını aç','sub'):''):'')+
  '</div><section id="gamePlan">'+gamePlan(c)+'</section></div>'+
  (live?btn('close','Maça dön '+icon('arrow'),'primary'):quick?btn('startmatch','Sahaya çık '+icon('arrow'),'primary'):
   btn('prepareMatch',icon('shirt')+'Soyunma odasına git · Taktik konuşması','primary')+
-  btn('startmatch',(trip?'Otobüsle deplasmana git':'Sahaya çık')+' · Hazırlığı atla','sub')+btn('simulate','Maçı simüle et','link'))
+  btn('startmatch',(trip?'Otobüsle deplasmana git':'Otobüsle stada git')+' · Hazırlığı atla','sub')+btn('simulate','Maçı simüle et','link'))
 }
 export function matchHUD(m){
  const home=clubs[m.isAway?m.foe:m.c.club],away=clubs[m.isAway?m.c.club:m.foe]

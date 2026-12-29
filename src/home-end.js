@@ -1,12 +1,12 @@
 import {T,cam,group,canvasMat,human,beam,sin,cos,PI,V} from './engine.js'
-import {supporterCast} from './residents.js'
-import {familyCast} from './farm-life.js'
+import {frontCast,wearsColours} from './fan-trips.js'
+import {guestSeat} from './match-day.js'
 import {banners} from './farm-tickets.js'
 import {clubs,clamp} from './data.js'
 import {gripAt,palmAxes,curlFingers} from './handcraft.js'
 
 // This bay is on the positive-Z goal line, local +Z pointing at the pitch.
-export const frontRow=()=>({x:12*.595,row:2.45,distance:59+3.95})
+export const frontRow=()=>({x:guestSeat*.595,row:2.45,distance:59+3.95})
 export const familyCut=4.68,endCut=7.1
 
 function paint(c,scarf){
@@ -37,7 +37,7 @@ function paint(c,scarf){
    g.fillStyle='#b64723'
    g.beginPath();g.arc(166,224,63,0,PI);g.fill()
    g.fillStyle=navy;g.font='italic 900 157px Arial'
-   g.fillText(banners[c.farm.ticket.sign].toLocaleUpperCase('tr'),758,161,918)
+   g.fillText((banners[c.farm?.ticket?.sign]||club).toLocaleUpperCase('tr'),758,161,918)
    g.fillStyle='#ad451e';g.font='italic bold 116px Georgia'
    g.fillText(c.name,758,315,890)
    g.fillStyle=navy;g.beginPath();g.arc(1366,224,120,0,2*PI);g.fill()
@@ -113,20 +113,22 @@ function raise(o,i,t,level,scarf){
  o.tilt(o.head,-.023+.021*cos(3*t+i),.068*sin(2.13*t+i),.035*sin(2.6*t-i))
  o.faceControls?.(.66,0,0,level*(.291+.216*cos(t*12+i)))
 }
-export function homeEnd(c,bay){
+export function homeEnd(c,bay,family,guest){
  const root=group(undefined,-bay.x,bay.row,bay.distance)
  root.rotation.y=PI
  const row=group(root),flag=cloth(root,c,false)
  flag.mesh.position.set(0,.442,.832)
  flag.update(0)
  for(const s of [-1,1])beam(root,[s*1.553,.899,.56],[s*1.501,.906,.841],.014,'#ebd5a3',7)
+ const cast=frontCast(family,guest)
  const actors=[1,2,0,3,4,5,6].map((i,j)=>{
   const x=[-.954,0,.954,-1.794,1.836,-2.626,2.637][j]
-  const o=human(row,i<3?familyCast(i):supporterCast(i-3))
+  const person=cast[j],o=human(row,person)
+  if(j===1&&guest&&wearsColours(guest.id,o.identity?.base))o.changeLayer?.('support',clubs[c.club])
   o.root.position.set(x,0,i<3?.163:.059)
   o.root.rotation.y=-x*(i<3?.056:.096)
   o.root.traverse(p=>{p.castShadow=false})
-  return {o,i,scarf:i===2?cloth(o.root,c,true):null}
+  return {o,i,id:person.identity,scarf:i===2?cloth(o.root,c,true):null}
  })
  const centre=root.position.clone();centre.y+=1
  const offset=V(),look=V()

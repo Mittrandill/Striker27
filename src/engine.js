@@ -169,7 +169,7 @@ export function setup(q=1,returning=false){
 // background. The same first-draw pass and full shader checks still run.
 export async function prepareTown(progress){
  const level=scene
- if(!level.userData.arriving||!level.userData.town)return
+ if(!level.userData.arriving||!(level.userData.town||level.userData.arena))return
  await progress('lights')
  if(!renderer.extensions.has('KHR_parallel_shader_compile'))return
  renderScale(1)

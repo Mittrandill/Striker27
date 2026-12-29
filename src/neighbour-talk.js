@@ -92,7 +92,7 @@ const town={
  814:['Felipe. Bu yollardan gece de gündüz de geçtim. İlkbaharda en çok kokuları değişiyor.','Meridian’ın acil girişi ayrı. Ambulans için o kapının önünü her zaman açık bırak.','target:emergency','Acil girişini göster'],
  815:['Colm ben. Dolmuşun ilk yolcularını çoğu gün çantalarından tanıyorum.','Elena hattı düzenlerken durakları yürüyerek tek tek ölçtü. Bir de ondan dinle.',223],
  816:['Asha ben. Benim çalıştığım asansöre arabayla biniliyor.','Vine artık Olive Parkı’nın doğusunda, Altis yolunda. Girişteki alana yaklaşınca asansörü çağırabilirsin.','target:tower','Vine’a git'],
- 817:['Ronan ben. Deplasmanda en önce kimin uyuyacağını tahmin edebiliyorum.','Deplasman günü doğrudan stada gitme, seni kulübün önünden alacağım.','target:teamBus','Takım otobüsünü göster'],
+ 817:['Ronan ben. Deplasmanda en önce kimin uyuyacağını tahmin edebiliyorum.','İç saha maçlarında da birlikte gidiyoruz. Soyunma odasından çıkınca otoparkta buluşalım.','target:teamBus','Takım otobüsünü göster'],
  818:['Naomi Foster. Bir mahalleyi tanımak istiyorsan önce insanlarını dinleyeceksin.','Kavşakların yeni düzenini en iyi Talia anlatır. Trafik onun işi.',810],
  819:['Neil ben. Yön tarif ede ede binanın krokisini ezberledim.','Meridian’da normal girişle acil girişi farklı. Danışmaya gelmek için ana kapıyı kullan.','target:hospital','Ana girişi göster'],
  820:['Ella. Bazen direksiyondan inince de durakları saymaya devam ediyorum.','Pine Yolu’ndan gara servis var. Yürümek istemezsen durağı işaretleyeyim.','target:bus','Pine Yolu’na git'],

@@ -1,4 +1,5 @@
 import {lightNewPart} from './street-lights.js'
+import {clubs} from './data.js'
 import {T} from './engine.js'
 import {refreshment} from './refreshments.js'
 import {smooth} from './boarding.js'
@@ -105,7 +106,7 @@ export class Grasp{
   if(id===this.outfit&&stencil===this.stencil||!this.avatar.changeLayer)return
   this.view(false)
   this.sleeves=null
-  this.avatar.changeLayer(id,stencil?c.mavi?.lamps.find(p=>p.id===stencil):null)
+  this.avatar.changeLayer(id,id==='support'?clubs[c.supportClub??c.club]:stencil?c.mavi?.lamps.find(p=>p.id===stencil):null)
   this.stencil=stencil
   this.outfit=id
  }

@@ -10,7 +10,7 @@ import {table} from './shore.js'
 
 // Coordinates are world XZ. Roof masks cut precipitation off at the eaves,
 // including when looking from indoors through the doors and windows.
-function shelter(home,stadium,starter){
+function shelter(home,stadium,starter,arena){
  const n=2160,px=new Uint8Array(n*1152),index=x=>Math.round((x+192)*3)
  function cover(x,z,w,d,h=4.16){
   for(let j=index(z-d/2);j<index(z+d/2);j++)
@@ -21,7 +21,12 @@ function shelter(home,stadium,starter){
   cover(x,z-125.5,5.68,7.79,7.87)
   cover(x,z-130.422,37.12,3.52,3.52)
  }
- if(home&&starter){
+ if(arena){
+  cover(0,-27.32,82,11.12,5.53)
+  cover(0,6.52,38.42,4.98,3.97)
+  cover(0,-97.5,180,140,15.92)
+  cover(0,-97.5,117,77,0)
+ }else if(home&&starter){
   const offset=starterLot.v-starterLot.d*.5
   cover(0,0,studio.x*2+.52,studio.z*2+.64,5.8)
   stationRoof(-starterLot.u,-offset)
@@ -89,8 +94,8 @@ function shelter(home,stadium,starter){
  return map
 }
 
-export function precipitation(scene,quality,home,stadium,starter=false){
- const roof=shelter(home,stadium,starter)
+export function precipitation(scene,quality,home,stadium,starter=false,arena=false){
+ const roof=shelter(home,stadium,starter,arena)
  scene.userData.roof=roof
  const umbrella={value:scene.userData.umbrella=new T.Vector4(0,0,0,0)}
  let seed=27

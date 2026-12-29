@@ -174,7 +174,7 @@ for(let round=0;round<7;round++)for(const [host,visitor] of sim.schedule(round))
  assert.equal(sim.away({club:visitor,round}),true)
 }
 assert.match(lineup(skipped,false,0,{pass:'J',shoot:'K'}),/Otobüsle deplasmana git/)
-assert.doesNotMatch(lineup({...skipped,round:1},false,0,{pass:'J',shoot:'K'}),/Otobüsle/)
+assert.match(lineup({...skipped,round:1},false,0,{pass:'J',shoot:'K'}),/Otobüsle stada git/)
 assert.doesNotMatch(lineup(skipped,true,0,{pass:'J',shoot:'K'}),/Otobüsle/)
 assert.match(lineup(skipped,false,0,{pass:'J',shoot:'K'}),/2 seansı/)
 assert.deepEqual(skipped,original,'opening the line-up is a preview')

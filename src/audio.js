@@ -3,6 +3,7 @@ let sirenLevel=0,nextAlert=0
 let gusts,showers,rainMix,rainFilter,ctx,bus,bg,amb,noise,beat=0,when=0,mode='menu',next=0
 let stadiumBus,stands,terraces,pitchBus,practiceBus,musicLevel=0,crowdReady,fieldReady
 let voiceBus,analysisBus,duck,voice,voiceLevel=0,analysisLevel=0
+let terraceReady,concourse
 const speaking=new Set()
 const clips={},loops=new Map(),lastContact=new Map(),variants=new Map()
 let liveCue,reactAfter=0,pressureAfter=0,nextCheck=0,excitement=0,pan=0,pressing=false
@@ -24,10 +25,43 @@ async function decodeClip(name,src){
 export function loadField(src){
  if(ctx&&src)return fieldReady??=decodeClip('field',src)
 }
+function loadTerrace(src){
+ return terraceReady??=decodeClip('terrace',src)
+}
+// Reuse the match recording, muffled by the outer wall. A visit to the
+// shop should never decode the commentator or start the match sound mix.
+export function outsideStands(distance,src,options,attendance){
+ if(!ctx)return
+ const t=ctx.currentTime
+ if(distance==null||!attendance||document.hidden||!options.sound||options.ambience===0){
+  if(concourse){
+   concourse.out.gain.setTargetAtTime(0,t,.068)
+   concourse.source.stop(t+.39)
+   concourse=null
+  }
+  return
+ }
+ if(!clips.terrace){loadTerrace(src);return}
+ if(!concourse){
+  const source=ctx.createBufferSource(),wall=ctx.createBiquadFilter(),out=gain(bus,0)
+  source.buffer=clips.terrace;source.loop=true
+  source.connect(wall);wall.connect(out);wall.type='lowpass'
+  source.onended=()=>{source.disconnect();wall.disconnect();out.disconnect()}
+  source.start()
+  concourse={source,wall,out,next:0}
+ }
+ if(t<concourse.next)return
+ const open=Math.max(0,1-distance/38)
+ // Let the same groups that fill the seats build up the crowd sound.
+ const level=Math.sqrt(attendance)*(options.ambience??50)/100
+ concourse.out.gain.setTargetAtTime((.038+.263*open*open)*level,t,.24)
+ concourse.wall.frequency.setTargetAtTime(360+4200*open**3,t,.16)
+ concourse.next=t+.092
+}
 export function loadStands(sources){
  if(!ctx)return
  // Decode the embedded recordings once. A missing effect mustn't silence the fans.
- return crowdReady??=Promise.all(Object.entries(sources).map(([name,src])=>name==='field'?loadField(src):decodeClip(name,src)))
+ return crowdReady??=Promise.all(Object.entries(sources).map(([name,src])=>name==='field'?loadField(src):name==='terrace'?loadTerrace(src):decodeClip(name,src)))
 }
 
 function startFans(){
@@ -453,6 +487,11 @@ export function sound(k,contact){
   return passingSound(ctx,bus,contact,sirenLevel)
  }
  if(k==='horn'){tone(392,.15,.34,t,388,'square');tone(494,.085,.31,t,490,'triangle')}
+ if(k==='turnstile'){
+  tone(862,.052,.066,t,873)
+  hiss(1140,.083,.06,t+.147)
+  tone(177,.082,.117,t+.153,87,'triangle')
+ }
  if(k==='latch'){hiss(780,.35,.13,t);tone(124,.19,.14,t,47)}
  if(k==='doorOpen'){hiss(1100,.14,.064,t);tone(360,.074,.065,t,135);tone(122,.08,.16,t+.06,83)}
  if(k==='doorClose'){tone(123,.21,.21,t,39,'triangle');hiss(390,.24,.15,t);tone(328,.05,.07,t+.024,100)}

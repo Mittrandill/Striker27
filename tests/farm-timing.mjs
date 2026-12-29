@@ -95,8 +95,9 @@ export async function farmTiming(page){
   if(!w.conversation)throw Error('Missing family conversation')
   await sample('family')
   c.farm.ticket={sign:1,issued:c.date};c.round=1;c.trust=95
-  start('stadium')
+  start('teamBus')
   action('startmatch')
+  action('arrive')
   let f
   for(let i=0;i<500&&!f;i++){await frame();f=inspectTown().field}
   if(!f?.arena.guests)throw Error('Expected guests')

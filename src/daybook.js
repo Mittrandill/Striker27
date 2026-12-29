@@ -1,7 +1,7 @@
 import {btn,icon} from './ui.js'
 import {farmHint} from './farm-book.js'
 import {clubs,contacts,time,cash,clamp} from './data.js'
-import {before,day,duration,opponent,away} from './career.js'
+import {before,day,opponent,away} from './career.js'
 import {blocks,venues,lastStart,joinUntil,nextSession,nextBlock,sessions,status} from './training.js'
 import {week,notesFor} from './diary.js'
 import {shiftSize,cupTime} from './barista.js'
@@ -26,7 +26,7 @@ const hot=(c,s)=>s&&c.date<=lastStart(c,s)&&lastStart(c,s)-c.date<=90
 export function dailyHint(c){
  const s=nextSession(c),meal=packedMeal(c)
  if(c.outing)return contacts[c.outing.i][0]+' ile planın var. Yolu görmek için defteri kapat.'
- if(before(c)<90)return away(c)?clubs[opponent(c)][0]+' deplasmanı için kulüp otoparkındaki takım otobüsüne bin.':'Azure Arena’da '+clubs[opponent(c)][0]+' maçı var. Oyuncu girişine geçme zamanı.'
+ if(before(c)<90)return clubs[opponent(c)][0]+(away(c)?' deplasmanı':' maçı')+' için kulüp otoparkındaki takım otobüsüne bin.'
  if(hot(c,s))return venues[s.venue]+' için yola çık. '+blocks[nextBlock(c,s)].name+' için önerilen saat '+time(lastStart(c,s))+'.'
  if(s&&c.date>lastStart(c,s))return 'Takım sahada. Saat '+time(joinUntil(c,s))+' olmadan idmana katılabilirsin.'
  if(c.water<22)return 'Önce su iç. '+(c.place==='home'?'Mutfakta bir bardak su var.':'Atlas Meydanı’nda çeşme var.')
@@ -69,8 +69,8 @@ export function dailyAgenda(c){
   notes.push([s.open,item(done?'trainingPlan':'routeTraining:'+id,marker,title,sub,done&&state==='complete'?'checked':state==='missed'||hot(c,s)?'hot':'')])
  }
  const match=clubs[opponent(c)][0]
- notes.push([c.next,item('coast:way:'+(away(c)?'teamBus':'stadium'),sameDay(c,c.next)?time(c.next):dateLabel(c,Math.floor(c.next/1440)),
-  (away(c)?'Deplasman · ':'Azure Arena · ')+match,'Maç '+time(c.next)+' · '+(away(c)?'Kulüp otoparkı · Takım otobüsü':before(c)?duration(before(c))+' kaldı':'Oyuncu girişine git'),before(c)<90?'hot':'')])
+ notes.push([c.next,item('coast:way:teamBus',sameDay(c,c.next)?time(c.next):dateLabel(c,Math.floor(c.next/1440)),
+  (away(c)?'Deplasman · ':'Azure Arena · ')+match,'Maç '+time(c.next)+' · Kulüp otoparkı · Takım otobüsü',before(c)<90?'hot':'')])
  const close=nowAt(c)+1260,shift=c.kahve?.shift?.day===n?c.kahve.shift:null
  const count=shift?.served||0
  const done=count===shiftSize,closed=c.date+cupTime>close

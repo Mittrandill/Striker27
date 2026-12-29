@@ -56,7 +56,7 @@ function netPanel(p,z,kind,side=0){
   geometry.computeVertexNormals()
  }
 }
-function goal(p,z){
+export function goal(p,z){
  const white=finish('enamel','#ffffff')
  const s=Math.sign(z),panels=[netPanel(p,z,'back'),netPanel(p,z,'roof')]
  for(let j of [-1,1]){
@@ -79,7 +79,7 @@ function stadium(m){
  const change=canopy(p,banks)
  const wear=wearMap(quality?8:4)
  const turf=pitch(p,wear.map),cameras=[],sparkles=[],fans=[],nets=[],score=scoreboards(m)
- const bay=m.invited?frontRow():null
+ const bay=m.invited||m.guest?frontRow():null
  const flag=flagCloth('#e23132','#ffe46a')
  let updateBench
  for(const s of [-1,1]){
@@ -106,7 +106,7 @@ function stadium(m){
  }
  batch(p)
  scene.userData.cleanup=()=>{for(const u of fans)u.dispose()}
- return {turf,banks,wear,cameras,change,updateBench,sparkles,nets,fans,score,guests:bay?homeEnd(m.c,bay):null}
+ return {turf,banks,wear,cameras,change,updateBench,sparkles,nets,fans,score,guests:bay?homeEnd(m.c,bay,m.invited,m.guest):null}
 }
 function fieldRing(color,inner,outer){
  const ring=new T.Mesh(new T.RingGeometry(inner,outer,72),flat(color))

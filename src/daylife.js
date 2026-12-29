@@ -23,7 +23,7 @@ const lengths={touch:7.1,stretch:8.7,call:12.6,message:7.4,drink:4.7,notes:8.3,w
 const stops=[
  [[-8.64,20.32,'Sahilde yürüyor'],[-3.1,23.36,'Vapuru izliyor'],[2.99,20.26,'Banka doğru yürüyor'],[-10.88,18.72,'Rıhtımda mola veriyor']],
  [[.88,22.94,'Köprünün açısını arıyor'],[9.58,21.45,'Rıhtımı çiziyor'],[-2.68,20.56,'Luca’nın yanına gidiyor'],[6.22,18.76,'Sahil yolunda']],
- [[21.15,3.38,'Stadyum önünde yürüyor'],[29.54,2.26,'Girişe bakıyor'],[22.34,1.21,'Takımı bekliyor']],
+ [[21.15,3.38,'Galeri önünde yürüyor'],[29.54,2.26,'Sergiye bakıyor'],[22.34,1.21,'Arkadaşını bekliyor']],
  [[25.28,-2.87,'Tünel girişinde'],[29.68,-1.07,'Kapıyı kontrol ediyor'],[30.74,-5.18,'Programı inceliyor']],
  [[1.19,-1.42,'Kafenin kapısında'],[3.3,-4.26,'Masaların yanında'],[-1.27,-2.42,'Kahve bekliyor']],
  [[-12.98,-35.4,'Isınma alanında'],[-16.91,-38.14,'Aletleri kontrol ediyor'],[-15.38,-38.51,'Setleri takip ediyor']]

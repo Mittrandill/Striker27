@@ -315,13 +315,14 @@ export async function farm(page,pic){
  await page.setViewportSize({width:1280,height:720})
  await start()
  await page.evaluate(()=>{
-  // First home fixture, no travel. Pressing the stadium control still
-  // runs the actual loading transition and the normal pre-kickoff setup.
+  // The family now watch a home fixture reached via the club bus.
   c.round=1;c.trust=91
+  if(c.x>=-64)enter()
  })
- await go('stadium');await tap('e');await stage('lineup')
+ await go('teamBus');await tap('e');await stage('lineup')
  assert.match(await page.locator('#overlay').innerText(),/Solis ailesi/)
  await click('startmatch')
+ await click('arrive')
  await page.waitForFunction(()=>!!inspectTown().field,null,{polling:200,timeout:60000})
  await page.evaluate(()=>{
   const {field:f,match:m,ceremony,sequence,cam,draw}=inspectTown()

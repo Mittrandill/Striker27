@@ -44,6 +44,19 @@ takip et. Arkadaşına verdiğin sözü tutunca Mesajlar’dan Haber ver’i se�
 Sohbet eden iki kişinin yanına yaklaşırsan ikisinin de fikrini dinleyebilirsin.
 İlk gün hava açıksa öğleden sonra Café Mira’nın karşısındaki rıhtıma uğra.
 
+Kariyer maçına gitmek için Tab → Fikstür → Takım otobüsü ile kulübe
+rota çiz. Güvenlikten geç. Otoparktaki otobüsün yanında E ile kadroyu aç.
+Soyunma odasında hazırlan, takım konuşmasından sonra Ronan’la stada git.
+Kendi maçın için bilet gerekmez. Boşluk ile yolculuğu geçebilirsin.
+
+Stadı gezmek için Tab → Fikstür → Azure Arena ile Aster Garı’na git.
+Perondan ücretsiz trene bin. Yolculuk 6 oyun dakikası sürer. Statta M
+ile rehberi aç. Gişeden bir yakınına iç saha bileti veya kendine tribün
+turu alabilirsin. Mağazada 27 numaralı taraftar forması satılır.
+Turda sağ ve sol oklarla bakış açını değiştir. Dış görünümde A ve D
+ile stadın çevresinde dön. E ile turdan çık. Trenle şehre dönebilirsin.
+Atlas Meydanı’ndaki eski maç girişinde Lumen Fotoğraf Galerisi var.
+
 Tab → Kumda 2’ye 2 ile plaj maçına rota çiz. İlk gün saat 10.15’te Aster
 Plajı’nda, denize bakarken sağdaki panoyu E ile aç. Kaptanını seç veya izle.
 Hücum sağa. WASD düzeninde L ile pas ver, Ş ile şut çek. Üç golü bulan

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createCareer} from '../src/career.js'
+import {bundle} from '../bundle.cjs'
 
 async function practiceMix(page){
+ // Resolve relative imports before opening the mixer in an isolated blob.
+ const {outputFiles}=await bundle({bundle:true,write:false,format:'esm',
+  stdin:{contents:readFileSync('src/audio.js','utf8')+'\nexport {ctx,clips}',resolveDir:process.cwd()+'/src'}})
  const levels=await page.evaluate(async ({src,bank})=>{
   const native=window.AudioContext,hz=44100
   const shots=['lift','stretch','pedal','page','touch','control','shot','net','glove','post','shot']
@@ -10,7 +14,7 @@ async function practiceMix(page){
    constructor(){super(2,hz*(shots.length+1),hz)}
    async resume(){}
   }
-  const url=URL.createObjectURL(new Blob([src+'\nexport {ctx,clips}'],{type:'application/javascript'}))
+  const url=URL.createObjectURL(new Blob([src],{type:'application/javascript'}))
   try{
    const mix=await import(url)
    mix.listen({sound:true,music:0})
@@ -30,7 +34,7 @@ async function practiceMix(page){
    window.AudioContext=native
    URL.revokeObjectURL(url)
   }
- },{src:readFileSync('src/audio.js','utf8'),bank:'data:audio/mpeg;base64,'+readFileSync('art/stadium/field.mp3').toString('base64')})
+ },{src:outputFiles[0].text,bank:'data:audio/mpeg;base64,'+readFileSync('art/stadium/field.mp3').toString('base64')})
  console.log('Practice peaks',levels.map(([kind,p])=>kind+' '+p.toFixed(4)).join(' '))
  assert.ok(levels.pop()[1]<1e-5,'field slider mutes practice')
  for(const [kind,p] of levels)assert.ok(p>.0005&&p<.52,kind+' peak '+p)
@@ -292,7 +296,7 @@ export async function training(page,pic){
   action('passLane:'+workout.open);step(40)
   if(c.cash!==cash-80||c.readIssue!==1)throw Error('issue not paid')
  })
- await page.evaluate(()=>go(28,-3.34,'stadium'))
+ await page.evaluate(()=>{if(c.x>=-64)enterClub();go(-74.6,-44.5,'teamBus')})
  assert.equal(await page.locator('#overlay .penalty').count(),0)
  await click('simulate')
  const promoted=await read()
@@ -417,7 +421,7 @@ export async function training(page,pic){
  await start()
  await page.evaluate(()=>step(34))
  assert.deepEqual(await page.evaluate(()=>[c.training.absences,c.training.deduction,c.trust]),[1,200,c.trust-5])
- await page.evaluate(()=>go(28,-3.34,'stadium'))
+ await page.evaluate(()=>{if(c.x>=-64)enterClub();go(-74.6,-44.5,'teamBus')})
  assert.match(await page.locator('#overlay .penalty').innerText(),/1 seansı.*400/)
  assert.equal(await page.evaluate(()=>c.training.deduction),200,'lineup is just a preview')
  await click('simulate')

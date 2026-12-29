@@ -1,5 +1,5 @@
 import {contacts,cash,time,clubs} from './data.js'
-import {day,available,duration,meetTypes,away} from './career.js'
+import {day,available,duration,meetTypes} from './career.js'
 import {dialogue,stage,chapters,chapterFriend,printTitle} from './story.js'
 import {promises} from './threads.js'
 import {catchUp} from './catch-up.js'
@@ -103,10 +103,10 @@ function taskCard(c,job,near,explain=false){
  const {i,title,place,hint,ready,key}=job
  const walk=place==='plan'
  const home=place==='home'&&c.place==='home'
- const route=place==='match'?(away(c)?'teamBus':'stadium'):place
+ const route=place==='match'?'teamBus':place
  const target=walk?near?'friend:'+i+':plan':'find:'+i:home?'close':'target:'+route
  const label=walk?(near?'Buluşmayı seç':contacts[i][0]+' · Konumunu göster'):home?'Evdesin · Devam et':place==='match'?
-  (away(c)?'Takım otobüsüne git':'Stadyuma git'):'Haritada işaretle'
+  'Takım otobüsüne git':'Haritada işaretle'
  const receipt=ready&&job.event==='boat'?thumb(c,job.mark.value):''
  const more=job.event==='boat'?item('coast:camera','shutter','Kamerayı aç'):
   job.event==='cook'?item('coast:recipes','food','Tariflere bak'):job.event==='feed'?item('coast:cat','mood','Mochi’ye bak'):''

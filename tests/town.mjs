@@ -23,6 +23,14 @@ export async function checkTown(page,pic){
   const {inspectShifts}=await import('./solis-rounds-browser.mjs')
   return inspectShifts(page)
  }
+ if(process.argv.includes('--stadium-visit')){
+  const {publicVisit}=await import('./grounds-visit.mjs')
+  return publicVisit(page,pic)
+ }
+ if(process.argv.includes('--stadium-trip')){
+  const {stadiumTrip}=await import('./stadium-browser.mjs')
+  return stadiumTrip(page,pic)
+ }
  if(process.argv.includes('--arena-light')){
   const {arenaReview}=await import('./arena-light.mjs')
   return arenaReview(page)
@@ -341,7 +349,7 @@ export async function checkTown(page,pic){
    boulevard:[-4.37,-91.04,-1.282,566,true],courtyard:[24.91,-96.62,.211,631,true],
    kiremit:[13.98,-93.8,.327,616,true],ridge:[.23,-98.2,-.131,664,true],
    walk:[-14,23.7,1.571,601],run:[-14,23.7,1.571,601],jump:[-14,23.7,1.571,601],
-   runner:[-13,-18,0,600],landing:[-14,23.7,1.571,601],
+   runner:[-13,-18,0,825],landing:[-14,23.7,1.571,601],
    lockers:[-11.17,-38.06,1.02,683,true],reading:[16.43,-2.01,1.64,689,true],oven:[-16.2,-1.93,-1.495,611,true],
    bedroom:[17.31,-35.01,.19,648,true],booth:[4.64,-3.48,.23,670,true],
    sunrise:[-16,13.4,1.75,399,true],coastline:[3,21,2.79,660,true],twilight:[-9,18.3,-2.28,1120,true],
@@ -502,7 +510,17 @@ export async function checkTown(page,pic){
   for(const car of cars){
    assert(car.userData.wheels.length===4,car.name+' wheels')
    assert(car.getObjectByName('body')?.children.length>5,car.name+' chassis')
-   if(car.userData.parked)assert(!w.can(car.position.x,car.position.z),car.name+' collision')
+   if(car.userData.parked){
+    const {x,y,z}=car.position
+    const bay=w.streets.fleet.registry.get(car.userData.ownerId)?.parked
+    if(bay?.area==='Vine'){
+     // Garage levels and the underground transfer point share a street
+     // footprint. Only parked vehicles at street level block this walk.
+     const v=w.streets.fleet.registry.get(car.userData.ownerId)
+     assert(bay.height!==0&&y===bay.height&&x===bay.x&&z===bay.z&&!car.userData.wall,car.name+' garage bay '+[x,y,z])
+     if(bay.height<0)assert(v.hidden&&!car.visible&&!w.streets.parked.includes(car),'Stored car leaked into traffic')
+    }else assert(!w.can(x,z),car.name+' collision '+[x,y,z,car.userData.ownerId,bay?.area])
+   }
   }
   const driver=w.streets.traffic[0],wheel=driver.model.userData.wheels[0]
   const angle=wheel.rotation.z
@@ -542,7 +560,7 @@ export async function checkTown(page,pic){
    }
   }
   // Follow the same direction hints with the normal walking update, without setting the player position.
-  for(const id of ['club','slalom','rondo','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','dutlu','kiremit','juice','store','park','books','cafe','stadium','home']){
+  for(const id of ['club','slalom','rondo','court','bakery','square','fruit','vineyard','gym','florist','sports','lane','sedir','avlu','dutlu','kiremit','juice','store','park','books','cafe','gallery','stadium','teamBus','home']){
    const [,,x,z]=destinations.find(a=>a[0]===id)
    for(let j=0;j<1400&&Math.hypot(c.x-x,c.z-z)>1.08;j++){
     if(w.spot()?.id==='reader'&&x< -64)interaction()
@@ -554,16 +572,20 @@ export async function checkTown(page,pic){
     result.errors.push(['blocked',id,c.x,c.z]);move(x,z)
    }
   }
-  // Observe the NPC's complete warm-up, from approach to contact.
-  move(25,-19.91,605)
+  // The morning slot belongs to the beach match. Check that appointment,
+  // then observe a full jump back on the afternoon training route.
+  move(-39.66,21.72,605)
   const trainer=w.walkers.find(o=>o.warmup)
+  assert(trainer?.agenda.plan.key==='break'&&trainer.ballPlaying,'Beach warm-up in the morning')
+  move(25,-19.91,825)
+  assert(trainer?.agenda.plan.key==='work'&&!trainer.ballPlaying,'Back on the running route')
   let peak=0,land=false
   if(trainer)for(let j=0;j<825;j++){
    w.update(.04,{},j*.04)
    peak=Math.max(peak,trainer.q.root.position.y)
-   if(peak>.46&&trainer.q.root.position.y===0){land=true;break}
+   if(peak>.46&&!trainer.jump&&Math.abs(trainer.q.root.position.y)<.04){land=true;break}
   }
-  assert(land,'runner jump and landing in the park')
+  assert(land,'runner jump and landing in the park '+JSON.stringify({peak,y:trainer?.q.root.position.y,x:trainer?.x,z:trainer?.z,j:trainer?.route.j,kind:trainer?.interlude?.kind,work:trainer?.agenda.plan?.key,activity:trainer?.activity}))
   move(0,-92)
   const start=c.z
   w.yaw=0;w.leap()
@@ -606,7 +628,9 @@ export async function checkTown(page,pic){
    assert(panel?.dataset.act==='furn:'+id,'Catalogue opens on '+id)
    window.inspectTown().dismiss()
   }
-  assert(move(28,-3.34)==='stadium','stadium')
+  assert(move(28,-3.34)==='gallery','square gallery')
+  assert(move(0,-129.38)==='stadium','stadium express')
+  assert(move(-74.6,-44.5)==='teamBus','team bus')
   const walker=w.walkers.find(o=>o.i===0&&o.friend)
   assert(!!walker,'friend')
   const shop=(id,time=600)=>{

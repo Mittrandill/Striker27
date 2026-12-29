@@ -33,7 +33,7 @@ export class SeaTrial{
   if(!this.spot(c)||c.riding)return
   if(friend)return 'Önce arkadaşınla yürüyüşünü tamamla.'
   if(c.hand!=null)return 'Yüzmek için önce elini boşalt.'
-  if(!before(c))return 'Maç vakti. Önce stadyuma git.'
+  if(!before(c))return 'Maç vakti. Kulüpteki takım otobüsüne git.'
   this.elapsed=0
   this.next=c.swim?1:0
   return this.next?'Süre başladı · 2, 3 ve 1 numaralı şamandıralara yüz.':'1 numaralı şamandıraya yüz. Süre orada başlar.'

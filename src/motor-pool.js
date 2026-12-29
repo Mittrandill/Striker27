@@ -22,7 +22,7 @@ export const bayDepth=2.64
 export const bays=[
  ['Baker',22.75,200,3],
  ['Orbit',47.25,null],
- ['Arena',61,201,7],
+ ['Lumen',61,201,7],
  ['Vector',156.25,203,5],
  ['Bloom',185.75,202,4]
 ].map(([name,d,id,paint])=>{

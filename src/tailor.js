@@ -2,6 +2,8 @@ import * as T from 'three'
 import {fitWardrobe,garmentFrame} from './physique.js'
 import {registerDetail} from './human-detail.js'
 import {preserveDetail} from './texels.js'
+import {clubEmblem} from './club-emblems.js'
+import {clubs} from './data.js'
 import {teamKit} from './team-kit.js'
 import {outfit} from './wardrobe.js'
 import {servicePrint,serviceColor} from './service-shirt.js'
@@ -48,14 +50,14 @@ function personalPrint(g,p,ink,gold){
 // Front and back islands of the cotton tee in the 288-unit reference atlas.
 // Normal maps keep the original folds underneath the screen print.
 function cotton(map,id,piece,previous){
- const sail=id==='sail',post=id==='post',blue=id==='craft'
+ const side=id==='support'&&(piece||clubs[0]),sail=id==='sail',post=id==='post',blue=id==='craft'
  const canvas=previous?.image||document.createElement('canvas')
  if(!previous)canvas.width=canvas.height=1536
  const g=canvas.getContext('2d'),scale=canvas.width/288
  g.setTransform(scale,0,0,scale,0,0)
  g.clearRect(0,0,288,288)
  g.drawImage(map.image,0,0,288,288)
- const ink=sail?'#20435a':'#ffe4ab',terra='#db6837',base=blue?'#122c4a':sail?'#e3d8b5':post?'#813326':'#183538'
+ const ink=side?side[3]:sail?'#20435a':'#ffe4ab',terra='#db6837',base=side?side[2]:blue?'#122c4a':sail?'#e3d8b5':post?'#813326':'#183538'
  function strip(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
  function line(coords,color,stroke=0){
   g.beginPath()
@@ -71,7 +73,21 @@ function cotton(map,id,piece,previous){
  g.save()
  line([91,3,197,3,197,109,187,118,187,160,197,169,197,203,190,212,187,249,97,249,97,213,91,203,91,168,102,160,102,118,91,109],base)
  g.clip()
- if(sail){
+ if(side){
+  for(let x=88;x<198;x+=11){
+   strip(x,0,5,249,'#ffffff11')
+   strip(x+5,0,.46,249,'#07142333')
+  }
+  for(const y of [10,12,236,238])strip(87,y,114,.92,ink)
+  for(const x of [110,176])strip(x,6,2,236,ink)
+  clubEmblem(g,side,144,181,25)
+  g.fillStyle=ink;g.font='900 6px Arial';g.textAlign='center'
+  g.fillText(side[0].toLocaleUpperCase('tr-TR'),144,203,54)
+  g.save();g.translate(144,80);g.rotate(Math.PI)
+  g.font='900 7px Arial';g.fillText(side[1],0,-14,36)
+  g.font='900 38px Arial';g.fillText('27',0,22)
+  g.restore()
+ }else if(sail){
   for(let y=14;y<247;y+=9){
    if(y>107&&y<161)continue
    strip(86,y,115,3.3,ink);strip(86,y+4,115,.6,ink)

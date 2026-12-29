@@ -24,7 +24,7 @@ const special={hospital:'sağlık hasta kabul doktor muayene tedavi',emergency:'
  lemonPress:'limonata pres sıkacak lucia solis şişe çiftlik kasa',teamBreak:'takım molası limonata kulübe fotoğraf söz idman',
  cows:'inek süt ot yemlik çiftlik',hens:'yumurta kümes tavuk çiftlik',
  barn:'çiftlik hayvan tavuk koyun inek ahır kümes yem',orchard:'meyve çiftlik hasat limon ağaç',vegetables:'sebze çiftlik hasat domates biber tarla',
- teamRoom:'soyunma odası forma dolap kulüp antrenman idman maç taktik',teamBus:'deplasman takım otobüsü maç',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
+ teamRoom:'soyunma odası forma dolap kulüp antrenman idman maç taktik',teamBus:'deplasman iç saha takım otobüsü maç günü',stadium:'azure arena stat stadyum tren gar bilet gişe forma taraftar tur turnike',gallery:'lumen fotoğraf sergi albüm',clubParking:'otopark araç',mall:'alışveriş merkezi giyim teknoloji ekipman spor mağaza',
  supermarket:'süper market alışveriş gıda',aqueduct:'su kemeri lavanta seyir yeri fotoğraf manzara mola',windmill:'değirmen yel değirmeni patika fotoğraf zeytinlik',cemetery:'mezarlık kabristan çeşme',parking:'otopark park araç',
  beachBall:'plaj sahil kumda 2x2 mac futbol 2v2 pano aster',
  rod:'olta balık carlo marino rıhtım iskele',supper:'yemek randevu sofra rıhtım arkadaş',
@@ -35,7 +35,7 @@ const special={hospital:'sağlık hasta kabul doktor muayene tedavi',emergency:'
  cat:'kedi mama',grocer:'manav market sebze kedi maması',home:'evim dolap fesleğen uyku',
  avlu:'jules laurent sofia sergi fotoğraf çeşme',dutlu:'vera novak sözlü tarih arşiv çeşme',
  books:'sofia sergi kitap',sports:'kıyafet forma giyim',gym:'pulse fitness spor salon egzersiz',
- stadium:'maç arena',station:'tren',bus:'otobüs',workshop:'tamir garaj servis',petrol:'yakıt benzin pompa',
+ station:'tren',bus:'otobüs',workshop:'tamir garaj servis',petrol:'yakıt benzin pompa',
  car:'araba otomobil',club:'antrenman tesisleri',team:'antrenman kulüp hoca saha takım',freeKick:'serbest vuruş şut baraj',cafe:'kahve kafe içecek barista iş vardiya',store:'eşya dekorasyon'}
 export {normal}
 export const keywords=(id,name)=>normal(name+' '+searchVenue(name)+' '+(special[id]||(/^line\d+$/.test(id)?'dolmuş minibüs otobüs durak':'')))

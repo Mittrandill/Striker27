@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
-import {createCareer,away} from '../src/career.js'
+import {createCareer} from '../src/career.js'
 import {photoData} from '../src/postcards.js'
 
 // Abbreviate the walks, the score in two drills and the match clock.
@@ -128,10 +128,10 @@ export async function storyTest(page,pic){
  assert.equal(before.followUps[12].ready,undefined)
  assert.equal(before.cash,c.cash)
  await press('Escape')
- await visit(away(before)?'teamBus':'stadium')
+ await visit('teamBus')
  await press('e')
  await click('startmatch')
- if(away(before))await press('Space')
+ await press('Space')
  await page.waitForSelector('#score',{timeout:65000})
  await page.waitForSelector('#fade',{state:'hidden'})
  await page.evaluate(async()=>{

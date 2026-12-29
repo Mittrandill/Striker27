@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {createCareer,away,opponent} from '../src/career.js'
+import {createCareer,opponent} from '../src/career.js'
 import {systems,roleSlot,positionName,approaches,clubSystem} from '../src/formations.js'
 import {clubs} from '../src/data.js'
 import {briefingPlan} from '../src/coach-talk.js'
@@ -52,7 +52,7 @@ for(const [formation,shape] of systems.entries())for(const role of [0,1,2])for(c
  assert.ok(m.shots[4].label.includes(positionName(shape,roleSlot(role))))
  assert.ok(m.shots[4].label.includes(trust?'İlk 11':'57. dakika'))
  assert.ok(m.shots[4].line.startsWith('Evan, '))
- assert.ok(m.shots.at(-1).label.includes(away(c)?'otobüsü':'tüneli'))
+ assert.ok(m.shots.at(-1).label.includes('otobüsü'))
  assert.doesNotMatch(JSON.stringify(m),/undefined|NaN/)
  roles.add(shape.roles[roleSlot(role)])
 }

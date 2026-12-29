@@ -17,7 +17,7 @@ export function beachError(c,event=beachPlan(c)){
  if(event.day!==beachDate(c)||!['soon','now'].includes(beachState(c,event)))return 'Bu maçın saati geçti. Panoya yeni programı astık.'
  if(c.outing)return 'Önce buluşmanı tamamla.'
  if(c.hand!=null)return 'Önce elindekini bırak.'
- if(waitMinutes(c,event)+gameMinutes>=before(c))return 'Kulüp maçı yaklaştı. Stadyuma gitme vakti.'
+ if(waitMinutes(c,event)+gameMinutes>=before(c))return 'Kulüp maçı yaklaştı. Kulüpteki takım otobüsüne gitme vakti.'
  return ''
 }
 export function settleBeach(c,event,side,game){

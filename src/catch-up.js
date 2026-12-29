@@ -1,6 +1,6 @@
 import {clubs,time} from './data.js'
 import {forecast} from './climate.js'
-import {away,opponent} from './career.js'
+import {opponent} from './career.js'
 import {nextSession} from './training.js'
 
 // A fresh topic for an ordinary visit even after the personal story ends.
@@ -58,7 +58,7 @@ export function topic(c,i){
  const w=forecast(c),m=c.results?.[0]
  if(c.next>=c.date&&c.next-c.date<=170){
   const name=clubs[opponent(c)][0]
-  return [pre[i],name+' · '+time(c.next),away(c)?'target:teamBus':'target:stadium']
+  return [pre[i],name+' · '+time(c.next),'target:teamBus']
  }
  if(m?.score&&!m.forfeit&&c.date-c.next+4*1440<590){
   const [a,b]=m.score

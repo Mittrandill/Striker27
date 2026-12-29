@@ -159,7 +159,7 @@ function supporter(){
  for(const [id,array,n] of [['position',points,3],['lift',lift,3],['detail',detail,2]])geo.setAttribute(id,new T.Float32BufferAttribute(array,n))
  return geo
 }
-export function terrace(side,distance,section,club,guests){
+export function terrace(side,distance,section,club,guests,admission){
  const sections=new Map(),other=section%2?59:39.5
  const colors=[club[2],club[2],club[2],club[3],'#dadbd9','#344460','#151d2d','#56637b','#716963','#32526b'].map(c=>new T.Color(c))
  for(let k=0;k<3;k++){
@@ -196,6 +196,7 @@ export function terrace(side,distance,section,club,guests){
  const profile=supporter(),fine=nearFigure(),districts=[]
  for(const [slot,data] of sections){
   const g=new T.InstancedBufferGeometry().setIndex(profile.index)
+  admission?.(data,g,section*433+slot)
   for(const [id,a] of Object.entries(profile.attributes))g.setAttribute(id,a)
   for(const [id,a] of Object.entries(data))g.setAttribute(id,new T.InstancedBufferAttribute(new Float32Array(a),3))
   g.instanceCount=data.seat.length/3

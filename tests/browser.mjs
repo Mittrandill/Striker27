@@ -383,7 +383,7 @@ try{
  assert.equal((await read()).home.at(-1)[0],'bike')
  await act('paint:5');await act('done')
  await page.waitForSelector('#where')
- await go(28,-3.34)
+ await go(-74.6,-44.5)
  await key('e');await act('simulate')
  assert.equal((await read()).round,1);await pic('result')
  await act('finish');await page.waitForSelector('#overlay',{state:'hidden'})

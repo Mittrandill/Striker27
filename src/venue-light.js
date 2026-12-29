@@ -10,7 +10,7 @@ const front={
  cafe:['C A F É    M I R A','#163832',cream,6.191,'Georgia'],
  store:['F O R M   H O M E','#563b2c',cream,5.218,'Georgia'],
  gym:['P U L S E','#16232c',lime,4.861,'Arial'],
- stadium:['A Z U R E    A R E N A','#112743','#fdf4d8',7.726,'Arial']
+ gallery:['L U M E N    /    G A L E R İ','#122942','#ffe6bb',7.726,'Georgia']
 }
 function logo(g,id,fill){
  g.fillStyle=g.strokeStyle=fill;g.lineWidth=9;g.lineJoin='round'
@@ -38,11 +38,9 @@ function logo(g,id,fill){
   g.fillRect(-33,11,66,21);g.fillRect(-23,-7,46,15)
   return
  }
- for(const s of [-1,1])g.fillRect(72*s-7,-69,14,118)
- g.moveTo(-117,-29);g.lineTo(-72,-58)
- g.bezierCurveTo(-42,24,42,24,72,-58);g.lineTo(117,-29);g.stroke()
- g.fillRect(-125,19,250,12)
- for(let i=-2;i<=2;i++)g.fillRect(23*i-2,-9,4,35)
+ g.roundRect(-98,-52,196,123,15);g.stroke()
+ g.beginPath();g.arc(0,9,36,0,2*PI);g.stroke()
+ g.fillRect(-42,-77,84,22);g.fillRect(63,-36,18,13)
 }
 function fascia(p,id){
  const [name,,color,w,font]=front[id]
@@ -162,6 +160,6 @@ export function venue(p,id,cx,cz){
   }
  }
  outdoors(0,2.618,1.261,4.735,2.43,4.816)
- if(id==='gym'||id==='stadium')lamp(0,3.55,-3.731,6.829,5.574,5.421,.823,PI/2)
+ if(id==='gym'||id==='gallery')lamp(0,3.55,-3.731,6.829,5.574,5.421,.823,PI/2)
  flattenShell(q);batch(q)
 }

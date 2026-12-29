@@ -19,6 +19,8 @@ import {roleSlot} from './formations.js'
 import {forecast} from './climate.js'
 import {visitShop,dailyIssue,readingError,trading,opening} from './shops.js'
 import * as ui from './ui.js'
+import * as groundUI from './ground-ui.js'
+import {issueTicket,tourPass,stadiumTrain,venueName,matchGuest,gateLabel} from './match-day.js'
 import {resolveReview} from './video-referee.js'
 import {played,clockText} from './match-time.js'
 import * as sim from './career.js'
@@ -107,7 +109,7 @@ import {ShotMap} from './shot-map.js'
 import {ceremony} from './ceremony.js'
 import {restarts} from './set-pieces.js'
 import {clubs,contacts,food,catalog,skills,clamp,time,cash} from './data.js'
-import {sound,listen,music,engineSound,loadStands,loadField,practiceSound,updateStadium,comment,stopComment} from './audio.js'
+import {sound,listen,music,engineSound,loadStands,outsideStands,loadField,practiceSound,updateStadium,comment,stopComment} from './audio.js'
 import {Commentator} from './commentary.js'
 import {broadcastText} from './broadcast-text.js'
 import matchClips from './match-clips.js'
@@ -262,11 +264,11 @@ function create(edit=false){
   }
  })
 }
-function transition(callback,arrival=false){
+function transition(callback,arrival=false,coach=null){
  if(busy)return
  const fade=$('#fade')
- release();busy=true;fade.hidden=false;fade.classList.toggle('travel',arrival)
- if(arrival)fade.innerHTML=ui.arrival(c)
+ release();busy=true;fade.hidden=false;fade.classList.toggle('travel',!!arrival)
+ if(arrival)fade.innerHTML=ui.arrival(coach||c,!!coach)
  else fade.textContent='STRIKER 27'
  setTimeout(async()=>{
   try{await loadPeople();await callback()}catch(err){
@@ -283,6 +285,7 @@ function forgetStreet(){
  dropExterior()
 }
 const arrivalSteps={
+ arena:'Tribünler ve turnikeler hazırlanıyor…',
  shore:'Aster Plajı ve kıyı hazırlanıyor…',
  streets:'Caddeler ve dükkânlar hazırlanıyor…',
  town:'Mahalleler yükleniyor…',
@@ -394,6 +397,7 @@ function setHUD(){
  $('#cash').textContent=cash(c.cash)
  renderChanged($('.needs'),ui.status(c))
  const s=finishPose?null:world.spot()
+ if(world.grounds)return arenaHUD(s,help)
  if(farmOnly(c)){
   if(help.dataset.move!=='farm'){
    help.dataset.move='farm'
@@ -436,7 +440,7 @@ function setHUD(){
  const exit=trial?.target||(world.swimming.active?world.swimming.ladder():null)
  if(navigation?.block&&(c.training.done.includes(navigation.block)||!session||c.training.missed.some(k=>sessions(c).find(s=>s.key===k)?.ids.includes(navigation.block))))navigation=null
  const today=block&&session.open<=c.date?teamRoute(c,block):null
- const matchStop=sim.away(c)?{name:'Takım otobüsü',x:-74.6,z:-44.5}:{name:'Azure Arena',x:28,z:-4}
+ const matchStop={name:'Takım otobüsü',x:-74.6,z:-44.5}
  const final=exit||ride?.target||plans[c.outing?.k]||navigation||today||(sim.before(c)<=180?matchStop:null)
  const goal=final&&(world.access?.target(c,final)||final)
  const route=world.home||!goal?null:exit||ride?.next?[[c.x,c.z],[goal.x,goal.z]]:world.paths.route(c.x,c.z,goal)
@@ -465,7 +469,7 @@ function setHUD(){
   const time=trial.next?seconds(Math.round(trial.elapsed*100)):'1 → 2 → 3 → 1'
   const record=c.seaBest?'Rekor '+seconds(c.seaBest):'Aster Plajı'
   heading=aim+'<small>'+time+' · '+record+'</small>'
- }else heading=aim+(turn&&sim.before(c)>180?'':'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):sim.away(c)?'Deplasman · Takım otobüsüne git':'Maç vakti · Oyuncu girişine git')+'</small>')
+ }else heading=aim+(turn&&sim.before(c)>180?'':'<small>'+(sim.before(c)?clubs[sim.opponent(c)][0]+' · '+sim.duration(sim.before(c)):'Maç vakti · Takım otobüsüne git')+'</small>')
  if(guide&&navigation){
   const focus=story.stage(c),i=story.chapterFriend(c)
   const instruction=i!=null?(beside(i)?'N · '+contacts[i][0]+' ile konuş':navigation.tip):
@@ -695,6 +699,7 @@ function go(place){
  save();enterWorld(false,true)
 }
 function map(){
+ if(world.grounds)return visitArena('guide')
  const s=nextSession(c)
  release();clearToast();modal='map'
  overlay.hidden=false;overlay.className='atlas';overlay.style.backgroundImage=''
@@ -769,12 +774,14 @@ function speakWith(id,page,near=false){
 function approach(id){
  if(modal||finishPose)return
  const who=world.speaker(id)
+ if(world.grounds)return who?show('fanTalk',groundUI.groundChat(c,who)):toast('Biraz daha yaklaş.')
  if(who?.friend&&story.chapterFriend(c)===who.i)return friend(who.i)
  if(who)return speakWith(who.q.identity?.seed??who.id,undefined,true)
  if(id==null)openBook()
  else toast('Biraz daha yaklaş.')
 }
 function phone(){
+ if(world.grounds)return visitArena('guide')
  world.conversation?.end()
  release();clearToast()
  modal='phone';overlay.hidden=false;overlay.className='handset'
@@ -848,6 +855,93 @@ function focusBook(e){
   list[i]?.focus()
  }else if(!e.repeat&&focus>=0)list[focus].click()
  return true
+}
+function visitArena(id){
+ const g=world.grounds
+ if(id==='stadium'||id==='railReturn')return show('express',groundUI.platformPanel(c))
+ if(!g)return
+ switch(id){
+  case 'tickets':return show(id,groundUI.ticketDesk(c))
+  case 'supportShop':return show(id,groundUI.supporterShop(c))
+  case 'teamDoor':return show(id,groundUI.teamPanel(c))
+  case 'gateA':case 'gateB':return show('turnstile',groundUI.gatePanel(c,id))
+ }
+ if(!id&&world.speaker())return approach()
+ return show('guide',groundUI.groundsGuide(c))
+}
+function arenaAction(cmd,arg){
+ if(state!=='life')return
+ const g=world.grounds,s=world.spot()
+ if(cmd==='train'){
+  if(modal!=='express'||s?.id!==(g?'railReturn':'stadium'))return
+  const problem=stadiumTrain(c,sim.advance)
+  if(problem)return toast(problem)
+  setRoute()
+  if(g)markPlace('teamBus')
+  close();save();enterWorld()
+  return
+ }
+ if(!g)return
+ if(modal==='tour'){
+  if(cmd==='nextView'){
+   const t=g.tour
+   t.view=(t.view+(arg==='back'?3:1))%4;t.elapsed=0
+   overlay.innerHTML=groundUI.tourControls(t)
+  }
+  return
+ }
+ if(cmd==='guide')return visitArena('guide')
+ if(cmd==='route'){
+  if(!world.hot.some(o=>o.id===arg))return
+  if(modal==='fanTalk'&&s?.id===arg)return visitArena(arg)
+  g.destination=arg
+  close();setHUD();return
+ }
+ if(cmd==='past'||cmd==='plan'){
+  if(modal!=='fanTalk')return
+  const o=world.speaker(+arg)
+  if(o)show('fanTalk',groundUI.groundChat(c,o,cmd==='past'?1:2))
+  return
+ }
+ if(modal==='tickets'&&s?.id==='tickets'){
+  if(cmd==='desk'||cmd==='choose')return show('tickets',groundUI.ticketDesk(c,cmd==='choose'))
+  if(cmd!=='invite'&&cmd!=='tourPass')return
+  const before=c.cash
+  const msg=issueTicket(c,cmd==='tourPass'?'tour':+arg)
+  if(c.cash!==before){
+   g.destination='gateA'
+   save();setHUD();sound('paper')
+   visitArena('tickets')
+  }
+  return toast(msg)
+ }
+ if(cmd==='wear'&&modal==='supportShop'&&s?.id==='supportShop'){
+  const note=wear(c,'support',{name:'Azure Arena',arena:true})
+  save();close();world.update(.016,{},clock);setHUD()
+  sound('cloth');return toast(note)
+ }
+ if(cmd==='visit'&&modal==='turnstile'&&tourPass(c)&&['gateA','gateB'].includes(s?.id)){
+  release();clearToast();pane.hidden=true;modal='tour';overlay.className='drill'
+  g.tourStart(s.id)
+  overlay.innerHTML=groundUI.tourControls(g.tour)
+  sound('turnstile')
+ }
+}
+function arenaHUD(s,help){
+ const who=world.speaker()
+ renderChanged(help,'<kbd>WASD</kbd> Yürü　<kbd>E</kbd> Kullan　<kbd>N</kbd> Sohbet　<kbd>M</kbd> Stat')
+ const prompt=$('#prompt')
+ prompt.dataset.id=s?.id||''
+ renderChanged(prompt,(s?btn('interact','<kbd>E</kbd>'+s.name):'')+
+  (who?btn('greetResident:'+who.id,'<kbd>'+(s?'N':'E')+'</kbd>'+byId.get(who.id).name+' · Sohbet','sayHello'):''))
+ renderChanged($('.mission'),groundUI.groundHeading(world))
+}
+function galleryPage(){
+ const roll=getRoll(c)
+ return show('gallery',title('Lumen · Atlas Meydanı','Kıyı Kartpostalları')+
+  '<p>Port Azure’u kıyıdan, sokaktan ve tribünden anlatan baskılar. Ortadaki çerçeveyi Sofia’nın Orbit Books’taki sergisiyle paylaşıyoruz.</p>'+
+  (roll.issued?btn('coast:series','Sergideki kareyi gör','primary'):'<p>Üç farklı konuyu fotoğraflayıp Orbit Books’a götür. Seçtiğin kapak burada da sergilensin.</p>'+btn('target:books','Orbit Books’a rota çiz','primary'))+
+  btn('coast:photos','Albümüm · '+roll.photos.length+' kare','sub'))
 }
 function shorePage(name,n){
  world.conversation?.end()
@@ -1569,6 +1663,7 @@ function shiftAction(k,arg){
 function interaction(acceptRisk=false){
  if(world.pose==='sit'||finishPose||modal)return
  const s=world.spot()
+ if(world.grounds||s?.id==='stadium')return visitArena(s?.id)
  if(farmOnly(c)){
   if(s?.id==='farmBed')return shiftAction('rest')
   if(!s||!Object.hasOwn(chores,s.id))return shiftAction('book',s?.id.split(':')[1])
@@ -1716,10 +1811,8 @@ function interaction(acceptRisk=false){
   case 'teamRoom':return show(id,ui.teamRoom(c))
   case 'reception':case 'physio':case 'kitman':return show(id,ui.staffDesk(c,id))
   case 'drill':case 'slalom':case 'rondo':case 'freeKick':return practice(id)
-  case 'teamBus':
-   if(!sim.away(c))return show('busHome',title('İç saha','Takım otobüsü')+'<p>Şoför · '+byId.get(817).name+'</p><p>Bu hafta '+clubs[sim.opponent(c)][0]+' ile Azure Arena’da oynuyoruz. Otobüs deplasmanlarda buradan kalkar.</p>'+btn('target:stadium','Stadyuma rota çiz','primary'))
-   quick=false;profile=c;return lineup()
-  case 'stadium':quick=false;profile=c;return lineup()
+  case 'teamBus':quick=false;profile=c;return lineup()
+  case 'gallery':return galleryPage()
   case 'locker':case 'parkseat':case 'bench':case 'gardenBench':case 'roadBench':case 'swing':
    if(!sim.before(c))return toast('Maç vakti.')
    if(!acceptRisk&&restConflict(c,35))return show('restWarning',ui.restWarning(c,35))
@@ -1736,7 +1829,7 @@ function interaction(acceptRisk=false){
  const duration={rest:3.63,watch:4.18,games:4.31,brew:1.52}[id]
  if(duration||id==='sleep'){
   const minutes=sim.restDuration(c,id)
-  if(!minutes||sim.before(c)<minutes)return toast('Maç saati yaklaştı. Stadyuma git.')
+  if(!minutes||sim.before(c)<minutes)return toast('Maç saati yaklaştı. Kulüpteki takım otobüsüne git.')
   const brew=id==='brew'
   if(brew&&c.hand!=null)return toast('Kahve için önce elini boşalt.')
   if(!acceptRisk&&restConflict(c,minutes))return show('restWarning',ui.restWarning(c,minutes))
@@ -2182,6 +2275,7 @@ function answerCall(key){
  displayCall(entry.outcome)
 }
 function lineup(live=false){
+ if(!live&&!quick&&!world?.court)return
  if(!live&&!beforeFixture())return
  show(live?'tactics':'lineup',ui.lineup(profile,quick,opts.layout,legends,live),'close',live?'':'tunnel')
 }
@@ -2216,18 +2310,54 @@ function showComment(ms){
  if(captionBox.hidden===!!visible)captionBox.hidden=!visible
 }
 let departure=0
+function coachArrival(){
+ const trip=c.civic.teamTrip
+ const snapshot={...structuredClone(c),place:'arena',x:0,z:-19.184,yaw:0,date:Math.max(c.date,c.next-58),
+  outing:null,riding:false,driving:false,swim:null,hand:null,outfit:'kit'}
+ transition(async()=>{
+  setup(opts.quality)
+  world=await World.town(snapshot,arrivalStep,true)
+  world.grounds.welcomeCoach()
+  await prepareTown(arrivalStep)
+  departure=0
+  $('#sequence strong').textContent=venueName(c)+' · '+clubs[c.club][0]
+  trip.venue=venueName(c)
+ },true,snapshot)
+}
+function coachStep(dt){
+ const g=world.grounds
+ departure+=dt
+ if(!g){
+  if(world.court.depart(departure))coachArrival()
+  return
+ }
+ if(!g.noQueue&&departure>=2.8&&departure-dt<2.8)sound('turnstile')
+ if(departure>=7.04&&departure-dt<7.04)sound('doorOpen')
+ const guest=matchGuest(c)
+ const invited=guest&&g.crowd.schedule.some(t=>t.invited)
+ const info=$('#sequence strong')
+ if(info)info.textContent=departure<(g.noQueue?4.87:2.71)?venueName(c)+' · '+clubs[c.club][0]:
+  departure<4.87?invited?byId.get(guest.id).name+' · '+gateLabel(guest):'A1 · Batı tribünü':
+  departure<7.487?byId.get(817).name+' · Takım otobüsü':'Takım girişi · '+clubs[c.club][0]
+ if(g.arrive(departure,dt))startmatch(true)
+}
 function startmatch(arrived=false){
+ if(!quick&&(arrived?modal!=='departure':state!=='life'||!world?.court))return
  if(!beforeFixture())return
- if(!quick&&!arrived&&sim.away(c)){
+ if(!quick&&!arrived){
   close();clearToast();modal='departure';departure=0
   pane.hidden=true;overlay.hidden=false;overlay.className='drill'
-  overlay.innerHTML='<div id="sequence"><strong>'+byId.get(817).name+' · '+clubs[sim.opponent(c)][5]+' deplasmanı</strong>'+btn('arrive','Geç <kbd>Boşluk</kbd>','glass')+'</div>'
+  overlay.innerHTML='<div id="sequence"><strong>'+byId.get(817).name+' · '+(sim.away(c)?clubs[sim.opponent(c)][5]+' deplasmanı':'Azure Arena')+'</strong>'+btn('arrive','Geç <kbd>Boşluk</kbd>','glass')+'</div>'
   world.court.depart(0)
   return
  }
  pane.hidden=false
  const ready=loadStands(matchClips)
- if(!quick){sim.skip(c);save()}
+ if(!quick){
+  const trip=c.civic?.teamTrip
+  if(trip){trip.venue=venueName(c);trip.kickoff=c.next}
+  sim.skip(c);save()
+ }
  transition(()=>{
   world=null;change('match')
   setup(opts.quality);match=new Match(profile,gameEvent,opts.seconds,quick)
@@ -2237,11 +2367,11 @@ function startmatch(arrived=false){
   commentator.levels(opts)
   field=new Field(match);pane.innerHTML=ui.matchHUD(match);updateScore()
   music('match')
-  if((match.start===0||match.invited)&&opts.ceremony!==false){
+  if((match.start===0||match.invited||match.guest)&&opts.ceremony!==false){
    field.greetingOnly=match.start>0
    field.intro=field.greetingOnly?familyCut:0
    ceremony(field,0)
-   sequence(field.greetingOnly?'Solis ailesi · Kale arkası':match.isAway?clubs[match.foe][5]+' · Deplasman':'Azure Arena')
+   sequence(entranceTitle(field.greetingOnly))
   }
   const currentMatch=match
   ready?.then(()=>{
@@ -2249,6 +2379,11 @@ function startmatch(arrived=false){
    if(field.intro==null)sound('whistle')
   })
  })
+}
+function entranceTitle(stands){
+ if(!stands)return match.isAway?clubs[match.foe][5]+' · Deplasman':'Azure Arena'
+ if(!match.guest)return 'Solis ailesi · Kale arkası'
+ return byId.get(match.guest.id).name+(match.invited?' ve Solis ailesi':'')+' · '+gateLabel(match.guest)
 }
 function sequence(label){
  release()
@@ -2424,6 +2559,9 @@ function dismiss(){
   close();delete world.lifting;pane.hidden=false;world.ready=false
   world.update(.001,{},clock);setHUD();sound('latch');return toast(c.car.store?'PA 27 SK · Vine B3':'Aracın giriş katında hazır.')
  }
+ if(modal==='tour'){
+  world.grounds.tourEnd();pane.hidden=false;close();setHUD();return
+ }
  if(modal==='briefing')return endBrief(true)
  if(modal==='departure')return startmatch(true)
  if(modal==='blue'||modal==='blueRisk')delete world.eveningPlan
@@ -2475,6 +2613,7 @@ function action(key){
   return
  }
  if(modal==='departure')return key==='arrive'&&startmatch(true)
+ if(modal==='tour'&&key!=='close'&&!key.startsWith('arena:'))return
  if(state==='life'&&!modal&&world?.auto?.busy)return
  const [id,n,o]=key.split(':'),i=+n
  if(state==='life'&&farmOnly(c)&&modal!=='result'){
@@ -2512,6 +2651,7 @@ function action(key){
  if(state==='editor')return editAction(id,n)
  switch(id){
   case 'full':if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.();return
+  case 'arena':return arenaAction(n,o)
   case 'sand':return sandAction(n,o)
   case 'blue':return blueAction(n,o)
   case 'coast':return shoreAction(n,o)
@@ -2993,6 +3133,13 @@ function key(k,down){
  }
  if(down&&modal==='friend'&&['Digit1','Digit2'].includes(k))return overlay.querySelectorAll('.talkActions .respond')[+k.at(-1)-1]?.click()
  if(down&&modal==='resident'&&['Digit1','Digit2'].includes(k))return overlay.querySelectorAll('[data-act^="opinion:"]')[+k.at(-1)-1]?.click()
+ if(modal==='tour'){
+  if(k==='KeyA'||k==='KeyD'){keys[k]=down;return}
+  if(!down||busy)return
+  if(['KeyE','Escape'].includes(k))return dismiss()
+  if(['ArrowLeft','ArrowRight','Space'].includes(k))arenaAction('nextView',k==='ArrowLeft'?'back':'next')
+  return
+ }
  if(modal==='departure'){
   if(down&&!busy&&['Space','Escape','Enter'].includes(k))startmatch(true)
   return
@@ -3066,6 +3213,7 @@ function key(k,down){
    return
  }
  if(modal){
+  if(modal==='guide'&&(k==='Tab'||k==='KeyM'))return dismiss()
   if(modal==='shift'&&k==='Tab')return dismiss()
   if(modal==='phone'&&k==='Tab'||modal==='map'&&k==='KeyM'||modal==='weather'&&k==='KeyH')close()
   return
@@ -3078,6 +3226,15 @@ function key(k,down){
  }
  if(state==='life'){
   if(world.auto?.busy)return
+  if(world.grounds){
+   if(k==='Tab'||k==='KeyM')return visitArena('guide')
+   if(k==='KeyN')return approach()
+   if(k==='KeyE')return interaction()
+   if(k==='KeyV')world.pov=!world.pov
+   else if(k==='Space')world.leap()
+   else if(/^(Key[WASD]|Arrow|Shift)/.test(k))keys[k]=true
+   return
+  }
   if(farmOnly(c)){
    if(finishPose)return
    if(k==='Tab'||k==='KeyM')return shiftAction('book')
@@ -3184,6 +3341,10 @@ document.addEventListener('keyup',e=>{
 let drag=null,stick=null
 const held=new Map()
 document.addEventListener('pointerdown',e=>{
+ if(modal==='tour'&&world.grounds.tour.view===3&&!e.target.closest('button')){
+  drag={x:e.clientX,id:e.pointerId,orbit:world.grounds}
+  e.target.setPointerCapture(e.pointerId);return
+ }
  if(modal==='pastime'&&e.target.matches('[data-glass]')){
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,camera:world.pastime}
   e.target.setPointerCapture(e.pointerId);return
@@ -3202,6 +3363,10 @@ document.addEventListener('pointerdown',e=>{
  }
 })
 document.addEventListener('pointermove',e=>{
+ if(drag?.id===e.pointerId&&drag.orbit){
+  if(modal==='tour'&&drag.orbit===world?.grounds)drag.orbit.rotateTour((drag.x-e.clientX)*4/innerWidth)
+  drag.x=e.clientX;return
+ }
  if(drag?.id===e.pointerId&&drag.camera&&world?.pastime===drag.camera){
   const scale=1.36/Math.min(innerWidth,innerHeight*1.6)
   drag.camera.turn((e.clientX-drag.x)*scale,(drag.y-e.clientY)*scale)
@@ -3289,10 +3454,8 @@ function updateLife(dt){
   if(world.briefing.step(dt))endBrief()
   return
  }
- if(modal==='departure'){
-  if(world.court.depart(departure+=dt))startmatch(true)
-  return
- }
+ if(modal==='departure')return coachStep(dt)
+ if(modal==='tour')return world.grounds.tourView(dt,keys)
  if(halted){
   halted.time+=dt
   distress(world.player,dt,halted.time,halted.faint)
@@ -3339,6 +3502,8 @@ function tick(ms){
   else if(modal==='result')music(field.watchButton?'summary':'result')
   else music(modal?'break':'match')
  }else music(state==='life'?world?.home?'home':world?.location().startsWith('Café Mira')?'cafe':world?.location()==='Spor salonu'||world?.location().startsWith('Pulse')?'gym':'street':'menu')
+ const ground=!busy&&state==='life'&&world?.grounds
+ outsideStands(ground?ground.soundDistance(departure):null,matchClips.terrace,opts,ground?.attendance)
  if(state==='menu'){rainDraw()}
  if(creator)creator.draw(dt)
  if(state==='life'&&!busy)updateLife(dt)
@@ -3349,7 +3514,7 @@ function tick(ms){
     if(!field.greetingOnly)commentator.ceremony(dt,field.intro)
     const last=field.familyView
     if(!ceremony(field,dt))skipFilm()
-    else if(last!==field.familyView)sequence(field.familyView?'Solis ailesi · Kale arkası':match.isAway?clubs[match.foe][5]+' · Deplasman':'Azure Arena')
+    else if(last!==field.familyView)sequence(entranceTitle(field.familyView))
    }else if(match.review){
     if(!field.judge.advance(dt))finishInspection()
    }else if(replay.playing){
@@ -3373,7 +3538,7 @@ function tick(ms){
  }
  if(opts.captions||!captionBox.hidden)showComment(ms)
  const reviewing=review?.render(dt,cam)
- if(!busy&&!view.hidden&&renderer&&modal!=='deal'&&(reviewing||!modal||world?.conversation||modal==='work'||modal==='edit'||modal==='drill'||modal==='briefing'||modal==='parking'||modal==='onLine'||modal==='departure'||modal==='pastime'&&!world.pastime?.shot||state!==modeBefore))draw(ms,opts.adaptive!==false)
+ if(!busy&&!view.hidden&&renderer&&modal!=='deal'&&(reviewing||!modal||world?.conversation||modal==='work'||modal==='edit'||modal==='drill'||modal==='briefing'||modal==='parking'||modal==='onLine'||modal==='departure'||modal==='tour'||modal==='pastime'&&!world.pastime?.shot||state!==modeBefore))draw(ms,opts.adaptive!==false)
  if(state==='match'&&!busy&&!modal&&field.intro==null&&!field.replay.playing){
   if(match.review)field.judge.capture()
   else field.fourth.announce(match,$('#addedTime'))

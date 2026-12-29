@@ -64,6 +64,7 @@ export function photoFrame(w){
  const mat=canvasMat(1024,862,()=>{})
  const tex=mat.map,g=tex.image.getContext('2d')
  poster(q,width,height,0,0,.069,mat)
+ if(w.galleryPrint)poster(w.galleryPrint,2.82,2.372,0,0,0,mat)
  if(!home&&w.town?.courtPrint)poster(w.town.courtPrint,1.319,1.109,0,0,0,mat)
  let current=-1
  function change(){

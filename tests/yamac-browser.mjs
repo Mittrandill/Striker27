@@ -201,7 +201,8 @@ export async function yamac(page,pic){
  await page.evaluate(()=>{
   c.round=1
   go(-74.6,-44.5,-Math.PI/2,'teamBus')
-  check(inspectTown().modal==='busHome','bus stays parked on home days')
+  check(inspectTown().modal==='lineup','home team boards at the club')
+  action('close')
   c.round=0
   go(-74.6,-44.5,-Math.PI/2,'teamBus')
   check(inspectTown().modal==='lineup','boarding')

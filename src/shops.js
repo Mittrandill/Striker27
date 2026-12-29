@@ -39,7 +39,7 @@ export function readingError(c,shop){
  if(c.hand!=null)return 'Dergiyi almak için önce elini boşalt.'
  if(c.readIssue===day(c))return 'Bugünkü sayıyı okudun. Yarın yeni sayı gelecek.'
  if(c.cash<80)return 'Bakiyen yetersiz.'
- if(before(c)<20)return 'Maç saati yaklaştı. Stadyuma git.'
+ if(before(c)<20)return 'Maç saati yaklaştı. Kulüpteki takım otobüsüne git.'
 }
 export function indoors(x,z){
  return merchants.find(o=>{
