@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {facadeLight,streetFinish} from './facade-light.js'
 
 // Fixed luminaires are baked as a directional irradiance volume. The
 // bytes store a weighted mean direction (RGB) and sqrt(energy) (A). One
@@ -176,6 +177,7 @@ export function eveningLights(scene,renderer,quality,layout=streets){
   }
  }
  const town=volume(layout,scene.userData.fixtures||[])
+ const reflected=quality&&scene.userData.facades?.length?facadeLight(scene.userData.facades,quality):null
  if(layout.room)Object.assign(town,layout.room.uniforms)
  if(scene.userData.clubRoom)town.clubRoom={value:scene.userData.clubRoom}
  const shaderLight=layout.room?lighting.replace('float demand=streetLevel;',layout.room.contribution):layout.neutral?lighting.replace('1.,.536,.218','.774,.892,1.').replace('1.,.614,.287','.79,.94,1.'):lighting
@@ -201,9 +203,12 @@ export function eveningLights(scene,renderer,quality,layout=streets){
   bound.add(m)
   if(!original.has(m))original.set(m,{old:m.onBeforeCompile,key:m.customProgramCacheKey()})
   const {old,key}=original.get(m)
-  m.customProgramCacheKey=()=>key+(layout.room?'-room':'-evening')
+  const local=reflected&&!across.has(m)&&m.isMeshStandardMaterial&&!m.transparent
+  const finish=local?streetFinish(m):''
+  m.customProgramCacheKey=()=>key+(layout.room?'-room':'-evening')+(local?'-street-sun-'+finish:'')
   m.onBeforeCompile=function(s,r){
    old.call(this,s,r)
+   if(local)reflected.apply(s,finish)
    Object.assign(s.uniforms,across.has(m)?cove:town)
    const workplace=s.uniforms.clubRoom?'#define CLUB_LAMPS\nuniform vec4 clubRoom;\n':''
    s.fragmentShader=workplace+declarations+(layout.room?.declaration||'')+s.fragmentShader.replace('#include <opaque_fragment>',shaderLight)
@@ -224,7 +229,10 @@ export function eveningLights(scene,renderer,quality,layout=streets){
  }
  return {
   add,
-  update(daylight){streetLevel.value=lampLevel(daylight)},
-  dispose(){town.streetFlux.value.dispose();cove?.streetFlux.value.dispose()}
+  update(daylight,rig){
+   streetLevel.value=lampLevel(daylight)
+   reflected?.update(daylight,rig,scene.userData.daylight)
+  },
+  dispose(){town.streetFlux.value.dispose();cove?.streetFlux.value.dispose();reflected?.dispose()}
  }
 }

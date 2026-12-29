@@ -28,6 +28,8 @@ Arşivi bir klasöre çıkar. **index.html** dosyasını güncel bir masaüstü 
 
 Yüksek ayarında kenarlar son görüntü üzerinde yumuşatılır. Güneş gölgesinin konumu, kamera hareketinde titreşimi azaltmak için gölge haritasının piksellerine hizalanır. Çim, taş, ahşap, asfalt ve metalin pürüzlülüğü, kabartısı ve ıslakken ışığa tepkisi oyun genelinde aynı yüzey sisteminden gelir.
 
+**Sokak aydınlatması** Yüksek ve Ultra ayarlarında yakındaki cephelerin rengi ve gökyüzünü ne kadar kapattığı kaldırıma yansır. Gün ışığına göre değişen bu etki, bina konumlarından hesaplanan yerel bir ışık haritası kullanır. Yürüyenlerin ayakları, araçların lastikleri ve yol kenarındaki eşyalar zemine temas gölgesi düşürür. Kaldırım bordürlerinin taşları ve çiçeklikler üç boyutludur. Deniz ve kıyı suyunda mevcut malzemeler korunur.
+
 **Yağmur yansımaları** Yüksek ve Ultra ayarlarında ıslak asfaltı ve kaldırımları etkiler. Yansımalar ekrandaki renk ve derinlikten hesaplanır. Görüş alanından çıkan nesneler kenarlarda kaybolur. Kuru zeminde bu ek işlem kapanır.
 
 **Su yansımaları** Yüksek ve Ultra ayarlarında kıyıya ve havuzlara yaklaştığında devreye girer. Gökyüzü, köprü, vapur veya havuzun yanındaki ev ters açıdan çizilir. Tek bir yansıma kamerası, görünür ve en yakın su yüzeyi için kullanılır. Performans modunda dalgalar ve ışık parlaması sürer, ek kamera kapalıdır.

@@ -4,9 +4,9 @@ const {hypot,ceil}=Math
 
 // Join the actual ends of the adjacent kerbstones. The chamfered openings
 // do not cut into the tactile paving or the walking strip behind the bay.
-export function layBys(p,street,steps){
+export function layBys(p,street,steps,kerbs){
  const step=street.length/steps,paint=finish('paint','#e5deca')
- const edge=finish('concrete','#c7bba9'),metal=finish('oxide','#49565c')
+ const metal=finish('oxide','#49565c')
  function segment(a,b,h,d,y,m){
   const length=hypot(b.x-a.x,b.z-a.z)
   const tile=box(p,length-.005,h,d,(a.x+b.x)/2,y,(a.z+b.z)/2,m)
@@ -29,7 +29,7 @@ export function layBys(p,street,steps){
    if(last){
     const k=2*(i+1)
     idx.push(k-2,k-1,k,k,k-1,k+1)
-    segment(last,edgePoint,.125,.175,-.013,edge)
+    kerbs.stone(last,edgePoint,.0495,.175)
    }
    last=edgePoint
   }

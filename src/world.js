@@ -9,6 +9,8 @@ import {countryside} from './countryside.js'
 import {yamac} from './yamac.js'
 import {inMall,inSupermarket,levelAt,floors,floorHeight,department} from './retail.js'
 import {promenadePost} from './lamp-fittings.js'
+import {reflectingWall} from './facade-light.js'
+import {streetContacts} from './street-contacts.js'
 import {fixedLamp,eveningLights} from './street-lights.js'
 import {aimSun,renderer} from './engine.js'
 import {starterInterior} from './starter-house.js'
@@ -340,6 +342,7 @@ export class World{
   promenade(p)
   beach(this)
   this.snow=new Snow()
+  if(quality)scene.userData.contacts=streetContacts(scene)
   this.streets=new Streets(this)
   this.shopInteriors=[]
   roadside(this)
@@ -372,6 +375,7 @@ export class World{
     for(const z of [5.55,16]){
      const side=z<10?1:-1,lit=z+side*1.089
      promenadePost(posts,x,z,side)
+     if(z<10)scene.userData.contacts?.base(x,z,.195)
      fixedLamp(scene,x,4.014,lit,10.71,8.72,{cone:.72})
      floor(p,9.84,9.84,x,.014,lit,this.pools)
      this.wall(x,z,.18,.18)
@@ -437,6 +441,7 @@ export class World{
    return
   }
   venue(p,id,x,sites[i+2][3])
+  reflectingWall(scene,x,sites[i+2][3]-4.5,14,9,4.125,id==='stadium'?'#aec4ca':id==='store'?'#ebc18a':'#d79369')
   const brick=finish('brick','#ffdfb9'),stone=finish('masonry','#ebceaa')
   const wall=id==='gym'||id==='cafe'?brick:finish('painted',id==='store'?'#ffdcae':'#cfdbde')
   const casing=finish('clapboard',accent),panel=finish('lining',accent)
@@ -952,7 +957,7 @@ export class World{
    this.row.update(clock,lightness,atmosphere.wind)
    this.marks.update(this.weather.climate.age,atmosphere.wind,lightness)
   }
-  scene.userData.evening?.update(lightness)
+  scene.userData.evening?.update(lightness,this.sun)
   if(this.farmStay){
    this.streetLight.intensity=this.doorLight.intensity=this.shopLight.intensity=0
   }else if(this.streetLight){

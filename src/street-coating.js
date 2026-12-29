@@ -45,16 +45,26 @@ const marks=`
   float bend=.029*sin(way*.247)+.046*tide;
   float tyre=abs(abs(side-1.662-bend)-.763);
   float rut=(1.-smoothstep(.025,.344,tyre))*(.82+.325*tide);
+  // Flaking starts where a tyre crosses the paint and where the binder
+  // has worn through to the aggregate. Filter the islands out before
+  // they shrink below a pixel and retain only the broad wheel tracks.
+  float contact=1.-smoothstep(.025,.223,tyre);
+  float closePaint=1.-smoothstep(.009,.069,max(across,along));
+  float stripped=texture2D(map,vec2(vMapUv.x*.763,vMapUv.y*.49)+vec2(.118,.372)).r;
+  float broken=patches(road*vec2(6.21,3.53)+vec2(.791,1.67));
+  float thin=clamp(.154+.68*contact+.36*abs(dirt)+.213*(1.-smoothstep(.0,.034,.176-band))*walk,0.,1.);
+  float loss=1.-smoothstep(.033,.102,.66*stripped+.34*grit+.074*(broken-.49));
+  paint*=1.-thin*(.125+.68*mix(.146,loss,closePaint));
   float oil=(1.-smoothstep(0.,.247,abs(side-1.67-bend)))*(.49+.48*sin(way*.61+dirt));
   float repair=patches(vec2(floor(road.x*.85+2.25),floor(way*.139)));
   float service=(1.-smoothstep(.0,.067,abs(fract((road.x+.125)*.85)-.5)-.395));
   service*=smoothstep(.73,.85,repair)*(.78+.41*tide);
   float gutter=smoothstep(asphalt.x*.5-.404,asphalt.x*.5-.071,side);
-  float shoulder=(.29+.44*dirt+.18*sin(way*1.2))*gutter;
-  float soot=1.-.275*rut-.19*oil-.24*service;
+  float shoulder=clamp(.218+.36*dirt+.161*sin(way*1.2)+.094*(broken-.5),.0,.56)*gutter;
+  float soot=1.-.28*rut-.19*oil-.24*service-.117*contact;
   diffuseColor.rgb*=soot;
   diffuseColor.rgb+=vec3(.127,.094,.059)*shoulder;
-  diffuseColor.rgb*=1.-.54*smoothstep(asphalt.x*.5-.194,asphalt.x*.5-.015,side);
+  diffuseColor.rgb*=1.-.6*smoothstep(asphalt.x*.5-.235,asphalt.x*.5-.035,side);
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.692,.634,.51)*(.746+1.93*min(.19,grit)),paint);
 `
 export function streetCoating(length,intersections,east=false){
@@ -76,7 +86,7 @@ export function streetCoating(length,intersections,east=false){
    .replace('// WATER RETENTION','waves+=.11*rut+.24*gutter;')
    .replace('#include <metalnessmap_fragment>',`
      #include <metalnessmap_fragment>
-     roughnessFactor-=.085*rut+.079*oil+.061*paint;
+     roughnessFactor-=(.095*rut+.079*oil+.105*paint+.046*contact)*(1.-flake);
    `)
  }
  return m

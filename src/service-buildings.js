@@ -1,4 +1,5 @@
 import {scene,PI,group,poster,box,beam,cyl,ell,floor,blob,batch,combineInterior,canvasMat,label,finish,flat} from './engine.js'
+import {reflectingWall} from './facade-light.js'
 import {fixedLamp} from './street-lights.js'
 import {clad} from './house-fabric.js'
 import {glassPane} from './surfaces.js'
@@ -119,6 +120,7 @@ function badge(p,x,y,z,width){
 }
 function patrolStation(w){
  const office=shell(w,40.31,-5.58,true)
+ reflectingWall(scene,37.975,-5.58,4.67,9.4,3.74,'#c09273')
  const {root:q,detail:p,wall,window,portal,lamp}=office
  const brick=finish('brick','#bd8b68'),stone=finish('limewash','#e4d8bd'),roof=finish('oxide',navy)
  floor(q,9.4,4.67,0,.012,-2.335,finish('marble','#d6d4c5',4,2))
@@ -209,6 +211,7 @@ function cot(room,x,z){
 }
 function ward(w){
  const room=shell(w,112.65,-29.94)
+ reflectingWall(scene,112.65,-32.643,17.684,5.417,9.99,'#eee8d8')
  const {root:q,detail:p,window,wall,portal,lamp}=room
  const facade=finish('limewash','#f9f5dc'),stone=finish('masonry','#c5c6b9'),trim=finish('enamel',sea)
  floor(q,17.684,5.417,0,.006,-2.703,finish('tiles','#b4c1be',8,2.6))

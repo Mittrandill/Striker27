@@ -1,8 +1,10 @@
 import {T,PI,scene,box,cyl,beam,finish,flat,label,poster,canvasMat} from './engine.js'
+import {reflectingWall} from './facade-light.js'
 import {fixedLamp} from './street-lights.js'
 
 export function clubhouseLamps(p,ox,oz){
  scene.userData.clubRoom=new T.Vector4(ox,oz-9.5,6,9.5)
+ reflectingWall(scene,ox,oz-9.5,12,19,4.1,'#838c9a')
  const frame=finish('enamel','#34505a'),metal=finish('bronze','#c99f58')
  const warm=flat('#fff4d7',2.033),white=flat('#fff9ee',2.32)
  const slat=finish('timber','#966343'),sea=finish('enamel','#126b72')

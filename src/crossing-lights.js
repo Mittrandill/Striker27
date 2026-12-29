@@ -16,6 +16,8 @@ function build(w,site,dir,round){
  frame.rotation.y=yaw+(dir>0?0:PI)
  const pole=group(frame),metal=finish('enamel','#404d4c'),shade=finish('rubber','#21272a')
  w.wall(x,z,.229,.229,true)
+ scene.userData.contacts?.base(x,z,.148)
+ cyl(pole,.141,.159,.049,0,-.018,0,metal,11)
  cyl(pole,.064,.086,3.27,0,1.612,0,metal,11)
  cyl(pole,.121,.142,.438,0,.217,0,metal,11)
  for(const y of [.41,1.063,1.108,1.869,3.22])cyl(pole,.091,.091,.039,0,y,0,y>2?metal:'#e6debb',11)

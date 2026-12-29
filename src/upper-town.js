@@ -1,6 +1,7 @@
 import {PI,scene,group,box,cyl,beam,label,floor,finish,batch,quality,random,sin} from './engine.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {pitchedRoof} from './cottage-roof.js'
+import {reflectingWall} from './facade-light.js'
 import {extension,courts} from './lots.js'
 import {tree,shrub,palm} from './foliage.js'
 import {gateLight,doorstep,patio,pathLight,litRoom} from './sedir-details.js'
@@ -258,6 +259,7 @@ export function upperTown(t){
   for(const x of t.upperLamps){
    const z=s*3.842
    promenadePost(p,x,z,-s)
+   scene.userData.contacts?.base(x,-92+z,.195)
    fixedLamp(scene,x,3.92,-92+s*2.753,13,8.7,{cone:.75})
    t.world.wall(x,-92+z,.27,.27)
    if(x===-2.45){
@@ -285,6 +287,10 @@ export function upperTown(t){
   t.blocks.push({q:verge,x:mid,z:-137,range:49})
  }
  t.yardCases=courts.map(court=>commonYard(t,court))
- for(const lot of extension)garden(t,lot)
+ for(const lot of extension){
+  const {u,v,b,d,w,h,villa,style}=lot
+  reflectingWall(scene,u,v-b*d*.5,w,d,h,villa?ivory:plaster[style%6])
+  garden(t,lot)
+ }
  neighbourhood(t)
 }

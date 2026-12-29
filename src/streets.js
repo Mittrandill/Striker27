@@ -1,4 +1,5 @@
-import {T,group,scene,box,batch,prepareModels,finish,flat,mesh,PI,cos,sin,abs,arc,hypot,min,max} from './engine.js'
+import {T,group,scene,batch,prepareModels,finish,mesh,PI,cos,sin,abs,arc,hypot} from './engine.js'
+import {kerbCourse} from './kerbstones.js'
 import {streetFittings} from './street-fittings.js'
 import {streetCoating} from './street-coating.js'
 import {Taxi} from './street-taxi.js'
@@ -36,6 +37,7 @@ export class Streets{
   g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(idx);g.computeVertexNormals()
   const steps=Math.ceil(this.length/1.21)
+  const kerbs=kerbCourse(p,finish('brushed','#fbf8f5'))
   const crossings=ringCrossings
   mesh(p,g,streetCoating(this.length,crossings),0,0,0,false)
   for(let j=0;j<steps;j++){
@@ -47,10 +49,11 @@ export class Streets{
     if(side<0&&inLayBy(d))continue
     if(u.x>39&&u.z>4.82&&u.z<13.18)continue
     const b=this.at(d-.5*this.length/steps,3.62*side),e=this.at(d+.5*this.length/steps,3.62*side)
-    box(p,hypot(e.x-b.x,e.z-b.z)-.007,crossing?.051:.123,.173,u.x,-.014,u.z,['#bfb7a8','#cbc3b3','#ada99e'][j%3]).rotation.y=u.yaw
+    kerbs.stone(b,e,crossing?.0115:.0475)
    }
   }
-  layBys(p,this,steps)
+  layBys(p,this,steps,kerbs)
+  kerbs.build()
   streetFittings(p,this,crossings)
   batch(p)
   this.lights=new CrossingLights(world)

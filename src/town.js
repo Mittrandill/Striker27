@@ -1,5 +1,5 @@
-import {T,PI,scene,group,box,ell,cyl,beam,blob,flat,finish,label,poster,floor,canvasMat,glow,batch,lightString,random,cos,sin,quality,tex,hypot,abs,min,max,arc} from './engine.js'
-import {tree,shrub} from './foliage.js'
+import {T,PI,scene,group,mesh,box,ell,cyl,beam,blob,flat,finish,label,poster,floor,canvasMat,glow,batch,lightString,random,cos,sin,quality,tex,hypot,abs,min,max,arc} from './engine.js'
+import {tree,Leaves,sage,GroundFlowers} from './foliage.js'
 import {townMaterials,house,shopBack,flowers} from './townhouse.js'
 
 import {upperTown} from './upper-town.js'
@@ -85,6 +85,43 @@ function market(t,s){
  }
  return {o,shutter,banner}
 }
+// Recess the soil inside the coping. The stone courses and every joint
+// use the same centre as the tree, its obstacle and its contact shadow.
+function treeBed(p,x,z){
+ const q=group(p,x,0,z)
+ const count=16,step=2*PI/count
+ const sock=finish('masonry','#eee2ce',3.3,.173)
+ cyl(q,1.396,1.422,.099,0,.016,0,finish('stonework','#b39e83'),32)
+ cyl(q,1.352,1.385,.259,0,.183,0,sock,32)
+ cyl(q,1.378,1.361,.071,0,.319,0,finish('concrete','#b9a682'),32)
+ cyl(q,1.237,1.237,.042,0,.337,0,finish('loam','#d3baa0',1.56,1.56),32)
+ const rim=[[1.425,.293],[1.434,.306],[1.434,.389],[1.416,.405],
+  [1.228,.405],[1.212,.389],[1.212,.304]].map(([r,y])=>new T.Vector2(r,y))
+ const warm=['#e9ddc0','#fdf0d6','#efe2cf','#f5e9d0']
+ for(let k=0;k<count;k++){
+  const section=new T.LatheGeometry(rim,3,k*step+.003,step-.006)
+  const tex=section.attributes.uv
+  const offset=random(k+17)
+  for(let i=0;i<tex.count;i++)tex.setXY(i,tex.getX(i)*.321+offset,tex.getY(i)*.234+offset)
+  mesh(q,section,finish('marble',warm[(k*3+(k>>2))%4]),0,0,0)
+ }
+ const foliage=new Leaves(),petals=new GroundFlowers()
+ const blooms=z< -19?['#fcaf83','#f2e4bc','#f57368']:['#ef896b','#ffcf8a','#fff0c9']
+ for(let i=0;i<15;i++){
+  const angle=i*2*PI/15+.19*x
+  const r=.855+.119*random(53+i*z),h=.291+.253*random(x+i*71)
+  const u=r*cos(angle),v=r*sin(angle)
+  foliage.bush(u,.347,v,.349,h,quality?22:13,i*41+z,i%3?sage:undefined)
+  if(i%3!==1)petals.cluster(u,.334+h*.817,v,.167,.083,.155,quality?8:4,blooms[(i>>1)%3])
+ }
+ foliage.finish(q)
+ const near=group(q)
+ near.userData.near=quality?26:15
+ petals.draw(near)
+ scene.userData.contacts?.base(x,z,1.428,1.428,1.428,.197,.732)
+ batch(q)
+}
+
 function plaza(t){
  const p=t.root
  pavingRing(p)
@@ -110,6 +147,7 @@ function plaza(t){
     cyl(p,.084,.114,.71,x,.353,.116,iron)
     cyl(p,.092,.092,.055,x,.559,.116,cream)
     t.world.wall(x,.116,.18,.18,false)
+    scene.userData.contacts?.base(x,.116,.117)
    }
    const sign=group(p,7.442*s,0,1.586)
    cyl(sign,.051,.067,2.94,0,1.47,0,iron)
@@ -118,15 +156,14 @@ function plaza(t){
     box(sign,1.591,.376,.065,0,2.697-j*.396,0,wood)
    }
    t.world.wall(7.442*s,1.586,.149,.146)
+   scene.userData.contacts?.base(7.442*s,1.586,.112)
    t.world.wall(s*8.81,-5.88,.753,.762,false)
    tree(p,s*8.81,-5.88,.644)
    for(const z of [-12.97,-25.792]){
     const x=11.8*s
     tree(p,x,z,1.16)
-    cyl(p,1.372,1.427,.385,x,.18,z,cream,24)
-    cyl(p,1.27,1.27,.033,x,.387,z,oliveGreen,24)
+    treeBed(p,x,z)
     t.world.wall(x,z,2.53,2.53,false)
-    for(let k=0;k<8;k++)shrub(p,x+.95*cos(k*PI/4),.376,z+.95*sin(k*PI/4),.31,.55,26,k*4,true)
    }
  }
  for(const z of [-14.4,-26.74]){
@@ -138,13 +175,13 @@ function plaza(t){
   for(const x of [-20,-10.24,10.24,20]){
    const v=abs(x)<11?mid:z
    marketPost(p,x,v)
+   scene.userData.contacts?.base(x,v,.168)
    t.world.wall(x,v,.18,.18)
    fixedLamp(scene,x,4.2,v,9.78,8.17,{cone:.877})
    floor(p,9.68,9.68,x,.012,v,t.world.pools)
   }
  }
 }
-const oliveGreen='#697332'
 export class Town{
  constructor(world){
   this.root=group()

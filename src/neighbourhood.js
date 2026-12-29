@@ -115,6 +115,7 @@ function planter(t,x,z,width,kind,seat=false){
   t.world.wall(x+u,z-.097,.375,.375)
  }
  t.world.wall(x,z,width,1.21,false)
+ scene.userData.contacts?.base(x,z,width*.5,.593,.029,.171,.599)
  if(seat){
   bench(t,p,0,1.026)
   bin(t,p,1.66,1.084)

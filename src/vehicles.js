@@ -253,7 +253,9 @@ export function car(parent,index,parked=false,owner=false,record){
  q.name=id
  const plate=owner?'PA 27 SK':record?.plate
  q.userData={wheels:[],length,width,parked,taxi,registration:record,ownerId:owner?'player':record?.id,plateText:plate}
- blob(q,0,.003,0,length*1.46,width*1.57,.95)
+ const contacts=parent.userData.contacts
+ if(contacts)contacts.cars.push(q)
+ else blob(q,0,.003,0,length*1.46,width*1.57,.95)
  const local=group(q)
  q.userData.ready=Promise.all([loadModel(spec),loadModel(distant[id])]).then(([template,proxy])=>{
   const far=proxy.clone(true)
@@ -279,7 +281,7 @@ export function car(parent,index,parked=false,owner=false,record){
    part.position.sub(mount.position)
    pivot.add(part)
    q.userData.wheels.push(pivot)
-   blob(local,mount.position.x,.005,mount.position.z,.92,.49,.84)
+   if(!contacts)blob(local,mount.position.x,.005,mount.position.z,.92,.49,.84)
   }
   body.traverse(o=>{
    if(!o.isMesh)return

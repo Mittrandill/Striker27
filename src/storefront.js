@@ -1,3 +1,4 @@
+import {reflectingWall} from './facade-light.js'
 import {fixedLamp} from './street-lights.js'
 import {bindings,volume,stack,loaf,displayCase} from './shop-bays.js'
 import {dressCounter,interiorWalls} from './shop-fittings.js'
@@ -154,6 +155,8 @@ export function storefront(t,s,i){
   const [u,v]=localPoint(s,x,z)
   t.world.wall(u,v,s.angle?depth:width,s.angle?width:depth,tall)
  }
+ const [cx,cz]=localPoint(s,0,-d/2)
+ reflectingWall(scene,cx,cz,s.angle?d:w,s.angle?w:d,h,s.color)
  const shell=group(root,0,0,-d/2)
  pitchedRoof(shell,m,w,d,h,i%2?2:1,finish('limewash',ivory),false)
  clad(shell,w,.132,d,0,h-.146,0,finish('clapboard',ivory))

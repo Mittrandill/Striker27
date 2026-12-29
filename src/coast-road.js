@@ -3,6 +3,7 @@ import {tree,shrub} from './foliage.js'
 import {fixedLamp} from './street-lights.js'
 import {railing} from './seawalk.js'
 import {seawall} from './quay-stone.js'
+import {kerbCourse} from './kerbstones.js'
 import {streetCoating} from './street-coating.js'
 import {tactile,drain} from './street-fittings.js'
 import {forecourt} from './apron-surface.js'
@@ -48,6 +49,7 @@ function roadbed(w){
   ribbon(p,a,b,-half,half,-.006,asphalt,true)
   if(a>=bend)ribbon(p,a,b,half,half+1.74,-.013,stone)
   if(a>=bend&&a<corner)ribbon(p,a,b,-half-1.58,-half,-.016,stone)
+  const kerbs=kerbCourse(p,finish('brushed','#fbf8f5'))
   const count=Math.ceil((b-a)/1.128),step=(b-a)/count
   for(let j=0;j<count;j++){
    const d=a+(j+.5)*step,{x,z,yaw}=coastPoint(d)
@@ -58,13 +60,11 @@ function roadbed(w){
     const apron=side<0&&(liftApron(x,z)||d<bend&&x>62.72&&x<116.28||d>spur&&z> -9.62)||
      side>0&&d>back&&d<corner&&(Math.abs(x-100.8)<2.82||Math.abs(x-125)<3.26||Math.abs(x-108.64)<4.04)
     if(apron||d<5.21)continue
-    const curb=coastPoint(d,side*half)
-    const arc=d<bend||d>=back&&d<corner||d>spur?1:1+side*half/(d<back?16.6:10)
     if(!cross&&j%14===3)drain(p,coastPoint(d,side*3.558),.008)
-    box(p,step*arc-.018,cross?.029:.103,.164,curb.x,0,curb.z,
-     ['#b7b1a3','#d5cabb','#c5bcad'][j%3]).rotation.y=yaw
+    kerbs.stone(coastPoint(d-step*.5,side*half),coastPoint(d+step*.5,side*half),cross?.0145:.0515,.164)
    }
   }
+  kerbs.build()
   batch(p)
  }
  const paint=group(w.static)

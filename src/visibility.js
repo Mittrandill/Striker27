@@ -253,6 +253,7 @@ export function townVisibility(world,sites,quality){
   world.town.trainView?.(cam,Math.max(1,camera.projectionMatrix.elements[5]*Math.tan(29*Math.PI/180)))
   for(const o of world.walkers)if(!o.aboard)moving(o.q.root,cam,1.05,2.5)
   for(const car of cars)moving(car,cam,car.userData.lights?.visible?9:3.06,2.4)
+  scene.userData.contacts?.update(world,cam,frustum)
  }
  // The world matrices above are frozen. While browsing a stall or waiting
  // for a bite, only pedestrians and traffic need fresh visibility tests.

@@ -61,7 +61,7 @@ export function plaqueBracket(p,x,y,z,angle,span=1){
 export function promenadePost(p,x,z,side){
  const black=finish('enamel','#243638'),brass=finish('bronze','#bc8f4c')
  for(const [a,b,h,y,m] of [
-  [.166,.18,.061,.025,black],[.108,.156,.115,.108,black],
+  [.177,.196,.037,-.02,black],[.166,.18,.061,.025,black],[.108,.156,.115,.108,black],
   [.098,.11,.46,.393,black],[.108,.113,.031,.657,brass],
   [.065,.107,.128,.739,black],[.042,.066,3.922,2.746,black],
   [.062,.072,.145,4.467,black],[.078,.078,.036,4.541,brass],
@@ -80,6 +80,8 @@ export function marketPost(p,x,z){
  const dark=finish('enamel','#233437'),gold=finish('bronze','#bd934e')
  cyl(p,.053,.092,6.25,x,3.088,z,dark)
  cyl(p,.112,.163,.398,x,.193,z,dark)
+ cyl(p,.164,.184,.058,x,-.009,z,dark)
+ cyl(p,.166,.168,.018,x,.023,z,gold)
  for(const [r,h] of [[.137,.388],[.103,.74],[.114,3.91],[.103,4.557],[.086,6.118]])
   cyl(p,r,r,.041,x,h,z,gold)
  ell(p,.092,.118,.092,x,6.258,z,gold,10)

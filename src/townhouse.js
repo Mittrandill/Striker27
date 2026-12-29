@@ -1,14 +1,16 @@
 import {doorCut,rivieraDoor} from './home-door.js'
 import {glassPane} from './surfaces.js'
 import {glazing} from './room-windows.js'
+import {Leaves} from './foliage.js'
 import {Blossoms} from './blossoms.js'
+import {reflectingWall} from './facade-light.js'
 import {footprint} from './lots.js'
 import {yard} from './yards.js'
 import {clad,flattenShell} from './house-fabric.js'
 import {porch,pitchedRoof} from './cottage-roof.js'
-import {PI,group,box,ell,beam,flat,finish,label,poster,canvasMat,glow,batch,random,quality} from './engine.js'
+import {T,PI,scene,group,box,ell,beam,flat,finish,label,poster,canvasMat,glow,batch,random,quality} from './engine.js'
 
-const ivory='#fbe6bc',wood='#674631',iron='#2e3838',olive='#456037'
+const ivory='#fbe6bc',wood='#674631',iron='#2e3838'
 const colors=[['#ffd29e','#386c70'],['#d77c60','#304746'],['#ede5c7','#426e8a'],['#92b9b0','#304e4a'],['#e9bc72','#824436'],['#e2b49b','#536343']]
 export function townMaterials(){
  const roof=finish('tiles','#ffbea8'),oldTile=finish('tiles','#e6bc9e'),slate=finish('tiles','#aeafaf')
@@ -42,16 +44,25 @@ export function flowers(p,x,y,z,w,seed=0){
  const colors=['#f75277','#f4e1ca','#d4264f','#ff9155','#d64d8b']
  box(p,w,.216,.284,x,y,z,'#a35538')
  box(p,w+.071,.061,.328,x,y+.099,z,'#c37351')
- const petals=new Blossoms()
- const n=quality?11:6
+ const petals=new Blossoms(),sprigs=new Leaves()
+ const n=quality?Math.max(8,Math.round(w*6.2)):6
+ const stem=new T.Vector3(),direction=new T.Vector3()
+ const palette=['#35542c','#77984c','#4a773d','#56713c','#778f43'].map(c=>new T.Color(c))
+ box(p,w-.051,.016,.254,x,y+.129,z,finish('stonework','#594432'))
  for(let i=0;i<n;i++){
-  const u=x+(i/(n-1)-.5)*(w-.109),v=y+.215+.113*random(i+seed)
-  for(const side of [-1,1]){
-   const leaf=ell(p,.129,.065,.119,u,v-.033,z+.059*side,i%2?olive:'#647933',6)
-   leaf.rotation.z=side*(.28+.58*random(i))
+  const u=x+(i/(n-1)-.5)*(w-.17),v=y+.227+.086*random(i+seed)
+  const depth=z+.014+.051*random(i+29)
+  const blades=quality?18:11
+  for(let j=0;j<blades;j++){
+   const theta=i*.831+j*2.399,lean=.087+.084*random(i*39+j+seed)
+   const lift=.074+.091*random(j*37+i)
+   stem.set(u+.023*Math.sin(theta),y+.12+(v-y-.17)*j/blades,depth)
+   direction.set(Math.cos(theta)*lean,lift,Math.sin(theta)*lean)
+   sprigs.blade(stem,direction,.035+.018*random(j+i),.031+.109*random(5*i+j),palette[(i+j)%5],.494*Math.cos(theta))
   }
-  petals.cluster(u,v+.058,z+.044,.076,.071,.107,quality?5:3,colors[(seed+i%2)%5])
+  petals.cluster(u,v+.045,depth,.076,.065,.093,quality?5:3,colors[(seed+i%2)%5])
  }
+ sprigs.finish(p,false)
  const blooms=group(p)
  blooms.userData.near=23
  petals.draw(blooms)
@@ -107,6 +118,7 @@ export function house(t,x,z,plot,depth,angle,i,detail=true,home=false){
   t.world.wall(u+dx*b+dz*a,v+dz*b-dx*a,Math.abs(a)>.5?thick:width,Math.abs(a)>.5?width:thick,tall)
  }
  wall(0,-d/2,w,d)
+ reflectingWall(scene,u-a*d*.5,v-b*d*.5,Math.abs(a)>.5?d:w,Math.abs(a)>.5?w:d,h,stucco)
  const style=i%6
  const cladding=style===2||style===4?'clapboard':style===5?'masonry':'limewash'
  const plaster=finish(cladding,style===5?'#fff5e6':stucco)

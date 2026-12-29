@@ -60,7 +60,7 @@ function axle(p,x,z,wheels){
  }
  batch(hub)
  wheels.push(hub)
- blob(p,x,.009,z,1.17,.79,.89)
+ if(!scene.userData.contacts)blob(p,x,.009,z,1.17,.79,.89)
 }
 function arch(body,x,s,shell){
  const lip=new T.TorusGeometry(.396,.039,6,20,PI+.12)
@@ -108,7 +108,8 @@ export function van(rescue=false,id=rescue?814:815){
  const backLen=split-rear,mid=rear+backLen/2
  const dark=mat('#334854',.185,.36)
  const white=flat('#fff0cc',1.554)
- blob(q,0,.009,0,length*1.47,3.26,.94)
+ if(scene.userData.contacts)scene.userData.contacts.cars.push(q)
+ else blob(q,0,.009,0,length*1.47,3.26,.94)
  box(body,length-.139,.252,1.586,0,.455,0,bumper,.079)
  if(rescue){
   for(const s of [-1,1])box(body,length-.093,.342,.173,0,.927,.909*s,paint,.032)

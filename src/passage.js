@@ -1,4 +1,5 @@
 import {dropLantern} from './lamp-fittings.js'
+import {reflectingWall} from './facade-light.js'
 import {fixedLamp} from './street-lights.js'
 import {T,scene,PI,sin,cos,box,cyl,floor,label,mesh,group,glow,flat,batch,finish,quality} from './engine.js'
 import {tree,shrub} from './foliage.js'
@@ -21,6 +22,7 @@ export function passage(t,q,body){
  mesh(q,vault,body,0,0,-2.145)
  for(const s of [-1,1]){
   t.world.wall(s*2.027,-35,1.35,5.58)
+  reflectingWall(scene,s*2.027,-35,1.35,5.58,7.58,'#c58257')
   box(q,.735,4.5,4.29,s*1.7775,2.24,0,body)
   for(const [y,w,h] of [[.14,5.58,.28],[.39,5.18,.3],[.81,4.79,.58],[2.315,4.68,.146]]){
    const width=w/2-1.357
